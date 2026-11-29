@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { createSpotifyLocalReader, localPlayback } from './spotify-local.js';
+import { spotifySessionProtection } from './spotify-session.js';
 import { appearanceDefaults, validateAppearance, spotifyThemes } from '../../shared/spotify.js';
 
 const defaults = { ...appearanceDefaults, mode: 'local', enabled: true, clientId: '', hideWhenPaused: true, theme: 'dark' };
@@ -17,20 +18,45 @@ function validate(value) {
 const safeUrl = (value, host) => {
   try { const url = new URL(value); return url.protocol === 'https:' && url.hostname === host ? url.href : ''; } catch { return ''; }
 };
-export function createSpotifyModule({ dataDir, changed, fetchImpl = fetch, now = Date.now, localReader = createSpotifyLocalReader() }) {
+export function createSpotifyModule({ dataDir, changed, fetchImpl = fetch, now = Date.now, localReader = createSpotifyLocalReader(), sessionProtection = process.platform === 'win32' ? spotifySessionProtection : null }) {
   const file = path.join(dataDir, 'spotify.json');
+  const sessionFile = path.join(dataDir, 'spotify-session.dpapi');
   let config = { ...defaults }, auth = null, pending = null, playback = null, error = '';
   let generation = 0, busy = false, closed = false, nextPoll = 0, exchanging = null;
   let localAvailable = false;
   try {
     const saved = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
     config = validate(saved.config);
-    if (config.clientId && typeof saved.auth?.refreshToken === 'string') auth = saved.auth;
+    if (Object.hasOwn(saved, 'auth')) {
+      const legacy = config.mode === 'api' && config.enabled && config.clientId && saved.auth?.refreshToken ? saved.auth : null;
+      try {
+        persist(config, legacy);
+        auth = legacy;
+      } catch {
+        error = 'No se pudo migrar la sesión de Spotify. El archivo anterior sigue en disco. Reinicia para reintentar o desconecta Spotify para borrarla.';
+      }
+    } else if (sessionProtection && config.mode === 'api' && config.enabled && config.clientId) {
+      try {
+        const savedSession = sessionProtection.open(fs.readFileSync(sessionFile));
+        if (savedSession.clientId === config.clientId && typeof savedSession.auth?.refreshToken === 'string') auth = savedSession.auth;
+      } catch (e) {
+        if (e.code !== 'ENOENT') error = 'No se pudo abrir la sesión de Spotify con este usuario de Windows. Vuelve a conectar Spotify.';
+      }
+    }
   } catch (e) { if (e.code !== 'ENOENT') error = 'No se pudo cargar la configuración de Spotify. Guarda los ajustes para repararla.'; }
-  function persist(nextConfig = config, nextAuth = auth) {
+  function replaceFile(target, bytes) {
+    fs.writeFileSync(target + '.tmp', bytes, { mode: 0o600 });
+    fs.renameSync(target + '.tmp', target);
+  }
+  function persist(nextConfig, nextAuth) {
     fs.mkdirSync(dataDir, { recursive: true });
-    fs.writeFileSync(file + '.tmp', JSON.stringify({ config: nextConfig, auth: nextAuth }, null, 2), { mode: 0o600 });
-    fs.renameSync(file + '.tmp', file);
+    if (!nextAuth) {
+      fs.rmSync(sessionFile, { force: true });
+      fs.rmSync(sessionFile + '.tmp', { force: true });
+    } else if (nextAuth !== auth && sessionProtection) {
+      replaceFile(sessionFile, sessionProtection.protect({ clientId: nextConfig.clientId, auth: nextAuth }));
+    }
+    replaceFile(file, JSON.stringify({ config: nextConfig }, null, 2));
   }
   async function request(url, options = {}) {
     try { return await fetchImpl(url, { ...options, signal: AbortSignal.timeout(10000) }); }

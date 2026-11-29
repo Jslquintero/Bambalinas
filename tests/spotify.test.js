@@ -35,7 +35,10 @@ test('Spotify PKCE binds callback, keeps tokens private and restores session', a
   assert.equal(f.spotify.state().playback.title, 'Mi canción');
   assert.doesNotMatch(JSON.stringify(f.spotify.state()), /secret-|code_verifier/);
   const restored = createSpotifyModule(f.options); t.after(() => restored.close());
-  assert.equal(restored.state().connected, true);
+  assert.equal(restored.state().connected, process.platform === 'win32');
+  for (const file of fs.readdirSync(f.dataDir)) {
+    assert.doesNotMatch(fs.readFileSync(path.join(f.dataDir, file), 'latin1'), /secret-access|secret-refresh/);
+  }
   await assert.rejects(f.spotify.callback(new URLSearchParams({ state: url.searchParams.get('state'), code: 'replay' })));
 });
 test('Spotify rejects incorrect, expired and cancelled authorization', async t => {
@@ -55,7 +58,13 @@ test('Spotify refreshes expired access and preserves refresh token when omitted'
   await f.spotify.health();
   assert.equal(new URLSearchParams(f.calls[2].body).get('refresh_token'), 'secret-refresh');
   assert.equal(f.calls[3].headers.Authorization, 'Bearer new-access');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(f.dataDir, 'spotify.json'))).auth.refreshToken, 'secret-refresh');
+  if (process.platform === 'win32') {
+    const restored = createSpotifyModule(f.options); t.after(() => restored.close());
+    f.advance(3600000);
+    f.replies.push(response({ access_token: 'after-restart', expires_in: 3600 }), response(song));
+    await restored.health();
+    assert.equal(new URLSearchParams(f.calls[4].body).get('refresh_token'), 'secret-refresh');
+  }
 });
 test('Spotify retries 401 once, respects rate limits and clears old playback', async t => {
   const f = fixture(t); await f.authorize(); f.advance(5000);
@@ -78,7 +87,27 @@ test('Spotify disconnect prevents in-flight responses restoring playback or toke
   let resolve; f.replies.push(() => new Promise(r => { resolve = r; }));
   const poll = f.spotify.health(); f.spotify.disconnect(); resolve(response({ access_token: 'late-secret', refresh_token: 'late-refresh', expires_in: 3600 })); await poll;
   assert.equal(f.spotify.state().connected, false); assert.equal(f.spotify.state().playback, null);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(f.dataDir, 'spotify.json'))).auth, null);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(f.dataDir, 'spotify.json'))).auth, undefined);
+  assert.equal(fs.existsSync(path.join(f.dataDir, 'spotify-session.dpapi')), false);
+});
+
+test('Spotify migrates a legacy session and handles unreadable Windows credentials', t => {
+  const f = fixture(t);
+  const file = path.join(f.dataDir, 'spotify.json');
+  const previous = JSON.parse(fs.readFileSync(file));
+  previous.auth = { accessToken: 'legacy-access', refreshToken: 'legacy-refresh', expiresAt: 0 };
+  fs.writeFileSync(file, JSON.stringify(previous));
+  const migrated = createSpotifyModule(f.options); t.after(() => migrated.close());
+  assert.equal(migrated.state().connected, true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)), { config: previous.config });
+  if (process.platform === 'win32') {
+    const restored = createSpotifyModule(f.options); t.after(() => restored.close());
+    assert.equal(restored.state().connected, true);
+    fs.writeFileSync(path.join(f.dataDir, 'spotify-session.dpapi'), 'invalid');
+    const broken = createSpotifyModule(f.options); t.after(() => broken.close());
+    assert.equal(broken.state().connected, false);
+    assert.match(broken.state().error, /Vuelve a conectar/);
+  }
 });
 test('Spotify prevents overlapping polls and invalidates sessions on client change', async t => {
   const f = fixture(t); await f.authorize(); f.advance(5000);
