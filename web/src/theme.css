@@ -191,6 +191,30 @@ body {
   color: #777770;
 }
 
+.app-shell .update-card {
+  background: linear-gradient(135deg, #ffffff, #f8f8f6);
+  border-color: #e7e7e3;
+  color: var(--studio-text);
+}
+
+.app-shell .update-card:hover {
+  background: #fafaf8;
+  border-color: #cfcfc9;
+}
+
+.app-shell .update-card strong {
+  color: var(--studio-text);
+}
+
+.app-shell .update-card p {
+  color: var(--studio-subtle);
+}
+
+.app-shell .update-card-icon {
+  background: var(--studio-text);
+  color: #ffffff;
+}
+
 .app-shell .sidebar-foot {
   color: var(--studio-subtle);
 }

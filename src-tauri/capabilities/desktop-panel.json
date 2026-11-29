@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-panel",
+  "description": "Permite al panel local de Stream Buddy comprobar actualizaciones desde la interfaz.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["http://127.0.0.1:17900/*"]
+  },
+  "permissions": ["allow-check-updates"]
+}

@@ -4,7 +4,7 @@ mod server;
 mod updates;
 
 use server::{ADDRESS, Installation, Server, URL};
-use std::{fs, net::TcpListener, path::PathBuf, sync::Mutex};
+use std::{fs, net::TcpListener, path::PathBuf, sync::Mutex, thread, time::Instant};
 use tauri::{
     App, AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder,
     menu::{MenuBuilder, SubmenuBuilder},
@@ -14,10 +14,37 @@ use tauri::{
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
 
+const SPLASH_HTML: &str = include_str!("../splash.html");
+const SPLASH_MINIMUM: std::time::Duration = std::time::Duration::from_millis(1400);
+
 struct Studio {
     installation: Installation,
     server: Mutex<Option<Server>>,
     checking_updates: std::sync::atomic::AtomicBool,
+}
+
+fn create_splash(app: &AppHandle) -> Result<(), String> {
+    let url = tauri::Url::parse("streambuddy-splash://localhost/").map_err(|error| error.to_string())?;
+    let version = serde_json::to_string(env!("CARGO_PKG_VERSION")).expect("valid package version");
+    WebviewWindowBuilder::new(app, "splash", WebviewUrl::CustomProtocol(url))
+        .title("Stream Buddy")
+        .inner_size(460.0, 320.0)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .decorations(false)
+        .skip_taskbar(true)
+        .center()
+        .initialization_script(format!("window.__SPLASH_VERSION__ = {version};"))
+        .build()
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+fn close_splash(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("splash") {
+        let _ = window.close();
+    }
 }
 
 fn message(app: &AppHandle, text: impl Into<String>, kind: MessageDialogKind) {
@@ -65,6 +92,7 @@ fn launch(app: &AppHandle) -> Result<(), String> {
     WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
         .title("Stream Buddy")
         .inner_size(1280.0, 840.0)
+        .visible(false)
         .initialization_script("window.__STREAM_BUDDY_DESKTOP__ = true;")
         .data_directory(studio.installation.local.join("webview"))
         .disable_drag_drop_handler()
@@ -92,6 +120,7 @@ fn launch(app: &AppHandle) -> Result<(), String> {
 }
 
 fn show_panel(app: &AppHandle) {
+    close_splash(app);
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();
@@ -137,18 +166,40 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         })
         .build(app)?;
     let handle = app.handle().clone();
-    std::thread::spawn(move || match launch(&handle) {
-        Ok(()) => updates::check(&handle, false),
-        Err(error) => {
-            message(
-                &handle,
-                format!("No se pudo abrir Stream Buddy.\n\n{error}"),
-                MessageDialogKind::Error,
-            );
-            handle.exit(1);
+    if let Err(error) = create_splash(&handle) {
+        eprintln!("No se pudo mostrar la pantalla de inicio: {error}");
+    }
+    thread::spawn(move || {
+        let started = Instant::now();
+        match launch(&handle) {
+            Ok(()) => {
+                updates::check_at_startup(&handle);
+                if let Some(remaining) = SPLASH_MINIMUM.checked_sub(started.elapsed()) {
+                    thread::sleep(remaining);
+                }
+                if let Some(window) = handle.get_webview_window("main") {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+                close_splash(&handle);
+            }
+            Err(error) => {
+                close_splash(&handle);
+                message(
+                    &handle,
+                    format!("No se pudo abrir Stream Buddy.\n\n{error}"),
+                    MessageDialogKind::Error,
+                );
+                handle.exit(1);
+            }
         }
     });
     Ok(())
+}
+
+#[tauri::command]
+async fn check_updates(app: AppHandle) -> Result<(), String> {
+    updates::check_now(&app, true, false).await
 }
 
 fn main() {
@@ -165,6 +216,13 @@ fn main() {
         builder
     };
     builder
+        .register_uri_scheme_protocol("streambuddy-splash", |_context, _request| {
+            tauri::http::Response::builder()
+                .header("Content-Type", "text/html; charset=utf-8")
+                .body(SPLASH_HTML.as_bytes().to_vec())
+                .expect("valid splash response")
+        })
+        .invoke_handler(tauri::generate_handler![check_updates])
         .setup(setup)
         .on_window_event(|window, event| {
             if window.label() == "main" {

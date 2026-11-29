@@ -1,7 +1,7 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, Clapperboard, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, Share2, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, Clapperboard, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
 import { Badge, Button, Card } from './components/ui';
 import { useRoute } from './hooks/use-route';
 import { TikTokConnection } from './components/tiktok-connection';
@@ -73,7 +73,7 @@ export default function App(){
  return <div className="app-shell" ref={appShell}><aside className={menu?'sidebar mobile-open':'sidebar'}><a className="brand" href="/" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('home');}}} aria-label="Stream Buddy inicio"><span className="brand-mark"><AudioLines/></span><span>stream<span className="brand-light"> buddy</span><small>CENTRO DE DIRECTO</small></span></a>
  {state?.profiles ? <ProfilePicker key={profileId} profiles={state.profiles} online={online} connected={Boolean(t?.connected || t?.connecting)} api={api} notice={notice} dialogRoot={appShell}/>
    : <div className="workspace"><span className="avatar">SB</span><span>Mi espacio de trabajo<small>Personal · Local</small></span><Badge>LOCAL</Badge></div>}
- <SidebarNavigation view={view} go={go}/><div className="sidebar-bottom"><div className="local-card"><span className="online-dot"/><strong>Todo en tu equipo</strong><p>Tu espacio de producción local, siempre a mano.</p><ShieldCheck size={18}/></div><span className="sidebar-foot"><CircleHelp size={16}/> Stream Buddy <small>v0.3</small></span></div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
+ <SidebarNavigation view={view} go={go}/><div className="sidebar-bottom"><UpdateCard notice={notice}/><span className="sidebar-foot"><CircleHelp size={16}/> Stream Buddy <small>v0.3</small></span></div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
  <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><TikTokConnection key={profileId} state={state} online={online} api={api}/></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
  <OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'spotify' && view !== 'notifications' && view !== 'likes' && view !== 'gifters' && view !== 'auction' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
@@ -92,6 +92,30 @@ export default function App(){
  <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected}/>}</div>
  <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
  <footer><span><span className="online-dot"/> Hecho para tu próximo directo.</span><span>Stream Buddy <span className="footer-separator">/</span> Tu producción, bajo control.</span></footer></main></OutputOriginProvider></StudioProfileContext.Provider></div><ToastRegion toasts={toasts} onDismiss={dismissToast}/></div>;
+}
+
+function UpdateCard({notice}) {
+ const [checking,setChecking]=useState(false);
+ const desktop=typeof window!=='undefined'&&Boolean(window.__STREAM_BUDDY_DESKTOP__);
+ const check=async()=>{
+  if(checking)return;
+  const invoke=window.__TAURI_INTERNALS__?.invoke;
+  if(!desktop||typeof invoke!=='function'){
+   notice('Las actualizaciones se buscan desde la aplicación de Windows de Stream Buddy.',{type:'info'});
+   return;
+  }
+  setChecking(true);
+  try{await invoke('check_updates');}
+  catch(error){notice(error?.message||String(error)||'No se pudieron buscar actualizaciones.',{type:'error'});}
+  finally{setChecking(false);}
+ };
+ return <button type="button" className="local-card update-card" onClick={check} disabled={checking} aria-busy={checking} aria-label="Buscar actualización">
+  <span className="update-card-icon" aria-hidden="true"><RefreshCw size={17}/></span>
+  <span className="update-card-copy">
+   <strong>{checking?'Buscando actualizaciones…':'Buscar actualización'}</strong>
+   <p>{desktop?(checking?'Revisando el canal de versiones.':'Comprueba si hay una versión nueva.'):'Disponible en la app de Windows.'}</p>
+  </span>
+ </button>;
 }
 
 function CompositionEditor({active,...props}) {

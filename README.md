@@ -30,7 +30,7 @@ Si solo quieres preparar el diseño, puedes editar tus escenas y probar la voz s
 
 Usa **Perfil local** si quieres guardar voces, escenas y ajustes distintos para cada canal o tipo de directo.
 
-Para buscar una nueva versión, abre el menú **Stream Buddy** y elige **Buscar actualizaciones**. Si estás transmitiendo, elige **Más tarde** para que los overlays sigan funcionando.
+Al abrir la aplicación, la pantalla de inicio comprueba si hay una versión nueva. También puedes buscarla cuando quieras con **Buscar actualización**, al final de la barra lateral, o desde el menú **Stream Buddy**. Si estás transmitiendo, elige **Más tarde** para que los overlays sigan funcionando.
 
 [Guía para quienes mantienen el proyecto](docs/publicar.md)
 
