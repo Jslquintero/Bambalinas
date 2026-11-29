@@ -58,6 +58,9 @@ export function messengerCameraMaxSide(element, width, height) {
 export const maxBackgroundImageLength = 2000000;
 export const maxIconImageLength = 120000;
 export const maxLayoutImageLength = 6000000;
+export const recommendedMaxElements = 30;
+export const maxLayoutElements = 200;
+export const layoutAssetImagePattern = /^\/notification-assets\/[a-f0-9]{64}\.(png|gif|jpg|webp)$/;
 export const iconStyles = {theme:'Usar tema del layout',xp:'Acceso directo Windows',dark:'Oscuro',neon:'Neón',minimal:'Minimalista'};
 export function createIcon(id, index=1) { return {id,name:'Acceso '+index,image:'',size:64,labelPosition:'bottom',style:'theme'}; }
 export function createIconRow(id) {
@@ -77,7 +80,7 @@ export function backgroundBounds(layout) {
 }
 export function validateLayout(input) {
   const customThemes=input?.customThemes===undefined?[]:validateCustomThemes(input.customThemes);
-  if (!input || (!Object.hasOwn(themes, input.theme)&&!customThemes.some(theme=>theme.id===input.theme)) || !['landscape', 'portrait'].includes(input.format) || !/^#[0-9a-f]{6}$/i.test(input.background) || typeof input.transparent !== 'boolean' || !Array.isArray(input.elements) || input.elements.length > 30) throw new Error('Layout inválido');
+  if (!input || (!Object.hasOwn(themes, input.theme)&&!customThemes.some(theme=>theme.id===input.theme)) || !['landscape', 'portrait'].includes(input.format) || !/^#[0-9a-f]{6}$/i.test(input.background) || typeof input.transparent !== 'boolean' || !Array.isArray(input.elements) || input.elements.length > maxLayoutElements) throw new Error(input?.elements?.length > maxLayoutElements ? `Máximo ${maxLayoutElements} elementos por escena` : 'Layout inválido');
   const extras = {};
   if(input.canvasWidth!==undefined||input.canvasHeight!==undefined){
     for(const key of ['canvasWidth','canvasHeight']){
@@ -90,7 +93,7 @@ export function validateLayout(input) {
   const ids = new Set();
   let imageLength=0;
   const elements = input.elements.map(e => {
-    if (!e || typeof e.id !== 'string' || e.id.length > 80 || !e.id || ids.has(e.id) || typeof e.title !== 'string' || e.title.length > 80 || typeof e.text !== 'string' || e.text.length > 300 || !['text', 'frame', 'taskbar', 'icons', messengerCameraKind].includes(e.kind) || typeof e.hidden !== 'boolean') throw new Error('Elemento inválido');
+    if (!e || typeof e.id !== 'string' || e.id.length > 80 || !e.id || ids.has(e.id) || typeof e.title !== 'string' || e.title.length > 80 || typeof e.text !== 'string' || e.text.length > 300 || !['text', 'frame', 'taskbar', 'icons', 'image', messengerCameraKind].includes(e.kind) || typeof e.hidden !== 'boolean') throw new Error('Elemento inválido');
     ids.add(e.id);
     const messenger=e.kind===messengerCameraKind;
     for (const [key, min, max] of [['x',0,99],['y',0,99],['w',messenger?cameraMin.w:5,100],['h',messenger?cameraMin.h:e.kind==='taskbar'?1:5,100],['fontSize',10,maxLayoutFontSize]]) if (!Number.isFinite(e[key]) || e[key] < min || e[key] > max) throw new Error('Dimensiones inválidas');
@@ -122,6 +125,14 @@ export function validateLayout(input) {
         return Object.fromEntries(['id','name','image','size','labelPosition','style'].map(k=>[k,icon[k]]));
       });
       result.gap=e.gap;result.align=e.align;
+    }
+    if(e.kind==='image'){
+      if(typeof e.image!=='string'||!layoutAssetImagePattern.test(e.image))throw new Error('Imagen del elemento inválida');
+      result.image=e.image;
+      if(e.fit!==undefined){
+        if(!['contain','cover','stretch'].includes(e.fit))throw new Error('Ajuste de imagen inválido');
+        result.fit=e.fit;
+      }
     }
     return result;
   });

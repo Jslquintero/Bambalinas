@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createLayoutModule} from '../backend/modules/layout.js';
 import {defaultLayout,createIconRow} from '../shared/layout.js';
-import {serializeLayoutFile,parseLayoutFile} from '../shared/layout-file.js';
+import {layoutImageAssets,serializeLayoutFile,parseLayoutFile} from '../shared/layout-file.js';
 import {layoutOutputURL} from '../shared/layout-url.js';
 import {viewForPath} from '../shared/routes.js';
 
@@ -52,4 +52,20 @@ test('portable layout files preserve embedded media and control geometry and rej
   assert.throws(()=>parseLayoutFile('{'));
   assert.throws(()=>parseLayoutFile('{"type":"live-studio-layout","version":2}'),/Versión/);
   assert.throws(()=>parseLayoutFile('{"theme":"xp"}'));
+});
+
+test('portable layout files include each GIF or image once and reject missing assets',()=>{
+  const asset='/notification-assets/'+'b'.repeat(64)+'.gif';
+  const base=defaultLayout.elements[0];
+  const document={...structuredClone(defaultLayout),elements:[
+    {...base,id:'image-1',kind:'image',title:'Gato',text:'',image:asset,fit:'contain',x:10,y:10,w:30,h:20},
+    {...base,id:'image-2',kind:'image',title:'Gato copia',text:'',image:asset,fit:'cover',x:45,y:10,w:30,h:20},
+  ]};
+  const imageAssets={[asset]:'data:image/gif;base64,YQ=='};
+  assert.deepEqual(layoutImageAssets(document),[asset]);
+  assert.deepEqual(parseLayoutFile(serializeLayoutFile('GIFs',document,undefined,imageAssets)),{name:'GIFs',document,imageAssets});
+  assert.throws(()=>parseLayoutFile(serializeLayoutFile('GIFs',document)),/Falta una imagen/);
+  assert.throws(()=>parseLayoutFile(JSON.stringify(document)),/Falta una imagen/);
+  assert.throws(()=>parseLayoutFile(JSON.stringify({type:'live-studio-layout',version:1,name:'GIFs',document,imageAssets:{[asset]:'data:image/svg+xml;base64,PHN2Zz4='}})),/Archivo de imágenes/);
+  assert.throws(()=>parseLayoutFile(JSON.stringify({type:'live-studio-layout',version:1,name:'GIFs',document,imageAssets:{[asset]:'data:image/gif;base64,'+'a'.repeat(28000001)}})),/Archivo de imágenes/);
 });

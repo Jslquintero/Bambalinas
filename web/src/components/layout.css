@@ -697,6 +697,52 @@
   font-size: 10px;
 }
 
+.app-shell .layout-performance-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #e5dac2;
+  border-radius: 9px;
+  background: var(--studio-warning-soft);
+  color: #6f5520;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.app-shell .layout-performance-warning > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--studio-warning);
+}
+
+.app-shell .layout-toolbar .badge.layout-elements-warning {
+  border-color: #e5dac2;
+  background: var(--studio-warning-soft);
+  color: #6f5520;
+}
+
+.app-shell .layout-library-progress {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+  background: var(--studio-surface-2);
+  color: var(--studio-muted);
+}
+
+.app-shell .layout-image-thumbnail {
+  display: block;
+  width: 100%;
+  max-height: 170px;
+  object-fit: contain;
+  background: #f1f1ee;
+  border: 1px solid var(--studio-border);
+  border-radius: 9px;
+  margin: 10px 0;
+}
+
 .app-shell .layout-editor .layout-stage {
   display: grid;
   place-items: center;

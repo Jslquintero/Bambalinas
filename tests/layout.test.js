@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { defaultLayout, validateLayout, themes, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow } from '../shared/layout.js';
+import { defaultLayout, validateLayout, themes, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, maxLayoutElements } from '../shared/layout.js';
 import { createLayoutModule } from '../backend/modules/layout.js';
 import { layoutOutputURL } from '../shared/layout-url.js';
 import { baseThemeCSS, validateThemeCSS } from '../shared/custom-themes.js';
@@ -73,6 +73,22 @@ test('layout persists all styles and rejects invalid documents without losing sa
   const duplicate=structuredClone(withIcons);duplicate.elements[0].icons.push(duplicate.elements[0].icons[0]);assert.throws(()=>validateLayout(duplicate));
   const crowded=structuredClone(withIcons);crowded.elements[0].icons=[];assert.throws(()=>validateLayout(crowded));
   for(const patch of [{backgroundImage:'https://example.com/a.png'},{backgroundImage:'data:image/svg+xml;base64,PHN2Zz4='},{backgroundImage:'a'.repeat(2000001)},{backgroundMode:'video'},{backgroundFit:'invalid'}])assert.throws(()=>validateLayout({...withImage,...patch}));
+});
+test('image elements accept portable assets, duplicate files and the raised element limit', () => {
+  const asset='/notification-assets/'+'a'.repeat(64)+'.gif';
+  const base=defaultLayout.elements[0];
+  const image={...base,id:'image-1',kind:'image',title:'Gato',text:'',image:asset,fit:'cover',x:10,y:10,w:30,h:20};
+  const duplicate={...image,id:'image-2',x:45};
+  const document={...structuredClone(defaultLayout),elements:[image,duplicate]};
+  assert.deepEqual(validateLayout(document).elements,[image,duplicate]);
+  for(const patch of [{image:'https://example.com/gato.gif'},{image:'data:image/gif;base64,YQ=='},{image:''},{fit:'invalid'},{image:undefined}]){
+    const invalid=structuredClone(document);Object.assign(invalid.elements[0],patch);assert.throws(()=>validateLayout(invalid));
+  }
+  const withoutFit=structuredClone(document);delete withoutFit.elements[0].fit;
+  assert.equal(validateLayout(withoutFit).elements[0].fit,undefined);
+  const many=Array.from({length:maxLayoutElements},(_,index)=>({...base,id:'element-'+index}));
+  assert.equal(validateLayout({...structuredClone(defaultLayout),elements:many}).elements.length,maxLayoutElements);
+  assert.throws(()=>validateLayout({...structuredClone(defaultLayout),elements:[...many,{...base,id:'element-extra'}]}),new RegExp('Máximo '+maxLayoutElements));
 });
 test('vertical templates fit the canvas, preserve theme and have independent editable elements', () => {
   assert.equal(defaultLayout.format,'portrait');

@@ -4,7 +4,7 @@ import { OutputLinks } from './output-controls';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { LayoutLibrary } from './layout-library';
 import { Button, Card, Dialog, Select, Input, Textarea, Badge } from './ui';
-import { maxLayoutFontSize, themes, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, backgroundBounds, backgroundFields, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, messengerCameraMinSide, messengerCameraMaxSide } from '../../../shared/layout';
+import { maxLayoutFontSize, maxLayoutElements, recommendedMaxElements, themes, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, backgroundBounds, backgroundFields, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, messengerCameraMinSide, messengerCameraMaxSide } from '../../../shared/layout';
 import { MessengerCameraFrame, MessengerCameraOpening, messengerCameraDefaultColor } from './messenger-camera-frame';
 import { IconRow, IconRowEditor } from './icon-row';
 import { CustomThemeEditor, ThemeSurface } from './custom-theme';
@@ -15,11 +15,11 @@ import { gridTransform } from '../lib/layout-grid';
 import { transformBackground } from '../lib/background-transform';
 import { XpControls } from './xp-controls';
 import { xpControlsBounds } from '../../../shared/xp-controls';
-import { prepareBackground } from '../lib/layout-image';
+import { prepareBackground, prepareImageElement } from '../lib/layout-image';
 import { useStudio } from '../hooks/use-studio';
 import { layoutOutputURL } from '../../../shared/layout-url';
 import { EditorViewSwitch } from './editor-view-switch';
-import { AppWindow, Camera, ChevronDown, ChevronUp, Eye, EyeOff, FolderOpen, Frame, Gamepad2, Image as ImageIcon, Layers, LayoutTemplate, Monitor, MousePointer2, Palette, PanelBottom, Plus, Redo2, Save, SlidersHorizontal, Square, Trash2, Type, Undo2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, AppWindow, Camera, ChevronDown, ChevronUp, Copy, Eye, EyeOff, FolderOpen, Frame, Gamepad2, Image as ImageIcon, Layers, LayoutTemplate, Monitor, MousePointer2, Palette, PanelBottom, Plus, Redo2, Save, SlidersHorizontal, Square, Trash2, Type, Undo2, Wand2, X } from 'lucide-react';
 import './layout.css';
 
 function ThemedTaskbar({element}) {
@@ -39,7 +39,7 @@ function XpElement({ element, document, remove, update, select }) {
     const scale = element.h * height / 100 / 30;
     return <div className="xp-taskbar-surface" style={{width:element.w*width/100/scale,height:30,transform:`scale(${scale})`,transformOrigin:'top left'}}>
       <span className={'start '+(element.title==='start'?'reference-start':'custom-start')} aria-label={element.title}>{element.title!=='start'&&<><span className="xp-start-flag"/><span className="xp-start-label">{element.title}</span></>}</span>
-      <div className="task-apps">{document.elements.filter(e=>e.kind!=='taskbar'&&e.kind!=='icons'&&e.kind!==messengerCameraKind&&!e.hidden).map((e,i)=><span className="task-tab" key={e.id}><span className={'xp-task-icon '+(i===1?'xp-task-recycle':'xp-task-folder')}/><span className="task-caption">{e.title}</span></span>)}</div>
+      <div className="task-apps">{document.elements.filter(e=>e.kind!=='taskbar'&&e.kind!=='icons'&&e.kind!=='image'&&e.kind!==messengerCameraKind&&!e.hidden).map((e,i)=><span className="task-tab" key={e.id}><span className={'xp-task-icon '+(i===1?'xp-task-recycle':'xp-task-folder')}/><span className="task-caption">{e.title}</span></span>)}</div>
       {element.text&&<span className="clock">{element.text}</span>}
     </div>;
   }
@@ -57,7 +57,7 @@ const backgroundHandles = [
 export function LayoutCanvas({ document, selected, select, update, updateBackground, remove, guides=false, selectedIcon, selectIcon, grid=false, gridSize=8 }) {
   const customTheme=document.customThemes?.find(theme=>theme.id===document.theme);
   const canvasId=useId().replace(/[^a-zA-Z0-9_-]/g,'');
-  const openings=document.elements.filter(e=>!e.hidden&&e.kind!=='taskbar'&&e.kind!=='icons');
+  const openings=document.elements.filter(e=>!e.hidden&&e.kind!=='taskbar'&&e.kind!=='icons'&&e.kind!=='image');
   // Rebind the SVG resource when a cutout is removed so composited media repaints too.
   const maskId=canvasId+'-mask-'+openings.length;
   const canvas = useRef(null), plane = useRef(null), drag = useRef(null);
@@ -144,8 +144,8 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
         <video src={document.backgroundVideo} muted autoPlay loop playsInline style={{display:'block',width:'100%',height:'100%',objectFit:document.backgroundFit==='stretch'?'fill':document.backgroundFit||'cover'}}/>
       </foreignObject>}
     </g>{editingBackground&&<rect {...bounds} fill="transparent" style={{pointerEvents:'all',cursor:'move',touchAction:'none'}} onPointerDown={event=>beginBackground(event)}/>}</svg>}
-    {document.elements.filter(e=>!e.hidden).map(e=><div key={e.id} data-element-id={e.id} className={`${e.kind===messengerCameraKind?'':e.kind==='icons'?'layout-icon-row':document.theme==='xp'?(e.kind==='taskbar'?'editable-taskbar':'xp-window'):'layout-element'} layout-item ${e.kind} ${selected===e.id?'selected':''}`} style={{containerType:e.kind==='taskbar'&&document.theme!=='xp'?'size':undefined,left:e.x+'%',top:e.y+'%',width:e.w+'%',height:e.h+'%',zIndex:document.elements.indexOf(e),backgroundColor:customTheme?undefined:'transparent'}} onPointerDown={event=>begin(event,e)}>
-      {e.kind===messengerCameraKind?<MessengerCameraFrame theme={document.theme} color={e.frameColor} animated={e.frameAnimated}/>:e.kind==='icons'?<IconRow row={e} theme={document.theme} selectedIcon={selected===e.id?selectedIcon:null} onSelect={update?iconId=>selectIcon?.(e.id,iconId):undefined}/>:document.theme==='xp'?<XpElement element={e} document={document} remove={remove} update={update} select={select}/>:e.kind==='taskbar'?<ThemedTaskbar element={e}/>: <><div className="layout-title" style={e.kind==='frame'?{fontSize:e.fontSize,lineHeight:1.2,minHeight:'1.2em'}:undefined}><span>{e.title}</span></div>
+    {document.elements.filter(e=>!e.hidden).map(e=><div key={e.id} data-element-id={e.id} className={`${e.kind===messengerCameraKind?'':e.kind==='icons'?'layout-icon-row':e.kind==='image'?'layout-image-item':document.theme==='xp'?(e.kind==='taskbar'?'editable-taskbar':'xp-window'):'layout-element'} layout-item ${e.kind} ${selected===e.id?'selected':''}`} style={{containerType:e.kind==='taskbar'&&document.theme!=='xp'?'size':undefined,left:e.x+'%',top:e.y+'%',width:e.w+'%',height:e.h+'%',zIndex:document.elements.indexOf(e),backgroundColor:customTheme?undefined:'transparent'}} onPointerDown={event=>begin(event,e)}>
+      {e.kind==='image'?<img className="layout-image" src={e.image} alt="" draggable={false} style={{objectFit:e.fit||'contain'}}/>:e.kind===messengerCameraKind?<MessengerCameraFrame theme={document.theme} color={e.frameColor} animated={e.frameAnimated}/>:e.kind==='icons'?<IconRow row={e} theme={document.theme} selectedIcon={selected===e.id?selectedIcon:null} onSelect={update?iconId=>selectIcon?.(e.id,iconId):undefined}/>:document.theme==='xp'?<XpElement element={e} document={document} remove={remove} update={update} select={select}/>:e.kind==='taskbar'?<ThemedTaskbar element={e}/>: <><div className="layout-title" style={e.kind==='frame'?{fontSize:e.fontSize,lineHeight:1.2,minHeight:'1.2em'}:undefined}><span>{e.title}</span></div>
       <div className="layout-content" style={{fontSize:`${e.fontSize / (width/100)}cqw`,backgroundColor:customTheme?undefined:'transparent',color:customTheme?undefined:'#fff'}}>{e.text}</div></>}
       {update&&selected===e.id&&<button className="layout-resize" aria-label="Redimensionar elemento" onPointerDown={event=>begin(event,e,true)}/>}
       {update&&selected===e.id&&e.kind==='taskbar'&&document.theme!=='xp'&&<button className="layout-resize" style={{top:0,bottom:'auto',right:'50%',cursor:'ns-resize',height:'min(50%, 18px)',width:'min(25%, 64px)',padding:0}} aria-label="Ajustar altura desde arriba" onPointerDown={event=>begin(event,e,'top')}/>}
@@ -177,6 +177,7 @@ const elementKinds = {
   frame: { label: 'Marco', Icon: Frame },
   taskbar: { label: 'Barra de tareas', Icon: PanelBottom },
   icons: { label: 'Fila de iconos', Icon: AppWindow },
+  image: { label: 'GIF o imagen', Icon: ImageIcon },
   [messengerCameraKind]: { label: 'Cámara MSN', Icon: Camera },
 };
 const elementKind = kind => elementKinds[kind] ?? { label: 'Elemento', Icon: Square };
@@ -189,7 +190,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const [customResolution,setCustomResolution]=useState(false);
   const [grid,setGrid]=useState(true),[gridSize,setGridSize]=useState(8);
   const [loadingImage,setLoadingImage]=useState(false);
-  const [selectedIcon,setSelectedIcon]=useState(null),[iconImageTasks,setIconImageTasks]=useState(0);
+  const [selectedIcon,setSelectedIcon]=useState(null),[iconImageTasks,setIconImageTasks]=useState(0),[imageTasks,setImageTasks]=useState(0);
   const [libraryOpen,setLibraryOpen]=useState(false);
   const [templatesOpen,setTemplatesOpen]=useState(false);
   const [themeOpen,setThemeOpen]=useState(false);
@@ -197,7 +198,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const composition=tool?.compositions?.find(item=>item.id===compositionId);
   const editorApi=useCallback((action,body)=>compositionId&&action==='layout/save'?api('layout/save-composition',{id:compositionId,document:body}):api(action,body),[api,compositionId]);
   const source=compositionId?composition:tool;
-  const {draft,setDraft,dirty,saving,save,error:saveError}=useLayoutAutosave(source?.document,source?.revision,editorApi,loadingImage||iconImageTasks>0);
+  const {draft,setDraft,dirty,saving,save,error:saveError}=useLayoutAutosave(source?.document,source?.revision,editorApi,loadingImage||iconImageTasks>0||imageTasks>0);
   const {commit,undo,redo,canUndo,canRedo}=useLayoutHistory(draft,setDraft);
   useEffect(()=>{
     if(!libraryOpen&&!templatesOpen&&!themeOpen)return;
@@ -315,6 +316,39 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
     commitEdit(d=>({...d,elements:[...d.elements,element]}));
     setSelected(id);
   };
+  const addImage = async file => {
+    if(draft.elements.length>=maxLayoutElements||imageTasks>0)return;
+    setImageTasks(count=>count+1);
+    try{
+      const prepared=await prepareImageElement(file,api);
+      const ratio=prepared.width/prepared.height;
+      let w=40,h=w*width/(height*ratio);
+      if(h>90){h=90;w=h*height*ratio/width;}
+      w=Math.min(90,Math.max(5,w));h=Math.min(90,Math.max(5,h));
+      const id=crypto.randomUUID();
+      const title=(file.name.replace(/\.[^.]+$/,'').trim()||'GIF o imagen').slice(0,80);
+      const element={id,kind:'image',title,text:'',image:prepared.image,fit:'contain',x:(100-w)/2,y:(100-h)/2,w,h,fontSize:26,hidden:false};
+      commitEdit(d=>d.elements.length>=maxLayoutElements?d:{...d,elements:[...d.elements,element]});
+      setSelected(id);
+    }catch(error){notice?.(error.message,{type:'error'});}
+    finally{setImageTasks(count=>Math.max(0,count-1));}
+  };
+  const replaceImage = async (id,file) => {
+    if(imageTasks>0)return;
+    setImageTasks(count=>count+1);
+    try{const prepared=await prepareImageElement(file,api);update(id,{image:prepared.image});}
+    catch(error){notice?.(error.message,{type:'error'});}
+    finally{setImageTasks(count=>Math.max(0,count-1));}
+  };
+  const duplicateElement = id => {
+    const source=draft.elements.find(e=>e.id===id);
+    if(!source||draft.elements.length>=maxLayoutElements)return;
+    const copy={...source,id:(source.kind==='frame'?'camera-':'')+crypto.randomUUID(),title:(source.title+' copia').slice(0,80),x:Math.max(0,Math.min(99-source.w,source.x+2)),y:Math.max(0,Math.min(99-source.h,source.y+2))};
+    if(source.kind==='icons')copy.icons=source.icons.map(icon=>({...icon,id:crypto.randomUUID()}));
+    commitEdit(d=>d.elements.length>=maxLayoutElements?d:{...d,elements:[...d.elements,copy]});
+    setSelected(copy.id);
+    if(copy.kind==='icons')chooseIcon(copy.id,copy.icons[0].id);
+  };
 
   const number = (key,label,min,max) => {
     const factor=['x','w'].includes(key)?width/100:['y','h'].includes(key)?height/100:1;
@@ -337,7 +371,8 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const backgroundLabel = backgroundLabels[backgroundMode(draft)] ?? 'Fondo';
   const bounds = backgroundBounds(draft);
   const layers = [...draft.elements].reverse();
-  const canAdd = draft.elements.length < 30;
+  const canAdd = draft.elements.length < maxLayoutElements;
+  const tooManyElements = draft.elements.length > recommendedMaxElements;
   const gridStepChange = event => {const next=Number(event.target.value);if(Number.isFinite(next))setGridSize(Math.min(128,Math.max(1,Math.round(next))));};
 
   return <div className="layout-studio layout-editor" onKeyDown={deleteKey}>
@@ -365,7 +400,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
       <div className="layout-toolbar-meta">
         <Badge>{draft.format==='portrait'?'Vertical · 9:16':'Horizontal · 16:9'}</Badge>
         <Badge>{width} × {height} px</Badge>
-        <Badge>{draft.elements.length} {draft.elements.length===1?'elemento':'elementos'}</Badge>
+        <Badge className={tooManyElements?'layout-elements-warning':undefined}>{draft.elements.length} {draft.elements.length===1?'elemento':'elementos'}</Badge>
         <Badge>{themeLabel}</Badge>
       </div>
       <div className="layout-toolbar-actions">
@@ -457,7 +492,10 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
           <Button size="sm" variant="outline" disabled={!canAdd} onClick={addMessengerCamera}><Camera size={14}/>+ Cámara MSN Messenger</Button>
           <Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>add('taskbar')}><PanelBottom size={14}/>+ Barra de tareas</Button>
           <Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>add('icons')}><AppWindow size={14}/>+ Fila de iconos</Button>
+          <FilePicker label={imageTasks>0?'Preparando imagen…':'+ GIF o imagen'} inputLabel="Seleccionar GIF o imagen" icon={ImageIcon} title="GIF, PNG, JPG o WebP hasta 20 MB" accept="image/gif,image/png,image/jpeg,image/webp,.gif,.png,.jpg,.jpeg,.webp" disabled={!canAdd||imageTasks>0} onFile={addImage}/>
         </div>
+        {tooManyElements&&<p className="layout-performance-warning" role="status"><AlertTriangle size={14}/><span>Tienes más de {recommendedMaxElements} elementos. El editor y la salida pueden ir más lentos, especialmente con GIF animados.</span></p>}
+        {!canAdd&&<p className="layout-performance-warning" role="status"><AlertTriangle size={14}/><span>Has llegado al máximo de {maxLayoutElements} elementos por escena.</span></p>}
         <div className={'layout-stage '+draft.format}>
           <LayoutCanvas document={draft} selected={selected} select={setSelected} update={update} updateBackground={patch=>commitEdit(scene=>({...scene,backgroundBounds:{...scene.backgroundBounds,...patch}}))} remove={remove} guides={guides} grid={grid} gridSize={gridSize} selectedIcon={selectedIcon} selectIcon={chooseIcon}/>
         </div>
@@ -481,9 +519,15 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
         {current?<div className="layout-inspector-body">
           <section className="layout-prop-group">
             <div className="layout-block-head"><h3>Contenido</h3></div>
-            <label>{current.kind==='taskbar'?'Texto de Inicio':'Título'}<Input maxLength={80} value={current.title} onChange={e=>update(current.id,{title:e.target.value})}/></label>
-            {current.kind!=='icons'&&!messengerSelected&&<label>{current.kind==='taskbar'?'Reloj (vacío para ocultar)':'Texto'}<Textarea rows={3} maxLength={300} value={current.text} onChange={e=>update(current.id,{text:e.target.value})}/></label>}
-            {!messengerSelected&&number('fontSize',current.kind==='icons'?'Tamaño del texto de los iconos (px)':current.kind==='frame'?'Tamaño de texto del marco (px)':'Tamaño de texto (px)',10,maxLayoutFontSize)}
+            <label>{current.kind==='taskbar'?'Texto de Inicio':current.kind==='image'?'Nombre de la capa':'Título'}<Input maxLength={80} value={current.title} onChange={e=>update(current.id,{title:e.target.value})}/></label>
+            {current.kind==='image'&&<>
+              <img className="layout-image-thumbnail" src={current.image} alt="Vista previa del GIF o imagen"/>
+              <FilePicker label={imageTasks>0?'Preparando imagen…':'Cambiar GIF o imagen'} inputLabel="Seleccionar GIF o imagen" accept="image/gif,image/png,image/jpeg,image/webp,.gif,.png,.jpg,.jpeg,.webp" disabled={imageTasks>0} onFile={file=>replaceImage(current.id,file)}/>
+              <label>Ajuste de la imagen<Select value={current.fit||'contain'} onChange={e=>update(current.id,{fit:e.target.value})}><option value="contain">Mostrar completa</option><option value="cover">Rellenar (recortar bordes)</option><option value="stretch">Estirar</option></Select></label>
+              <p className="help">GIF, PNG, JPG o WebP hasta 20 MB. Puedes duplicar el elemento o volver a elegir el mismo archivo.</p>
+            </>}
+            {current.kind!=='icons'&&current.kind!=='image'&&!messengerSelected&&<label>{current.kind==='taskbar'?'Reloj (vacío para ocultar)':'Texto'}<Textarea rows={3} maxLength={300} value={current.text} onChange={e=>update(current.id,{text:e.target.value})}/></label>}
+            {!messengerSelected&&current.kind!=='image'&&number('fontSize',current.kind==='icons'?'Tamaño del texto de los iconos (px)':current.kind==='frame'?'Tamaño de texto del marco (px)':'Tamaño de texto (px)',10,maxLayoutFontSize)}
           </section>
           <section className="layout-prop-group">
             <div className="layout-block-head"><h3>Posición y tamaño</h3></div>
@@ -516,6 +560,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
           <label className="layout-check"><input type="checkbox" checked={!current.hidden} onChange={e=>update(current.id,{hidden:!e.target.checked})}/> Visible en la salida</label>
           <div className="layout-inspector-actions">
             <Button size="sm" variant="outline" onClick={()=>change({elements:[...draft.elements.filter(e=>e.id!==selected),current]})}><Layers size={14}/>Traer al frente</Button>
+            {current.kind==='image'&&<Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>duplicateElement(current.id)}><Copy size={14}/>Duplicar</Button>}
             <Button size="sm" variant="destructive" onClick={()=>remove(selected)}><Trash2 size={14}/>Eliminar</Button>
           </div>
         </div>:selected===backgroundSelection&&backgroundMode(draft)!=='transparent'?<div className="layout-empty"><ImageIcon size={22}/><strong>Fondo seleccionado</strong><p>Arrastra el fondo para moverlo. Usa los bordes o las esquinas para cambiar su tamaño.</p></div>:<div className="layout-empty"><MousePointer2 size={22}/><strong>Ningún elemento seleccionado</strong><p>Pulsa una ventana del lienzo o una capa para editar sus propiedades.</p></div>}
@@ -536,7 +581,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
                 <Button variant="destructive" size="icon" aria-label={'Eliminar elemento: '+(e.title||'Sin título')} title="Eliminar capa" onClick={()=>remove(e.id)}><Trash2 size={13}/></Button>
               </div>
             </div>;
-          })}</div>:<p className="help">No hay elementos. Añade un texto, marco o barra de tareas desde la barra del lienzo.</p>}
+          })}</div>:<p className="help">No hay elementos. Añade un texto, marco, barra de tareas o GIF desde la barra del lienzo.</p>}
         </section>
       </Card>
     </div>

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { defaults } from '../backend/settings.js';
 import { defaultLayout } from '../shared/layout.js';
+import { serializeLayoutFile } from '../shared/layout-file.js';
 
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -284,6 +285,58 @@ async function fixture(t,fetch,output=false,compositions){
   const input=async(selector,value)=>{const element=window.document.querySelector(selector);assert.ok(element,selector);Object.getOwnPropertyDescriptor(element.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype,'value').set.call(element,value);element.dispatchEvent(new window.Event('input',{bubbles:true}));await pause(25);};
   return {window,state,send,click,input};
 }
+
+test('layout import uploads portable images before creating the composition',async t=>{
+  const requests=[];
+  const asset='/notification-assets/'+'c'.repeat(64)+'.gif';
+  const image={...structuredClone(defaultLayout.elements[0]),id:'gif-1',kind:'image',title:'Gato',text:'',image:asset,fit:'contain',x:10,y:10,w:30,h:20};
+  const document={...structuredClone(defaultLayout),elements:[image]};
+  const f=await fixture(t,async(url,options)=>{
+    const body=JSON.parse(options.body);requests.push({url,body});
+    return {ok:true,json:async()=>(url==='/api/notifications/upload'?{ok:true,image:asset}:{ok:true,compositionId:'imported'})};
+  });
+  const text=serializeLayoutFile('Con GIF',document,undefined,{[asset]:'data:image/gif;base64,YQ=='});
+  const input=f.window.document.querySelector('.layout-library input[type="file"]');
+  Object.defineProperty(input,'files',{configurable:true,value:[new f.window.File([text],'Con GIF.json',{type:'application/json'})]});
+  input.dispatchEvent(new f.window.Event('change',{bubbles:true}));
+  await until(()=>requests.some(request=>request.url==='/api/layout/create'));
+  assert.deepEqual(requests.map(request=>request.url),['/api/notifications/upload','/api/layout/create']);
+  assert.equal(requests[0].body.kind,'image');
+  assert.equal(requests[0].body.data,'data:image/gif;base64,YQ==');
+  assert.deepEqual(requests[1].body.document,document);
+});
+
+test('image elements render as portable media, resize and duplicate on the canvas',async t=>{
+  const requests=[];
+  const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});
+  const asset='/notification-assets/'+'a'.repeat(64)+'.gif';
+  const image={...structuredClone(defaultLayout.elements[0]),id:'gif-1',kind:'image',title:'Gato',text:'',image:asset,fit:'cover',x:10,y:10,w:30,h:20};
+  const taskbar={...structuredClone(defaultLayout.elements[0]),id:'bar',kind:'taskbar',title:'start',text:'',x:0,y:98,w:100,h:2};
+  f.state.tools.layout.document={...structuredClone(defaultLayout),transparent:false,backgroundMode:'color',elements:[image,taskbar]};
+  f.state.tools.layout.revision=101;f.send();
+  await until(()=>f.window.document.querySelector('.layout-image-item[data-element-id="gif-1"]'));
+  const canvas=f.window.document.querySelector('.layout-stage .layout-canvas');
+  const item=canvas.querySelector('[data-element-id="gif-1"]');
+  item.setPointerCapture=()=>{};
+  const img=item.querySelector('img.layout-image');
+  assert.ok(img);
+  assert.equal(img.getAttribute('src'),asset);
+  assert.equal(img.style.objectFit,'cover');
+  assert.equal(item.querySelector('.layout-title'),null);
+  assert.equal(canvas.querySelectorAll('mask rect[fill="black"]').length,0,'Images do not cut a hole in the background');
+  assert.equal(canvas.querySelectorAll('.task-tab').length,0,'Images are not windows on the taskbar');
+  item.dispatchEvent(new f.window.MouseEvent('pointerdown',{bubbles:true,button:0,clientX:100,clientY:100}));
+  await pause(30);
+  assert.ok(item.querySelector('.layout-resize'));
+  const duplicate=[...f.window.document.querySelectorAll('.layout-inspector-actions button')].find(button=>button.textContent.includes('Duplicar'));
+  assert.ok(duplicate);
+  duplicate.click();
+  await until(()=>requests.length>0);
+  const elements=requests.at(-1).elements;
+  assert.equal(elements.length,3);
+  assert.equal(elements[2].image,asset);
+  assert.notEqual(elements[2].id,elements[0].id);
+});
 
 test('autosave serializes requests, retains newer edits and retries failures without manual saving',async t=>{
   const requests=[];

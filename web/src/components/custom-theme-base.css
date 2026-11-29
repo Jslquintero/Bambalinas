@@ -4,6 +4,8 @@
 .layout-background{position:absolute;inset:0;pointer-events:none;display:block}
 .layout-item{position:absolute;touch-action:none;overflow:hidden}
 .layout-element{display:flex;flex-direction:column;border:2px solid var(--accent);border-radius:12px;background:transparent}
+.layout-image-item{padding:0;border:0;background:transparent}
+.layout-image{display:block;width:100%;height:100%;pointer-events:none;user-select:none;-webkit-user-drag:none;object-fit:contain}
 .layout-title{display:flex;align-items:center;flex-shrink:0;min-height:32px;padding:5px 10px;font-size:18px;line-height:22px;background:var(--title-background);color:var(--text);overflow:hidden}
 .layout-title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .layout-content{flex:1;min-height:0;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;line-height:1.25;color:var(--text);background:transparent}
