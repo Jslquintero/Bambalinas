@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { defaultLayout, validateLayout, themes, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, maxLayoutElements } from '../shared/layout.js';
+import { defaultLayout, validateLayout, themes, themePalette, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, maxLayoutElements } from '../shared/layout.js';
 import { createLayoutModule } from '../backend/modules/layout.js';
 import { layoutOutputURL } from '../shared/layout-url.js';
 import { baseThemeCSS, validateThemeCSS } from '../shared/custom-themes.js';
@@ -19,6 +19,16 @@ test('custom canvas resolution persists and invalid dimensions are rejected', t 
   assert.equal(createLayoutModule(context).state().document.canvasHeight,2560);
   for(const dimensions of [{canvasWidth:0},{canvasHeight:7681},{canvasWidth:720.5},{canvasHeight:undefined}]){
     assert.throws(()=>validateLayout({...document,...dimensions}),/lienzo/);
+  }
+});
+
+test('built-in theme palettes accept color overrides and reject invalid values', () => {
+  const document={...structuredClone(defaultLayout),theme:'neon',themeColors:{neon:{accent:'#FF0000',surface:'#170d26'}}};
+  const saved=validateLayout(document);
+  assert.deepEqual(saved.themeColors,{neon:{accent:'#ff0000'}},'Defaults are not persisted and colors are normalized');
+  assert.deepEqual(themePalette(saved),{accent:'#ff0000',surface:'#170d26',title:'#522672',text:'#f7e5ff'});
+  for(const patch of [{themeColors:[]},{themeColors:{unknown:{accent:'#ff0000'}}},{themeColors:{neon:{accent:'red'}}},{themeColors:{neon:{accent:'#ff0000ff'}}},{themeColors:{neon:null}}]){
+    assert.throws(()=>validateLayout({...document,...patch}),/tema/);
   }
 });
 

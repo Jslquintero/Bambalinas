@@ -4,7 +4,7 @@ import { OutputLinks } from './output-controls';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { LayoutLibrary } from './layout-library';
 import { Button, Card, Dialog, Select, Input, Textarea, Badge } from './ui';
-import { maxLayoutFontSize, maxLayoutElements, recommendedMaxElements, themes, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, backgroundBounds, backgroundFields, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, messengerCameraMinSide, messengerCameraMaxSide } from '../../../shared/layout';
+import { maxLayoutFontSize, maxLayoutElements, recommendedMaxElements, themes, themePalettes, themeColorRoles, themePalette, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, backgroundBounds, backgroundFields, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, messengerCameraMinSide, messengerCameraMaxSide } from '../../../shared/layout';
 import { MessengerCameraFrame, MessengerCameraOpening, messengerCameraDefaultColor } from './messenger-camera-frame';
 import { IconRow, IconRowEditor } from './icon-row';
 import { CustomThemeEditor, ThemeSurface } from './custom-theme';
@@ -56,6 +56,8 @@ const backgroundHandles = [
 
 export function LayoutCanvas({ document, selected, select, update, updateBackground, remove, guides=false, selectedIcon, selectIcon, grid=false, gridSize=8 }) {
   const customTheme=document.customThemes?.find(theme=>theme.id===document.theme);
+  const palette=themePalette(document);
+  const themeVars=palette?{'--layout-accent':palette.accent,'--layout-surface':palette.surface,'--layout-title':palette.title,'--layout-text':palette.text}:undefined;
   const canvasId=useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const openings=document.elements.filter(e=>!e.hidden&&e.kind!=='taskbar'&&e.kind!=='icons'&&e.kind!=='image');
   // Rebind the SVG resource when a cutout is removed so composited media repaints too.
@@ -130,7 +132,7 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
     }
     update(d.element.id,gridTransform(d.element,dx,dy,width,height,{resize:d.resize,step:gridSize,snap:grid&&!event.altKey,lockAxis:event.shiftKey}));
   };
-  return <div ref={canvas} tabIndex={update?0:undefined} aria-label={update?'Lienzo editable. Selecciona un elemento y pulsa Supr para eliminarlo.':undefined} className={`layout-canvas theme-${customTheme?'custom':document.theme} ${update?'editable':''}`} style={{aspectRatio:`${width} / ${height}`}} onPointerMove={move} onPointerUp={event=>end(event,true)} onPointerCancel={event=>end(event,false)} onLostPointerCapture={event=>{if(event.target===canvas.current)end(event,false);}}>
+  return <div ref={canvas} tabIndex={update?0:undefined} aria-label={update?'Lienzo editable. Selecciona un elemento y pulsa Supr para eliminarlo.':undefined} className={`layout-canvas theme-${customTheme?'custom':document.theme} ${update?'editable':''}`} style={{aspectRatio:`${width} / ${height}`,...themeVars}} onPointerMove={move} onPointerUp={event=>end(event,true)} onPointerCancel={event=>end(event,false)} onLostPointerCapture={event=>{if(event.target===canvas.current)end(event,false);}}>
     <div ref={plane} className="layout-plane" data-width={width} data-height={height} style={{width,height,transform:`translate(-50%, -50%) scale(${scale})`}}><ThemeSurface theme={customTheme}>
     {backgroundMode(document)!=='transparent'&&<svg className="layout-background" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true"><defs><mask key={maskId} id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}><rect width={width} height={height} fill="white"/>{openings.map(e=>{
       if(e.kind===messengerCameraKind)return <MessengerCameraOpening key={e.id} element={e} width={width} height={height}/>;
@@ -285,7 +287,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const applyTemplate = template => {
     const next=layoutTemplates[template];
     if(!next)return;
-    commit({...createVerticalLayout(template,Object.hasOwn(themes,draft.theme)?draft.theme:'dark'),theme:draft.theme,...(draft.customThemes?{customThemes:draft.customThemes}:{})});
+    commit({...createVerticalLayout(template,Object.hasOwn(themes,draft.theme)?draft.theme:'dark'),theme:draft.theme,...(draft.customThemes?{customThemes:draft.customThemes}:{}),...(draft.themeColors?{themeColors:draft.themeColors}:{})});
     setTemplateUndo(next.name);
     setSelected('camera');setTemplatesOpen(false);
     notice?.(`Plantilla «${next.name}» aplicada. Puedes deshacerla.`,{type:'info'});
@@ -366,6 +368,33 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const preset = width===1080&&height===1920 ? 'portrait' : width===1920&&height===1080 ? 'landscape' : 'custom';
   const activeCustomTheme = draft.customThemes?.find(theme=>theme.id===draft.theme);
   const themeLabel = themes[draft.theme] ?? activeCustomTheme?.name ?? 'Tema personalizado';
+  const builtinTheme = Object.hasOwn(themes,draft.theme);
+  const palette = builtinTheme ? themePalette(draft) : null;
+  const setThemeColor = (key,value) => commitEdit(d=>{
+    if(!Object.hasOwn(themes,d.theme))return d;
+    const themeColors = {...d.themeColors};
+    const next = {...themeColors[d.theme]};
+    if(value.toLowerCase()===themePalettes[d.theme][key]) delete next[key]; else next[key]=value.toLowerCase();
+    if(Object.keys(next).length) themeColors[d.theme]=next; else delete themeColors[d.theme];
+    if(Object.keys(themeColors).length) return {...d,themeColors};
+    const {themeColors: _themeColors, ...rest} = d;
+    return rest;
+  },'theme-color:'+draft.theme+':'+key);
+  const resetThemeColors = () => commitEdit(d=>{
+    if(!d.themeColors?.[d.theme])return d;
+    const themeColors = {...d.themeColors};
+    delete themeColors[d.theme];
+    if(Object.keys(themeColors).length) return {...d,themeColors};
+    const {themeColors: _themeColors, ...rest} = d;
+    return rest;
+  },'theme-colors-reset:'+draft.theme);
+  const themePreviewStyle = id => {
+    const base = themePalettes[id];
+    const custom = draft.themeColors?.[id];
+    if(!base || !custom) return undefined;
+    const merged = {...base, ...custom};
+    return {borderTopColor:merged.title, background:merged.surface};
+  };
   const mediaMode = draft.backgroundVideo ? 'video' : 'image';
   const hasMedia = Boolean(draft.backgroundVideo || draft.backgroundImage);
   const backgroundLabel = backgroundLabels[backgroundMode(draft)] ?? 'Fondo';
@@ -418,7 +447,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
           <div className="layout-block-head"><h3><Palette size={14}/>Estilo</h3><span className="layout-block-meta">{themeLabel}</span></div>
           <div className="layout-theme-grid">
             {Object.entries(themes).map(([id,name])=><button key={id} type="button" data-theme={id} className="layout-theme-card" aria-pressed={draft.theme===id} onClick={()=>change({theme:id})}>
-              <span className="layout-theme-preview" aria-hidden="true"/><span className="layout-theme-name">{name}</span>
+              <span className="layout-theme-preview" aria-hidden="true" style={themePreviewStyle(id)}/><span className="layout-theme-name">{name}</span>
             </button>)}
             <button type="button" className="layout-theme-card is-manage" aria-pressed={Boolean(activeCustomTheme)} onClick={()=>setThemeOpen(true)}>
               <span className="layout-theme-preview layout-theme-preview-custom" aria-hidden="true"><Palette size={14}/></span>
@@ -426,6 +455,14 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
               <small>{activeCustomTheme ? 'En uso · gestionar' : 'Crear o importar'}</small>
             </button>
           </div>
+          {palette&&<div className="layout-theme-colors">
+            <div className="layout-block-head"><h3><Palette size={14}/>Colores del tema</h3><span className="layout-block-meta">{themeLabel}</span></div>
+            <div className="layout-field-grid">
+              {themeColorRoles.map(role=>{const label=draft.theme==='xp'?role.xpLabel??role.label:role.label;return <label key={role.key}>{label}<span className="layout-color-field"><Input type="color" aria-label={label+' del tema'} value={palette[role.key]} onChange={event=>setThemeColor(role.key,event.target.value)}/><span>{palette[role.key]}</span></span></label>;})}
+            </div>
+            {draft.themeColors?.[draft.theme]&&<Button variant="outline" size="sm" onClick={resetThemeColors}>Restablecer colores del tema</Button>}
+            <p className="layout-note"><Palette size={13}/>Puedes cambiar los colores del tema predefinido sin modificar su estructura.</p>
+          </div>}
         </div>
         <details className="layout-fold" open>
           <summary><span>Lienzo</span><span className="layout-fold-meta">{width} × {height}</span></summary>

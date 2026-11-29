@@ -480,6 +480,26 @@ test('Ctrl+Z undoes layout edits and Ctrl+Shift+Z / Ctrl+Y redo them',async t=>{
   assert.equal(title().value,'Escena editada','Ctrl+Y also redoes the edit');
 });
 
+test('premade theme colors can be customized per theme and reset',async t=>{
+  const requests=[];
+  const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});
+  const canvas=()=>f.window.document.querySelector('.layout-stage .layout-canvas');
+  assert.equal(f.window.document.querySelector('[aria-label="Acento y bordes del tema"]').value,'#0751e5');
+  await f.input('[aria-label="Acento y bordes del tema"]','#ff0000');
+  await until(()=>requests.at(-1)?.themeColors?.xp?.accent==='#ff0000');
+  assert.equal(canvas().style.getPropertyValue('--layout-accent'),'#ff0000');
+  f.window.document.querySelector('.layout-theme-card[data-theme="neon"]').click();
+  await until(()=>f.window.document.querySelector('.layout-theme-card[data-theme="neon"]').getAttribute('aria-pressed')==='true');
+  assert.equal(f.window.document.querySelector('[aria-label="Acento y bordes del tema"]').value,'#cf68ff','Each theme starts from its own palette');
+  await f.input('[aria-label="Acento y bordes del tema"]','#00ff00');
+  await until(()=>requests.at(-1)?.themeColors?.neon?.accent==='#00ff00');
+  assert.equal(requests.at(-1).themeColors.xp.accent,'#ff0000','Built-in themes keep independent colors');
+  assert.equal(canvas().style.getPropertyValue('--layout-accent'),'#00ff00');
+  await f.click('Restablecer colores del tema');
+  await until(()=>requests.at(-1)?.theme==='neon'&&!requests.at(-1).themeColors?.neon);
+  assert.equal(requests.at(-1).themeColors.xp.accent,'#ff0000');
+});
+
 test('custom canvas dimensions autosave and drive preview and pixel properties',async t=>{
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});

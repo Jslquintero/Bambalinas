@@ -481,6 +481,20 @@
   line-height: 1.35;
 }
 
+.app-shell .layout-theme-colors {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--studio-border);
+}
+
+.app-shell .layout-theme-colors .layout-field-grid {
+  margin-bottom: 10px;
+}
+
+.app-shell .layout-theme-colors .layout-note {
+  margin-top: 10px;
+}
+
 /* ---------- Secciones plegables ---------- */
 .app-shell .layout-editor .layout-fold {
   margin: 0;

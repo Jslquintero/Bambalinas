@@ -1,5 +1,22 @@
 import { validateCustomThemes } from './custom-themes.js';
 export const themes = { xp: 'Windows XP', dark: 'Estudio oscuro', neon: 'Neón', minimal: 'Minimalista' };
+export const themePalettes = {
+  xp: { accent:'#0751e5', surface:'#245edb', title:'#0865f5', text:'#ffffff' },
+  dark: { accent:'#526079', surface:'#161e2d', title:'#303f59', text:'#f5f7ff' },
+  neon: { accent:'#cf68ff', surface:'#170d26', title:'#522672', text:'#f7e5ff' },
+  minimal: { accent:'#c7cbd2', surface:'#ffffff', title:'#f0f1f4', text:'#212630' },
+};
+export const themeColorRoles = [
+  { key:'accent', label:'Acento y bordes' },
+  { key:'surface', label:'Fondo de ventanas', xpLabel:'Barra de tareas' },
+  { key:'title', label:'Barra de título' },
+  { key:'text', label:'Texto' },
+];
+export function themePalette(layout) {
+  const base=themePalettes[layout?.theme];
+  if(!base)return null;
+  return {...base,...layout?.themeColors?.[layout.theme]};
+}
 export const messengerCameraKind = 'messenger-camera';
 export const maxLayoutFontSize = 7680;
 
@@ -166,6 +183,22 @@ export function validateLayout(input) {
     const video = input.backgroundVideo;
     if (!(video === '' && input.backgroundMode !== 'video') && !(typeof video==='string' && /^\/notification-assets\/[a-f0-9]{64}\.(mp4|webm)$/.test(video))) throw new Error('Video de fondo inválido');
     extras.backgroundVideo = video;
+  }
+  if (input.themeColors !== undefined) {
+    if (!input.themeColors || typeof input.themeColors !== 'object' || Array.isArray(input.themeColors)) throw new Error('Colores del tema inválidos');
+    extras.themeColors = {};
+    for (const [themeId, palette] of Object.entries(input.themeColors)) {
+      if (!Object.hasOwn(themePalettes, themeId) || !palette || typeof palette !== 'object' || Array.isArray(palette)) throw new Error('Colores del tema inválidos');
+      const clean = {};
+      for (const { key } of themeColorRoles) {
+        const color = palette[key];
+        if (color === undefined) continue;
+        if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Color del tema inválido');
+        if (color.toLowerCase() !== themePalettes[themeId][key]) clean[key] = color.toLowerCase();
+      }
+      if (Object.keys(clean).length) extras.themeColors[themeId] = clean;
+    }
+    if (!Object.keys(extras.themeColors).length) delete extras.themeColors;
   }
   if(imageLength>maxLayoutImageLength)throw new Error('El conjunto de imágenes es demasiado grande. Quita algunas imágenes.');
   return { theme: input.theme, format: input.format, background: input.background, transparent: input.transparent, elements, ...extras };

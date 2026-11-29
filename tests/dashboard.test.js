@@ -121,7 +121,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  assert.equal(vertical.format,'portrait');assert.equal(vertical.theme,'xp');
  assert.equal(vertical.elements.find(e=>e.id==='game').h,37);
  await click('Deshacer plantilla');assert.equal(window.document.querySelectorAll('.layout-layer-select').length,0);
- const backgroundColor=window.document.querySelector('input[type="color"]');
+ const backgroundColor=[...window.document.querySelectorAll('label')].find(label=>label.textContent.startsWith('Color de fondo')).querySelector('input[type="color"]');
  assert.equal(backgroundColor.disabled,false);
  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(backgroundColor,'#cc8844');backgroundColor.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
  assert.equal(window.document.querySelector('.layout-background g rect').getAttribute('fill'),'#cc8844');
