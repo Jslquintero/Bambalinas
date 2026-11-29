@@ -34,6 +34,8 @@ export function widgetStatus({ id, tool, state, online }) {
 
   if (id === 'banners' && !tool.config?.ads?.length) return { label: 'Sin anuncios', tone: 'warn' };
 
+  if (id === 'riot' && !tool.rank) return { label: tool.pending ? 'Consultando' : 'Sin rango', tone: 'warn' };
+
   if (id === 'spotify') {
     if (tool.playback?.playing) return { label: 'Reproduciendo', tone: 'live' };
     if (tool.connected) return { label: 'Esperando reproducción', tone: 'warn' };

@@ -1,4 +1,5 @@
 __pycache__/
+.env
 data/
 modules/tts/.venv/
 modules/tts/runtime/

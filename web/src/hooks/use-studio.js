@@ -47,7 +47,8 @@ export function useStudio(output) {
   useEffect(() => {
     let disconnected = false;
     let rotating = false;
-    const stream = new EventSource(output ? `/api/events?output=${output}` : '/api/events');
+    const design = output === 'riot' ? new URLSearchParams(window.location.search).get('design') || 'principal' : '';
+    const stream = new EventSource(output ? `/api/events?output=${output}` + (design ? '&design=' + encodeURIComponent(design) : '') : '/api/events');
     if (output) stream.addEventListener?.('rotate', () => { rotating = true; });
     stream.onmessage = event => {
       try {

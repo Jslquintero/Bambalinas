@@ -16,6 +16,8 @@ import { createSpotifyModule } from './modules/spotify.js';
 import { createSocialModule } from '../modules/social/index.js';
 import { createBannersModule } from '../modules/banners/index.js';
 
+import { createRiotModule } from '../modules/riot/index.js';
+
 export class Center extends EventEmitter {
   constructor({ root, dataDir = path.join(root, 'data'), processes, tools, legacyFile = path.resolve(root, '..', 'tts', 'settings.json'), desktop } = {}) {
     super(); this.root = root; this.events = []; this.closing = false;
@@ -36,7 +38,8 @@ export class Center extends EventEmitter {
       else if (event.kind === 'gift') { this.gifters.receive(event, owner); this.auction.receive(event, owner); this.notifications.enqueue(event.kind, event); }
       else this.notifications.enqueue(event.kind, event);
     } });
-    this.tools = { ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), notifications: this.notifications, likes:this.likes, gifters:this.gifters, auction:this.auction, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
+    this.riot = createRiotModule(context);
+    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), notifications: this.notifications, likes:this.likes, gifters:this.gifters, auction:this.auction, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
   }
   log(text) {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
@@ -57,6 +60,10 @@ export class Center extends EventEmitter {
     if (this.closing) throw new Error('El centro se está cerrando');
     if (['tts/refresh', 'tts/install-pocket'].includes(action) && this.tts.resources.task?.running) throw new Error('Espera a que termine la tarea actual');
     switch (action) {
+      case 'riot/save': this.riot.save(body); break;
+      case 'riot/output': this.riot.saveOutput(body); break;
+      case 'riot/refresh': await this.riot.refreshOne(body.id,true); break;
+      case 'riot/delete': this.riot.remove(body.id); break;
       case 'spotify/save': this.spotify.save(body); break;
       case 'spotify/connect': return this.spotify.connect(origin);
       case 'spotify/disconnect': this.spotify.disconnect(); break;
@@ -124,6 +131,7 @@ export class Center extends EventEmitter {
   }
   async close() {
     this.closing = true;
+    this.riot.close();
     this.spotify.close();
     this.notifications.close();
     this.likes.close();

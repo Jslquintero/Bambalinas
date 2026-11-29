@@ -46,12 +46,13 @@ export const baseThemeCSS=`/* Plantilla editable. Solo afecta a este overlay.
 }
 `;
 
-export function validateThemeCSS(css) {
-  if(typeof css!=='string'||css.length>20000)throw new Error('El CSS admite hasta 20 000 caracteres.');
+export function validateThemeCSS(css, { maxLength = 20000, allowLayers = false } = {}) {
+  if(typeof css!=='string'||css.length>maxLength)throw new Error('El CSS admite hasta '+maxLength.toLocaleString('es')+' caracteres.');
   let root;
   try{root=parse(css,{map:false});}
   catch(error){throw new Error(`CSS: ${error.reason||error.message} (línea ${error.line||1}, columna ${error.column||1}).`);}
   root.walkAtRules(rule=>{
+    if(allowLayers && rule.name.toLowerCase()==='layer')return;
     if(!['media','supports','container','keyframes','-webkit-keyframes'].includes(rule.name.toLowerCase()))throw new Error(`@${rule.name} no está disponible. Usa estilos locales, @media, @supports o @keyframes.`);
   });
   return css;

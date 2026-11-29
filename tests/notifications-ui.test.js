@@ -16,6 +16,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   publish({
     token: 'test', settings: defaults, tts: { resources: {} }, events: [],
     tools: {
+      riot: { url: '/output/rank-card#tiktok.studio' },
       layout: { running: true, compositions: [{ id: 'pausa', name: 'Pausa' }] },
       ads: { available: true, running: false, url: 'http://127.0.0.1:17843' },
       notifications: { config: defaultNotifications, url: '/?notifications-output=1#tiktok.studio' },
@@ -51,12 +52,12 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   await until(() => doc.querySelector('.home select'));
   const menuItems = id => [...doc.querySelectorAll(`#nav-${id}-items > .nav-item`)].map(button => button.textContent);
   assert.deepEqual(menuItems('general'), ['Vista general', 'Chat en voz alta']);
-  assert.deepEqual(menuItems('widgets'), ['Editor de escenas', 'Alertas del directo', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
+  assert.deepEqual(menuItems('widgets'), ['Tarjeta de rango', 'Editor de escenas', 'Alertas del directo', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
   assert.deepEqual(menuItems('rankings'), ['Quién da más «Me gusta»', 'Quién envía más regalos']);
   assert.deepEqual([...doc.querySelectorAll('#nav-publicidad-items > .nav-item')].map(button => button.textContent), ['Cola de anuncios', 'Anuncios rotativos']);
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-rankings"]'));
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-publicidad"]'));
-  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Editor de escenas', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
+  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Tarjeta de rango', 'Editor de escenas', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
   const widgetsToggle = doc.querySelector('[aria-labelledby="nav-widgets"] .nav-category-toggle');
   widgetsToggle.click(); await pause();
   assert.equal(doc.querySelector('#nav-widgets-items').hidden, true);
@@ -64,6 +65,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   assert.match(window.localStorage.getItem('live-studio.sidebar.collapsed.v1'), /"widgets":true/);
   widgetsToggle.click(); await pause();
   assert.equal(doc.querySelector('#nav-widgets-items').hidden, false);
+  await copy('Copiar URL de Tarjeta de rango', origin + '/output/rank-card#tiktok.studio');
   await copy('Copiar URL de Editor de escenas', origin + '/output/layout#tiktok.studio');
   const select = doc.querySelector('.home select');
   select.value = 'pausa';
@@ -84,7 +86,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   clipboardAvailable = false;
   spotifyCopy.click();
   await until(() => doc.querySelector('.home-copy-fallback code')?.textContent === origin + '/output/music#tiktok.studio');
-  assert.equal(doc.querySelectorAll('.home .home-copy-actions button').length, 11);
+  assert.equal(doc.querySelectorAll('.home .home-copy-actions button').length, 12);
   assert.equal(window.location.pathname, '/');
   assert.equal(requests.length, 0);
 
@@ -94,6 +96,121 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   homeButtons.find(button => button.textContent === 'Cola de anuncios').click();
   await until(() => requests.some(request => request.url === '/api/start' && request.body.tool === 'ads'));
   assert.equal(window.location.pathname, '/ads');
+});
+
+test('Riot renders saved outputs from a still-running legacy server', async t => {
+  const { window, publish } = await mount(t, '/riot');
+  const config = { riotId:'Jugador#LAN', region:'la1', queue:'RANKED_SOLO_5x5' };
+  publish({token:'test', settings:defaults, tts:{resources:{}},events:[],tools:{layout:{},riot:{
+    config, rank:{tier:'GOLD',division:'IV',lp:10}, outputs:[{id:'principal',name:'Salida principal',format:'horizontal'}]
+  }}});
+  await until(() => window.document.querySelector('.rank-card strong')?.textContent.includes('Oro IV'));
+  assert.match(window.document.querySelector('.rank-select-row').textContent,/Jugador#LAN/);
+});
+
+test('Riot list edits accounts independently and dispatches refresh and delete by ID', async t => {
+  const { window, requests, publish } = await mount(t, '/rank-card');
+  window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  window.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  const doc = window.document;
+  const config = { riotId:'Jugador#LAN', region:'la1', queue:'RANKED_SOLO_5x5' };
+  const output = { id:'principal',name:'Jugador#LAN',game:'lol',format:'horizontal',config };
+  publish({ token:'test',settings:defaults,tts:{resources:{}},events:[],tools:{layout:{},riot:{outputs:[output],config}} });
+  await until(() => doc.querySelector('.rank-edit-row'));
+  doc.querySelector('.rank-edit-row').click();
+  await until(() => doc.querySelector('.rank-dialog[open]'));
+  assert.equal(doc.querySelector('.rank-dialog input').value, config.riotId);
+  assert.equal(doc.querySelector('.rank-dialog select').value,'la1');
+  assert.equal(doc.querySelector('.rank-dialog [role="switch"]'),null);
+  doc.querySelector('.rank-dialog [type="submit"]').click();
+  await until(() => requests.at(-1)?.url === '/api/riot/output');
+  assert.equal(requests.at(-1).body.id,output.id);
+  for (const [label,action] of [['Actualizar','refresh'],['Eliminar','delete']]) {
+    window.confirm = () => true;
+    [...doc.querySelectorAll('.rank-list button')].find(button => button.textContent === label).click();
+    await until(() => requests.at(-1)?.url === '/api/riot/'+action);
+    assert.deepEqual(requests.at(-1).body,{id:output.id});
+  }
+});
+
+test('Riot history switches between five results without portraits and ten with portraits', async t => {
+  const {window,publish} = await mount(t,'/output/rank-card');
+  const history = Array.from({length:20},(_,i) => ({champion:'Ahri',win:i<5}));
+  const output = {id:'principal',config:{riotId:'Jugador#LAN',queue:'RANKED_SOLO_5x5'},rank:{tier:'GOLD',stats:{history}},visibleStats:['recent']};
+  const show = options => publish({tools:{riot:{outputs:[{...output,...options}]}}});
+  const doc = window.document;
+  show({historyLimit:5,championIcons:false});
+  await until(() => doc.querySelectorAll('.rank-history li').length === 5);
+  assert.equal(doc.querySelectorAll('.rank-history img').length,0);
+  assert.match(doc.querySelector('.rank-history-summary').textContent,/100 %/);
+  show({});
+  await until(() => doc.querySelectorAll('.rank-history img').length === 10);
+  assert.match(doc.querySelector('.rank-history-summary').textContent,/50 %/);
+});
+
+test('Riot vertical output frames the account icon and groups enabled results below the name', async t => {
+  const {window,publish} = await mount(t,'/output/rank-card');
+  publish({tools:{riot:{outputs:[{id:'principal',format:'vertical',config:{riotId:'Jugador#LAN',queue:'RANKED_SOLO_5x5'},
+    rank:{tier:'GRANDMASTER',profileIconId:685,level:101,lp:889,stats:{wins:82,losses:42,winrate:'66%'}},visibleStats:['wins','losses','winrate']}]}}});
+  const doc = window.document;
+  await until(() => doc.querySelector('.rank-crest .rank-profile-icon'));
+  assert.ok(doc.querySelector('.rank-crest .rank-emblem'));
+  assert.equal(doc.querySelector('.rank-level').textContent,'101');
+  assert.equal(doc.querySelector('.rank-nameplate .rank-player').textContent,'Jugador');
+  assert.deepEqual([...doc.querySelectorAll('.rank-record b')].map(b=>b.textContent),['82 V','42 D','66%']);
+});
+
+test('Riot output shows the selected rank and replaces it on an unranked update', async t => {
+  const { window, publish } = await mount(t, '/?riot-output=1');
+  const config = { riotId: 'Jugador#LAN', queue: 'RANKED_SOLO_5x5' };
+  publish({ tools: { riot: { config, rank: { tier: 'DIAMOND', division: 'IV', lp: 62 } } } });
+  await until(() => window.document.querySelector('.rank-card strong')?.textContent.includes('Diamante IV'));
+  assert.match(window.document.querySelector('.rank-card').textContent, /62 LP/);
+  publish({ tools: { riot: { config, rank: { tier: 'UNRANKED' } } } });
+  await until(() => window.document.querySelector('.rank-card strong')?.textContent.includes('Sin clasificar'));
+  assert.doesNotMatch(window.document.querySelector('.rank-card').textContent, /62 LP/);
+});
+
+test('Rank card loads the selected local font and isolates CSS for the requested output', async t => {
+  const {window,publish} = await mount(t,'/output/rank-card?design=segunda');
+  const doc = window.document;
+  const font = 'a'.repeat(24);
+  const card = {id:'segunda',config:{riotId:'Jugador#LAN'},rank:{tier:'GOLD'},fontFamily:'google:'+font,customCss:'.riot-player { color: lime; }'};
+  const show = cssEnabled => publish({tools:{riot:{outputs:[{...card,id:'principal',customCss:''},{...card,cssEnabled}]}}});
+  show(true);
+  await until(() => doc.querySelector('.rank-css-surface')?.shadowRoot?.querySelector('.rank-player'));
+  const root = doc.querySelector('.rank-css-surface').shadowRoot;
+  assert.ok(root.querySelector('style').textContent.endsWith('.rank-player { color: lime; }'));
+  publish({tools:{riot:{outputs:[{...card,stylesheet:'.rank-card { display: grid; }'}]}}});
+  await until(() => root.querySelector('style').textContent === '.rank-card { display: grid; }');
+  assert.ok(doc.querySelector('link[href="/notification-fonts/'+font+'.css"]'));
+  show(false);
+  await until(() => doc.querySelector('.rank-card'));
+  assert.equal(doc.querySelector('.rank-card').dataset.font,card.fontFamily);
+  assert.equal(doc.querySelector('.rank-css-surface'),null);
+});
+
+test('Rank card advanced editor opens the full stylesheet and saves a replacement', async t => {
+  const {window,publish,requests} = await mount(t,'/rank-card');
+  const doc = window.document;
+  const config = {riotId:'Jugador#LAN',region:'la1',queue:'RANKED_SOLO_5x5'};
+  publish({token:'test',settings:defaults,tts:{resources:{}},events:[],tools:{layout:{},riot:{config,outputs:[{id:'principal',game:'lol',config,name:'Principal'}]}}});
+  await until(() => doc.querySelector('.rank-list'));
+  const advanced = [...doc.querySelectorAll('[role=tab]')].find(tab => tab.textContent === 'Avanzado');
+  advanced.dispatchEvent(new window.MouseEvent('mousedown',{button:0,bubbles:true}));
+  advanced.click();
+  await until(() => doc.querySelector('.rank-css-editor'));
+  const editor = doc.querySelector('.rank-css-editor');
+  assert.match(editor.value,/\.rank-card\s*\{/);
+  assert.match(editor.value,/\.rank-history img/);
+  assert.match(editor.value,/data-format="ledger"/);
+  assert.doesNotMatch(editor.value,/\.riot-|\.rank-editor/);
+  const css = '.rank-card { padding: 32px; }';
+  Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set.call(editor,css);
+  editor.dispatchEvent(new window.Event('input',{bubbles:true}));
+  await until(() => doc.querySelector('.rank-css-surface')?.shadowRoot?.querySelector('style')?.textContent === css);
+  [...doc.querySelectorAll('button')].find(button => button.textContent === 'Guardar CSS').click();
+  await until(() => requests.some(request => request.body.stylesheet === css && request.body.id === 'principal'));
 });
 
 test('Top likes applies custom CSS inside an isolated output and changes sides live',async t=>{

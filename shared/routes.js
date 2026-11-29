@@ -1,7 +1,13 @@
+export const rankCardOutputPath = '/output/rank-card';
+export function rankCardUrl(id) {
+  const design = id && id !== 'principal' ? '?design=' + encodeURIComponent(id) : '';
+  return rankCardOutputPath + design + '#tiktok.studio';
+}
 export const songOutputPath = '/output/music';
-export const routes = { home: '/', tts: '/tts', layout: '/layout', ads: '/ads', notifications: '/notifications', likes:'/likes', gifters:'/gifters', auction:'/auction', commands:'/commands', spotify:'/music', social:'/social', banners:'/banners' };
+export const routes = { riot: '/rank-card', home: '/', tts: '/tts', layout: '/layout', ads: '/ads', notifications: '/notifications', likes:'/likes', gifters:'/gifters', auction:'/auction', commands:'/commands', spotify:'/music', social:'/social', banners:'/banners' };
 export function viewForPath(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/riot') return 'riot';
   if(/^\/layout\/[a-zA-Z0-9-]{1,80}$/.test(path))return 'layout:'+path.split('/')[2];
   return Object.keys(routes).find(view => routes[view] === path) ?? null;
 }

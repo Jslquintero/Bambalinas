@@ -720,6 +720,7 @@ body {
 
 /* Previews y paneles con fondo propio */
 .app-shell .notification-stage,
+.app-shell .rank-preview,
 .app-shell .theme-preview-stage,
 .app-shell .layout-stage .layout-canvas,
 .app-shell .likes-preview,
