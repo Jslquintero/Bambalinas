@@ -18,7 +18,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
     tools: {
       riot: { url: '/output/rank-card#tiktok.studio' },
       layout: { running: true, compositions: [{ id: 'pausa', name: 'Pausa' }] },
-      ads: { available: true, running: false, url: 'http://127.0.0.1:17843' },
+      ads: { available: true, running: true, videos: [], config: { minutes: 15, homeKey: '', adsKey: '', shuffle: false }, url: '/?ads-output=1#tiktok.studio' },
       notifications: { config: defaultNotifications, url: '/?notifications-output=1#tiktok.studio' },
       likes: { config: defaultLikes, url: '/?likes-output=1#tiktok.studio' },
       gifters: { config: defaultGifters, url: '/?gifters-output=1#tiktok.studio' },
@@ -71,7 +71,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   select.value = 'pausa';
   select.dispatchEvent(new window.Event('change', { bubbles: true }));
   await copy('Copiar URL de Pausa', origin + '/output/layout/pausa#tiktok.studio');
-  await copy('Copiar URL de Cola de anuncios', 'http://127.0.0.1:17843/output#tiktok.studio');
+  await copy('Copiar URL de Cola de anuncios', origin + '/?ads-output=1#tiktok.studio');
   await copy('Copiar URL de Alertas del directo', origin + '/?notifications-output=1#tiktok.studio');
   await copy('Copiar URL de Quién da más «Me gusta»', origin + '/?likes-output=1#tiktok.studio');
   await copy('Copiar URL de Quién envía más regalos', origin + '/?gifters-output=1#tiktok.studio');
@@ -739,4 +739,153 @@ test('installing a Google font selects its local family and autosaves it',async 
   assert.equal(requests.find(r=>r.url==='/api/notifications/fonts/install').body.name,'Montserrat');
   assert.equal(requests.find(r=>r.url==='/api/notifications/save').body.fontFamily,'google:'+id);
   assert.ok(window.document.head.querySelector('link[href="/notification-fonts/'+id+'.css"]'));
+});
+
+test('ad editor submits Home and Ctrl+Delete from the scene shortcut fields', async t => {
+  const { window, publish, requests } = await mount(t, '/ads');
+  const config = { minutes: 5, shuffle: false, homeKey: '', adsKey: '' };
+  const ads = { config, url: '/?ads-output=1', videos: [{id:'a', name:'A', duration:2}] };
+  publish({ token:'test', settings:defaults, tts:{resources:{}}, events:[], tools:{layout:{}, ads} });
+  await until(() => window.document.querySelectorAll('.ads-key-picker').length === 2);
+  const [adPicker, homePicker] = window.document.querySelectorAll('.ads-key-picker');
+  const choose = (group, key) => {
+    const dropdown = group.querySelector('select');
+    dropdown.value = key;
+    dropdown.dispatchEvent(new window.Event('change', {bubbles:true}));
+  };
+  const toggle = (group, label) => [...group.querySelectorAll('button')].find(button => button.textContent === label).click();
+  choose(adPicker, 'Delete');
+  toggle(adPicker, 'Ctrl');
+  choose(homePicker, 'Home');
+  await pause();
+  Array.from(window.document.querySelectorAll('button')).find(b => b.textContent === 'Iniciar programación').click();
+  await until(() => requests.some(r => r.url === '/api/ads/arm'));
+  assert.deepEqual(requests.find(r => r.url === '/api/ads/arm').body, {...config, homeKey:'Home', adsKey:'Ctrl+Delete'});
+});
+
+test('ad editor uses the system browser for opening and reuses a connected output for tests', async t => {
+  const { window, publish, requests } = await mount(t, '/ads');
+  const ads = { config: { minutes: 5, shuffle: false, homeKey: '', adsKey: '' }, url: '/?ads-output=1', videos: [{id:'a', name:'A', duration:2}] };
+  const snapshot = { token:'test', settings:defaults, tts:{resources:{}}, events:[], tools:{layout:{}, ads} };
+  const click = label => [...window.document.querySelectorAll('button')].find(b => b.textContent === label).click();
+  const actions = () => requests.map(r => r.url).filter(url => url.startsWith('/api/ads/'));
+  publish(snapshot);
+  await until(() => window.document.querySelector('.ads-output-card'));
+  click('Abrir salida');
+  await until(() => actions().length === 1);
+  click('Probar salida');
+  await until(() => actions().length === 3);
+  publish({ ...snapshot, adsOutputConnected: true });
+  await pause();
+  click('Probar salida');
+  await until(() => actions().length === 4);
+  assert.deepEqual(actions(), ['/api/ads/open-output', '/api/ads/open-output', '/api/ads/test', '/api/ads/test']);
+});
+
+test('scene key picker saves Shift+PageDown with Delete or Backquote', async t => {
+  const { window, publish, requests } = await mount(t, '/ads');
+  const config = {minutes:5, shuffle:false, adsKey:'', homeKey:''};
+  publish({token:'test', settings:defaults, tts:{resources:{}}, events:[], tools:{ layout:{}, ads:{config, videos:[], url:'/?ads-output=1'} }});
+  await until(() => window.document.querySelectorAll('.ads-key-picker').length === 2);
+  const [ads, home] = window.document.querySelectorAll('.ads-key-picker');
+  function select(group, key) {
+    const dropdown = group.querySelector('select');
+    dropdown.value = key;
+    dropdown.dispatchEvent(new window.Event('change', {bubbles:true}));
+  }
+  select(home, 'PageDown');
+  [...home.querySelectorAll('button')].find(button => button.textContent === 'Shift').click();
+  await pause();
+  for (const key of ['Delete', '`']) {
+    select(ads, key);
+    await pause();
+    [...window.document.querySelectorAll('button')].find(b => b.textContent === 'Guardar ajustes').click();
+    await until(() => requests.some(r => r.url === '/api/ads/bindings' && r.body.adsKey === key));
+    assert.deepEqual(requests.at(-1).body, {adsKey:key, homeKey:'Shift+PageDown', outputWidth:1080, outputHeight:1920});
+  }
+});
+
+test('ad queue selects every video and deletes them in bulk', async t => {
+  const { window, publish, requests } = await mount(t, '/ads');
+  const videos = [
+    { id: 'a', name: 'A', duration: 2, mime: 'video/mp4' },
+    { id: 'b', name: 'B', duration: 3, mime: 'video/mp4' },
+  ];
+  publish({ token:'test', settings:defaults, tts:{resources:{}}, events:[], tools:{ layout:{}, ads:{ config:{ minutes:5, shuffle:false, adsKey:'', homeKey:'', outputWidth:1080, outputHeight:1920 }, videos, url:'/?ads-output=1' } } });
+  await until(() => window.document.querySelector('.ads-video-list'));
+  window.document.querySelector('input[aria-label="Seleccionar todos los videos"]').click();
+  await pause();
+  assert.equal(window.document.querySelectorAll('.ads-video-list li.is-selected').length, 2);
+  [...window.document.querySelectorAll('button')].find(button => button.textContent.startsWith('Eliminar')).click();
+  await until(() => requests.some(request => request.url === '/api/ads/edit'));
+  assert.deepEqual(requests.find(request => request.url === '/api/ads/edit').body, { operation: 'remove-many', ids: ['a', 'b'] });
+});
+
+test('ad output size and aspect ratio update the draft and save with the bindings', async t => {
+  const { window, publish, requests } = await mount(t, '/ads');
+  const config = { minutes:5, shuffle:false, adsKey:'Delete', homeKey:'Home', outputWidth:1080, outputHeight:1920 };
+  publish({ token:'test', settings:defaults, tts:{resources:{}}, events:[], tools:{ layout:{}, ads:{ config, videos:[], url:'/?ads-output=1' } } });
+  await until(() => window.document.querySelector('input[aria-label="Ancho de salida"]'));
+  const ratio = [...window.document.querySelectorAll('.ads-panel select')].find(select => [...select.options].some(option => option.value === '9:16'));
+  ratio.value = '16:9';
+  ratio.dispatchEvent(new window.Event('change', { bubbles:true }));
+  await pause();
+  assert.equal(window.document.querySelector('input[aria-label="Ancho de salida"]').value, '1080');
+  assert.equal(window.document.querySelector('input[aria-label="Alto de salida"]').value, '608');
+  [...window.document.querySelectorAll('button')].find(button => button.textContent === 'Guardar ajustes').click();
+  await until(() => requests.some(request => request.url === '/api/ads/bindings'));
+  assert.deepEqual(requests.find(request => request.url === '/api/ads/bindings').body, { adsKey:'Delete', homeKey:'Home', outputWidth:1080, outputHeight:608 });
+});
+
+test('ad editor offers detected TikTok scenes and tests the chosen shortcut', async t => {
+  const { window, publish, requests } = await mount(t, '/ads');
+  const config = { minutes: 5, shuffle: false, adsKey: '', homeKey: '' };
+  const scenes = [
+    { id: 'lol', name: 'League of Legends', orientation: 'vertical', hotkey: 'Ctrl+`' },
+    { id: 'ads', name: 'Anuncios', orientation: 'vertical', hotkey: 'Shift+PageDown' },
+  ];
+  publish({ token:'test', settings:defaults, tts:{resources:{}}, events:[], tools:{ layout:{}, ads:{ config, url:'/?ads-output=1', videos:[], scenes } } });
+  await until(() => window.document.querySelectorAll('.ads-binding select').length === 2);
+  const [adsSelect] = window.document.querySelectorAll('.ads-binding select');
+  assert.ok([...adsSelect.options].some(option => option.textContent === 'Anuncios · Shift+PageDown'));
+  adsSelect.value = 'Shift+PageDown';
+  adsSelect.dispatchEvent(new window.Event('change', { bubbles:true }));
+  await pause();
+  assert.match(window.document.querySelector('.ads-binding .ads-binding-status').textContent, /Anuncios/);
+  [...window.document.querySelectorAll('.ads-binding button')].find(button => button.textContent === 'Probar atajo').click();
+  await until(() => requests.some(request => request.url === '/api/ads/press'));
+  assert.deepEqual(requests.find(request => request.url === '/api/ads/press').body, { value: 'Shift+PageDown' });
+  [...window.document.querySelectorAll('button')].find(button => button.textContent === 'Actualizar escenas').click();
+  await until(() => requests.some(request => request.url === '/api/ads/refresh-scenes'));
+});
+
+test('ad output reuses the video element and loads the next clip', async t => {
+  const { window, publish } = await mount(t, '/?ads-output=1');
+  publish({ tools: { ads: { current: { id: 'a', ticket: 't1' } } } });
+  await until(() => window.document.querySelector('video')?.playCalls);
+  const video = window.document.querySelector('video');
+  assert.equal(video.getAttribute('src'), '/ad-videos/a');
+  publish({ tools: { ads: { current: { id: 'b', ticket: 't2' } } } });
+  await until(() => video.getAttribute('src') === '/ad-videos/b' && video.playCalls === 2);
+  assert.equal(window.document.querySelector('video'), video);
+});
+
+test('ad widget plays with audio and acknowledges the clip that ended', async t => {
+  const { window, publish } = await mount(t, '/?ads-output=1');
+  const reports = [];
+  window.fetch = async (url, options) => { reports.push([url, options.headers]); return { ok: true }; };
+  const clip = { id: 'first', ticket: 'run-1' };
+  publish({ tools: { ads: { current: clip } } });
+  await until(() => window.document.querySelector('video')?.playCalls);
+  const video = window.document.querySelector('video');
+  assert.equal(video.getAttribute('src'), '/ad-videos/first');
+  assert.equal(video.muted, false);
+  publish({ tools: { ads: { current: clip } } });
+  await pause();
+  assert.equal(window.document.querySelector('video'), video);
+  video.dispatchEvent(new window.Event('ended'));
+  assert.equal(reports[0][0], '/api/ads/playback?event=ended');
+  assert.equal(reports[0][1]['X-Ad-Ticket'], 'run-1');
+  publish({ tools: { ads: { current: null } } });
+  await until(() => !window.document.querySelector('video'));
 });

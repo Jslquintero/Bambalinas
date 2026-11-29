@@ -60,6 +60,15 @@ export class Center extends EventEmitter {
     if (this.closing) throw new Error('El centro se está cerrando');
     if (['tts/refresh', 'tts/install-pocket'].includes(action) && this.tts.resources.task?.running) throw new Error('Espera a que termine la tarea actual');
     switch (action) {
+      case 'ads/edit': this.tools.ads.edit(body); break;
+      case 'ads/arm': await this.tools.ads.arm(body); break;
+      case 'ads/bindings': this.tools.ads.saveBindings(body); break;
+      case 'ads/press': await this.tools.ads.pressBinding(body.value); break;
+      case 'ads/refresh-scenes': return this.tools.ads.refreshScenes();
+      case 'ads/open-output': await this.tools.ads.openOutput(origin); break;
+      case 'ads/test': await this.tools.ads.test(); break;
+      case 'ads/cancel-test': await this.tools.ads.cancelTest(); break;
+      case 'ads/stop': await this.tools.ads.stop(); break;
       case 'riot/save': this.riot.save(body); break;
       case 'riot/output': this.riot.saveOutput(body); break;
       case 'riot/refresh': await this.riot.refreshOne(body.id,true); break;
@@ -131,6 +140,7 @@ export class Center extends EventEmitter {
   }
   async close() {
     this.closing = true;
+    await this.tools.ads?.stop?.().catch(error => this.log(error.message));
     this.riot.close();
     this.spotify.close();
     this.notifications.close();

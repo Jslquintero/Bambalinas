@@ -23,7 +23,8 @@ export function widgetStatus({ id, tool, state, online }) {
   if (!tool) return { label: 'No cargado', tone: 'muted' };
   if (tool.error) return { label: 'Error', tone: 'danger' };
 
-  if (id === 'layout' || id === 'ads') {
+  if (id === 'ads') return { label: tool.current ? 'Reproduciendo' : tool.enabled ? 'Programada' : 'Detenida', tone: tool.enabled ? 'live' : 'muted' };
+  if (id === 'layout') {
     if (tool.starting) return { label: 'Iniciando', tone: 'warn' };
     if (tool.available === false) return { label: 'No disponible', tone: 'muted' };
     if (!tool.running) return { label: 'Detenido', tone: 'muted' };
@@ -56,7 +57,7 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     return count + (count === 1 ? ' composición guardada' : ' composiciones guardadas') + (tool.running ? ' · salida abierta' : '');
   }
 
-  if (id === 'ads') return tool.running ? 'Cola de anuncios abierta.' : 'AdQueue está detenido.';
+  if (id === 'ads') return tool.current?.name || (tool.videos?.length || 0) + ' videos en cola';
 
   if (id === 'notifications') {
     const queued = Number(tool.queued) || 0;

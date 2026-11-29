@@ -8,9 +8,9 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 const mimeTypes = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
-const outputTools = new Set(['riot', 'spotify', 'likes', 'gifters', 'auction', 'notifications', 'commands', 'layout', 'social', 'banners']);
+const outputTools = new Set(['ads', 'riot', 'spotify', 'likes', 'gifters', 'auction', 'notifications', 'commands', 'layout', 'social', 'banners']);
 const outputStreamLifetime = 3000;
-const widgetNames = { riot: 'Tarjeta de rango', layout: 'Escenas', banners: 'Ad Banner Rotator', notifications: 'Notificaciones', likes: 'Top likes', gifters: 'Top gifters', auction: 'Subasta', social: 'Social Media Rotator', commands: 'Comandos de chat', 'commands-list': 'Lista de comandos', spotify: 'Canción actual' };
+const widgetNames = { ads: 'Cola de anuncios', riot: 'Tarjeta de rango', layout: 'Escenas', banners: 'Ad Banner Rotator', notifications: 'Notificaciones', likes: 'Top likes', gifters: 'Top gifters', auction: 'Subasta', social: 'Social Media Rotator', commands: 'Comandos de chat', 'commands-list': 'Lista de comandos', spotify: 'Canción actual' };
 const directory = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Widgets · Stream Buddy</title><style>body{font:1rem/1.5 system-ui;background:#17191c;color:#f4f5f6;max-width:44rem;margin:8vh auto;padding:0 1rem}ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.6rem;list-style:none;padding:0}a{display:block;padding:.8rem 1rem;background:#282c30;color:#d5efbd;border-radius:.6rem}a:hover,a:focus-visible{background:#384135}</style>
 <h1>Widgets de Stream Buddy</h1><p>Abre un widget o copia su enlace para usarlo en OBS o TikTok LIVE Studio.</p><ul>${Object.entries(widgetNames).map(([id, name]) => {
@@ -49,13 +49,14 @@ export function createDashboardServer(center, profiles) {
     listener = null;
   }
   const clients = new Map();
+  let lastAdsOutput = 0;
   const commands = new Set();
   let publishTimer;
   let transition;
   let activeProfileId = profiles?.state().activeId;
-  const snapshot = () => ({ ...center.snapshot(), token, network: { address: sharedAddress, port: server.address()?.port }, ...(profiles && { profiles: { ...profiles.state(), activeId: activeProfileId } }) });
+  const snapshot = () => ({ ...center.snapshot(), token, adsOutputConnected: [...clients.values()].includes('ads') || Date.now() - lastAdsOutput < outputStreamLifetime + 1000, network: { address: sharedAddress, port: server.address()?.port }, ...(profiles && { profiles: { ...profiles.state(), activeId: activeProfileId } }) });
   const eventData = output => {
-    const data = output ? { tools: { [output]: center.tools[output].state() } } : snapshot();
+    const data = output ? { tools: { [output]: center.tools[output].output?.() ?? center.tools[output].state() } } : snapshot();
     return `data: ${JSON.stringify(data)}\n\n`;
   };
   const publish = () => {
@@ -115,6 +116,10 @@ export function createDashboardServer(center, profiles) {
         res.writeHead(308, { Location: songOutputPath + url.search });
         return res.end();
       }
+      if (req.method === 'POST' && url.pathname === '/api/ads/playback') {
+        await center.tools.ads.report(req.headers['x-ad-ticket'], url.searchParams.get('event'), url.searchParams.get('reason'));
+        return json(res, 200, { ok: true });
+      }
       if (remoteOutput) {
         if (req.method === 'GET' && url.pathname === '/' && !url.search) {
           res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -123,7 +128,7 @@ export function createDashboardServer(center, profiles) {
         const page = (url.pathname === '/' && [...outputTools].some(id => url.searchParams.has(id + '-output')))
           || (url.pathname === '/commands' && ['commands-output', 'commands-list-output'].some(key => url.searchParams.has(key)));
         const allowed = page || url.pathname === rankCardOutputPath || url.pathname === songOutputPath || layoutOutputId(url.pathname) !== undefined
-          || /^\/(assets|notification-assets|notification-fonts|social-assets|banner-assets)\//.test(url.pathname)
+          || /^\/(assets|notification-assets|notification-fonts|social-assets|ad-videos|banner-assets)\//.test(url.pathname)
           || (url.pathname === '/api/events' && outputTools.has(url.searchParams.get('output')));
         if (!allowed || req.method !== 'GET') return json(res, 403, { error: 'Solo se comparten las salidas' });
       }
@@ -136,6 +141,31 @@ export function createDashboardServer(center, profiles) {
           await center.spotify.callback(url.searchParams);
           res.writeHead(303, { Location: routes.spotify, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
           return res.end();
+        }
+        if (url.pathname.startsWith('/ad-videos/')) {
+          const asset = center.tools.ads.asset(url.pathname.slice('/ad-videos/'.length));
+          if (!asset) return json(res, 404, { error: 'Video no encontrado' });
+          const handle = await fs.open(asset.path, 'r');
+          try {
+            const { size } = await handle.stat();
+            let start = 0, end = size - 1;
+            const headers = { 'Content-Type': asset.mime, 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" };
+            if (req.headers.range) {
+              const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+              start = range?.[1] ? Number(range[1]) : Math.max(0, size - Number(range?.[2]));
+              if (range?.[1] && range[2]) end = Math.min(end, Number(range[2]));
+              if (!range || !(range[1] || range[2]) || !Number.isSafeInteger(start) || start > end) {
+                res.writeHead(416, { 'Content-Range': 'bytes */' + size }); return res.end();
+              }
+              headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + size;
+            }
+            res.writeHead(req.headers.range ? 206 : 200, { ...headers, 'Content-Length': end - start + 1 });
+            const stream = handle.createReadStream({ start, end });
+            res.on('close', () => stream.destroy());
+            stream.on('error', () => res.destroy());
+            stream.pipe(res);
+            return;
+          } finally { if (!res.headersSent || res.writableEnded) await handle.close(); }
         }
         if(url.pathname.startsWith('/notification-fonts/')){
           const font=center.notifications.fonts.read(url.pathname.slice('/notification-fonts/'.length));
@@ -182,6 +212,7 @@ export function createDashboardServer(center, profiles) {
           if (output === 'riot') void center.riot.refresh(url.searchParams.get('design') || 'principal');
           res.write(eventData(output));
           clients.set(res, output);
+          if (output === 'ads') { lastAdsOutput = Date.now(); publish(); }
           // Leave a gap for document and asset requests when Chromium fills its HTTP/1.1 connection pool.
           const rotation = output ? setTimeout(() => res.end('event: rotate\ndata: {}\n\n'), outputStreamLifetime) : null;
           res.on('close', () => {
@@ -209,6 +240,13 @@ export function createDashboardServer(center, profiles) {
       }
       if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
       if (req.headers['x-studio'] !== token) return json(res, 403, { error: 'Solicitud no autorizada' });
+      if (url.pathname === '/api/ads/upload') {
+        if (transition) return json(res, 409, { error: 'Cambio de perfil en curso.' });
+        const upload = center.tools.ads.upload(req, url.searchParams.get('name'), Number(url.searchParams.get('duration')), req.headers['content-type']);
+        commands.add(upload);
+        try { await upload; } finally { commands.delete(upload); }
+        return json(res, 200, { ok: true });
+      }
       let bytes = 0; const chunks = [];
       for await (const chunk of req) {
         bytes += chunk.length;
@@ -255,14 +293,14 @@ export function createDashboardServer(center, profiles) {
       let result;
       try { result = await command; } finally { commands.delete(command); }
       if (!result) return json(res, 404, { error: 'No encontrado' });
-      json(res, 200, { ok: true, ...(['spotify/connect','notifications/upload','notifications/fonts/install','likes/save','likes/export','gifters/save','gifters/export','auction/save','auction/export','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename'].includes(action)?result:{}), ...(action==='notifications/save'?{notificationRevision:activeCenter.notifications.state().revision}:{}), ...(action==='layout/save'?{layoutRevision:activeCenter.tools.layout.state().revision}:{}) });
+      json(res, 200, { ok: true, ...(['spotify/connect','ads/refresh-scenes','notifications/upload','notifications/fonts/install','likes/save','likes/export','gifters/save','gifters/export','auction/save','auction/export','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename'].includes(action)?result:{}), ...(action==='notifications/save'?{notificationRevision:activeCenter.notifications.state().revision}:{}), ...(action==='layout/save'?{layoutRevision:activeCenter.tools.layout.state().revision}:{}) });
     } catch (error) {
       if (!res.headersSent) json(res, 400, { error: error.message });
       else res.end();
     }
   };
   const server = http.createServer(handleRequest);
-  server.requestTimeout = 15000; server.headersTimeout = 10000;
+  server.requestTimeout = 15 * 60 * 1000; server.headersTimeout = 10000;
   const heartbeat = setInterval(() => { for (const [client, output] of clients) if (!output && !client.writableNeedDrain && !client.writableEnded) client.write(': heartbeat\n\n'); }, 15000);
   heartbeat.unref();
   const poller = setInterval(() => center.poll().catch(error => center.log(error.message)), 2500);

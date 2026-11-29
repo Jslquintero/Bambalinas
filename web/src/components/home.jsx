@@ -9,9 +9,6 @@ import { widgetStatus, widgetSummary } from '../lib/widget-status';
 import { readOnboarding, writeOnboarding } from '../lib/onboarding';
 import './home.css';
 
-export function adQueueOutputURL(base = 'http://127.0.0.1:17843') {
-  return new URL('/output#tiktok.studio', base).href;
-}
 
 function useNow(interval = 10000) {
   const [now, setNow] = useState(Date.now());
@@ -87,7 +84,7 @@ export function Home({ api, widgets, state, online, open, notice }) {
         <p>Copia una URL para usarla en OBS o TikTok LIVE Studio.</p>
       </div>
       <div className="home-widget-list">
-      {widgets.map(module => <WidgetRow networkOrigin={networkOrigin} key={module.id} module={module} tool={state?.tools[module.id]}
+      {widgets.map(module => <WidgetRow key={module.id} module={module} tool={state?.tools[module.id]}
         online={online} open={open} state={state} now={now} onCopied={() => updateOnboarding({ copied: true })}/>)}
       </div>
     </section>
@@ -106,14 +103,13 @@ export function Home({ api, widgets, state, online, open, notice }) {
   </div>;
 }
 
-function WidgetRow({ networkOrigin, module, tool, online, open, state, now, onCopied }) {
+function WidgetRow({ module, tool, online, open, state, now, onCopied }) {
   const { id, title, color, icon: Icon } = module;
   const [compositionId, setCompositionId] = useState('');
   const compositions = tool?.compositions ?? [];
   const composition = compositions.find(item => item.id === compositionId);
   const base = useOutputOrigin();
-  const output = networkOrigin && id === 'ads' ? null : id === 'layout' ? layoutOutputURL(base, composition?.id)
-    : id === 'ads' ? adQueueOutputURL(tool?.url)
+  const output = id === 'layout' ? layoutOutputURL(base, composition?.id)
     : tool?.url && new URL(tool.url, base).href;
   const listOutput = tool?.listUrl && new URL(tool.listUrl, base).href;
   const status = widgetStatus({ id, tool, state, online });
@@ -131,7 +127,6 @@ function WidgetRow({ networkOrigin, module, tool, online, open, state, now, onCo
       </div>
     </div>
     <div className="home-widget-controls">
-      {networkOrigin && id === 'ads' && <span>AdQueue solo admite salida local.</span>}
       {output && <WidgetLinks output={output} listOutput={listOutput} title={composition?.name ?? title} onCopied={onCopied}>
         {id === 'layout' && compositions.length > 0 && <select aria-label={`Composición de ${title}`}
           value={composition?.id ?? ''} onChange={event => setCompositionId(event.target.value)}>
@@ -181,5 +176,3 @@ function WidgetLinks({ output, listOutput, title, children, onCopied }) {
     </div>}
   </div>;
 }
-
-

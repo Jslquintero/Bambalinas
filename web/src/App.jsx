@@ -1,7 +1,7 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
-import { CopyLinkButton } from './components/output-controls';
+import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, Clapperboard, Copy, ExternalLink, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, RefreshCw, Share2, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, Clapperboard, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, Share2, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
 import { Badge, Button, Card } from './components/ui';
 import { useRoute } from './hooks/use-route';
 import { TikTokConnection } from './components/tiktok-connection';
@@ -17,7 +17,7 @@ import { RiotStudio } from './components/riot-studio';
 import { SocialStudio } from './components/social-studio';
 import { BannersStudio } from './components/banners-studio';
 import { SpotifyStudio } from './components/spotify-studio';
-import { Home, adQueueOutputURL } from './components/home';
+import { Home } from './components/home';
 import { ToastRegion } from './components/toast';
 import { ProfilePicker } from './components/profile-picker';
 import { StudioProfileContext } from './hooks/use-studio-profile';
@@ -76,13 +76,13 @@ export default function App(){
  <SidebarNavigation view={view} go={go}/><div className="sidebar-bottom"><div className="local-card"><span className="online-dot"/><strong>Todo en tu equipo</strong><p>Tu espacio de producción local, siempre a mano.</p><ShieldCheck size={18}/></div><span className="sidebar-foot"><CircleHelp size={16}/> Stream Buddy <small>v0.3</small></span></div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
  <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><TikTokConnection key={profileId} state={state} online={online} api={api}/></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
- <OutputOriginProvider network={state?.network}><main>{view !== 'riot' && view !== 'home' && view !== 'spotify' && view !== 'notifications' && view !== 'likes' && view !== 'gifters' && view !== 'auction' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
+ <OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'spotify' && view !== 'notifications' && view !== 'likes' && view !== 'gifters' && view !== 'auction' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
  {view==='home'&&<Home api={api} widgets={widgets} state={state} online={online} open={open} notice={notice}/>}
  <div hidden={view!=='tts'}>{state?<VoiceStudio state={state} api={api} notice={notice}/>:<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='layout'}>{state&&<LayoutStudio tool={state.tools.layout} api={api} notice={notice} open={go}/>}</div>
  {state?.tools.layout.compositions?.map(composition=><div key={composition.id} hidden={view!=='layout:'+composition.id}><CompositionEditor active={view==='layout:'+composition.id} tool={state.tools.layout} compositionId={composition.id} api={api} notice={notice} open={go}/></div>)}
  {view==='riot' && state?.tools.riot && <RiotStudio tool={state.tools.riot} fonts={state.tools.notifications?.fonts} online={online} api={api} notice={notice}/>}
- {view==='ads'&&<ToolView id="ads" tool={state?.tools.ads} api={api} notice={notice}/>}
+ {view==='ads'&&state?.tools.ads?.config && <AdsStudio outputConnected={state.adsOutputConnected} tool={state.tools.ads} token={state.token} api={api} notice={notice}/>}
  <div hidden={view!=='notifications'}>{state?.tools.notifications?<NotificationsStudio tool={state.tools.notifications} api={api} notice={notice} connected={online&&t?.connected} online={online}/>:view==='notifications'&&<Card className="loading">{state?'Reinicia Stream Buddy para cargar el módulo de notificaciones.':'Conectando con tu estudio…'}</Card>}</div>
  <div hidden={view!=='likes'}>{state?.tools.likes?<LikesStudio tool={state.tools.likes} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='likes'&&<Card>Reinicia Stream Buddy para cargar Top likes.</Card>}</div>
  <div hidden={view!=='gifters'}>{state?.tools.gifters?<GiftersStudio tool={state.tools.gifters} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='gifters'&&<Card>Reinicia Stream Buddy para cargar Top gifters.</Card>}</div>
@@ -93,7 +93,6 @@ export default function App(){
  <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
  <footer><span><span className="online-dot"/> Hecho para tu próximo directo.</span><span>Stream Buddy <span className="footer-separator">/</span> Tu producción, bajo control.</span></footer></main></OutputOriginProvider></StudioProfileContext.Provider></div><ToastRegion toasts={toasts} onDismiss={dismissToast}/></div>;
 }
-function ToolView({id,tool,api,notice}){const url=tool?.url||(id==='layout'?'http://localhost:8787':'http://127.0.0.1:17843');return <Card className="tool-view"><div className="tool-toolbar"><strong>{id==='layout'?'Layout Studio':'AdQueue'}</strong><div className="actions"><Button variant="outline" size="sm" onClick={()=>api('start',{tool:id})} disabled={tool?.starting}><RefreshCw size={14}/>Iniciar / reconectar</Button><Button asChild variant="outline" size="sm"><a href={url} target="_blank" rel="noopener noreferrer">Abrir aparte<ExternalLink size={14}/></a></Button>{id==='ads'&&<CopyLinkButton url={adQueueOutputURL(url)} notice={notice} message="Enlace de salida copiado." size="sm"><Copy size={14}/>Copiar salida</CopyLinkButton>}</div></div>{tool?.running?<iframe src={url} title={id==='layout'?'Layout Studio':'AdQueue'} allow="autoplay; clipboard-write"/>:<div className="tool-empty"><Monitor size={38}/><h2>{tool?.starting?'Preparando tu herramienta…':'Tu herramienta está detenida'}</h2><p>{tool?.error||(!tool?.available?'No se encontraron los archivos de la herramienta. Revisa su instalación.':'Inicia la herramienta para abrir su espacio de trabajo.')}</p></div>}</Card>;}
 
 function CompositionEditor({active,...props}) {
  const [visited,setVisited]=useState(active);

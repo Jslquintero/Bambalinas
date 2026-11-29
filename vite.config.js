@@ -1,4 +1,4 @@
-﻿import { defineConfig } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
@@ -10,6 +10,7 @@ export default defineConfig({
   build: { outDir: '../dist', emptyOutDir: true },
   server: {
     proxy: {
+      '/ad-videos': { target: backend, changeOrigin: true },
       '/social-assets': { target: backend, changeOrigin: true },
       '/notification-fonts': { target: backend, changeOrigin: true },
       '/notification-assets': { target: backend, changeOrigin: true },

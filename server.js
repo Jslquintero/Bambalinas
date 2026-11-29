@@ -41,7 +41,7 @@ dashboard.server.listen(port, '127.0.0.1', () => {
   if (desktop) console.log('STUDIO_READY');
   const url = `http://127.0.0.1:${port}`;
   console.log(`Stream Buddy · Node ${process.versions.node}\n${url}\nCtrl+C para cerrar el centro y sus procesos.`);
-  center.log('Centro Node iniciado · módulos TTS, Layout y AdQueue disponibles');
+  center.log('Centro Node iniciado · módulos TTS, Layout y cola de anuncios disponibles');
   void center.poll();
   if (!desktop && !process.argv.includes('--no-browser') && process.platform === 'win32') {
     const browser = spawn('rundll32.exe', ['url.dll,FileProtocolHandler', url], { windowsHide: true, stdio: 'ignore' });
