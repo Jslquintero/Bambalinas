@@ -55,7 +55,7 @@ test('Ad Banner Rotator previews creatives, measures and corporate animations', 
   publish(stateFor({ ...structuredClone(defaultBanners), interval: 10, ads: structuredClone(sampleAds) }));
   await until(() => window.document.querySelector('.banner-settings'));
   const doc = window.document;
-  assert.equal(doc.querySelector('.nav-item.active').textContent, 'Ad Banner Rotator');
+  assert.equal(doc.querySelector('.nav-item.active').textContent, 'Anuncios rotativos');
   const card = () => doc.querySelector('.banner-preview .bn-card');
   assert.match(card().className, /bn-layout-frame/);
   assert.match(card().className, /bn-style-corporate/);

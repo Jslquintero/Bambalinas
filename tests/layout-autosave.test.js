@@ -55,7 +55,7 @@ test('compositions open from the library and retain separate drafts and outputs'
   assert.equal(f.window.location.pathname,'/layout/scene-a');
   assert.equal(f.window.document.querySelector('.breadcrumb strong').textContent, 'Gaming');
   const currentItem = sidebar.querySelector('[aria-current="location"]');
-  assert.equal(currentItem?.textContent, 'Escenas');
+  assert.equal(currentItem?.textContent, 'Editor de escenas');
   assert.equal(currentItem.hasAttribute('aria-expanded'), false);
   await f.input('div:not([hidden]) > .layout-studio .layout-inspector input','Título A');
   assert.equal(f.window.document.querySelector('div:not([hidden]) > .layout-studio .library-composition.is-active .title-text').textContent,'Título A','Active preview follows the draft');
@@ -245,7 +245,7 @@ async function fixture(t,fetch,output=false,compositions){
   const send=()=>stream.onmessage({data:JSON.stringify(state)});send();
   await until(()=>window.document.querySelector(output?'.layout-canvas':'.layout-studio'));
   const click=async text=>{const button=[...window.document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);assert.ok(button,text);button.click();await pause(25);};
-  if(!output)await click('Escenas');
+  if(!output)await click('Editor de escenas');
   const input=async(selector,value)=>{const element=window.document.querySelector(selector);assert.ok(element,selector);Object.getOwnPropertyDescriptor(element.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype,'value').set.call(element,value);element.dispatchEvent(new window.Event('input',{bubbles:true}));await pause(25);};
   return {window,state,send,click,input};
 }

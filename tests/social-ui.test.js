@@ -132,7 +132,7 @@ test('Social Media Rotator previews channels, rotates manually and autosaves the
   });
   await until(() => window.document.querySelector('.social-settings'));
   const doc = window.document;
-  assert.equal(doc.querySelector('.nav-item.active').textContent, 'Social Media Rotator');
+  assert.equal(doc.querySelector('.nav-item.active').textContent, 'Mostrar redes sociales');
   assert.match(doc.querySelector('.social-preview .social-card').textContent, /Instagram/);
   assert.equal(doc.querySelector('.social-settings .social-choices'), null);
   assert.ok(doc.querySelector('.social-preview .social-card').className.includes('social-layout-card'));
