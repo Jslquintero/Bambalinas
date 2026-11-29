@@ -7,7 +7,8 @@ import {useState} from 'react';
 import { Button, Input } from './ui';
 import {Pencil, Plus, Trash2} from 'lucide-react';
 import {canvasSize, themes} from '../../../shared/layout';
-import {parseLayoutFile,serializeLayoutFile} from '../../../shared/layout-file';
+import {layoutBackgroundAsset,parseLayoutFile,serializeLayoutFile} from '../../../shared/layout-file';
+import {readMediaData} from '../lib/layout-image';
 import {layoutOutputURL} from '../../../shared/layout-url';
 
 const themeName = layout => themes[layout.theme] || layout.customThemes?.find(theme => theme.id === layout.theme)?.name || 'Tema personalizado';
@@ -26,19 +27,32 @@ export function LayoutLibrary({document,tool,api,notice,open,compositionId,busy,
   const importFile=async file => {
     setWorking(true);
     try{
-      if(file.size>8000000)throw new Error('El archivo supera 8 MB.');
+      if(file.size>50000000)throw new Error('El archivo supera 50 MB.');
       const text=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('No se pudo leer el archivo'));reader.readAsText(file);});
       const imported=parseLayoutFile(text);
+      if (imported.backgroundData) {
+        const kind = imported.document.backgroundVideo ? 'video' : 'image';
+        const asset = await api('notifications/upload',{kind,data:imported.backgroundData},{throwOnError:true});
+        if (asset?.[kind] !== layoutBackgroundAsset(imported.document)) throw new Error('El fondo no coincide con la composición.');
+      }
       const result=await api('layout/create',{name:imported.name||file.name.replace(/\.json$/i,'').slice(0,80)||'Layout importado',document:imported.document});
       if(result)notice('Layout importado en Mis composiciones.');
     }catch(error){notice(error.message,{type:'error'});}finally{setWorking(false);}
   };
-  const exportFile=()=>{
+  const exportFile=async()=>{
+    setWorking(true);
     try{
       const title=current?.name||name.trim()||'Layout principal';
       const filename = (title.replace(/[^\p{L}\p{N}_-]/gu,'-')||'layout')+'.json';
-      downloadFile(filename, serializeLayoutFile(title,document), 'application/json');
-    }catch(error){notice(error.message,{type:'error'});}
+      const asset = layoutBackgroundAsset(document);
+      let backgroundData;
+      if (asset) {
+        const response = await fetch(asset);
+        if (!response.ok) throw new Error('No se pudo exportar el fondo.');
+        backgroundData = await readMediaData(await response.blob());
+      }
+      downloadFile(filename, serializeLayoutFile(title,document,backgroundData), 'application/json');
+    }catch(error){notice(error.message,{type:'error'});}finally{setWorking(false);}
   };
   const manage = async (event, item) => {
     event.preventDefault();

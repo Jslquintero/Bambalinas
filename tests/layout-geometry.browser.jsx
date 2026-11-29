@@ -15,6 +15,10 @@ async function run(){
   const document=createVerticalLayout('gaming',theme==='custom-test'?'dark':theme);document.format=format;document.transparent=false;document.background='#357ac2';
   if(theme==='custom-test'){document.theme=theme;document.customThemes=[{id:theme,name:'CSS test',css:baseThemeCSS+'\n.layout-title { height: 48px; background: rgb(115, 24, 84); } body { background: red !important; }'}];}
   const row=createIconRow('row');if(format==='landscape'){row.y=84;row.h=12;}
+  document.elements.find(e=>e.id==='camera').fontSize=96;
+  if(theme!=='xp'){
+   Object.assign(document.elements.find(e=>e.kind==='taskbar'),format==='landscape'?{y:92,h:8,w:65,text:'12:00'}:{y:99,h:1,text:'12:00'});
+  }
   row.icons.forEach((icon,i)=>{icon.style=['xp','dark','neon','minimal','theme','xp'][i];icon.labelPosition=i%2?'top':'bottom';});
   document.elements.push(row);
   flushSync(()=>root.render(<div className="geometry-pair"><section className="geometry-editor" style={{width:format==='portrait'?270:480}}><LayoutCanvas document={document} update={()=>{}} select={()=>{}}/></section><section className="geometry-output"><LayoutCanvas document={document}/></section></div>));
@@ -23,6 +27,21 @@ async function run(){
   const records=canvases.map(canvas=>{
    const plane=canvas.querySelector('.layout-plane'),p=plane.getBoundingClientRect(),c=canvas.getBoundingClientRect();
    const contentRoot=canvas.querySelector('.custom-theme-host')?.shadowRoot||canvas;
+   const frameTitle=contentRoot.querySelector('[data-element-id="camera"] .xp-title,[data-element-id="camera"] .layout-title');
+   verify(getComputedStyle(frameTitle).fontSize==='96px' && frameTitle.offsetHeight>=96,'Frame title must accommodate the configured font size');
+   if(theme==='xp'){
+    const icon=frameTitle.querySelector('.window-app-icon');
+    const text=frameTitle.querySelector('.title-text');
+    verify(parseFloat(getComputedStyle(icon,'::before').fontSize)<=icon.clientWidth,'XP title glyph must fit its icon slot');
+    verify(icon.getBoundingClientRect().right<text.getBoundingClientRect().left,'XP icon and frame title must stay separated');
+   }
+   if(theme!=='xp'){
+    const bar=contentRoot.querySelector('.taskbar'),strip=bar.querySelector('.taskbar-strip');
+    verify(strip.clientHeight>=bar.clientHeight-2 && strip.clientHeight<=bar.clientHeight,'Taskbar strip must fit the resized bar');
+    verify(strip.clientWidth===bar.clientWidth,'Taskbar strip must span the resized width');
+    verify(strip.lastElementChild.textContent==='12:00','Clock must remain in the strip');
+    verify(parseFloat(getComputedStyle(strip).fontSize)<=bar.clientHeight,'Taskbar text must fit its height');
+   }
    verify(p.left>=c.left-1&&p.top>=c.top-1&&p.right<=c.right+1&&p.bottom<=c.bottom+1,'Scene cropped');
    verify(Math.abs(p.width/p.height-(format==='portrait'?9/16:16/9))<.001,'Scene stretched');
    return [...contentRoot.querySelectorAll('.layout-item')].map(item=>{
@@ -102,6 +121,27 @@ async function run(){
   bands.forEach((band,i)=>verify(Math.abs(parseFloat(getComputedStyle(band).strokeDashoffset)-(shift-i*25))<.1,'Messenger colors must move along the rim and repeat'));
  }
  results.push('Messenger camera: PASS — color bands move around the frame and repeat');
+ const deletionScene=createVerticalLayout('gaming','xp');
+ deletionScene.transparent=false;
+ deletionScene.elements=deletionScene.elements.filter(e=>e.id==='camera'||e.id==='game');
+ const renderDeletion=()=>flushSync(()=>root.render(<LayoutCanvas document={deletionScene} update={()=>{}} select={()=>{}}/>));
+ renderDeletion();
+ const background=window.document.querySelector('.layout-background');
+ const group=background.querySelector('g[mask]');
+ const oldMask=group.getAttribute('mask');
+ deletionScene.elements=deletionScene.elements.filter(e=>e.id==='game');
+ renderDeletion();
+ verify(group.getAttribute('mask')!==oldMask,'Deleting a frame must immediately rebind the background mask');
+ const restored=new Image();
+ restored.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(background));
+ await restored.decode();
+ context.clearRect(0,0,108,150);
+ context.drawImage(restored,0,0,108,192);
+ verify(context.getImageData(25,50,1,1).data[3]===255,'Deleted camera cutout must show the background');
+ verify(context.getImageData(25,95,1,1).data[3]===0,'Remaining game cutout must stay transparent');
+ deletionScene.elements=[];
+ renderDeletion();
+ verify(!group.hasAttribute('mask'),'Deleting the last frame must remove masking from the background');
  window.document.getElementById('report').textContent=results.join('\n');window.document.body.dataset.test='pass';
 }
 run().catch(error=>{window.document.getElementById('report').textContent=error.stack;window.document.body.dataset.test='fail';});

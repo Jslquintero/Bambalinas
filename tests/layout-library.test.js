@@ -45,6 +45,9 @@ test('portable layout files preserve embedded media and control geometry and rej
   const row=createIconRow('icons');row.icons[0].image='data:image/png;base64,YQ==';document.elements.push(row);
   const parsed=parseLayoutFile(serializeLayoutFile('Mi escena',document));
   assert.deepEqual(parsed,{name:'Mi escena',document});
+  const videoDocument={...document,transparent:false,backgroundMode:'video',backgroundVideo:'/notification-assets/'+'a'.repeat(64)+'.mp4'};
+  const backgroundData='data:video/mp4;base64,YQ==';
+  assert.deepEqual(parseLayoutFile(serializeLayoutFile('Video',videoDocument,backgroundData)),{name:'Video',document:videoDocument,backgroundData});
   assert.deepEqual(parseLayoutFile(JSON.stringify(document)).document,document);
   assert.throws(()=>parseLayoutFile('{'));
   assert.throws(()=>parseLayoutFile('{"type":"live-studio-layout","version":2}'),/Versión/);

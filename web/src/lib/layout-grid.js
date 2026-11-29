@@ -6,6 +6,12 @@ const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 export function gridTransform(element,dx,dy,width,height,{resize=false,step=8,snap=true,lockAxis=false}={}) {
   if(lockAxis&&!resize){if(Math.abs(dx)>=Math.abs(dy))dy=0;else dx=0;}
   const quantize=value=>snap?Math.round(value/step)*step:value;
+  if (element.kind==='taskbar' && resize==='top') {
+    if (!dy) return {y:element.y,h:element.h};
+    const bottom=Math.min(100,element.y+element.h);
+    const y=clamp(quantize(element.y*height/100+dy)*100/height,0,bottom-1);
+    return {y,h:bottom-y};
+  }
   if(resize&&element.kind===messengerCameraKind){
     const delta=Math.abs(dx)>=Math.abs(dy)?dx:dy;
     const min=messengerCameraMinSide(width,height);

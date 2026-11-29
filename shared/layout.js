@@ -1,6 +1,7 @@
 import { validateCustomThemes } from './custom-themes.js';
 export const themes = { xp: 'Windows XP', dark: 'Estudio oscuro', neon: 'Neón', minimal: 'Minimalista' };
 export const messengerCameraKind = 'messenger-camera';
+export const maxLayoutFontSize = 7680;
 
 export function isCameraWindow(element) {
   return element.kind === messengerCameraKind || (element.kind === 'frame' && (element.id === 'camera' || element.id.startsWith('camera-') || /^(c[aá]mara|camera|webcam)(?:\.exe)?$/i.test(element.title.trim())));
@@ -64,6 +65,16 @@ export function createIconRow(id) {
 }
 function validRaster(image, maxLength) { return typeof image==='string' && image.length<=maxLength && (!image || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)); }
 export function backgroundMode(layout) { return layout.transparent ? 'transparent' : (layout.backgroundMode || (layout.backgroundImage ? 'image' : 'color')); }
+export const backgroundFields = [
+  {key:'x', label:'Posición X del fondo (px)', min:-32768, max:32768},
+  {key:'y', label:'Posición Y del fondo (px)', min:-32768, max:32768},
+  {key:'width', label:'Ancho del fondo (px)', min:1, max:32768},
+  {key:'height', label:'Alto del fondo (px)', min:1, max:32768},
+];
+
+export function backgroundBounds(layout) {
+  return {x:0, y:0, ...canvasSize(layout), ...layout.backgroundBounds};
+}
 export function validateLayout(input) {
   const customThemes=input?.customThemes===undefined?[]:validateCustomThemes(input.customThemes);
   if (!input || (!Object.hasOwn(themes, input.theme)&&!customThemes.some(theme=>theme.id===input.theme)) || !['landscape', 'portrait'].includes(input.format) || !/^#[0-9a-f]{6}$/i.test(input.background) || typeof input.transparent !== 'boolean' || !Array.isArray(input.elements) || input.elements.length > 30) throw new Error('Layout inválido');
@@ -82,7 +93,7 @@ export function validateLayout(input) {
     if (!e || typeof e.id !== 'string' || e.id.length > 80 || !e.id || ids.has(e.id) || typeof e.title !== 'string' || e.title.length > 80 || typeof e.text !== 'string' || e.text.length > 300 || !['text', 'frame', 'taskbar', 'icons', messengerCameraKind].includes(e.kind) || typeof e.hidden !== 'boolean') throw new Error('Elemento inválido');
     ids.add(e.id);
     const messenger=e.kind===messengerCameraKind;
-    for (const [key, min, max] of [['x',0,99],['y',0,99],['w',messenger?cameraMin.w:5,100],['h',messenger?cameraMin.h:e.kind==='taskbar'?1:5,100],['fontSize',10,72]]) if (!Number.isFinite(e[key]) || e[key] < min || e[key] > max) throw new Error('Dimensiones inválidas');
+    for (const [key, min, max] of [['x',0,99],['y',0,99],['w',messenger?cameraMin.w:5,100],['h',messenger?cameraMin.h:e.kind==='taskbar'?1:5,100],['fontSize',10,maxLayoutFontSize]]) if (!Number.isFinite(e[key]) || e[key] < min || e[key] > max) throw new Error('Dimensiones inválidas');
     if (messenger && Math.abs(e.w*width/100-e.h*height/100) > .01) throw new Error('El marco de cámara MSN Messenger debe ser cuadrado');
     if (e.x + e.w > 100.001 || e.y + e.h > 100.001) throw new Error('El elemento debe estar dentro del lienzo');
     const result=Object.fromEntries(['id','title','text','kind','hidden','x','y','w','h','fontSize'].map(k => [k,e[k]]));
@@ -116,18 +127,34 @@ export function validateLayout(input) {
   });
   if(input.customThemes!==undefined)extras.customThemes=customThemes;
   if (input.backgroundMode !== undefined) {
-    if (!['transparent','color','image'].includes(input.backgroundMode)) throw new Error('Tipo de fondo inválido');
+    if (!['transparent','color','image','video'].includes(input.backgroundMode)) throw new Error('Tipo de fondo inválido');
     extras.backgroundMode = input.backgroundMode;
   }
   if (input.backgroundFit !== undefined) {
     if (!['cover','contain','stretch'].includes(input.backgroundFit)) throw new Error('Ajuste de imagen inválido');
     extras.backgroundFit = input.backgroundFit;
   }
+  if (input.backgroundBounds !== undefined) {
+    const bounds = input.backgroundBounds;
+    if (!bounds || typeof bounds !== 'object' || Array.isArray(bounds)) throw new Error('Geometría de fondo inválida');
+    extras.backgroundBounds = {};
+    for (const {key, min, max} of backgroundFields) {
+      if (!Object.hasOwn(bounds, key)) continue;
+      const value = bounds[key];
+      if (!Number.isFinite(value) || value < min || value > max) throw new Error('Geometría de fondo inválida');
+      extras.backgroundBounds[key] = value;
+    }
+  }
   if (input.backgroundImage !== undefined) {
     const image=input.backgroundImage;
-    if (!validRaster(image,maxBackgroundImageLength)) throw new Error('Imagen de fondo inválida o demasiado grande');
+    if (!validRaster(image,maxBackgroundImageLength) && !(typeof image==='string' && /^\/notification-assets\/[a-f0-9]{64}\.gif$/.test(image))) throw new Error('Imagen de fondo inválida o demasiado grande');
     extras.backgroundImage=image;
     imageLength+=image.length;
+  }
+  if (input.backgroundVideo !== undefined || input.backgroundMode === 'video') {
+    const video = input.backgroundVideo;
+    if (!(video === '' && input.backgroundMode !== 'video') && !(typeof video==='string' && /^\/notification-assets\/[a-f0-9]{64}\.(mp4|webm)$/.test(video))) throw new Error('Video de fondo inválido');
+    extras.backgroundVideo = video;
   }
   if(imageLength>maxLayoutImageLength)throw new Error('El conjunto de imágenes es demasiado grande. Quita algunas imágenes.');
   return { theme: input.theme, format: input.format, background: input.background, transparent: input.transparent, elements, ...extras };

@@ -32,3 +32,9 @@ test('Messenger camera resizes in square pixels from either axis and stays in bo
     assert.deepEqual(gridTransform(element,dx,dy,width,height,{resize:true}),messengerCameraDimensions(side,width,height));
   }
 });
+
+test('top taskbar handle resizes a docked bar without moving its bottom or sides',()=>{
+  const bar={kind:'taskbar',x:0,y:96,w:100,h:4};
+  assert.deepEqual(gridTransform(bar,50,-40,1200,1000,{resize:'top'}),{y:92,h:8});
+  assert.deepEqual(gridTransform(bar,0,100,1200,1000,{resize:'top'}),{y:99,h:1});
+});

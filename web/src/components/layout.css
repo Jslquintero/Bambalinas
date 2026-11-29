@@ -4,6 +4,42 @@
  * el overlay que se muestra en OBS o TikTok LIVE Studio.
  */
 
+.background-selection {
+  position: absolute;
+  z-index: 101;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 calc(2 * var(--preview-pixel)) #428dff;
+}
+
+.background-handle, .background-move {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: calc(24 * var(--preview-pixel));
+  height: calc(24 * var(--preview-pixel));
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.background-handle::after {
+  content: '';
+  width: calc(9 * var(--preview-pixel));
+  height: calc(9 * var(--preview-pixel));
+  background: white;
+  border: calc(2 * var(--preview-pixel)) solid #428dff;
+}
+
+.background-move {
+  top: 50%;
+  left: 50%;
+  color: white;
+  background: #2269cb;
+  border-radius: 50%;
+  cursor: move;
+}
+
 /* ---------- Cabecera ---------- */
 .app-shell .layout-editor {
   display: grid;

@@ -9,7 +9,8 @@ async function until(check) { for (let i=0;i<100;i++){if(check())return;await pa
 test('React dashboard preserves edits across SSE, previews draft settings and controls queue', async t => {
  const dom=new JSDOM('<div id="root"></div>',{url:'http://127.0.0.1:17900',runScripts:'outside-only',pretendToBeVisual:true});t.after(()=>dom.window.close());const {window}=dom;let stream;const requests=[];
  window.EventSource=class{constructor(url){assert.equal(url,'/api/events');stream=this;}close(){}};
- window.fetch=async(url,options)=>{requests.push({url,...options});return {ok:true,json:async()=>({ok:true})};};
+ const videoURL='/notification-assets/'+'a'.repeat(64)+'.webm';
+ window.fetch=async(url,options)=>{requests.push({url,...options});return {ok:true,json:async()=>url==='/api/notifications/upload'?{ok:true,video:videoURL}:{ok:true}};};
  window.ResizeObserver=class{observe(){}unobserve(){}disconnect(){}};
  window.HTMLElement.prototype.scrollIntoView=function(){};
  const html=fs.readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');const asset=html.match(/src="([^"]+\.js)"/)[1];window.eval(fs.readFileSync(new URL('../dist'+asset,import.meta.url),'utf8'));
@@ -129,14 +130,35 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  window.Image=class{naturalWidth=3000;naturalHeight=2000;set src(value){queueMicrotask(()=>this.onload());}};
  window.HTMLCanvasElement.prototype.getContext=()=>({drawImage(){}});
  window.HTMLCanvasElement.prototype.toDataURL=()=>sampleImage;
- const fileInput=window.document.querySelector('input[type="file"][accept="image/png,image/jpeg,image/webp"]');
- Object.defineProperty(fileInput,'files',{configurable:true,value:[new window.File(['test'],'background.png',{type:'image/png'})]});
+ const fileInput=window.document.querySelector('input[type="file"][accept^="image/*"]');
+ Object.defineProperty(fileInput,'files',{configurable:true,value:[new window.File(['test'],'background.bmp',{type:'image/bmp'})]});
  fileInput.dispatchEvent(new window.Event('change',{bubbles:true}));await pause();
  assert.equal(window.document.querySelector('.layout-background image').getAttribute('href'),sampleImage);
  await click('Guardar layout');
  const savedBackground=JSON.parse(requests.filter(r=>r.url==='/api/layout/save').at(-1).body);
  assert.equal(savedBackground.backgroundMode,'image');assert.equal(savedBackground.backgroundImage,sampleImage);
  await click('Quitar imagen');assert.equal(window.document.querySelector('.layout-background image'),null);
+ Object.defineProperty(fileInput,'files',{configurable:true,value:[new window.File(['test'],'background.webm',{type:'video/webm'})]});
+ fileInput.dispatchEvent(new window.Event('change',{bubbles:true}));
+ await until(()=>window.document.querySelector('.layout-stage video'));
+ const video=window.document.querySelector('.layout-stage video');
+ assert.equal(video.getAttribute('src'),videoURL);
+ assert.ok(video.muted && video.loop && video.autoplay && video.playsInline);
+ const geometry={x:-32,y:48,width:720,height:480};
+ for(const [field,key] of [['Posición X','x'],['Posición Y','y'],['Ancho','width'],['Alto','height']]){
+   const input=window.document.querySelector('[aria-label="'+field+' del fondo (px)"]');
+   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,String(geometry[key]));
+   input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
+   assert.equal(video.parentElement.getAttribute(key),String(geometry[key]));
+ }
+ await click('Guardar layout');
+ const videoLayout=validateLayout(JSON.parse(requests.filter(r=>r.url==='/api/layout/save').at(-1).body));
+ assert.equal(videoLayout.backgroundVideo,videoURL);
+ assert.deepEqual(videoLayout.backgroundBounds,geometry);
+ await click('Restablecer al tamaño del lienzo');
+ assert.equal(video.parentElement.getAttribute('x'),'0');
+ assert.equal(video.parentElement.getAttribute('width'),'1080');
+ await click('Quitar video');assert.equal(window.document.querySelector('.layout-stage video'),null);
  await click('+ Fila de iconos');
  assert.equal(window.document.querySelectorAll('.layout-stage .row-shortcut').length,6);
  const setIconField=async(label,value)=>{const field=Array.from(window.document.querySelectorAll('.icon-row-editor label')).find(e=>e.textContent.startsWith(label)).querySelector('input,select');Object.getOwnPropertyDescriptor(field.tagName==='SELECT'?window.HTMLSelectElement.prototype:window.HTMLInputElement.prototype,'value').set.call(field,value);field.dispatchEvent(new window.Event(field.tagName==='SELECT'?'change':'input',{bubbles:true}));await pause();};

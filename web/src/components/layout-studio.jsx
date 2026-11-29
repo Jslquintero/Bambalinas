@@ -4,7 +4,7 @@ import { OutputLinks } from './output-controls';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { LayoutLibrary } from './layout-library';
 import { Button, Card, Dialog, Select, Input, Textarea, Badge } from './ui';
-import { themes, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, messengerCameraMinSide, messengerCameraMaxSide } from '../../../shared/layout';
+import { maxLayoutFontSize, themes, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, backgroundBounds, backgroundFields, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, messengerCameraMinSide, messengerCameraMaxSide } from '../../../shared/layout';
 import { MessengerCameraFrame, MessengerCameraOpening, messengerCameraDefaultColor } from './messenger-camera-frame';
 import { IconRow, IconRowEditor } from './icon-row';
 import { CustomThemeEditor, ThemeSurface } from './custom-theme';
@@ -12,14 +12,26 @@ import { useLayoutAutosave } from '../hooks/use-layout-autosave';
 import { useLayoutHistory } from '../hooks/use-layout-history';
 import { LayoutNumberField } from './layout-number-field';
 import { gridTransform } from '../lib/layout-grid';
+import { transformBackground } from '../lib/background-transform';
 import { XpControls } from './xp-controls';
 import { xpControlsBounds } from '../../../shared/xp-controls';
-import { readBackgroundImage } from '../lib/layout-image';
+import { prepareBackground } from '../lib/layout-image';
 import { useStudio } from '../hooks/use-studio';
 import { layoutOutputURL } from '../../../shared/layout-url';
 import { EditorViewSwitch } from './editor-view-switch';
 import { AppWindow, Camera, ChevronDown, ChevronUp, Eye, EyeOff, FolderOpen, Frame, Gamepad2, Image as ImageIcon, Layers, LayoutTemplate, Monitor, MousePointer2, Palette, PanelBottom, Plus, Redo2, Save, SlidersHorizontal, Square, Trash2, Type, Undo2, Wand2, X } from 'lucide-react';
 import './layout.css';
+
+function ThemedTaskbar({element}) {
+  return <div className="layout-title taskbar-strip" style={{display:'flex',alignItems:'center',justifyContent:'space-between',flex:'1 1 0',minHeight:0,paddingBlock:0,lineHeight:1,fontSize:`min(${element.fontSize}px, 78cqh)`}}>
+    <span>{element.title}</span>
+    {element.text&&<span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{element.text}</span>}
+  </div>;
+}
+
+function xpTitleHeight(element) {
+  return element.kind==='frame' ? Math.max(29,Math.ceil(element.fontSize*1.2)+4) : 29;
+}
 
 function XpElement({ element, document, remove, update, select }) {
   if (element.kind === 'taskbar') {
@@ -31,16 +43,30 @@ function XpElement({ element, document, remove, update, select }) {
       {element.text&&<span className="clock">{element.text}</span>}
     </div>;
   }
-  return <><div className="xp-title"><span className="window-app-icon" aria-hidden="true"/><span className="title-text">{element.title}</span></div><div className="xp-content clear" style={{fontSize:element.fontSize,backgroundColor:'transparent'}}>{element.text}</div><XpControls element={element} document={document} remove={remove} update={update} select={select}/></>;
+  const titleHeight=xpTitleHeight(element);
+  return <><div className="xp-title" style={{height:titleHeight,fontSize:element.kind==='frame'?element.fontSize:undefined}}><span className="window-app-icon" aria-hidden="true"/><span className="title-text">{element.title}</span></div><div className="xp-content clear" style={{height:`calc(100% - ${titleHeight}px)`,fontSize:element.fontSize,backgroundColor:'transparent'}}>{element.text}</div><XpControls element={element} document={document} remove={remove} update={update} select={select}/></>;
 }
 
-export function LayoutCanvas({ document, selected, select, update, remove, guides=false, selectedIcon, selectIcon, grid=false, gridSize=8 }) {
+const backgroundSelection = Symbol('fondo');
+const backgroundHandles = [
+  ['nw',0,0,'superior izquierda'], ['n',50,0,'superior'], ['ne',100,0,'superior derecha'],
+  ['w',0,50,'izquierda'], ['e',100,50,'derecha'],
+  ['sw',0,100,'inferior izquierda'], ['s',50,100,'inferior'], ['se',100,100,'inferior derecha'],
+];
+
+export function LayoutCanvas({ document, selected, select, update, updateBackground, remove, guides=false, selectedIcon, selectIcon, grid=false, gridSize=8 }) {
   const customTheme=document.customThemes?.find(theme=>theme.id===document.theme);
-  const maskId=useId().replace(/[^a-zA-Z0-9_-]/g,'');
+  const canvasId=useId().replace(/[^a-zA-Z0-9_-]/g,'');
+  const openings=document.elements.filter(e=>!e.hidden&&e.kind!=='taskbar'&&e.kind!=='icons');
+  // Rebind the SVG resource when a cutout is removed so composited media repaints too.
+  const maskId=canvasId+'-mask-'+openings.length;
   const canvas = useRef(null), plane = useRef(null), drag = useRef(null);
   const [scale,setScale] = useState(1);
   const [apertures,setApertures]=useState(null);
   const {width,height} = canvasSize(document);
+  const [previewBounds,setPreviewBounds] = useState(null);
+  const bounds = {...backgroundBounds(document), ...previewBounds};
+  const editingBackground = updateBackground && backgroundMode(document)!=='transparent';
   useLayoutEffect(()=>{
     const resize=()=>{if(canvas.current?.clientWidth&&canvas.current.clientHeight){setScale(Math.min(canvas.current.clientWidth/width,canvas.current.clientHeight/height));}};
     resize(); const observer=new ResizeObserver(resize);observer.observe(canvas.current);return ()=>observer.disconnect();
@@ -63,7 +89,7 @@ export function LayoutCanvas({ document, selected, select, update, remove, guide
     return ()=>{clearTimeout(timer);observer?.disconnect();};
   },[document,customTheme,width,height,scale]);
   const begin = (event, element, resize = false) => {
-    if (!update || event.button !== 0) return;
+    if (!update || event.button !== 0 || drag.current) return;
     event.stopPropagation(); select(element.id);
     if(element.kind==='icons')selectIcon?.(element.id,event.target.closest('[data-icon-id]')?.dataset.iconId||element.icons[0].id);
     canvas.current.focus({ preventScroll: true });
@@ -71,29 +97,67 @@ export function LayoutCanvas({ document, selected, select, update, remove, guide
     drag.current = { element, resize, x: event.clientX, y: event.clientY, rect };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
+  const beginBackground = (event,handle='move') => {
+    if (!editingBackground || event.button !== 0 || drag.current) return;
+    const rect = plane.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    event.preventDefault();
+    event.stopPropagation();
+    select(backgroundSelection);
+    canvas.current.focus({preventScroll:true});
+    canvas.current.setPointerCapture(event.pointerId);
+    drag.current = {handle,bounds,rect,x:event.clientX,y:event.clientY,pointerId:event.pointerId};
+  };
+  const end = (event,save) => {
+    const d = drag.current;
+    if (d?.handle) {
+      if (d.pointerId !== event.pointerId) return;
+      if (save && d.patch && Object.keys(d.patch).some(key=>d.patch[key]!==d.bounds[key])) updateBackground(d.patch);
+      setPreviewBounds(null);
+    }
+    drag.current=null;
+  };
   const move = event => {
-    const d = drag.current; if (!d) return;
+    const d = drag.current; if (!d || (d.handle && event.pointerId!==d.pointerId)) return;
     if(!d.moving&&Math.hypot(event.clientX-d.x,event.clientY-d.y)<3)return;
     d.moving=true;
     const dx=(event.clientX-d.x)/d.rect.width*width,dy=(event.clientY-d.y)/d.rect.height*height;
+    if (d.handle) {
+      const lock = d.handle==='move' && event.shiftKey;
+      d.patch = transformBackground(d.bounds,d.handle,lock&&Math.abs(dx)<Math.abs(dy)?0:dx,lock&&Math.abs(dx)>=Math.abs(dy)?0:dy,grid&&!event.altKey?gridSize:1);
+      setPreviewBounds(d.patch);
+      return;
+    }
     update(d.element.id,gridTransform(d.element,dx,dy,width,height,{resize:d.resize,step:gridSize,snap:grid&&!event.altKey,lockAxis:event.shiftKey}));
   };
-  return <div ref={canvas} tabIndex={update?0:undefined} aria-label={update?'Lienzo editable. Selecciona un elemento y pulsa Supr para eliminarlo.':undefined} className={`layout-canvas theme-${customTheme?'custom':document.theme} ${update?'editable':''}`} style={{aspectRatio:`${width} / ${height}`}} onPointerMove={move} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}>
+  return <div ref={canvas} tabIndex={update?0:undefined} aria-label={update?'Lienzo editable. Selecciona un elemento y pulsa Supr para eliminarlo.':undefined} className={`layout-canvas theme-${customTheme?'custom':document.theme} ${update?'editable':''}`} style={{aspectRatio:`${width} / ${height}`}} onPointerMove={move} onPointerUp={event=>end(event,true)} onPointerCancel={event=>end(event,false)} onLostPointerCapture={event=>{if(event.target===canvas.current)end(event,false);}}>
     <div ref={plane} className="layout-plane" data-width={width} data-height={height} style={{width,height,transform:`translate(-50%, -50%) scale(${scale})`}}><ThemeSurface theme={customTheme}>
-    {backgroundMode(document)!=='transparent'&&<svg className="layout-background" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true"><defs><mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}><rect width={width} height={height} fill="white"/>{document.elements.filter(e=>!e.hidden&&e.kind!=='taskbar'&&e.kind!=='icons').map(e=>{
+    {backgroundMode(document)!=='transparent'&&<svg className="layout-background" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true"><defs><mask key={maskId} id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}><rect width={width} height={height} fill="white"/>{openings.map(e=>{
       if(e.kind===messengerCameraKind)return <MessengerCameraOpening key={e.id} element={e} width={width} height={height}/>;
-      // Luna's transparent opening starts below its 29px title, inside the 3px frame.
+      // Luna's transparent opening starts below the title, inside the 3px frame.
       // Cutting the entire outer rectangle also removes the background at rounded corners.
       const opening=customTheme&&apertures?.find(a=>a.id===e.id);if(opening)return <rect key={e.id} x={opening.x} y={opening.y} width={opening.w} height={opening.h} fill="black"/>;
       const xp=document.theme==='xp';
-      return <rect key={e.id} x={e.x*width/100+(xp?3:0)} y={e.y*height/100+(xp?29:0)} width={Math.max(0,e.w*width/100-(xp?6:0))} height={Math.max(0,e.h*height/100-(xp?32:0))} rx={xp?0:7} fill="black"/>;
-    })}</mask></defs><g mask={`url(#${maskId})`}><rect width={width} height={height} fill={document.background}/>{backgroundMode(document)==='image'&&document.backgroundImage&&<image href={document.backgroundImage} width={width} height={height} preserveAspectRatio={document.backgroundFit==='stretch'?'none':document.backgroundFit==='contain'?'xMidYMid meet':'xMidYMid slice'}/>}</g></svg>}
-    {document.elements.filter(e=>!e.hidden).map(e=><div key={e.id} data-element-id={e.id} className={`${e.kind===messengerCameraKind?'':e.kind==='icons'?'layout-icon-row':document.theme==='xp'?(e.kind==='taskbar'?'editable-taskbar':'xp-window'):'layout-element'} layout-item ${e.kind} ${selected===e.id?'selected':''}`} style={{left:e.x+'%',top:e.y+'%',width:e.w+'%',height:e.h+'%',zIndex:document.elements.indexOf(e),backgroundColor:customTheme?undefined:'transparent'}} onPointerDown={event=>begin(event,e)}>
-      {e.kind===messengerCameraKind?<MessengerCameraFrame theme={document.theme} color={e.frameColor} animated={e.frameAnimated}/>:e.kind==='icons'?<IconRow row={e} theme={document.theme} selectedIcon={selected===e.id?selectedIcon:null} onSelect={update?iconId=>selectIcon?.(e.id,iconId):undefined}/>:document.theme==='xp'?<XpElement element={e} document={document} remove={remove} update={update} select={select}/>:<><div className="layout-title"><span>{e.title}</span></div>
+      return <rect key={e.id} x={e.x*width/100+(xp?3:0)} y={e.y*height/100+(xp?xpTitleHeight(e):0)} width={Math.max(0,e.w*width/100-(xp?6:0))} height={Math.max(0,e.h*height/100-(xp?xpTitleHeight(e)+3:0))} rx={xp?0:7} fill="black"/>;
+    })}</mask></defs><g mask={openings.length?`url(#${maskId})`:undefined}><rect {...bounds} fill={document.background}/>{backgroundMode(document)==='image'&&document.backgroundImage&&<image href={document.backgroundImage} {...bounds} preserveAspectRatio={document.backgroundFit==='stretch'?'none':document.backgroundFit==='contain'?'xMidYMid meet':'xMidYMid slice'}/>}
+      {backgroundMode(document)==='video'&&<foreignObject {...bounds}>
+        <video src={document.backgroundVideo} muted autoPlay loop playsInline style={{display:'block',width:'100%',height:'100%',objectFit:document.backgroundFit==='stretch'?'fill':document.backgroundFit||'cover'}}/>
+      </foreignObject>}
+    </g>{editingBackground&&<rect {...bounds} fill="transparent" style={{pointerEvents:'all',cursor:'move',touchAction:'none'}} onPointerDown={event=>beginBackground(event)}/>}</svg>}
+    {document.elements.filter(e=>!e.hidden).map(e=><div key={e.id} data-element-id={e.id} className={`${e.kind===messengerCameraKind?'':e.kind==='icons'?'layout-icon-row':document.theme==='xp'?(e.kind==='taskbar'?'editable-taskbar':'xp-window'):'layout-element'} layout-item ${e.kind} ${selected===e.id?'selected':''}`} style={{containerType:e.kind==='taskbar'&&document.theme!=='xp'?'size':undefined,left:e.x+'%',top:e.y+'%',width:e.w+'%',height:e.h+'%',zIndex:document.elements.indexOf(e),backgroundColor:customTheme?undefined:'transparent'}} onPointerDown={event=>begin(event,e)}>
+      {e.kind===messengerCameraKind?<MessengerCameraFrame theme={document.theme} color={e.frameColor} animated={e.frameAnimated}/>:e.kind==='icons'?<IconRow row={e} theme={document.theme} selectedIcon={selected===e.id?selectedIcon:null} onSelect={update?iconId=>selectIcon?.(e.id,iconId):undefined}/>:document.theme==='xp'?<XpElement element={e} document={document} remove={remove} update={update} select={select}/>:e.kind==='taskbar'?<ThemedTaskbar element={e}/>: <><div className="layout-title" style={e.kind==='frame'?{fontSize:e.fontSize,lineHeight:1.2,minHeight:'1.2em'}:undefined}><span>{e.title}</span></div>
       <div className="layout-content" style={{fontSize:`${e.fontSize / (width/100)}cqw`,backgroundColor:customTheme?undefined:'transparent',color:customTheme?undefined:'#fff'}}>{e.text}</div></>}
       {update&&selected===e.id&&<button className="layout-resize" aria-label="Redimensionar elemento" onPointerDown={event=>begin(event,e,true)}/>}
-      {update&&(e.kind===messengerCameraKind||(e.kind==='frame'&&!e.text))&&<div className={'layout-source-placeholder '+(isCameraWindow(e)?'camera':'game')} style={e.kind===messengerCameraKind?{inset:'8%',padding:0}:document.theme==='xp'?{top:29,fontSize:26}:undefined}>{isCameraWindow(e)?<Camera/>:<Gamepad2/>}<strong>{e.title}</strong>{e.kind!==messengerCameraKind&&<span>Interior transparente · fuente debajo del overlay</span>}</div>}
-    </div>)}</ThemeSurface>{update&&grid&&<svg className="layout-grid-overlay" width={width} height={height} aria-hidden="true"><defs><pattern id={'grid-'+maskId} width={gridSize} height={gridSize} patternUnits="userSpaceOnUse"><path d={`M ${gridSize} 0 H 0 V ${gridSize}`} fill="none" stroke="#a7c5e9" strokeOpacity=".22" strokeWidth={Math.min(2,1/scale)}/></pattern></defs><rect width="100%" height="100%" fill={`url(#grid-${maskId})`}/></svg>}</div>
+      {update&&selected===e.id&&e.kind==='taskbar'&&document.theme!=='xp'&&<button className="layout-resize" style={{top:0,bottom:'auto',right:'50%',cursor:'ns-resize',height:'min(50%, 18px)',width:'min(25%, 64px)',padding:0}} aria-label="Ajustar altura desde arriba" onPointerDown={event=>begin(event,e,'top')}/>}
+      {update&&(e.kind===messengerCameraKind||(e.kind==='frame'&&!e.text))&&<div className={'layout-source-placeholder '+(isCameraWindow(e)?'camera':'game')} style={e.kind===messengerCameraKind?{inset:'8%',padding:0}:document.theme==='xp'?{top:xpTitleHeight(e),fontSize:e.fontSize}:undefined}>{isCameraWindow(e)?<Camera/>:<Gamepad2/>}<strong>{e.title}</strong>{e.kind!==messengerCameraKind&&<span>Interior transparente · fuente debajo del overlay</span>}</div>}
+    </div>)}</ThemeSurface>
+    {editingBackground&&selected===backgroundSelection&&<div className="background-selection"
+      style={{left:bounds.x,top:bounds.y,width:bounds.width,height:bounds.height,'--preview-pixel':1/scale+'px'}}>
+      {backgroundHandles.map(([direction,x,y,label])=><span key={direction} data-handle={direction} title={'Redimensionar desde la parte '+label}
+        className="background-handle" style={{left:x+'%',top:y+'%',cursor:direction+'-resize'}} onPointerDown={event=>beginBackground(event,direction)}/>)}
+      <span className="background-move" title="Mover fondo" onPointerDown={event=>beginBackground(event)}><MousePointer2 size="65%"/></span>
+    </div>}
+    {update&&grid&&<svg className="layout-grid-overlay" width={width} height={height} aria-hidden="true"><defs><pattern id={'grid-'+maskId} width={gridSize} height={gridSize} patternUnits="userSpaceOnUse"><path d={`M ${gridSize} 0 H 0 V ${gridSize}`} fill="none" stroke="#a7c5e9" strokeOpacity=".22" strokeWidth={Math.min(2,1/scale)}/></pattern></defs><rect width="100%" height="100%" fill={`url(#grid-${maskId})`}/></svg>}</div>
     {guides&&document.format==='portrait'&&<div className="layout-guides" aria-hidden="true"><span className="guide-top">Perfil</span><span className="guide-left">Margen</span><span className="guide-right">Controles</span><span className="guide-bottom">Comentarios e interacción · espacio orientativo</span></div>}
   </div>;
 }
@@ -116,7 +180,7 @@ const elementKinds = {
   [messengerCameraKind]: { label: 'Cámara MSN', Icon: Camera },
 };
 const elementKind = kind => elementKinds[kind] ?? { label: 'Elemento', Icon: Square };
-const backgroundLabels = { transparent: 'Transparente', color: 'Color', image: 'Imagen' };
+const backgroundLabels = { transparent: 'Transparente', color: 'Color', image: 'Imagen', video: 'Video' };
 
 export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const outputOrigin = useOutputOrigin();
@@ -154,7 +218,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   };
   const uploadBackground = async file => {
     setLoadingImage(true);
-    try {const image=await readBackgroundImage(file);change({backgroundImage:image,backgroundMode:'image',transparent:false});}
+    try {const media=await prepareBackground(file,api);change({...media,transparent:false});setSelected(backgroundSelection);}
     catch(error){notice(error.message,{type:'error'});}finally{setLoadingImage(false);}
   };
   const update = (id,patch) => {commitEdit(d=>({...d,elements:d.elements.map(e=>e.id===id?{...e,...patch}:e)}),'element:'+id+':'+Object.keys(patch).sort().join(','));};
@@ -182,6 +246,12 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
     if(typing)return;
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)&&!event.isComposing&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&!event.target.closest('button,a')){
       const element=draft.elements.find(e=>e.id===selected);
+      if(selected===backgroundSelection && backgroundMode(draft)!=='transparent'){
+        event.preventDefault();
+        const step=event.shiftKey?10:1;
+        const patch=transformBackground(backgroundBounds(draft),'move',event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0,event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0);
+        change({backgroundBounds:{...draft.backgroundBounds,...patch}});
+      }
       if(element){event.preventDefault();const size=canvasSize(draft),step=event.shiftKey?10:1;update(element.id,gridTransform(element,event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0,event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0,size.width,size.height,{snap:false}));}
       return;
     }
@@ -248,6 +318,13 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
 
   const number = (key,label,min,max) => {
     const factor=['x','w'].includes(key)?width/100:['y','h'].includes(key)?height/100:1;
+    if (key==='h' && current.kind==='taskbar' && draft.theme!=='xp') {
+      return <LayoutNumberField key={current.id+'-height'} label={label} value={current.h*factor} min={factor} max={height} onChange={pixels=>{
+        const h=pixels/factor;
+        const docked=Math.abs(current.y+current.h-100)<.00001;
+        update(current.id,{h,y:docked?100-h:Math.min(current.y,100-h)});
+      }}/>;
+    }
     return <LayoutNumberField key={current.id+'-'+key+'-'+draft.format} label={label} value={current[key]*factor} min={min*factor} max={max*factor} onChange={pixels=>update(current.id,{[key]:pixels/factor})}/>;
   };
   const saveState = saveError ? 'error' : saving ? 'saving' : dirty ? 'dirty' : 'saved';
@@ -255,7 +332,10 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const preset = width===1080&&height===1920 ? 'portrait' : width===1920&&height===1080 ? 'landscape' : 'custom';
   const activeCustomTheme = draft.customThemes?.find(theme=>theme.id===draft.theme);
   const themeLabel = themes[draft.theme] ?? activeCustomTheme?.name ?? 'Tema personalizado';
+  const mediaMode = draft.backgroundVideo ? 'video' : 'image';
+  const hasMedia = Boolean(draft.backgroundVideo || draft.backgroundImage);
   const backgroundLabel = backgroundLabels[backgroundMode(draft)] ?? 'Fondo';
+  const bounds = backgroundBounds(draft);
   const layers = [...draft.elements].reverse();
   const canAdd = draft.elements.length < 30;
   const gridStepChange = event => {const next=Number(event.target.value);if(Number.isFinite(next))setGridSize(Math.min(128,Math.max(1,Math.round(next))));};
@@ -336,12 +416,26 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
             <div className="layout-segmented" role="group" aria-label="Tipo de fondo">
               <button type="button" aria-pressed={backgroundMode(draft)==='transparent'} disabled={loadingImage} onClick={()=>change({backgroundMode:'transparent',transparent:true})}><EyeOff size={15}/>Transparente</button>
               <button type="button" aria-pressed={backgroundMode(draft)==='color'} disabled={loadingImage} onClick={()=>change({backgroundMode:'color',transparent:false})}><Palette size={15}/>Color</button>
-              <button type="button" aria-pressed={backgroundMode(draft)==='image'} disabled={loadingImage} onClick={()=>change({backgroundMode:'image',transparent:false})}><ImageIcon size={15}/>Imagen</button>
+              <button type="button" aria-pressed={backgroundMode(draft)===mediaMode} disabled={loadingImage} onClick={()=>change({backgroundMode:mediaMode,transparent:false})}><ImageIcon size={15}/>Imagen o video</button>
             </div>
             <label>Color de fondo<span className="layout-color-field"><Input type="color" value={draft.background} onChange={e=>change({background:e.target.value,backgroundMode:'color',transparent:false})}/><span>{draft.background}</span></span></label>
-            <FilePicker label={loadingImage?'Preparando imagen…':draft.backgroundImage?'Cambiar imagen':'Subir imagen'} accept="image/png,image/jpeg,image/webp" disabled={loadingImage} onFile={uploadBackground}/>
-            {draft.backgroundImage&&<><img className="layout-background-thumbnail" src={draft.backgroundImage} alt="Fondo seleccionado"/><label>Ajuste de imagen<Select value={draft.backgroundFit||'cover'} onChange={e=>change({backgroundFit:e.target.value,backgroundMode:'image',transparent:false})}><option value="cover">Rellenar (recortar bordes)</option><option value="contain">Mostrar imagen completa</option><option value="stretch">Estirar</option></Select></label><Button variant="outline" size="sm" disabled={loadingImage} onClick={()=>change({backgroundImage:'',backgroundMode:'color',transparent:false})}>Quitar imagen</Button></>}
-            <p className="layout-note"><ImageIcon size={13}/>PNG, JPG o WebP · hasta 10 MB. El fondo respeta los huecos transparentes de las ventanas.</p>
+            <FilePicker label={loadingImage?'Preparando fondo…':hasMedia?'Cambiar archivo':'Subir imagen o video'} accept="image/*,video/mp4,video/webm,.mp4,.webm" disabled={loadingImage} onFile={uploadBackground}/>
+            {hasMedia&&<>
+              {draft.backgroundVideo ? <video className="layout-background-thumbnail" src={draft.backgroundVideo} muted playsInline preload="metadata"/> : <img className="layout-background-thumbnail" src={draft.backgroundImage} alt="Fondo seleccionado"/>}
+              <label>Ajuste del fondo<Select value={draft.backgroundFit||'cover'} onChange={e=>change({backgroundFit:e.target.value,backgroundMode:mediaMode,transparent:false})}><option value="cover">Rellenar (recortar bordes)</option><option value="contain">Mostrar completo</option><option value="stretch">Estirar</option></Select></label>
+              <Button variant="outline" size="sm" disabled={loadingImage} onClick={()=>change({backgroundImage:'',backgroundVideo:'',backgroundMode:'color',transparent:false})}>Quitar {draft.backgroundVideo?'video':'imagen'}</Button>
+            </>}
+            {backgroundMode(draft)!=='transparent'&&<>
+              <Button size="sm" variant="outline" onClick={()=>{setSelected(backgroundSelection);setMobileView('monitor');}}><MousePointer2 size={14}/>Editar fondo en el lienzo</Button>
+              <details><summary>Posición y tamaño exactos</summary>
+              <div className="layout-field-grid">
+                {backgroundFields.map(({key,label,min,max})=><LayoutNumberField key={key} label={label} value={bounds[key]} min={min} max={max}
+                  onChange={value=>commitEdit(scene=>({...scene,backgroundBounds:{...scene.backgroundBounds,[key]:value}}),'background-'+key)}/>)}
+              </div>
+              </details>
+              {draft.backgroundBounds&&<Button variant="outline" size="sm" onClick={()=>change({backgroundBounds:undefined})}>Restablecer al tamaño del lienzo</Button>}
+            </>}
+            <p className="layout-note"><ImageIcon size={13}/>Imágenes compatibles con el navegador hasta 10 MB. Videos MP4 o WebM hasta 30 MB, en bucle y sin audio.</p>
           </div>
         </details>
       </Card>
@@ -365,7 +459,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
           <Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>add('icons')}><AppWindow size={14}/>+ Fila de iconos</Button>
         </div>
         <div className={'layout-stage '+draft.format}>
-          <LayoutCanvas document={draft} selected={selected} select={setSelected} update={update} remove={remove} guides={guides} grid={grid} gridSize={gridSize} selectedIcon={selectedIcon} selectIcon={chooseIcon}/>
+          <LayoutCanvas document={draft} selected={selected} select={setSelected} update={update} updateBackground={patch=>commitEdit(scene=>({...scene,backgroundBounds:{...scene.backgroundBounds,...patch}}))} remove={remove} guides={guides} grid={grid} gridSize={gridSize} selectedIcon={selectedIcon} selectIcon={chooseIcon}/>
         </div>
         <div className="layout-preview-foot">
           <p className="help">Arrastra para mover · Alt: libre · Mayús: bloquear eje · Flechas: 1 px · Mayús + flechas: 10 px</p>
@@ -389,7 +483,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
             <div className="layout-block-head"><h3>Contenido</h3></div>
             <label>{current.kind==='taskbar'?'Texto de Inicio':'Título'}<Input maxLength={80} value={current.title} onChange={e=>update(current.id,{title:e.target.value})}/></label>
             {current.kind!=='icons'&&!messengerSelected&&<label>{current.kind==='taskbar'?'Reloj (vacío para ocultar)':'Texto'}<Textarea rows={3} maxLength={300} value={current.text} onChange={e=>update(current.id,{text:e.target.value})}/></label>}
-            {!messengerSelected&&number('fontSize',current.kind==='icons'?'Tamaño del texto de los iconos (px)':'Tamaño de texto (px)',10,72)}
+            {!messengerSelected&&number('fontSize',current.kind==='icons'?'Tamaño del texto de los iconos (px)':current.kind==='frame'?'Tamaño de texto del marco (px)':'Tamaño de texto (px)',10,maxLayoutFontSize)}
           </section>
           <section className="layout-prop-group">
             <div className="layout-block-head"><h3>Posición y tamaño</h3></div>
@@ -424,7 +518,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
             <Button size="sm" variant="outline" onClick={()=>change({elements:[...draft.elements.filter(e=>e.id!==selected),current]})}><Layers size={14}/>Traer al frente</Button>
             <Button size="sm" variant="destructive" onClick={()=>remove(selected)}><Trash2 size={14}/>Eliminar</Button>
           </div>
-        </div>:<div className="layout-empty"><MousePointer2 size={22}/><strong>Ningún elemento seleccionado</strong><p>Pulsa una ventana del lienzo o una capa para editar sus propiedades.</p></div>}
+        </div>:selected===backgroundSelection&&backgroundMode(draft)!=='transparent'?<div className="layout-empty"><ImageIcon size={22}/><strong>Fondo seleccionado</strong><p>Arrastra el fondo para moverlo. Usa los bordes o las esquinas para cambiar su tamaño.</p></div>:<div className="layout-empty"><MousePointer2 size={22}/><strong>Ningún elemento seleccionado</strong><p>Pulsa una ventana del lienzo o una capa para editar sus propiedades.</p></div>}
         <section className="layout-layers-section">
           <div className="layout-layers-head"><div><h3><Layers size={14}/>Capas</h3><p className="help">El último aparece encima.</p></div><span className="layout-count">{draft.elements.length}</span></div>
           {draft.elements.length?<div className="layout-layer-list">{layers.map((e,index)=>{

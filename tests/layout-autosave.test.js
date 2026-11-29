@@ -207,6 +207,41 @@ test('XP controls drag as one group without moving or deleting the window',async
   assert.equal(f.window.document.querySelector('.layout-stage [data-element-id="welcome"]'),null);
 });
 
+test('background drags and resizes at preview scale, cancels and undoes one gesture',async t=>{
+  const saves=[];
+  const f=await fixture(t,async(url,options)=>{
+    saves.push(JSON.parse(options.body));
+    return {ok:true,json:async()=>({ok:true,layoutRevision:100+saves.length})};
+  });
+  await f.click('Color');
+  const canvas=f.window.document.querySelector('.layout-stage .layout-canvas');
+  canvas.setPointerCapture=()=>{};
+  canvas.querySelector('.layout-plane').getBoundingClientRect=()=>({width:540,height:960});
+  const pointer=(target,type,x,y)=>target.dispatchEvent(new f.window.MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0}));
+  const surface=canvas.querySelector('.layout-background > rect');
+  pointer(surface,'pointerdown',40,50);
+  pointer(canvas,'pointermove',50,58);
+  pointer(canvas,'pointerup',50,58);
+  await until(()=>saves.at(-1)?.backgroundBounds?.x===24);
+  assert.deepEqual(saves.at(-1).backgroundBounds,{x:24,y:16});
+  const corner=canvas.querySelector('[data-handle="nw"]');
+  pointer(corner,'pointerdown',60,60);
+  pointer(canvas,'pointermove',68,72);
+  await pause(25);
+  assert.equal(surface.getAttribute('width'),'1064');
+  pointer(canvas,'pointercancel',68,72);
+  await pause(25);
+  assert.equal(surface.getAttribute('width'),'1080');
+  pointer(corner,'pointerdown',60,60);
+  pointer(canvas,'pointermove',68,72);
+  pointer(canvas,'pointerup',68,72);
+  await until(()=>saves.at(-1)?.backgroundBounds?.width===1064);
+  assert.deepEqual(saves.at(-1).backgroundBounds,{x:40,y:40,width:1064,height:1896});
+  canvas.dispatchEvent(new f.window.KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true}));
+  await until(()=>surface.getAttribute('width')==='1080');
+  assert.equal(surface.getAttribute('x'),'24');
+});
+
 test('dragging snaps in canvas pixels at preview scale and ignores accidental movement',async t=>{
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});

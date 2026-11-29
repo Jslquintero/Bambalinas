@@ -33,7 +33,7 @@
 .theme-xp .task-caption{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .theme-xp .xp-taskbar-surface .clock{display:flex;align-items:center;flex:0 0 auto;margin:0;padding:0 12px;height:30px;background:linear-gradient(#63c6f5,#139de8 4px,#0e90dd 25px,#0872b8);border-left:1px solid #1459bd;box-shadow:inset 1px 0 #38b7ed;font:11px Tahoma,Arial,sans-serif}
 .theme-xp .xp-taskbar-surface .clock[hidden]{display:none!important}
-.theme-xp .window-app-icon{position:relative;display:inline-block;width:16px;height:16px;flex:0 0 16px;line-height:16px;color:#fff}
+.theme-xp .window-app-icon{position:relative;display:inline-block;width:16px;height:16px;flex:0 0 16px;font-size:13px;line-height:16px;overflow:hidden;color:#fff}
 .theme-xp .window-app-icon:before{content:'▣';position:absolute;inset:0;text-align:center}
 .theme-xp .xp-window .xp-content{color:#fff}
 
