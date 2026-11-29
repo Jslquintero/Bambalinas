@@ -255,6 +255,6 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
         <Button variant="outline" disabled={css === rankStyles} onClick={() => setCssDrafts({...cssDrafts,[preview.id]:rankStyles})}>Restaurar CSS original</Button></div>
     </div>}</TabsContent></Tabs></Card></div>
     {editing && <OutputEditor initial={editing} tool={tool} api={riotApi} close={id => { if (typeof id === 'string') setSelected(id); setEditing(null); }}/>}
-    <small>Stream Buddy is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</small>
+    <small>Stream Buddy no cuenta con el respaldo de Riot Games ni refleja los puntos de vista u opiniones de Riot Games o de quienes participan oficialmente en la producción o gestión de sus propiedades. Riot Games y todas sus propiedades asociadas son marcas comerciales o marcas registradas de Riot Games, Inc.</small>
   </section>;
 }
