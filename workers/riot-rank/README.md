@@ -12,4 +12,4 @@ npx wrangler deploy
 npx wrangler secret put RIOT_API_KEY
 ```
 
-Introduce la clave cuando Wrangler la solicite. Configura `RIOT_RANK_WORKER_URL` con el origen HTTPS workers.dev que imprima el despliegue y reinicia Stream Buddy. Para distribuir el instalador con el servicio ya configurado, define ese origen como valor predeterminado en modules/riot/index.js antes de compilar. La clave permanece en Cloudflare. El Worker sirve GET /rank y guarda cada respuesta válida en caché durante cinco minutos.
+Introduce la clave cuando Wrangler la solicite. Por defecto, Stream Buddy consulta `https://stream-buddy-rank.streambuddy.workers.dev/rank`. El instalador incluye la URL y la clave del servicio permanece en Cloudflare. Para usar otro Worker, configura `RIOT_RANK_WORKER_URL` con su origen HTTPS y reinicia Stream Buddy. El Worker guarda cada respuesta válida en caché durante cinco minutos.

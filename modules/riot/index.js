@@ -14,10 +14,9 @@ function localRiotOptions(root) {
     try { local = parseEnv(fs.readFileSync(path.join(root, '.env'), 'utf8')); }
     catch (error) { if (error.code !== 'ENOENT') throw new Error('No se pudo leer el archivo .env de Stream Buddy.'); }
   }
-  return {
-    worker: process.env.RIOT_RANK_WORKER_URL || local.RIOT_RANK_WORKER_URL,
-    key: process.env.RIOT_API_KEY || local.RIOT_API_KEY,
-  };
+  const key = process.env.RIOT_API_KEY || local.RIOT_API_KEY;
+  const worker = process.env.RIOT_RANK_WORKER_URL || local.RIOT_RANK_WORKER_URL;
+  return { key, worker: worker || (key ? undefined : 'https://stream-buddy-rank.streambuddy.workers.dev') };
 }
 
 export function createRiotModule({ root, dataDir, changed }) {
