@@ -73,11 +73,11 @@ export async function queryRank(config, key, request = fetch) {
   const { riotId, region, queue } = parseRankConfig(config);
   async function get(host, path) {
     const response = await request('https://' + host + '.api.riotgames.com' + path, {
-      headers: { 'X-Riot-Token': key }, redirect: 'error', signal: AbortSignal.timeout(10000),
+      headers: { 'X-Riot-Token': key }, redirect: 'manual', signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) {
-      const messages = { 403: 'Riot rechazó la clave. Comprueba su validez.', 404: 'Riot no encontró la cuenta en esa región.', 429: 'Límite de Riot alcanzado. Espera a la próxima actualización.' };
-      throw new Error(messages[response.status] || 'Riot no está disponible.');
+      const messages = { 401: 'Riot no pudo autenticar la solicitud (HTTP 401). Revisa la clave de API.', 403: 'Riot rechazó la clave. Comprueba su validez.', 404: 'Riot no encontró la cuenta en esa región.', 429: 'Límite de Riot alcanzado. Espera a la próxima actualización.' };
+      throw new Error(messages[response.status] || `Riot no está disponible (HTTP ${response.status}).`);
     }
     return response.json();
   }

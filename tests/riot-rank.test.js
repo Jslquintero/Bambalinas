@@ -33,6 +33,7 @@ test('Riot selects platform, regional host and queue for LoL and TFT', async () 
     const urls = [];
     const rank = await queryRank({ ...config, queue }, 'test', async (url, options) => {
       urls.push(url);
+      assert.equal(options.redirect, 'manual');
       assert.equal(options.headers['X-Riot-Token'], 'test');
       if (url.includes('/summoners/')) return Response.json({ profileIconId: 685 });
       if (url.includes('/ids?')) return Response.json(['match-1']);
