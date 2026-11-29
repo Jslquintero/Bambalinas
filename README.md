@@ -33,3 +33,7 @@ Usa **Perfil local** si quieres guardar voces, escenas y ajustes distintos para 
 Para buscar una nueva versión, abre el menú **Stream Buddy** y elige **Buscar actualizaciones**. Si estás transmitiendo, elige **Más tarde** para que los overlays sigan funcionando.
 
 [Guía para quienes mantienen el proyecto](docs/publicar.md)
+
+## Licencia
+
+El código propio de Stream Buddy se distribuye bajo la [Licencia Pública General de GNU, versión 3](LICENSE) (`GPL-3.0-only`). Los componentes de terceros conservan sus respectivas licencias.
