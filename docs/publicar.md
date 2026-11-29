@@ -32,7 +32,9 @@ Guarda una copia segura de la clave privada y la contraseña. Usa el mismo par d
 
 Si el código está en un repositorio privado, configura `RELEASE_REPOSITORY` con el nombre `owner/repositorio` del repositorio público de distribución. Guarda un token con permiso de escritura sobre sus publicaciones en el secreto `RELEASE_REPOSITORY_TOKEN`. Si el repositorio de código es público, el flujo puede publicar allí con el token de Actions.
 
-Actualiza la versión con `npm version <versión> --no-git-tag-version` y sube un tag `v<versión>` que apunte al commit correspondiente. GitHub Actions ejecuta las pruebas y publica `StreamBuddy-Setup.exe`, `StreamBuddy-Setup.exe.sig` y `latest.json`.
+Para publicar, sube los cambios a la rama principal y abre **Actions → Windows release → Run workflow** en GitHub. Selecciona la rama principal y confirma **Run workflow**. Si el proyecto ya tiene una versión superior a la última etiqueta estable, se publica esa versión. En las siguientes publicaciones, el flujo incrementa el último número (por ejemplo, de `0.3.1` a `0.3.2`).
+
+El flujo sincroniza las versiones de npm y Rust, sube el commit y la etiqueta, ejecuta las pruebas y publica el instalador firmado y `latest.json`. Si falla la compilación o la publicación después de crear la etiqueta, usa **Re-run failed jobs** en esa misma ejecución para reintentar la misma versión. También puedes iniciar la publicación subiendo manualmente una etiqueta `v<versión>` que coincida con la versión del proyecto.
 
 ## Comprobaciones antes de distribuir
 
