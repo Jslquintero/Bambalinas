@@ -125,12 +125,16 @@ test('Riot list edits accounts independently and dispatches refresh and delete b
   doc.querySelector('.rank-dialog [type="submit"]').click();
   await until(() => requests.at(-1)?.url === '/api/riot/output');
   assert.equal(requests.at(-1).body.id,output.id);
-  for (const [label,action] of [['Actualizar','refresh'],['Eliminar','delete']]) {
-    window.confirm = () => true;
-    [...doc.querySelectorAll('.rank-list button')].find(button => button.textContent === label).click();
-    await until(() => requests.at(-1)?.url === '/api/riot/'+action);
-    assert.deepEqual(requests.at(-1).body,{id:output.id});
-  }
+  [...doc.querySelectorAll('.rank-list button')].find(button => button.textContent === 'Actualizar').click();
+  await until(() => requests.at(-1)?.url === '/api/riot/refresh');
+  assert.deepEqual(requests.at(-1).body,{id:output.id});
+  [...doc.querySelectorAll('.rank-list button')].find(button => button.textContent === 'Eliminar').click();
+  await until(() => doc.querySelector('.rank-confirm'));
+  assert.match(doc.querySelector('.rank-confirm p').textContent,/Jugador#LAN/);
+  [...doc.querySelectorAll('.rank-confirm button')].find(button => button.textContent === 'Eliminar salida').click();
+  await until(() => requests.at(-1)?.url === '/api/riot/delete');
+  assert.deepEqual(requests.at(-1).body,{id:output.id});
+  await until(() => !doc.querySelector('.rank-confirm'));
 });
 
 test('Riot history switches between five results without portraits and ten with portraits', async t => {

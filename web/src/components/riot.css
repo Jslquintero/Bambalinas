@@ -7,6 +7,12 @@
 .rank-select-row { flex:1; display:grid; gap:.25rem; text-align:left; background:transparent; color:inherit; border:0; padding:.6rem; cursor:pointer; overflow-wrap:anywhere }
 .rank-dialog { position:fixed; inset:0; margin:auto; width:min(32rem,95vw); max-height:90vh; overflow:auto; border:1px solid #82909c70; border-radius:12px; background:Canvas; color:CanvasText; padding:1.4rem }
 .rank-dialog::backdrop { background:#10182299 }
+.dialog-backdrop.rank-confirm-backdrop { position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; padding:18px; background:#17171666 }
+.rank-confirm { display:grid; justify-items:center; gap:6px; width:min(100%,430px); padding:22px 20px 18px; border:1px solid var(--studio-border,#e3e3df); border-radius:16px; background:var(--studio-surface,#fff); color:var(--studio-text,#171716); box-shadow:0 28px 80px #17171633; text-align:center }
+.rank-confirm-icon { display:grid; place-items:center; width:46px; height:46px; border-radius:50%; background:var(--studio-danger-soft,#fbeeee); color:var(--studio-danger,#a23a3a) }
+.rank-confirm h2 { margin:0; font-size:17px; overflow-wrap:anywhere }
+.rank-confirm p { max-width:42ch; color:var(--studio-muted,#6c6c67); font-size:12px; line-height:1.55 }
+.rank-confirm-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; width:100%; margin-top:8px }
 .rank-dialog form,.rank-dialog form>label { display:grid; gap:.75rem }
 .rank-dialog fieldset { padding:.7rem; border:1px solid #82909c55 }
 .rank-formats { display:flex; flex-wrap:wrap; gap:1rem }

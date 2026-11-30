@@ -8,13 +8,13 @@ import './rank-card.css';
 import { queues, regions, primaryRankOutput, rankFormats, rankGames, outputQueue, valorantRanks } from '../../../shared/riot-rank';
 import { useStudio } from '../hooks/use-studio';
 import { useOutputOrigin } from '../hooks/use-output-origin';
-import { Button, Card, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from './ui';
+import { Button, Card, Dialog, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from './ui';
 import { rankCardUrl } from '../../../shared/routes';
 import { statLabels, tftStatLabels, tftHistoryStats, statFields, rankThemes, valorantServers } from '../../../shared/riot-rank';
 import { OutputLinks } from './output-controls';
 import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import './riot.css';
-import { Pencil, Plus, Trophy } from 'lucide-react';
+import { Pencil, Plus, Trash2, Trophy } from 'lucide-react';
 
 const serverNames = { la1:'LAN', la2:'LAS', na1:'NA', euw1:'EUW', eun1:'EUNE' };
 const tiers = { IRON: 'Hierro', BRONZE: 'Bronce', SILVER: 'Plata', GOLD: 'Oro', PLATINUM: 'Platino', EMERALD: 'Esmeralda', DIAMOND: 'Diamante', MASTER: 'Maestro', GRANDMASTER: 'Gran Maestro', CHALLENGER: 'Aspirante', UNRANKED: 'Sin clasificar' };
@@ -158,6 +158,32 @@ function OutputEditor({ initial, tool, api, close }) {
   </dialog>;
 }
 
+function useDialogDismiss(open, onClose) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const key = event => { if (event.key === 'Escape') close.current(); };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [open]);
+}
+
+function DeleteOutputDialog({ output, deleting, onCancel, onConfirm }) {
+  useDialogDismiss(Boolean(output), onCancel);
+  if (!output) return null;
+  const name = output.config.riotId || output.name || rankGames[output.game];
+  return <Dialog open onClose={onCancel} className="rank-confirm" backdropClassName="rank-confirm-backdrop" aria-labelledby="rank-delete-title">
+    <span className="rank-confirm-icon"><Trash2 size={20}/></span>
+    <h2 id="rank-delete-title">Eliminar salida</h2>
+    <p>La salida de «{name}» dejará de aparecer en el directo. Esta acción no se puede deshacer.</p>
+    <div className="rank-confirm-actions">
+      <Button variant="outline" onClick={onCancel} disabled={deleting}>Cancelar</Button>
+      <Button variant="destructive" onClick={onConfirm} disabled={deleting}>{deleting ? 'Eliminando…' : 'Eliminar salida'}</Button>
+    </div>
+  </Dialog>;
+}
+
 function ThemePicker({output,change,disabled}) {
   return <label>Tema de la tarjeta<select className="input" disabled={disabled} value={output.theme || 'original'} onChange={event => change({theme:event.target.value})}>{Object.entries(rankThemes).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>;
 }
@@ -213,10 +239,20 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
     },
   });
   const [changingFormat, setChangingFormat] = useState(false);
+  const [removingId, setRemovingId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const removing = outputs.find(output => output.id === removingId) || null;
   async function updateDesign(patch) {
     setChangingFormat(true);
     await riotApi('riot/output', { id:preview.id, ...patch });
     setChangingFormat(false);
+  }
+  async function removeOutput() {
+    if (!removing || deleting) return;
+    setDeleting(true);
+    const removed = await riotApi('riot/delete', { id:removing.id });
+    setDeleting(false);
+    if (removed !== false) setRemovingId(null);
   }
   return <section className="rank-editor spotify-studio"><header className="spotify-heading" data-guide="riot-heading">
     <span className="spotify-heading-icon"><Trophy size={24}/></span><div><h1>Tarjeta de rango</h1><p className="muted">Configura la tarjeta de clasificación que aparecerá en tu directo.</p></div><ModuleGuideButton guide={guide}/></header>
@@ -240,7 +276,7 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
       {item.game === 'valorant'
         ? <Button size="sm" variant="outline" onClick={() => { setSelected(item.id); setTab('design'); }}>Editar estadísticas</Button>
         : <Button size="sm" variant="outline" disabled={item.pending} onClick={() => void riotApi('riot/refresh',{id:item.id})}>{item.pending ? 'Actualizando…' : 'Actualizar'}</Button>}
-      <Button size="sm" variant="outline" onClick={() => { if(window.confirm('¿Eliminar la salida de '+item.name+'?')) void riotApi('riot/delete',{id:item.id}); }}>Eliminar</Button>
+      <Button size="sm" variant="outline" onClick={() => setRemovingId(item.id)}>Eliminar</Button>
       {item.error && <small role="alert">{item.error}</small>}
       <Button size="sm" variant="outline" className="rank-edit-row" onClick={() => { setSelected(item.id); setEditing(item); }} aria-label={'Editar ' + item.name}><Pencil size={14}/>Editar</Button>
     </li>)}</ul></TabsContent>
@@ -269,6 +305,7 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
       <div className="actions"><Button disabled={changingFormat || !!cssError || css === savedCss} onClick={() => updateDesign({stylesheet:css === rankStyles ? null : css})}>Guardar CSS</Button>
         <Button variant="outline" disabled={css === rankStyles} onClick={() => setCssDrafts({...cssDrafts,[preview.id]:rankStyles})}>Restaurar CSS original</Button></div>
     </div>}</TabsContent></Tabs></Card></div>
+    <DeleteOutputDialog output={removing} deleting={deleting} onCancel={() => setRemovingId(null)} onConfirm={removeOutput}/>
     {editing && <OutputEditor initial={editing} tool={tool} api={riotApi} close={id => { if (typeof id === 'string') setSelected(id); setEditing(null); }}/>}
     <small>Stream Buddy no cuenta con el respaldo de Riot Games ni refleja los puntos de vista u opiniones de Riot Games o de quienes participan oficialmente en la producción o gestión de sus propiedades. Riot Games y todas sus propiedades asociadas son marcas comerciales o marcas registradas de Riot Games, Inc.</small>
   </section>;
