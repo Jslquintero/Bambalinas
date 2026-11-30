@@ -31,6 +31,7 @@ import {
   socialOutputPath,
   socialPlatforms,
   socialPlatform,
+  streamBuddyChannelId,
   socialQrPalettes,
   socialLayouts,
   resolveSocialLayout,
@@ -229,7 +230,7 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
   const qr = channel.platform === 'qr' ? qrUrl(channel) : '';
   const style = Object.fromEntries(Object.entries(socialCardProperties(settings, channel))
     .map(([name, value]) => [name.replace('--social-', '--social-config-'), value]));
-  return <article className={'social-card social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
+  return <article className={'social-card social-platform-' + (channel.platform || 'custom') + (channel.id === streamBuddyChannelId ? ' social-support-banner' : '') + ' social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
     aria-label={[label, channel.handle].filter(Boolean).join(', ') || undefined} data-cycle={cycle} data-border-style={settings.borderStyle}>
     <NotificationFontResource family={settings.fontFamily}/>
     {image && <span className={'social-media' + (imageCover ? ' social-media-background' : '')} aria-hidden="true">
@@ -246,6 +247,7 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
       {settings.heading && <span className="social-heading">{settings.heading}</span>}
       {settings.showLabel && label && <strong className="social-label">{label}</strong>}
       {settings.showHandle && channel.handle && <span className="social-handle">{channel.handle}</span>}
+      {settings.showUrl && channel.url && <span className="social-url">{channel.url}</span>}
     </span>
     {settings.showProgress && progress && <span className="social-progress" aria-hidden="true"><i/></span>}
   </article>;
@@ -317,10 +319,11 @@ function SocialPreview({ channel, config, cycle, progress, textCycle, autoHidePh
   </div>;
 }
 
-function ChannelRow({ channel, format, index, count, active, online, onPreview, onEdit, onMove, onToggle, onDelete }) {
+function ChannelRow({ channel, format, index, count, active, online, locked, onPreview, onEdit, onMove, onToggle, onDelete }) {
   const meta = socialPlatform(channel.platform);
   const label = channel.label || meta.name;
   const showPlatform = label.trim().toLowerCase() !== meta.name.toLowerCase();
+  const lockTitle = locked ? 'El banner de apoyo a Stream Buddy solo se puede desactivar.' : undefined;
   return <article className="social-channel-row" data-active={active ? 'true' : 'false'} data-disabled={channel.enabled ? 'false' : 'true'}>
     <span className="social-channel-order" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
     <button type="button" className="social-channel-main" onClick={() => onPreview(channel)} aria-label={'Seleccionar ' + label + ' en la vista previa'}>
@@ -330,6 +333,7 @@ function ChannelRow({ channel, format, index, count, active, online, onPreview, 
       <span className="social-channel-copy">
         <span className="social-channel-title">
           <strong>{label}</strong>
+          {locked && <Badge>Fijo</Badge>}
           {!channel.enabled && <Badge>Oculta</Badge>}
         </span>
         <span className="social-channel-meta">
@@ -342,16 +346,17 @@ function ChannelRow({ channel, format, index, count, active, online, onPreview, 
     </button>
     <div className="social-channel-actions">
       <span className="social-order-buttons">
-        <Button variant="ghost" size="icon" aria-label={'Subir ' + label} title="Subir"
-          disabled={index === 0} onClick={() => onMove(channel.id, -1)}><ArrowUp size={14}/></Button>
-        <Button variant="ghost" size="icon" aria-label={'Bajar ' + label} title="Bajar"
-          disabled={index === count - 1} onClick={() => onMove(channel.id, 1)}><ArrowDown size={14}/></Button>
+        <Button variant="ghost" size="icon" aria-label={'Subir ' + label} title={lockTitle ?? 'Subir'}
+          disabled={locked || index === 0} onClick={() => onMove(channel.id, -1)}><ArrowUp size={14}/></Button>
+        <Button variant="ghost" size="icon" aria-label={'Bajar ' + label} title={lockTitle ?? 'Bajar'}
+          disabled={locked || index === count - 1} onClick={() => onMove(channel.id, 1)}><ArrowDown size={14}/></Button>
       </span>
       <Switch checked={channel.enabled} aria-label={'Mostrar ' + label + ' en el directo'}
         onCheckedChange={value => onToggle(channel.id, value)}/>
-      <Button variant="outline" size="sm" aria-label={'Editar ' + label} onClick={() => onEdit(channel.id)}><Pencil size={14}/>Editar</Button>
-      <Button variant="destructive" size="icon" aria-label={'Eliminar ' + label} disabled={!online || count <= 1}
-        title={count <= 1 ? 'La rotación necesita al menos una red' : 'Eliminar red'}
+      <Button variant="outline" size="sm" aria-label={'Editar ' + label} title={lockTitle} disabled={locked}
+        onClick={() => onEdit(channel.id)}><Pencil size={14}/>Editar</Button>
+      <Button variant="destructive" size="icon" aria-label={'Eliminar ' + label} disabled={locked || !online || count <= 1}
+        title={locked ? lockTitle : count <= 1 ? 'La rotación necesita al menos una red' : 'Eliminar red'}
         onClick={() => onDelete(channel.id)}><Trash2 size={14}/></Button>
     </div>
   </article>;
@@ -369,13 +374,14 @@ function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fo
     const timer = window.setTimeout(() => first.current?.focus(), 40);
     return () => window.clearTimeout(timer);
   }, [open, channel?.id]);
-  if (!channel) return null;
+  if (!channel || channel.id === streamBuddyChannelId) return null;
   const meta = socialPlatform(channel.platform);
   const label = channel.label || meta.name;
   const isQr = channel.platform === 'qr';
-  const isWebsite = channel.platform === 'website';
+  const isWebsite = channel.platform === 'website' || channel.platform === 'streambuddy';
   const urlLabel = isQr ? 'URL del código QR' : isWebsite ? 'URL del sitio web' : 'Enlace (opcional)';
   const urlHint = isQr ? 'Introduce una URL con https:// o http:// para generar el código.'
+    : channel.platform === 'streambuddy' ? 'Enlace que se muestra en la tarjeta y abre la web del proyecto.'
     : isWebsite ? 'Favicon.im busca el icono a partir del dominio. Si subes tu propio icono, se usará ese.'
     : 'Solo como referencia; la tarjeta no lo muestra.';
   const color = safeColor(channel.color, meta.color);
@@ -618,15 +624,21 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   }
 
   function moveChannel(id, direction) {
+    if (id === streamBuddyChannelId) return;
     const index = config.channels.findIndex(channel => channel.id === id);
     const target = index + direction;
     if (index < 0 || target < 0 || target >= config.channels.length) return;
+    if (config.channels[target]?.id === streamBuddyChannelId) return;
     const next = [...config.channels];
     [next[index], next[target]] = [next[target], next[index]];
     update('channels', next);
   }
 
   function removeChannel(id) {
+    if (id === streamBuddyChannelId) {
+      notice('El banner de apoyo a Stream Buddy no se puede eliminar. Puedes desactivarlo.', { type: 'info' });
+      return;
+    }
     if (config.channels.length <= 1) {
       notice('La rotación necesita al menos una red.', { type: 'warning' });
       return;
@@ -662,6 +674,10 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   }
 
   function openChannelEditor(id) {
+    if (id === streamBuddyChannelId) {
+      notice('El banner de apoyo a Stream Buddy solo se puede desactivar. No se puede editar.', { type: 'info' });
+      return;
+    }
     rotation.select(id);
     setEditingId(id);
   }
@@ -673,6 +689,10 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
 
   function previewChannel(channel) {
     if (!channel.enabled) {
+      if (channel.id === streamBuddyChannelId) {
+        notice('El banner de apoyo a Stream Buddy está desactivado. Actívalo para verlo.', { type: 'info' });
+        return;
+      }
       openChannelEditor(channel.id);
       return;
     }
@@ -751,6 +771,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
               format={layoutLabel(resolveSocialLayout(config, channel))}
               active={previewed?.id === channel.id}
               online={online}
+              locked={channel.id === streamBuddyChannelId}
               onPreview={previewChannel}
               onEdit={openChannelEditor}
               onDelete={setRemovingId}

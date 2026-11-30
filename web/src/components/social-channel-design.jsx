@@ -68,6 +68,7 @@ export function SocialFormatSettings({ design, update, openImage }) {
       <Toggle name="showIcon" label="Mostrar icono" settings={design} update={update}/>
       <Toggle name="showLabel" label="Mostrar nombre" settings={design} update={update}/>
       <Toggle name="showHandle" label="Mostrar usuario" settings={design} update={update}/>
+      <Toggle name="showUrl" label="Mostrar enlace" settings={design} update={update}/>
     </div>
     {design.showIcon && <NumberSettings fields={[[ 'iconSize', 'Tamaño del icono · px', 24, 96 ]]} settings={design} update={update}/>}
   </>;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createSocialModule } from '../modules/social/index.js';
-import { defaultSocial, migrateSocial, resolveSocialDesign, resolveSocialLayout, validateSocial, socialOutputPath } from '../modules/social/config.js';
+import { defaultSocial, migrateSocial, resolveSocialDesign, resolveSocialLayout, streamBuddyChannel, streamBuddyChannelId, validateSocial, socialOutputPath } from '../modules/social/config.js';
 import { socialCardCss, socialCustomCss } from '../modules/social/css.js';
 
 test('social validates channel rotations, platforms and safe links', () => {
@@ -67,6 +67,31 @@ test('social auto-hide defaults for old configs and validates its ranges', () =>
   assert.equal(migrated.hiddenSeconds, 120);
   assert.equal(validateSocial({ ...migrated, autoHide: true, visibleSeconds: 1, hiddenSeconds: 3600 }).visibleSeconds, 1);
   assert.equal(validateSocial({ ...migrated, autoHide: true, visibleSeconds: 300, hiddenSeconds: 1 }).hiddenSeconds, 1);
+});
+
+test('social keeps the Stream Buddy support banner first and only preserves its enabled state', () => {
+  const legacy = {
+    ...defaultSocial,
+    channels: defaultSocial.channels.filter(channel => channel.id !== streamBuddyChannelId),
+  };
+  const migrated = migrateSocial(legacy);
+  assert.equal(migrated.channels[0].id, streamBuddyChannelId);
+  assert.equal(migrated.channels[0].enabled, true);
+  assert.equal(migrated.channels[0].label, 'Stream Buddy');
+  assert.equal(migrated.channels[0].design.heading, 'APOYA EL PROYECTO');
+
+  const disabled = {
+    ...legacy,
+    channels: [
+      { ...streamBuddyChannel(false), label: 'Cambiado', design: { heading: 'OTRO TEXTO' } },
+      ...legacy.channels,
+    ],
+  };
+  const restored = migrateSocial(disabled);
+  assert.equal(restored.channels[0].id, streamBuddyChannelId);
+  assert.equal(restored.channels[0].enabled, false);
+  assert.equal(restored.channels[0].label, 'Stream Buddy');
+  assert.equal(restored.channels[0].design.heading, 'APOYA EL PROYECTO');
 });
 
 test('social accepts new platforms, icon sizes and custom CSS', () => {
@@ -143,7 +168,8 @@ test('social card CSS reflects the current design and keeps one snippet per visu
     customCss: { aurora: '.social-card { outline: 2px solid red; }', noir: '.social-card { color: white; }' },
     cssTemplates: [{ id: 'tema', name: 'Tema guardado', css: '.social-card { padding: 2em; }' }],
   });
-  const css = socialCardCss(config);
+  const channel = config.channels.find(item => item.platform === 'instagram');
+  const css = socialCardCss(config, channel);
   assert.match(css, /Tema visual «Aurora»/);
   assert.match(css, /--social-radius: 38px;/);
   assert.match(css, /--social-width: 519px;/);
@@ -151,8 +177,8 @@ test('social card CSS reflects the current design and keeps one snippet per visu
   assert.doesNotMatch(css, /color: white/);
   assert.equal(socialCustomCss({ ...config, style: 'noir' }), '.social-card { color: white; }');
   assert.equal(socialCustomCss({ ...config, style: 'clean' }), '');
-  assert.match(socialCardCss({ ...config, cssEnabled: false }), /CSS personalizado desactivado/);
-  assert.doesNotMatch(socialCardCss(config, undefined, false), /outline: 2px solid red/);
+  assert.match(socialCardCss({ ...config, cssEnabled: false }, channel), /CSS personalizado desactivado/);
+  assert.doesNotMatch(socialCardCss(config, channel, false), /outline: 2px solid red/);
 });
 
 test('social stores uploaded photos and rejects external image references', t => {
@@ -164,18 +190,18 @@ test('social stores uploaded photos and rejects external image references', t =>
   assert.match(upload.image, /^\/social-assets\/[a-f0-9]{64}\.png$/);
   assert.equal(module.assets.read(upload.image.split('/').pop()).mime, 'image/png');
   const config = module.state().config;
-  const channels = config.channels.map((channel, index) => index ? channel : { ...channel, image: upload.image });
+  const channels = config.channels.map((channel, index) => index === 1 ? { ...channel, image: upload.image } : channel);
   module.save({ ...config, channels, layout: 'photo-left' });
-  assert.equal(module.state().config.channels[0].image, upload.image);
-  assert.throws(() => module.save({ ...config, channels: [{ ...channels[0], image: 'https://example.com/foto.png' }] }), /Foto de red inválida/);
-  assert.throws(() => module.save({ ...config, channels: [{ ...channels[0], image: '/social-assets/no-existe.png' }] }), /Foto de red inválida/);
-  const customChannel = { ...config.channels[0], platform: 'custom', icon: upload.image };
+  assert.equal(module.state().config.channels[1].image, upload.image);
+  assert.throws(() => module.save({ ...config, channels: [{ ...channels[1], image: 'https://example.com/foto.png' }] }), /Foto de red inválida/);
+  assert.throws(() => module.save({ ...config, channels: [{ ...channels[1], image: '/social-assets/no-existe.png' }] }), /Foto de red inválida/);
+  const customChannel = { ...config.channels[1], platform: 'custom', icon: upload.image };
   const custom = { ...config, channels: [customChannel], layout: 'custom', image: upload.image, imagePositionY: 100, cornerStyle: 'custom', radiusTR: 0 };
   module.save(custom);
   const reopened = createSocialModule({ dataDir });
   t.after(() => reopened.close());
   assert.equal(reopened.state().config.image, upload.image);
-  assert.equal(reopened.state().config.channels[0].icon, upload.image);
+  assert.equal(reopened.state().config.channels[1].icon, upload.image);
   assert.equal(reopened.state().config.imagePositionY, 100);
   assert.equal(reopened.state().config.radiusTR, 0);
   assert.throws(() => module.save({ ...custom, image: 'https://example.com/foto.png' }), /Foto de red inválida/);
@@ -240,6 +266,6 @@ test('social saves rotations atomically and restores them after restart', t => {
   assert.equal(resolveSocialLayout(reopened.state().config, reopened.state().config.channels[1]), 'photo-right');
   assert.equal(resolveSocialDesign(reopened.state().config, reopened.state().config.channels[1]).width, 620);
   assert.equal(resolveSocialDesign(reopened.state().config, reopened.state().config.channels[0]).width, defaultSocial.width);
-  assert.equal(reopened.state().config.channels.length, 3);
+  assert.equal(reopened.state().config.channels.length, 4);
   assert.equal(reopened.state().error, '');
 });

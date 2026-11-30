@@ -133,23 +133,47 @@ test('Social Media Rotator previews channels, rotates manually and autosaves the
   await until(() => window.document.querySelector('.social-settings'));
   const doc = window.document;
   assert.equal(doc.querySelector('.nav-item.active').textContent, 'Mostrar redes sociales');
-  assert.match(doc.querySelector('.social-preview .social-card').textContent, /Instagram/);
+  assert.match(doc.querySelector('.social-preview .social-card').textContent, /Stream Buddy/);
   assert.equal(doc.querySelector('.social-settings .social-choices'), null);
   assert.ok(doc.querySelector('.social-preview .social-card').className.includes('social-layout-card'));
   assert.ok(doc.querySelector('.social-preview .social-card').className.includes('social-style-clean'));
-  assert.match(doc.querySelector('.social-preview .social-card .social-icon svg path').getAttribute('d'), /^M7\.0301\.084/);
+  assert.equal(doc.querySelectorAll('.social-preview .social-card .social-buddy-bar').length, 6);
   const card = doc.querySelector('.social-preview .social-card');
   assert.equal(configuredValue(card, 'icon-size'), '56px');
   assert.equal(configuredValue(card, 'border-width'), '1px');
   assert.equal(configuredValue(card, 'border-style'), 'solid');
   const buttons = () => [...doc.querySelectorAll('button')];
   buttons().find(button => button.textContent === 'Siguiente').click();
-  await until(() => /TikTok/.test(doc.querySelector('.social-preview .social-card').textContent));
+  await until(() => /Instagram/.test(doc.querySelector('.social-preview .social-card').textContent));
   const interval = doc.querySelector('.social-settings input[type="number"]');
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(interval, '9');
   interval.dispatchEvent(new window.Event('input', { bubbles: true }));
   await until(() => requests.some(request => request.url === '/api/social/save'));
   assert.equal(requests.find(request => request.url === '/api/social/save').body.interval, 9);
+});
+
+test('Social Media Rotator keeps the Stream Buddy support banner fixed and shows its link', async t => {
+  const { window, requests, publish } = await mount(t, '/social');
+  publish({
+    token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
+    tools: { layout: {}, ads: {}, social: { config: structuredClone(defaultSocial), revision: 10 } },
+  });
+  const doc = window.document;
+  await until(() => doc.querySelector('.social-settings'));
+  const card = () => doc.querySelector('.social-preview .social-card');
+  assert.ok(card().classList.contains('social-support-banner'));
+  assert.match(card().textContent, /APOYA EL PROYECTO/);
+  assert.match(card().textContent, /Stream Buddy/);
+  assert.match(card().textContent, /Descarga gratis para Windows/);
+  assert.match(card().textContent, /https:\/\/jslquintero\.github\.io\/stream-buddy-page\//);
+  assert.equal(doc.querySelector('[aria-label="Editar Stream Buddy"]').disabled, true);
+  assert.equal(doc.querySelector('[aria-label="Eliminar Stream Buddy"]').disabled, true);
+  assert.equal(doc.querySelector('[aria-label="Subir Stream Buddy"]').disabled, true);
+  assert.equal(doc.querySelector('[aria-label="Bajar Stream Buddy"]').disabled, true);
+  doc.querySelector('[aria-label="Mostrar Stream Buddy en el directo"]').click();
+  await until(() => requests.some(request => request.url === '/api/social/save' &&
+    request.body.channels.find(channel => channel.id === 'stream-buddy')?.enabled === false));
+  assert.equal(doc.querySelector('[aria-label="Editar Stream Buddy"]').disabled, true);
 });
 
 test('Social Media Rotator applies the custom CSS to the editor preview', async t => {
@@ -165,7 +189,8 @@ test('Social Media Rotator applies the custom CSS to the editor preview', async 
   Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(textarea(), css);
   textarea().dispatchEvent(new window.Event('input', { bubbles: true }));
   await until(() => requests.some(request => request.url === '/api/social/save'));
-  assert.equal(requests.find(request => request.url === '/api/social/save').body.channels[0].design.customCss.clean, css);
+  assert.equal(requests.find(request => request.url === '/api/social/save').body.channels
+    .find(channel => channel.platform === 'instagram').design.customCss.clean, css);
   await until(() => doc.querySelector('.social-preview style')?.textContent);
   assert.match(doc.querySelector('.social-preview style').textContent, /justify-content: center/);
   assert.match(doc.querySelector('.social-css-current').textContent, /justify-content: center/);
@@ -176,7 +201,7 @@ test('Social Media Rotator leaves the card title empty when the visible name is 
   const editor = await mount(t, '/social');
   editor.publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
-    tools: { layout: {}, ads: {}, social: { config: { ...defaultSocial, channels: [defaultSocial.channels[0]] }, revision: 10 } },
+    tools: { layout: {}, ads: {}, social: { config: { ...defaultSocial, channels: [defaultSocial.channels[1]] }, revision: 10 } },
   });
   const { window, requests } = editor;
   const dialog = await openEditor(window.document, 'Red');
@@ -243,13 +268,13 @@ test('Social Media Rotator preserves per-network formats and shows the same card
   Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(cssField, individualCss);
   cssField.dispatchEvent(new window.Event('input', { bubbles: true }));
   const saves = () => requests.filter(request => request.url === '/api/social/save');
-  await until(() => saves().at(-1)?.body.channels[1].design.customCss?.clean === individualCss);
-  assert.equal(saves().at(-1).body.channels[1].layout, 'photo-caption');
-  assert.equal(saves().at(-1).body.channels[0].layout, undefined);
-  assert.deepEqual(saves().at(-1).body.channels[1].design, { position: 'bottom-center', customCss: { clean: individualCss } });
+  await until(() => saves().at(-1)?.body.channels[2].design.customCss?.clean === individualCss);
+  assert.equal(saves().at(-1).body.channels[2].layout, 'photo-caption');
+  assert.equal(saves().at(-1).body.channels[1].layout, undefined);
+  assert.deepEqual(saves().at(-1).body.channels[2].design, { position: 'bottom-center', customCss: { clean: individualCss } });
   assert.ok(monitor().querySelector('style').textContent.includes(individualCss));
   assert.ok(modalPreview.querySelector('style').textContent.includes(individualCss));
-  assert.equal(saves().at(-1).body.channels[0].design, undefined);
+  assert.equal(saves().at(-1).body.channels[1].design, undefined);
   assert.equal(saves().at(-1).body.layoutMode, undefined);
   dialog().querySelector('[aria-label="Cerrar editor de red"]').click();
   await until(() => !dialog());
@@ -308,7 +333,8 @@ test('Social Media Rotator saves, applies and deletes reusable CSS templates', a
   const css = '.social-card { outline: 2px solid #ff2d75; }';
   Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(textarea(), css);
   textarea().dispatchEvent(new window.Event('input', { bubbles: true }));
-  await until(() => requests.some(request => request.url === '/api/social/save' && request.body.channels[0].design?.customCss?.clean === css));
+  await until(() => requests.some(request => request.url === '/api/social/save' &&
+    request.body.channels.find(channel => channel.platform === 'instagram')?.design?.customCss?.clean === css));
   const name = doc.querySelector('[aria-label="Nombre de la plantilla CSS"]');
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(name, 'Mi borde rosa');
   name.dispatchEvent(new window.Event('input', { bubbles: true }));
@@ -321,7 +347,7 @@ test('Social Media Rotator saves, applies and deletes reusable CSS templates', a
   await until(() => textarea().value === '');
   doc.querySelector('.social-css-template-list li button').click();
   await until(() => textarea().value === css);
-  await until(() => requests.at(-1).body.channels[0].design?.customCss?.clean === css);
+  await until(() => requests.at(-1).body.channels.find(channel => channel.platform === 'instagram')?.design?.customCss?.clean === css);
   doc.querySelector('button[aria-label="Eliminar plantilla Mi borde rosa"]').click();
   await until(() => requests.at(-1).body.cssTemplates?.length === 0);
 });
@@ -333,7 +359,7 @@ test('Social Media Rotator output stays transparent, positions the card and hide
   await until(() => window.document.querySelector('.social-card'));
   assert.ok(window.document.documentElement.classList.contains('social-output'));
   assert.ok(window.document.querySelector('.social-stage').classList.contains('bottom-left'));
-  assert.match(window.document.querySelector('.social-card').textContent, /Instagram/);
+  assert.match(window.document.querySelector('.social-card').textContent, /Stream Buddy/);
   state.tools.social.config = { ...state.tools.social.config, opacity: 0 };
   publish(state);
   await until(() => window.document.querySelector('.social-card')?.classList.contains('social-flat'));
@@ -396,7 +422,7 @@ test('Social Media Rotator uploads SVG artwork for the custom card and applies t
   const corner = [...doc.querySelectorAll('.field')].find(field => field.querySelector('label')?.textContent === 'Superior izquierda · px');
   setNumber(corner.querySelector('input'), '38');
   await until(() => requests.some(({ url, body }) => url === '/api/social/save'
-    && body.image === uploadedSvg && body.channels[0].design?.imagePositionX === 83 && body.channels[0].design.radiusTL === 38));
+    && body.image === uploadedSvg && body.channels[1].design?.imagePositionX === 83 && body.channels[1].design.radiusTL === 38));
 
   const saved = requests.filter(({ url }) => url === '/api/social/save').at(-1).body;
   const output = await mount(t, '/?social-output=1');
@@ -410,7 +436,7 @@ test('Social Media Rotator uploads SVG artwork for the custom card and applies t
 
   state.tools.social.config = {
     ...saved,
-    channels: saved.channels.map((channel, index) => index ? channel : { ...channel, layout: 'photo-caption', design: { ...channel.design, imageCorners: 'custom', imageRadiusBR: 64 } }),
+    channels: saved.channels.map((channel, index) => index === 1 ? { ...channel, layout: 'photo-caption', design: { ...channel.design, imageCorners: 'custom', imageRadiusBR: 64 } } : channel),
   };
   output.publish(state);
   await until(() => card()?.classList.contains('social-layout-photo-caption'));
@@ -474,11 +500,13 @@ test('Social Media Rotator installs Google Fonts and replays the text independen
   setValue(installer.querySelector('input'), window.HTMLInputElement.prototype, 'Montserrat', 'input');
   installer.querySelector('button').click();
   const fontFamily = 'google:' + googleFontId;
-  await until(() => requests.some(request => request.url === '/api/social/save' && request.body.channels[0].design?.fontFamily === fontFamily));
+  await until(() => requests.some(request => request.url === '/api/social/save' &&
+    request.body.channels.find(channel => channel.platform === 'instagram')?.design?.fontFamily === fontFamily));
   const saved = requests.filter(request => request.url === '/api/social/save').at(-1).body;
+  const instagram = saved.channels.find(channel => channel.platform === 'instagram');
   assert.deepEqual(requests.find(request => request.url === '/api/notifications/fonts/install').body, { name: 'Montserrat' });
-  assert.equal(saved.channels[0].design.textAnimation, 'reveal');
-  assert.equal(saved.channels[0].design.textAnimationDuration, 850);
+  assert.equal(instagram.design.textAnimation, 'reveal');
+  assert.equal(instagram.design.textAnimationDuration, 850);
   assert.equal(saved.animation, 'none');
   assert.ok(doc.head.querySelector(`link[href="/notification-fonts/${googleFontId}.css"]`));
   state.tools.notifications = {
@@ -552,13 +580,13 @@ test('Social Media Rotator adds selected networks through the picker', async t =
   const confirm = [...doc.querySelectorAll('.social-picker button')].find(button => button.textContent.includes('Añadir'));
   assert.ok(confirm);
   confirm.click();
-  await until(() => requests.some(request => request.url === '/api/social/save' && request.body.channels?.length === 5));
+  await until(() => requests.some(request => request.url === '/api/social/save' && request.body.channels?.length === 6));
   assert.equal(doc.querySelector('.social-picker'), null);
 });
 
 test('Social Media Rotator removes a channel from the list after confirmation', async t => {
   const { window, requests, publish } = await mount(t, '/social');
-  const config = { ...defaultSocial, channels: defaultSocial.channels.slice(0, 2) };
+  const config = { ...defaultSocial, channels: defaultSocial.channels.slice(0, 3) };
   publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
     tools: { layout: {}, ads: {}, social: { config, revision: 10 } },
@@ -582,10 +610,10 @@ test('Social Media Rotator removes a channel from the list after confirmation', 
   await until(confirm);
   confirm().querySelector('.button-danger').click();
   await until(() => !remove('TikTok') && !confirm());
-  assert.equal(remove('Instagram').disabled, true);
+  assert.equal(remove('Stream Buddy').disabled, true);
   const saved = () => requests.find(request => request.url === '/api/social/save');
   await until(saved);
-  assert.deepEqual(saved().body.channels.map(channel => channel.id), ['instagram']);
+  assert.deepEqual(saved().body.channels.map(channel => channel.id), ['stream-buddy', 'instagram']);
 });
 
 test('Social Media Rotator generates and styles a QR in the editor and in the output', async t => {
@@ -642,7 +670,7 @@ test('Social Media Rotator generates and styles a QR in the editor and in the ou
   const qr = saved().body.channels.find(channel => channel.platform === 'qr');
   const publishOutput = channels => output.publish({ tools: { social: { config: { ...saved().body, channels } } } });
   const outputDoc = output.window.document;
-  publishOutput([{ ...qr, url: '' }, defaultSocial.channels[0]]);
+  publishOutput([{ ...qr, url: '' }, defaultSocial.channels[1]]);
   await until(() => outputDoc.querySelector('.social-card')?.textContent.includes('Instagram'));
   publishOutput([{ ...qr, layout: 'minimal', design: { ...qr.design, showIcon: false } }]);
   const outputQr = () => outputDoc.querySelector('.social-card.social-layout-minimal .social-qr');
@@ -730,7 +758,7 @@ test('Social Media Rotator uses a website favicon unless a custom icon is upload
 
 test('Social Media Rotator accepts icons on branded and QR channels and saves their backdrop styles', async t => {
   const editor = await mount(t, '/social');
-  const channels = [defaultSocial.channels[0], { id: 'qr', platform: 'qr', label: 'QR', enabled: true, url: 'https://example.com' }];
+  const channels = [defaultSocial.channels[1], { id: 'qr', platform: 'qr', label: 'QR', enabled: true, url: 'https://example.com' }];
   editor.publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
     tools: { layout: {}, ads: {}, social: { config: { ...defaultSocial, channels }, revision: 10 } },
@@ -819,8 +847,8 @@ test('Social Media Rotator hides the output and shows it again with auto-hide en
   const doc = window.document;
   const card = () => doc.querySelector('.social-card');
   await until(card);
-  assert.match(card().textContent, /Instagram/);
+  assert.match(card().textContent, /Stream Buddy/);
   await until(() => !card());
   await until(card);
-  assert.match(card().textContent, /Instagram/);
+  assert.match(card().textContent, /Stream Buddy/);
 });

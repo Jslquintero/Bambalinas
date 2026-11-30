@@ -2,6 +2,51 @@ import { googleFontId } from '../../shared/google-fonts.js';
 
 export const socialOutputPath = '/?social-output=1#tiktok.studio';
 
+export const streamBuddyChannelId = 'stream-buddy';
+export const streamBuddyUrl = 'https://jslquintero.github.io/stream-buddy-page/';
+
+// Banner de apoyo al proyecto: siempre presente y no editable, solo se puede desactivar.
+export function streamBuddyChannel(enabled = true) {
+  return {
+    id: streamBuddyChannelId,
+    platform: 'streambuddy',
+    label: 'Stream Buddy',
+    handle: 'Descarga gratis para Windows',
+    url: streamBuddyUrl,
+    color: '#171716',
+    enabled: enabled !== false,
+    image: '',
+    layout: 'card',
+    design: {
+      heading: 'APOYA EL PROYECTO',
+      style: 'clean',
+      fontFamily: 'theme',
+      background: '#fbfbf9',
+      color: '#171716',
+      accent: '#171716',
+      opacity: 100,
+      borderStyle: 'solid',
+      borderWidth: 1,
+      borderOpacity: 22,
+      borderEffect: 'none',
+      cornerStyle: 'rounded',
+      radius: 24,
+      radiusTL: 24,
+      radiusTR: 24,
+      radiusBR: 24,
+      radiusBL: 24,
+      showIcon: true,
+      showIconBackdrop: false,
+      iconShape: 'rounded',
+      showLabel: true,
+      showHandle: true,
+      showUrl: true,
+      textShadow: false,
+      imageShadow: false,
+    },
+  };
+}
+
 export const socialPlatforms = [
   { id: 'instagram', name: 'Instagram', color: '#e1306c', placeholder: '@tuusuario' },
   { id: 'tiktok', name: 'TikTok', color: '#25f4ee', placeholder: '@tuusuario' },
@@ -14,6 +59,7 @@ export const socialPlatforms = [
   { id: 'telegram', name: 'Telegram', color: '#2aabee', placeholder: '@tucanal' },
   { id: 'threads', name: 'Threads', color: '#e7e9ea', placeholder: '@tuusuario' },
   { id: 'website', name: 'Sitio web', color: '#b9f678', placeholder: 'tupagina.com' },
+  { id: 'streambuddy', name: 'Stream Buddy', color: '#171716', placeholder: 'jslquintero.github.io/stream-buddy-page' },
   { id: 'custom', name: 'Personalizada', color: '#a78bfa', placeholder: '@tuusuario' },
   { id: 'qr', name: 'QR', color: '#64748b', placeholder: 'https://tupagina.com' },
   { id: 'linkedin', name: 'LinkedIn', color: '#0a66c2', placeholder: '/tuperfil' },
@@ -180,6 +226,7 @@ export const defaultSocial = {
   enabled: true,
   heading: 'SÍGUEME EN',
   channels: [
+    streamBuddyChannel(),
     { id: 'instagram', platform: 'instagram', label: 'Instagram', handle: '@tuusuario', url: '', color: '#e1306c', enabled: true, image: '' },
     { id: 'tiktok', platform: 'tiktok', label: 'TikTok', handle: '@tuusuario', url: '', color: '#25f4ee', enabled: true, image: '' },
     { id: 'youtube', platform: 'youtube', label: 'YouTube', handle: '@tucanal', url: '', color: '#ff0033', enabled: true, image: '' },
@@ -216,6 +263,7 @@ export const defaultSocial = {
   iconBackdropStyle: 'theme',
   showLabel: true,
   showHandle: true,
+  showUrl: false,
   showProgress: true,
   random: false,
   iconSize: 56,
@@ -257,6 +305,12 @@ export function migrateSocial(input) {
     next.customCss = next.customCss.trim() ? { [style]: next.customCss } : {};
   }
   if (next.cssEnabled === undefined) next.cssEnabled = true;
+  if (Array.isArray(next.channels)) {
+    const previous = next.channels.find(channel => channel && typeof channel === 'object' && channel.id === streamBuddyChannelId);
+    const rest = next.channels.filter(channel => !(channel && typeof channel === 'object' && channel.id === streamBuddyChannelId));
+    // El banner de apoyo siempre existe y va primero; solo se conserva su estado de activación.
+    if (rest.length < 20) next.channels = [streamBuddyChannel(previous?.enabled !== false), ...rest];
+  }
   return next;
 }
 
@@ -291,7 +345,7 @@ function validateSocialDesign(value) {
   }
   result.qrPalette = value.qrPalette;
   result.qrShape = value.qrShape;
-  for (const key of ['showIcon', 'showIconBackdrop', 'showLabel', 'showHandle', 'textShadow', 'imageShadow']) {
+  for (const key of ['showIcon', 'showIconBackdrop', 'showLabel', 'showHandle', 'showUrl', 'textShadow', 'imageShadow']) {
     if (typeof value[key] !== 'boolean') throw new Error('Estado inválido');
     result[key] = value[key];
   }
@@ -390,7 +444,7 @@ export function validateSocial(input) {
     ids.add(channel.id);
     const platform = socialPlatform(channel.platform);
     if (platform.id !== channel.platform) throw new Error('Red social inválida');
-    const validateUrl = platform.id === 'website' ? validateSocialWebsiteUrl : platform.id === 'qr' ? validateSocialQrUrl : safeUrl;
+    const validateUrl = platform.id === 'website' || platform.id === 'streambuddy' ? validateSocialWebsiteUrl : platform.id === 'qr' ? validateSocialQrUrl : safeUrl;
     const label = channel.label ?? '';
     if (typeof label !== 'string' || label.trim().length > 50 || /[\r\n]/.test(label)) throw new Error('El nombre de la red debe tener hasta 50 caracteres');
     const handle = channel.handle === undefined || channel.handle === null ? '' : channel.handle;

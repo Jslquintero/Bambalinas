@@ -85,10 +85,29 @@ function WebsiteIcon({ url, size }) {
   return <Globe size={size} strokeWidth={1.9} aria-hidden="true"/>;
 }
 
+const streamBuddyBars = [
+  [10.5, 18.5, 3],
+  [14.5, 14.5, 11],
+  [18.5, 11.5, 18],
+  [22.5, 16.5, 7],
+  [26.5, 13.5, 13],
+  [30.5, 18.5, 3],
+];
+
+function StreamBuddyIcon({ size }) {
+  return <svg className="social-buddy-icon" viewBox="0 0 41 41" width={size} height={size} aria-hidden="true" focusable="false">
+    <rect x="1.5" width="38" height="41" rx="11" fill="#171716"/>
+    <g fill="#ffffff">
+      {streamBuddyBars.map(([x, y, height]) => <rect key={x} className="social-buddy-bar" x={x} y={y} width="2" height={height} rx="1"/>)}
+    </g>
+  </svg>;
+}
+
 export function SocialPlatformIcon({ platform, icon, url, size = 26 }) {
   if (icon) {
     return <img className="social-icon-image" src={icon} width={size} height={size} alt=""/>;
   }
+  if (platform === 'streambuddy') return <StreamBuddyIcon size={size}/>;
   const brand = brandIcons[platform];
   if (brand) {
     return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true" focusable="false">

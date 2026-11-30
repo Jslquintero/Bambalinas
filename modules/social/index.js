@@ -33,7 +33,7 @@ export function createSocialModule({ dataDir, changed, log } = {}) {
     health: async () => {},
     start: async () => changed?.(),
     save(value) {
-      const next = validateSocial(value);
+      const next = validateSocial(migrateSocial(value));
       try {
         persist(next);
       } catch (e) {
