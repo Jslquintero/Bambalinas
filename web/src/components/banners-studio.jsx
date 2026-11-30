@@ -713,7 +713,7 @@ export function BannersStudio({ tool, api, notice, online }) {
           </div>
         </details>
 
-        <details className="banner-design-section">
+        <details className="banner-design-section" open>
           <summary>
             <span className="banner-design-summary">
               <span>
@@ -745,7 +745,7 @@ export function BannersStudio({ tool, api, notice, online }) {
           </div>
         </details>
 
-        <details className="banner-design-section">
+        <details className="banner-design-section" open>
           <summary>
             <span className="banner-design-summary">
               <span>

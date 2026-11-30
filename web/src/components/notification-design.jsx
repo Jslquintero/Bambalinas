@@ -25,7 +25,7 @@ export function NotificationDesign({ design, update, resize, fonts, api, online 
       </div>
       <OverlayColors settings={design} update={update}/>
     </section>
-    <details className="notification-design-section notification-design-group" name="notification-design">
+    <details className="notification-design-section notification-design-group" open>
       <summary><span>Tamaño y bordes</span><span className="help">Ancho, imagen, opacidad y sombra</span></summary>
       <div className="notification-size-actions">
         <div><strong>Tamaño general de la alerta</strong><p className="help">Ajusta el conjunto sin cambiar cada valor.</p></div>
@@ -39,7 +39,7 @@ export function NotificationDesign({ design, update, resize, fonts, api, online 
         <Toggle name="shadow" label="Sombra de la alerta" settings={design} update={update}/>
       </div>
     </details>
-    <details className="notification-design-section notification-design-group" name="notification-design">
+    <details className="notification-design-section notification-design-group" open>
       <summary><span>Texto y tipografía</span><span className="help">Fuente, tamaño y alineación</span></summary>
       <div className="notification-design-grid">
         {select('fontFamily','Tipografía',[...systemFonts,...googleFontOptions(fonts, design.fontFamily)])}

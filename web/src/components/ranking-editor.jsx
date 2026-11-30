@@ -215,7 +215,7 @@ export function RankingEditor({
           <OverlayColors settings={config} update={update}/>
         </div>
 
-        <details className="ranking-details">
+        <details className="ranking-details" open>
           <summary><span>Dimensiones y bordes</span><ChevronDown size={15} aria-hidden="true"/></summary>
           <div className="ranking-details-body">
             <NumberSettings fields={[
@@ -234,14 +234,14 @@ export function RankingEditor({
           </div>
         </details>
 
-        <details className="ranking-details">
+        <details className="ranking-details" open>
           <summary><span>Efectos</span><ChevronDown size={15} aria-hidden="true"/></summary>
           <div className="ranking-details-body ranking-toggles">
             {meta.effects.map(([name, label]) => <Toggle key={name} name={name} label={label} settings={defaults} update={update}/>)}
           </div>
         </details>
 
-        <details className={`ranking-details ranking-css-editor ${variant}-css-editor`}>
+        <details className={`ranking-details ranking-css-editor ${variant}-css-editor`} open>
           <summary><span>CSS personalizado</span><ChevronDown size={15} aria-hidden="true"/></summary>
           <div className="ranking-details-body">
             <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}

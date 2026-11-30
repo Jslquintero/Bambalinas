@@ -151,15 +151,15 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
           <Toggle name="showTotal" label="Mostrar total de diamantes" settings={{ ...defaultAuction, ...config }} update={update}/>
         </div>
         <OverlayColors settings={config} update={update}/>
-        <details className="auction-design-section"><summary>Tamaño, opacidad y bordes</summary>
+        <details className="auction-design-section" open><summary>Tamaño, opacidad y bordes</summary>
           <NumberSettings fields={[['width', 'Ancho · px', 280, 1600], ['fontSize', 'Tamaño de texto · px', 16, 96], ['opacity', 'Opacidad del fondo · %', 0, 100], ['borderOpacity', 'Opacidad del borde · %', 0, 100], ['radius', 'Bordes redondeados · px', 0, 80]]} settings={config} update={update}/>
           <Button variant="outline" size="sm" onClick={() => setConfig(current => ({ ...current, fontSize: Math.max(30, Number(current.fontSize) || 30), width: Math.max(420, Number(current.width) || 420), color: '#ffffff' }))}>Mejorar lectura en móvil</Button>
         </details>
-        <details className="auction-design-section"><summary>Efectos</summary><div className="auction-editor-fields auction-display-options">
+        <details className="auction-design-section" open><summary>Efectos</summary><div className="auction-editor-fields auction-display-options">
           <Toggle name="rgbNames" label="Reflejo RGB en el título y el ganador" settings={{ ...defaultAuction, ...config }} update={update}/>
           <Toggle name="pulseLeader" label="Corona animada del líder" settings={{ ...defaultAuction, ...config }} update={update}/>
         </div></details>
-        <details className="auction-css-editor auction-design-section">
+        <details className="auction-css-editor auction-design-section" open>
           <summary>CSS personalizado</summary>
           <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
             enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
