@@ -150,6 +150,7 @@ fn build_output_window(app: &AppHandle, url: &str) -> Result<(), String> {
     }
     let label = output_label(parsed.as_str());
     if let Some(window) = app.get_webview_window(&label) {
+        let _ = window.set_always_on_top(true);
         let _ = window.show();
         let _ = window.unminimize();
         return window.set_focus().map_err(|error| error.to_string());
@@ -158,6 +159,7 @@ fn build_output_window(app: &AppHandle, url: &str) -> Result<(), String> {
         .title("Salida · Stream Buddy")
         .inner_size(960.0, 600.0)
         .min_inner_size(320.0, 240.0)
+        .always_on_top(true)
         .build()
         .map_err(|error| error.to_string())?;
     let _ = window.show();
