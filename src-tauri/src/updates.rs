@@ -33,16 +33,6 @@ fn end(app: &AppHandle) {
         .store(false, Ordering::Release);
 }
 
-/// Busca actualizaciones sin bloquear la interfaz. Se usa desde el menú y el panel.
-pub fn check(app: &AppHandle, manual: bool) {
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        if let Err(error) = check_now(&app, manual, false).await {
-            message(&app, error, MessageDialogKind::Warning);
-        }
-    });
-}
-
 /// Aprovecha la pantalla de inicio para comprobar actualizaciones antes de abrir el panel.
 pub fn check_at_startup(app: &AppHandle) {
     splash_status(app, "Buscando actualizaciones…");
