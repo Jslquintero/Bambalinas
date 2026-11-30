@@ -8,6 +8,8 @@ import { notificationFonts } from './fonts.js';
 export function createNotificationsModule({ dataDir, changed, log }) {
   const file = path.join(dataDir, 'notifications.json');
   const fonts=notificationFonts(dataDir,changed);
+  const assets=notificationAssets(dataDir);
+  try { assets.seed(); } catch (e) { log('No se pudieron preparar los sonidos de alerta: ' + e.message); }
   let revision=Date.now();
   let config = structuredClone(defaultNotifications), error = '', current = null, timer = null, closed = false;
   const queue = [];
@@ -23,7 +25,7 @@ export function createNotificationsModule({ dataDir, changed, log }) {
     changed();
   }
   return {
-    assets: notificationAssets(dataDir),
+    assets,
     fonts,
     state: () => ({ available: true, running: true, config, revision, fonts:fonts.state(), current, queued: queue.length, error, url: notificationOutputPath }),
     health: async () => {}, start: async () => { changed(); },

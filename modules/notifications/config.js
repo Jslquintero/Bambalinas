@@ -9,9 +9,15 @@ export function isLocalNotificationAsset(kind, path) {
   return typeof path === 'string' && localMedia[kind].test(path);
 }
 export const designExtras = { layout: 'left', imageSize: 96, imageRadius: 0, imageFit: 'contain', width: 680, padding: 24, backgroundOpacity: 100, borderOpacity:100, animationSpeed:500, borderWidth: 2, shadow: true, textShadow: false, fontFamily: 'sans', textAlign: 'left', fontWeight: '700' };
+export const defaultAlertAudio = {
+  follow: { audio: '/notification-assets/c1a22ef5e341bc139316ac93a7d8d610cb2ea08ec4bdd959325765247e71e20e.wav', audioName: 'alerta_1_nuevo_seguidor.wav', audioDuration: 1.05 },
+  gift: { audio: '/notification-assets/e7e58d5855eec4ed9a9e8f01365b66ae125141f6cd61694185c42ccf1af7d665.wav', audioName: 'alerta_2_regalo.wav', audioDuration: 1.6 },
+  share: { audio: '/notification-assets/3fe0f002e2b5bedec2126992e3ac0ca6b544d74ea128575ae7be24c75ee7322c.wav', audioName: 'alerta_3_compartido.wav', audioDuration: 0.7 },
+  superfan: { audio: '/notification-assets/f070af15503dff5771fb5f99e1ecc6f0088039007642de50c997877802c6ebd6.wav', audioName: 'alerta_4_super_fan.wav', audioDuration: 2 },
+};
 export const defaultNotifications = {
   ...designExtras,
-  enabled: true, duration: 6, position: 'top-center', animation: 'slide',
+  schemaVersion: 2, enabled: true, duration: 6, position: 'top-center', animation: 'slide',
   background: '#191a1e', color: '#ffffff', accent: '#b9f678', fontSize: 28, radius: 18,
   events: {
     superfan: { enabled: true, title: '¡Nuevo Super Fan!', message: '¡Gracias, {usuario}, por convertirte en Super Fan!' },
@@ -20,7 +26,7 @@ export const defaultNotifications = {
     share: { enabled: true, title: '¡Gracias por compartir!', message: '{usuario} compartió el directo.' },
   },
 };
-for (const event of Object.values(defaultNotifications.events)) { event.image = ''; event.appearance = null; event.audio = ''; event.volume = 80; event.imageName = ''; event.audioName = ''; event.audioStart = 0; event.audioEnd = 0; event.audioDuration = 0; }
+for (const [type,event] of Object.entries(defaultNotifications.events)) { event.image = ''; event.appearance = null; event.volume = 80; event.imageName = ''; event.audioStart = 0; event.audioEnd = 0; Object.assign(event, defaultAlertAudio[type]); }
 for(const event of Object.values(defaultNotifications.events)){event.video='';event.videoName='';event.videoStart=0;event.videoEnd=6;event.videoDuration=6;event.videoMuted=true;}
 export function notificationDesign(config, type) {
   const merged = { ...designExtras, ...config, ...config.events?.[type]?.appearance };
@@ -28,10 +34,11 @@ export function notificationDesign(config, type) {
 }
 export function migrateNotifications(value) {
   if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Configuración local inválida');
-  const merged={...defaultNotifications,...value,events:{}};
+  const previousVersion=Number(value.schemaVersion)||1,merged={...defaultNotifications,...value,schemaVersion:2,events:{}};
   for(const type of Object.keys(eventNames)){
     merged.events[type]={...defaultNotifications.events[type],...value?.events?.[type]};
     const event = merged.events[type];
+    if(previousVersion<2&&!event.audio)Object.assign(event,defaultAlertAudio[type]);
     for (const kind of ['image', 'video']) {
       if (/^https?:\/\//i.test(event[kind])) {
         event[kind] = '';
@@ -52,6 +59,7 @@ export function validateNotifications(value) {
   const result = validateDesign(value);
   if (typeof value.enabled !== 'boolean') throw new Error('Estado de notificaciones inválido');
   result.enabled = value.enabled;
+  result.schemaVersion = 2;
   result.events = {};
   for (const type of Object.keys(eventNames)) {
     const event = value.events?.[type];

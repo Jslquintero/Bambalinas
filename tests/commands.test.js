@@ -110,7 +110,7 @@ test('descriptions migrate old settings and reserve the built-in command', () =>
 });
 function fixture(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-commands-'));
-  t.after(() => { for (const name of fs.readdirSync(dataDir)) fs.unlinkSync(path.join(dataDir, name)); fs.rmdirSync(dataDir); });
+  t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const replies = [];
   const options = { dataDir, changed() {}, reply: async messages => { replies.push(messages); } };
   const module = createCommandsModule(options); t.after(() => module.close());

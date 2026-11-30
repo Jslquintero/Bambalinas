@@ -16,7 +16,7 @@ function fixture(t) {
   const calls = [], replies = [];
   const options = { dataDir, changed() {}, now: () => clock, fetchImpl: async (url, options) => { calls.push({ url, ...options }); assert.ok(replies.length, 'Unexpected Spotify request'); const reply = replies.shift(); return typeof reply === 'function' ? reply() : reply; } };
   const spotify = createSpotifyModule(options);
-  t.after(() => { spotify.close(); for (const name of fs.readdirSync(dataDir)) fs.unlinkSync(path.join(dataDir, name)); fs.rmdirSync(dataDir); });
+  t.after(() => { spotify.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
   spotify.save({ clientId, mode: 'api' });
   async function authorize(play = song) {
     const url = new URL(spotify.connect('http://127.0.0.1:17900').authorizationUrl);

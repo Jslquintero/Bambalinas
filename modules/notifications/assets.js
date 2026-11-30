@@ -1,11 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { maxImageBytes, maxImageDataLength, imageMimeFromBytes } from './image-files.js';
+import { defaultAlertAudio } from './config.js';
 const mime = { png: 'image/png', gif: 'image/gif', jpg: 'image/jpeg', webp: 'image/webp', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', mp4:'video/mp4', webm:'video/webm' };
+const soundsDirectory = path.join(path.dirname(fileURLToPath(import.meta.url)), 'sounds');
 export function notificationAssets(dataDir) {
   const directory = path.join(dataDir, 'notification-assets');
   return {
+    seed() {
+      fs.mkdirSync(directory, { recursive: true });
+      for (const { audio, audioName } of Object.values(defaultAlertAudio)) {
+        const target = path.join(directory, path.basename(audio));
+        if (fs.existsSync(target)) continue;
+        const bytes = fs.readFileSync(path.join(soundsDirectory, audioName));
+        const name = createHash('sha256').update(bytes).digest('hex') + path.extname(audioName).toLowerCase();
+        if ('/notification-assets/' + name !== audio) throw new Error('Sonido predeterminado alterado: ' + audioName);
+        fs.writeFileSync(target, bytes);
+      }
+    },
     upload({ data, kind = 'image' }) {
       if(kind==='video') {
         if(typeof data!=='string'||data.length>42000000)throw new Error('El video supera 30 MB');

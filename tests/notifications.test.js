@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createNotificationsModule } from '../modules/notifications/index.js';
-import { defaultNotifications, migrateNotifications, notificationText, validateNotifications, notificationDesign } from '../modules/notifications/config.js';
+import { defaultAlertAudio, defaultNotifications, migrateNotifications, notificationText, validateNotifications, notificationDesign } from '../modules/notifications/config.js';
 
 function fixture(t) {
   const dataDir = fs.mkdtempSync(new URL('./scratch-notifications-', import.meta.url));
@@ -36,6 +36,28 @@ test('Super Fan migrates existing settings, persists customization and respects 
   assert.equal(saved.state().config.textShadow, false);
   saved.clear(); config.events.superfan.enabled = false; saved.save(config);
   assert.equal(saved.enqueue('superfan', {user:'Ana'}), false);
+});
+test('bundled alert sounds are defaults, seeded as local assets and migrate into older settings', t => {
+  const { module, context } = fixture(t);
+  for (const type of ['follow', 'gift', 'share', 'superfan']) {
+    const event = module.state().config.events[type];
+    assert.equal(event.audio, defaultAlertAudio[type].audio);
+    assert.equal(event.audioName, defaultAlertAudio[type].audioName);
+    assert.ok(module.assets.read(path.basename(event.audio)).bytes.length > 1000);
+  }
+  const legacy = structuredClone(defaultNotifications);
+  delete legacy.schemaVersion;
+  Object.assign(legacy.events.follow, { audio:'', audioName:'', audioDuration:0 });
+  fs.writeFileSync(path.join(context.dataDir, 'notifications.json'), JSON.stringify(legacy));
+  const migrated = createNotificationsModule(context); t.after(() => migrated.close());
+  assert.equal(migrated.state().config.schemaVersion, 2);
+  assert.equal(migrated.state().config.events.follow.audio, defaultAlertAudio.follow.audio);
+  assert.equal(migrated.state().config.events.follow.audioDuration, defaultAlertAudio.follow.audioDuration);
+  const cleared = structuredClone(defaultNotifications);
+  Object.assign(cleared.events.gift, { audio:'', audioName:'', audioDuration:0 });
+  fs.writeFileSync(path.join(context.dataDir, 'notifications.json'), JSON.stringify(cleared));
+  const kept = createNotificationsModule(context); t.after(() => kept.close());
+  assert.equal(kept.state().config.events.gift.audio, '');
 });
 test('notification settings persist and invalid updates preserve the saved config', t => {
   const { module, context } = fixture(t);
@@ -121,7 +143,7 @@ test('audio and video assets persist with per-event volume and bounded trims',t=
   assert.equal(module.state().current.videoStart,12);assert.equal(module.state().current.videoEnd,18);
   assert.equal(module.state().current.videoMuted,false);
   assert.equal(module.state().current.audioStart,2);assert.equal(module.state().current.audioEnd,8);assert.equal(module.state().current.audioDuration,20);
-  module.clear();module.enqueue('follow');assert.equal(module.state().current.audio,'');
+  module.clear();module.enqueue('follow');assert.equal(module.state().current.audio,defaultNotifications.events.follow.audio);
   config.events.gift.videoEnd=50;assert.throws(()=>validateNotifications(config));
   config.events.gift.videoEnd=18;config.events.gift.volume=101;assert.throws(()=>validateNotifications(config));
   config.events.gift.volume=35;config.events.gift.audioEnd=1.5;assert.throws(()=>validateNotifications(config));
