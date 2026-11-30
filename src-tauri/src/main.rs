@@ -172,6 +172,19 @@ async fn open_output_window(app: AppHandle, url: String) -> Result<(), String> {
     build_output_window(&app, &url)
 }
 
+/// Abre un enlace externo en el navegador predeterminado del usuario.
+#[tauri::command]
+async fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
+    let parsed = tauri::Url::parse(&url)
+        .map_err(|_| "El enlace no es válido.".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("Solo se pueden abrir enlaces HTTP o HTTPS.".into());
+    }
+    app.opener()
+        .open_url(parsed.as_str(), None::<&str>)
+        .map_err(|error| format!("No se pudo abrir el navegador: {error}"))
+}
+
 fn select_import(app: &AppHandle, local: &std::path::Path) -> Option<PathBuf> {
     while !local.join("data").exists() && app.dialog()
         .message("Puedes importar los perfiles, ajustes, composiciones y recursos de una instalación anterior de Stream Buddy.")
@@ -344,7 +357,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             check_updates,
             save_download_file,
-            open_output_window
+            open_output_window,
+            open_external_url
         ])
         .setup(setup)
         .on_window_event(|window, event| {

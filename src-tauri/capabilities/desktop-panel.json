@@ -9,6 +9,7 @@
   "permissions": [
     "allow-check-updates",
     "allow-save-download-file",
-    "allow-open-output-window"
+    "allow-open-output-window",
+    "allow-open-external-url"
   ]
 }

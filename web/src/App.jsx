@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, Clapperboard, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
 import { Badge, Button, Card } from './components/ui';
 import { useRoute } from './hooks/use-route';
+import { useExternalLinks } from './hooks/use-external-links';
 import { TikTokConnection } from './components/tiktok-connection';
 import { useStudio } from './hooks/use-studio';
 import { VoiceStudio } from './components/voice-studio';
@@ -54,6 +55,7 @@ const navigationGroups = [
 const navigationItems = navigationGroups.flatMap(group => group.items.flatMap(item => item.items ?? [item]));
 export default function App(){
  const {state,notice,toasts,dismissToast,online,api}=useStudio();const [view,setView]=useRoute(),[menu,setMenu]=useState(false); const discovered=useRef(null);
+ useExternalLinks(notice);
  const appShell = useRef(null);
  const profileId = state?.profiles?.activeId ?? 'default';
  const connection = state?.token ?? profileId;

@@ -13,7 +13,7 @@ async function activateTab(window, name) {
   tab.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, button: 0 }));
   await until(() => tab.getAttribute('aria-selected') === 'true');
 }
-async function setup(t, pathname, mode = 'api', pending = null) {
+async function setup(t, pathname, mode = 'api', pending = null, desktopCalls = null) {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900' + pathname, runScripts: 'outside-only', pretendToBeVisual: true });
   t.after(() => dom.window.close()); const { window } = dom;
   if (pending) window.localStorage.setItem('live-studio.spotify.pending.v1',pending);
@@ -21,6 +21,10 @@ async function setup(t, pathname, mode = 'api', pending = null) {
   window.EventSource = class { constructor() { stream = this; } close() {} };
   window.fetch = async (url, options) => { requests.push({ url, ...options }); return { ok: true, json: async () => ({ ok: true }) }; };
   window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  if (desktopCalls) {
+    window.__STREAM_BUDDY_DESKTOP__ = true;
+    window.__TAURI_INTERNALS__ = { invoke: async (command, args) => { desktopCalls.push({ command, args }); return null; } };
+  }
   const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8'), asset = html.match(/src="([^"]+\.js)"/)[1];
   window.eval(fs.readFileSync(new URL('../dist' + asset, import.meta.url), 'utf8'));
   await until(() => stream);
@@ -62,6 +66,26 @@ test('local Spotify panel activates without Client ID or authorization redirect'
   assert.equal(JSON.parse(f.requests.find(r => r.url === '/api/spotify/save').body).mode, 'local');
   assert.ok(f.requests.some(r => r.url === '/api/spotify/connect'));
   assert.equal(f.window.location.pathname, '/music');
+});
+test('Spotify Web API mode explains what it does and opens the developer links in the desktop browser', async t => {
+  const calls = [];
+  const f = await setup(t, '/music', 'api', null, calls), doc = f.window.document;
+  await until(() => doc.querySelector('.spotify-source summary'));
+  doc.querySelector('.spotify-source summary').click();
+  const form = doc.querySelector('.spotify-form');
+  assert.match(form.textContent, /cualquier dispositivo/);
+  assert.match(form.textContent, /no reproduce ni controla tu música/);
+  assert.match(form.textContent, /Web API/);
+  assert.match(form.textContent, /Users Management/);
+  assert.ok(doc.querySelector('a[href="https://developer.spotify.com/dashboard"]'));
+  await pause();
+  const link = doc.querySelector('a[href="https://developer.spotify.com/dashboard"]');
+  const event = new f.window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+  link.dispatchEvent(event);
+  await until(() => calls.length === 1);
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(calls[0].command, 'open_external_url');
+  assert.equal(calls[0].args.url, 'https://developer.spotify.com/dashboard');
 });
 test('Spotify output renders song, hides pauses and clears immediately on connection loss', async t => {
   const f = await setup(t, '/output/music'), page = f.window.document;

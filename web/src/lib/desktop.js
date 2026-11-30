@@ -29,3 +29,11 @@ export async function openOutput(url) {
   await invoke('open_output_window', { url: outputPreviewURL(url) });
   return true;
 }
+
+export async function openExternal(url) {
+  const target = new URL(url, window.location.href);
+  if (target.protocol !== 'http:' && target.protocol !== 'https:') return false;
+  if (!isDesktopApp()) return false;
+  await invoke('open_external_url', { url: target.href });
+  return true;
+}

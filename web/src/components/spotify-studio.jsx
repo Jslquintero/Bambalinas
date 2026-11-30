@@ -68,7 +68,7 @@ function SpotifySource({ tool, config, setDraft, online, api, notice, save, savi
           </Select>
         </label>
         {local ? <p className="help spotify-local-help">Reproduce una canción en tu navegador o reproductor. También puedes usar Spotify o AIMP.</p> : <>
-          <p className="help">Muestra lo que escuchas desde cualquier dispositivo de tu cuenta de Spotify.</p>
+          <p className="help">Muestra la canción que suena en tu cuenta de Spotify desde cualquier dispositivo: el móvil, la tablet, otro PC o un altavoz. Solo se lee el título, el artista y la carátula; Stream Buddy no reproduce ni controla tu música.</p>
           <label>Client ID
             <Input value={config.clientId || ''} disabled={Boolean(action)} maxLength={32} autoComplete="off" spellCheck={false} placeholder="Client ID de tu app de Spotify" onChange={event => {
               const clientId = event.target.value.trim();
@@ -76,16 +76,18 @@ function SpotifySource({ tool, config, setDraft, online, api, notice, save, savi
             }}/>
           </label>
           <details className="spotify-guide">
-            <summary>Cómo configurar la Web API</summary>
+            <summary>Cómo crear tu app de Spotify</summary>
             <ol>
-              <li>Crea una app con Web API en <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify for Developers <ExternalLink size={12}/></a>.</li>
-              <li>Añade esta dirección en Redirect URIs.
+              <li>Entra en <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify for Developers <ExternalLink size={12}/></a>, inicia sesión con tu cuenta y pulsa <strong>Create app</strong>.</li>
+              <li>Ponle un nombre y una descripción, marca <strong>Web API</strong> y acepta las condiciones. No necesitas marcar Web Playback SDK.</li>
+              <li>Añade esta dirección en <strong>Redirect URIs</strong>. Debe coincidir exactamente, sin espacios ni barras finales.
                 <code>{redirect}</code>
                 <CopyLinkButton url={redirect} notice={notice} size="sm">Copiar Redirect URI</CopyLinkButton>
               </li>
-              <li>Pega el Client ID de la app y pulsa Conectar Spotify para autorizar la lectura.</li>
+              <li>En <strong>Settings</strong>, copia el <strong>Client ID</strong> y pégalo arriba. Después pulsa Conectar Spotify y autoriza la lectura.</li>
+              <li>En <strong>Users Management</strong> (Usuarios y acceso), añade el correo de tu cuenta de Spotify. La app está en modo desarrollo y solo las cuentas añadidas pueden usarla.</li>
             </ol>
-            <p className="help"><a href="https://developer.spotify.com/documentation/web-api/concepts/quota-modes" target="_blank" rel="noopener noreferrer">Consulta los requisitos de Premium y acceso a la app</a>.</p>
+            <p className="help">La app debe ser de una cuenta con Spotify Premium. <a href="https://developer.spotify.com/documentation/web-api/concepts/quota-modes" target="_blank" rel="noopener noreferrer">Consulta los requisitos de Premium y acceso a la app</a>.</p>
           </details>
         </>}
         <div className="actions">
