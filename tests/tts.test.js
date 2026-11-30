@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { defaults, SettingsStore, validateSettings } from '../backend/settings.js';
 import { TTSModule, filterText } from '../backend/modules/tts.js';
+import { defaultBlocked } from '../shared/blocked-words.js';
 import { TTSResources } from '../backend/modules/tts-resources.js';
 
 const testsDir = path.dirname(fileURLToPath(import.meta.url));
@@ -29,11 +30,44 @@ function fixture(t) {
 }
 
 test('legacy settings gain new TTS defaults without changing existing values', () => {
-  const legacy = Object.fromEntries(Object.entries(defaults).filter(([key]) => !['Enabled', 'AudioDevice', 'MaxQueue', 'BlockLinks', 'BlockedUsers', 'PocketVoice'].includes(key)));
+  const legacy = Object.fromEntries(Object.entries(defaults).filter(([key]) => !['Enabled', 'AudioDevice', 'MaxQueue', 'BlockLinks', 'BlockedUsers', 'PocketVoice', 'TimeoutOnBlocked', 'TimeoutMinutes'].includes(key)));
   const value = validateSettings({ ...legacy, Speed: .9 });
   assert.equal(value.MaxQueue, 50); assert.equal(value.Enabled, true); assert.equal(value.Speed, .9);
+  assert.equal(value.TimeoutOnBlocked, true); assert.equal(value.TimeoutMinutes, 10);
   assert.throws(() => validateSettings({ ...defaults, MaxQueue: 0 }));
   assert.throws(() => validateSettings({ ...defaults, BlockedUsers: [1] }));
+  assert.throws(() => validateSettings({ ...defaults, TimeoutMinutes: 0 }));
+  assert.throws(() => validateSettings({ ...defaults, TimeoutMinutes: 1.5 }));
+  assert.throws(() => validateSettings({ ...defaults, TimeoutOnBlocked: 'true' }));
+});
+test('blocked words trigger a configurable per-user timeout', t => {
+  const { module, settings } = fixture(t); module.paused = true;
+  settings.save({ ...defaults, Cooldown: 0, TimeoutOnBlocked: true, TimeoutMinutes: 10 });
+  assert.match(module.enqueue('Ana', '!imbécil'), /Ignorado/);
+  assert.equal(module.state().timeouts, 1);
+  assert.match(module.enqueue('Ana', '!hola'), /Tiempo fuera activo \(10 min\)/);
+  assert.match(module.enqueue('Luis', '!hola'), /añadido/);
+  settings.save({ ...defaults, Cooldown: 0, TimeoutOnBlocked: false, TimeoutMinutes: 10 });
+  assert.match(module.enqueue('Eva', '!imbécil'), /Ignorado/);
+  assert.match(module.enqueue('Eva', '!hola'), /añadido/);
+});
+test('default blocked words discard insults without matching ordinary words', () => {
+  const s = { ...defaults, Command: '!', ReadAll: true };
+  assert.ok(defaultBlocked.length > 0);
+  assert.deepEqual(defaults.Blocked, defaultBlocked);
+  for (const text of ['!eres un imbécil', '!imbecil', '!hijo de puta', '!fuck you', '!qué coño dices']) {
+    assert.equal(filterText(text, s), null);
+  }
+  for (const text of ['computadora', 'la disputa', 'el vehículo', 'el año', 'penetrar']) {
+    assert.equal(filterText('!' + text, s), text);
+  }
+  assert.equal(filterText('!imbécil', { ...s, Blocked: [] }), 'imbécil');
+});
+test('only new installs receive the default blocked list', t => {
+  const { root, settings } = fixture(t);
+  settings.save({ ...defaults, Blocked: [] });
+  assert.deepEqual(new SettingsStore(path.dirname(settings.file)).read().Blocked, []);
+  assert.deepEqual(new SettingsStore(path.join(root, 'fresh-data')).read().Blocked, defaultBlocked);
 });
 test('new reading controls disable chat, block users and allow configurable links', async t => {
   const { module, settings } = fixture(t); module.paused = true;

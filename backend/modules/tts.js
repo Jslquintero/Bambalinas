@@ -4,15 +4,33 @@ import { randomUUID } from 'node:crypto';
 import { validateSettings } from '../settings.js';
 import { TTSResources } from './tts-resources.js';
 
-export function filterText(text, s) {
+const blockedKey = value => String(value).toLowerCase().replace(/ñ/g, '\u0000').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export function blockedPattern(blocked) {
+  const words = [...new Set((blocked || []).map(word => blockedKey(String(word).trim())).filter(Boolean))];
+  if (!words.length) return null;
+  const body = words.map(word => escapeRegExp(word).replace(/\s+/g, '\\s+')).join('|');
+  return new RegExp(`(?<![\\p{L}\\p{N}\\u0000])(?:${body})(?![\\p{L}\\p{N}\\u0000])`, 'iu');
+}
+
+export function reviewMessage(text, s) {
   text = text.trim();
   const command = s.Command;
   const match = command && text.toLowerCase().startsWith(command.toLowerCase()) &&
     (!/[\p{L}\p{N}]/u.test(command) || text.length === command.length || /\s/u.test(text[command.length]));
-  if (!s.ReadAll && !match) return null;
+  if (!s.ReadAll && !match) return { text: null, reason: 'command' };
   if (match) text = text.slice(command.length).trim();
-  if (!text || [...text].length > s.MaxLength || (s.BlockLinks !== false && /https?:\/\/|www\./i.test(text)) || s.Blocked.some(w => w.trim() && text.toLowerCase().includes(w.toLowerCase()))) return null;
-  return text;
+  if (!text) return { text: null, reason: 'empty' };
+  const blocked = blockedPattern(s.Blocked);
+  if (blocked && blocked.test(blockedKey(text))) return { text: null, reason: 'blocked' };
+  if ([...text].length > s.MaxLength) return { text: null, reason: 'length' };
+  if (s.BlockLinks !== false && /https?:\/\/|www\./i.test(text)) return { text: null, reason: 'link' };
+  return { text, reason: null };
+}
+
+export function filterText(text, s) {
+  return reviewMessage(text, s).text;
 }
 
 export class TTSModule {
@@ -20,7 +38,7 @@ export class TTSModule {
     this.onLiveEvent = onLiveEvent;
     this.onComment = onComment;
     Object.assign(this, { root, dataDir, desktop, settings, processes, log, changed });
-    this.queue = []; this.cooldowns = new Map(); this.paused = false;
+    this.queue = []; this.cooldowns = new Map(); this.timeouts = new Map(); this.paused = false;
     this.speaker = null; this.bridge = null; this.installing = false; this.connected = false; this.closing = false; this.stopping = false;
     this.moduleDir = path.join(root, 'modules', 'tts');
     this.resources = new TTSResources({ root, desktop, settings, processes, log, changed: () => { changed(); if (!this.resources?.task?.running) queueMicrotask(() => this.pump()); } });
@@ -29,13 +47,29 @@ export class TTSModule {
   connectorPython() {
     return [path.join(this.moduleDir, '.venv', 'Scripts', 'python.exe'), path.join(this.root, '..', 'tts', '.venv', 'Scripts', 'python.exe')].find(file => fs.existsSync(file)) || null;
   }
-  state() { return { connectorMode: 'euler', queued: this.queue.length, paused: this.paused, speaking: !!this.speaker, connected: this.connected, connecting: !!this.bridge && !this.connected, connector: !!(this.desktop?.connector || this.connectorPython()), installing: this.installing, items: this.queue.map(job => ({ id: job.id, user: job.user, text: job.Text, preview: !!job.preview })), current: this.current, lastError: this.lastError, metrics: { ...this.metrics }, resources: this.resources.state() }; }
+  state() {
+    const now = Date.now();
+    for (const [key, until] of this.timeouts) if (until <= now) this.timeouts.delete(key);
+    return { connectorMode: 'euler', queued: this.queue.length, paused: this.paused, speaking: !!this.speaker, connected: this.connected, connecting: !!this.bridge && !this.connected, connector: !!(this.desktop?.connector || this.connectorPython()), installing: this.installing, timeouts: this.timeouts.size, items: this.queue.map(job => ({ id: job.id, user: job.user, text: job.Text, preview: !!job.preview })), current: this.current, lastError: this.lastError, metrics: { ...this.metrics }, resources: this.resources.state() };
+  }
   enqueue(user, raw) {
     const s = this.settings.read();
     if (!s.Enabled) return 'TTS desactivado';
-    const text = filterText(raw, s);
-    if (!text || s.BlockedUsers.includes(user.replace(/^@/, '').toLowerCase())) { this.metrics.filtered++; this.changed(); return 'Ignorado por comando o filtros'; }
+    const name = user.replace(/^@/, '');
     const now = Date.now();
+    for (const [key, until] of this.timeouts) if (until <= now) this.timeouts.delete(key);
+    const timeout = this.timeouts.get(name);
+    if (timeout > now) { this.metrics.filtered++; this.changed(); return `Tiempo fuera activo (${Math.ceil((timeout - now) / 60000)} min)`; }
+    if (s.BlockedUsers.includes(name.toLowerCase())) { this.metrics.filtered++; this.changed(); return 'Ignorado por comando o filtros'; }
+    const reviewed = reviewMessage(raw, s);
+    if (!reviewed.text) {
+      if (reviewed.reason === 'blocked' && s.TimeoutOnBlocked && s.TimeoutMinutes > 0) {
+        this.timeouts.set(name, now + s.TimeoutMinutes * 60000);
+        this.log(`Tiempo fuera para ${user} durante ${s.TimeoutMinutes} min (palabra bloqueada)`);
+      }
+      this.metrics.filtered++; this.changed(); return 'Ignorado por comando o filtros';
+    }
+    const text = reviewed.text;
     for (const [key, time] of this.cooldowns) if (now - time >= 3600000) this.cooldowns.delete(key);
     if (now - (this.cooldowns.get(user) ?? -Infinity) < s.Cooldown * 1000) return 'Espera por usuario activa';
     if (this.queue.length >= s.MaxQueue) return `Cola llena (${s.MaxQueue} mensajes)`;
