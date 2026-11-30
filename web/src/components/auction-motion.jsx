@@ -1,5 +1,12 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export const auctionSample=[
+  { id: 'a', name: 'María', diamonds: 2500, gifts: 6 },
+  { id: 'b', name: 'Carlos', diamonds: 1800, gifts: 4 },
+  { id: 'c', name: 'Ana', diamonds: 950, gifts: 3 },
+  { id: 'd', name: 'José', diamonds: 830, gifts: 2 },
+  { id: 'e', name: 'Sofía', diamonds: 420, gifts: 1 },
+];
 
 export function AuctionAmount({value}){
   const [shown,setShown]=useState(value),current=useRef(value),previous=useRef(value),[gain,setGain]=useState(null);

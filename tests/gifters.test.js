@@ -13,6 +13,8 @@ test('gifters migrate old designs and validate custom styles, metrics and CSS',(
   assert.throws(()=>validateGifters({...custom,style:'unknown'}));
   assert.throws(()=>validateGifters({...custom,metric:'unknown'}));
   assert.throws(()=>validateGifters({...custom,pulseGifts:'true'}));
+  assert.throws(()=>validateGifters({...custom,previewInOutput:'true'}));
+  assert.equal(validateGifters({...custom,previewInOutput:true}).previewInOutput,true);
 });
 test('gifters update immediately, autosave the full scoreboard and restore avatar URLs after restart',t=>{
   t.mock.timers.enable({apis:['setTimeout','Date'],now:10000});
@@ -44,11 +46,11 @@ test('gifters rank stable user identities, deduplicate events and persist settin
   assert.deepEqual(module.state().ranking.map(u=>u.gifts),[25,20]);assert.equal(module.state().ranking[0].name,'Ana nueva');
   assert.equal(module.state().ranking[0].diamonds,50);assert.equal(module.state().totalDiamonds,90);
   assert.equal(module.receive({userId:'3',count:-1},'test'),false);assert.equal(module.receive({userId:'3',count:1,diamonds:-5},'test'),true);
-  module.save({...defaultGifters,title:'Mis gifters',limit:1,opacity:0,rgbNames:true,animateNames:true,pulseGifts:true});module.close();
+  module.save({...defaultGifters,title:'Mis gifters',limit:1,opacity:0,rgbNames:true,animateNames:true,pulseGifts:true,previewInOutput:true});module.close();
   const reopened=createGiftersModule(context);t.after(()=>reopened.close());
   assert.equal(reopened.state().total,90);assert.equal(reopened.state().totalGifts,46);assert.equal(reopened.state().participants,3);assert.equal(reopened.state().ranking.length,1);
   assert.equal(reopened.state().config.title,'Mis gifters');
-  for(const key of ['rgbNames','animateNames','pulseGifts'])assert.equal(reopened.state().config[key],true);
+  for(const key of ['rgbNames','animateNames','pulseGifts','previewInOutput'])assert.equal(reopened.state().config[key],true);
   assert.equal(reopened.receive({userId:'1',count:15,diamonds:30,messageId:'c'},'test'),false);
   assert.throws(()=>reopened.save({...defaultGifters,limit:200}));assert.equal(reopened.state().config.title,'Mis gifters');
   reopened.receive({userId:'4',user:'Luis',count:3,diamonds:4},'another');assert.equal(reopened.state().total,4);assert.equal(reopened.state().participants,1);

@@ -81,7 +81,7 @@ export function Home({ api, widgets, state, online, open, notice }) {
     <section aria-labelledby="outputs-heading">
       <div className="home-panel-heading">
         <h2 id="outputs-heading">Salidas del directo</h2>
-        <p>Copia una URL para usarla en OBS o TikTok LIVE Studio.</p>
+        <p>Copia una URL para usarla en TikTok LIVE Studio.</p>
       </div>
       <div className="home-widget-list">
       {widgets.map(module => <WidgetRow key={module.id} module={module} tool={state?.tools[module.id]}

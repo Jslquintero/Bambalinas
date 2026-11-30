@@ -320,7 +320,7 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
             <Button variant="outline" disabled={!online || (!tool.current && !tool.queued)} onClick={() => api('notifications/clear')}><Trash2 size={15}/>Vaciar alertas</Button>
           </div>
         </Card>
-        <details className="notifications-help"><summary>Añádelo a tu directo</summary><p className="help">Copia el enlace de alertas y añádelo como fuente de navegador en OBS o TikTok LIVE Studio. Usa el tamaño de tu lienzo, por ejemplo 1920 × 1080 o 1080 × 1920. La salida es transparente hasta recibir un evento. Los regalos en racha se muestran al finalizar.</p></details>
+        <details className="notifications-help"><summary>Añádelo a tu directo</summary><p className="help">Copia el enlace de alertas y añádelo como fuente de navegador en TikTok LIVE Studio. Usa el tamaño de tu lienzo, por ejemplo 1920 × 1080 o 1080 × 1920. La salida es transparente hasta recibir un evento. Los regalos en racha se muestran al finalizar.</p></details>
       </div>
     </div>
   </div>;

@@ -863,7 +863,7 @@ body {
 }
 
 /* Las salidas de Layout y Top gifters deben seguir siendo transparentes
-   para OBS y TikTok LIVE Studio, aunque el panel ahora sea claro. */
+   para TikTok LIVE Studio, aunque el panel ahora sea claro. */
 html.layout-output,
 html.layout-output body,
 html.layout-output #root,

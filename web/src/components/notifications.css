@@ -96,7 +96,7 @@
 }
 .alert-enable-sound { position: absolute; bottom: 16px; left: 16px; z-index: 5; }
 
-/* Salida transparente para OBS / TikTok LIVE Studio */
+/* Salida transparente para TikTok LIVE Studio */
 .notifications-output,
 .notifications-output body,
 .notifications-output #root {

@@ -13,7 +13,7 @@ const outputStreamLifetime = 3000;
 const widgetNames = { ads: 'Cola de anuncios', riot: 'Tarjeta de rango', layout: 'Escenas', banners: 'Ad Banner Rotator', notifications: 'Notificaciones', likes: 'Top likes', gifters: 'Top gifters', auction: 'Subasta', social: 'Social Media Rotator', commands: 'Comandos de chat', 'commands-list': 'Lista de comandos', spotify: 'Canción actual' };
 const directory = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Widgets · Stream Buddy</title><style>body{font:1rem/1.5 system-ui;background:#17191c;color:#f4f5f6;max-width:44rem;margin:8vh auto;padding:0 1rem}ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.6rem;list-style:none;padding:0}a{display:block;padding:.8rem 1rem;background:#282c30;color:#d5efbd;border-radius:.6rem}a:hover,a:focus-visible{background:#384135}</style>
-<h1>Widgets de Stream Buddy</h1><p>Abre un widget o copia su enlace para usarlo en OBS o TikTok LIVE Studio.</p><ul>${Object.entries(widgetNames).map(([id, name]) => {
+<h1>Widgets de Stream Buddy</h1><p>Abre un widget o copia su enlace para usarlo en TikTok LIVE Studio.</p><ul>${Object.entries(widgetNames).map(([id, name]) => {
   const path = id === 'riot' ? rankCardOutputPath : id === 'spotify' ? songOutputPath : id === 'layout' ? '/output/layout' : (id.startsWith('commands') ? '/commands' : '/') + '?' + id + '-output=1';
   return '<li><a href="' + path + '#tiktok.studio">' + name + '</a></li>';
 }).join('')}</ul></html>`;

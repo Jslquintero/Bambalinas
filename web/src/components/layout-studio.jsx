@@ -551,7 +551,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
           <details className="layout-hints"><summary>Guías, salida y encuadre</summary><ul>
             <li>Las guías y los indicadores de cámara o juego solo aparecen en este editor.</li>
             <li>El espacio para la interfaz es orientativo. Configura la fuente de navegador en {width} × {height} px para que llene el encuadre.</li>
-            <li>Todas las ventanas tienen el interior transparente. Coloca las fuentes de cámara y juego debajo del overlay en OBS o TikTok LIVE Studio.</li>
+            <li>Todas las ventanas tienen el interior transparente. Coloca las fuentes de cámara y juego debajo del overlay en TikTok LIVE Studio.</li>
             <li>Los cambios se guardan automáticamente y actualizan la salida del directo.</li>
             <li><kbd>Ctrl</kbd> + <kbd>Z</kbd> deshace · <kbd>Ctrl</kbd> + <kbd>Mayús</kbd> + <kbd>Z</kbd> rehace.</li>
           </ul></details>

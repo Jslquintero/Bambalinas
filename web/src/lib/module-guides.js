@@ -1,4 +1,4 @@
-const outputInstructions = 'En TikTok LIVE Studio añade una fuente de tipo «Enlace». En OBS añade una fuente de «Navegador». Pega el enlace y coloca la fuente donde quieras que aparezca.';
+const outputInstructions = 'En TikTok LIVE Studio añade una fuente de tipo «Enlace». Pega el enlace y coloca la fuente donde quieras que aparezca.';
 
 function connectStep(description = 'Abre el panel de conexión y escribe tu usuario de TikTok. No necesitas contraseña.') {
   return {
@@ -11,7 +11,7 @@ function connectStep(description = 'Abre el panel de conexión y escribe tu usua
   };
 }
 
-function copyStep(description = 'Copia el enlace de esta salida. Lo pegarás en TikTok LIVE Studio o en OBS.') {
+function copyStep(description = 'Copia el enlace de esta salida. Lo pegarás en TikTok LIVE Studio.') {
   return {
     id: 'copy',
     title: 'Copia el enlace de la salida',
@@ -131,10 +131,10 @@ export const moduleGuides = {
         actionLabel: 'Ya la preparé',
       },
       copyStep('Copia el enlace de la escena. Si has creado una composición, elige la composición correcta antes de copiar.'),
-      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». En OBS añade una fuente de «Navegador». Pega el enlace y ajusta el tamaño al de tu escena.'),
+      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». Pega el enlace y ajusta el tamaño al de tu escena.'),
     ],
     troubleshoot: [
-      'Comprueba que la fuente esté visible y por encima de la cámara en TikTok LIVE Studio u OBS.',
+      'Comprueba que la fuente esté visible y por encima de la cámara en TikTok LIVE Studio.',
       'Si usas una composición, asegúrate de haber copiado el enlace de esa composición y no el del layout principal.',
       'Los cambios se aplican al guardar la escena con el botón «Guardar layout».',
     ],
@@ -161,7 +161,7 @@ export const moduleGuides = {
         id: 'output',
         selector: '[data-guide="riot-output"]',
         title: 'Enlace para el directo',
-        description: 'Copia este enlace y pégalo como fuente de tipo «Enlace» en TikTok LIVE Studio o como fuente de «Navegador» en OBS.',
+        description: 'Copia este enlace y pégalo como fuente de tipo «Enlace» en TikTok LIVE Studio.',
       },
       {
         id: 'settings',
@@ -264,7 +264,7 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="banners-header"]',
         title: 'Cabecera y enlace de salida',
-        description: 'El título del módulo, el botón Guía y el enlace que se pega en TikTok LIVE Studio u OBS. La rotación funciona sin conectar TikTok.',
+        description: 'El título del módulo, el botón Guía y el enlace que se pega en TikTok LIVE Studio. La rotación funciona sin conectar TikTok.',
       },
       {
         id: 'summary',
@@ -308,7 +308,7 @@ export const moduleGuides = {
         actionMarks: false,
       },
       copyStep('Copia el enlace de la rotación cuando tengas al menos un anuncio activo.'),
-      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». En OBS añade una fuente de «Navegador». Pega el enlace y ajusta el tamaño al espacio que quieras ocupar.'),
+      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». Pega el enlace y ajusta el tamaño al espacio que quieras ocupar.'),
     ],
     troubleshoot: [
       'Comprueba que el anuncio esté activo y que el interruptor «Mostrar en el directo» esté encendido.',
@@ -408,7 +408,7 @@ export const moduleGuides = {
         id: 'preview',
         selector: '[data-guide="ranking-preview"]',
         title: 'Vista previa',
-        description: 'Así se verá en el directo. Activa «Ver ejemplo» para probar el diseño con datos de muestra sin esperar a los primeros likes.',
+        description: 'Así se verá en el directo. Activa «Ver ejemplo» para probar el diseño sin esperar a los primeros likes; también aparece en la salida para colocar la fuente en TikTok LIVE Studio y desaparece al primer like real.',
       },
       {
         id: 'count',
@@ -424,7 +424,7 @@ export const moduleGuides = {
     ],
     troubleshoot: [
       'Si la clasificación está vacía, espera a recibir los primeros likes del LIVE.',
-      'Puedes activar «Ver ejemplo» en la vista previa para comprobar el diseño sin esperar eventos.',
+      'Puedes activar «Ver ejemplo» en la vista previa para comprobar el diseño y colocar la fuente sin esperar eventos.',
       'Comprueba que el interruptor «Mostrar en el directo» esté encendido.',
     ],
   },
@@ -467,7 +467,7 @@ export const moduleGuides = {
         id: 'preview',
         selector: '[data-guide="ranking-preview"]',
         title: 'Vista previa',
-        description: 'Así se verá en el directo. Activa «Ver ejemplo» para probar el diseño con datos de muestra sin esperar a los primeros regalos.',
+        description: 'Así se verá en el directo. Activa «Ver ejemplo» para probar el diseño sin esperar a los primeros regalos; también aparece en la salida para colocar la fuente en TikTok LIVE Studio y desaparece al primer regalo real.',
       },
       {
         id: 'count',
@@ -483,7 +483,7 @@ export const moduleGuides = {
     ],
     troubleshoot: [
       'Si la clasificación está vacía, espera a recibir los primeros regalos del LIVE.',
-      'Puedes activar «Ver ejemplo» en la vista previa para comprobar el diseño sin esperar eventos.',
+      'Puedes activar «Ver ejemplo» en la vista previa para comprobar el diseño y colocar la fuente sin esperar eventos.',
       'Comprueba que el interruptor «Mostrar en el directo» esté encendido.',
     ],
   },
@@ -508,7 +508,7 @@ export const moduleGuides = {
         id: 'preview',
         selector: '[data-guide="auction-preview"]',
         title: 'Vista previa',
-        description: 'Muestra la puja líder, el tiempo restante, la lista y el ganador. Activa «Ver ejemplo» para probar el diseño con datos de muestra.',
+        description: 'Muestra la puja líder, el tiempo restante, la lista y el ganador. Activa «Ver ejemplo» para probar el diseño con datos de muestra; también aparece en la salida para colocar la fuente, solo con la ronda sin iniciar y sin pujas.',
       },
       {
         id: 'control',
@@ -533,7 +533,7 @@ export const moduleGuides = {
     troubleshoot: [
       'Si no aparecen pujas, comprueba que TikTok esté conectado y que los regalos estén llegando al LIVE.',
       'La duración 0 significa que la subasta no termina sola: ciérrala manualmente.',
-      'Puedes activar «Ver ejemplo» para comprobar el diseño antes de empezar.',
+      'Puedes activar «Ver ejemplo» para comprobar el diseño y colocar la fuente antes de empezar.',
     ],
   },
 
@@ -584,7 +584,7 @@ export const moduleGuides = {
         actionMarks: false,
       },
       copyStep('Copia el enlace de la rotación cuando tengas al menos una red activa.'),
-      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». En OBS añade una fuente de «Navegador». Pega el enlace y coloca el pop-up donde quieras que aparezca.'),
+      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». Pega el enlace y coloca el pop-up donde quieras que aparezca.'),
     ],
     troubleshoot: [
       'Comprueba que la red esté activa y que el interruptor «Mostrar en el directo» esté encendido.',
@@ -702,7 +702,7 @@ export const moduleGuides = {
         done: ({ tool }) => Boolean(tool?.playback),
       },
       copyStep('Copia el enlace de música cuando la vista previa ya esté mostrando una canción.'),
-      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». En OBS añade una fuente de «Navegador». Pega el enlace y usa las dimensiones que aparecen junto a la vista previa.'),
+      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». Pega el enlace y usa las dimensiones que aparecen junto a la vista previa.'),
     ],
     troubleshoot: [
       'Si no se detecta la canción, comprueba que estés reproduciendo música en el mismo equipo.',

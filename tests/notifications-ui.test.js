@@ -346,7 +346,7 @@ test('command output replaces media, interrupts old audio and clears on disconne
   disconnect();await until(()=>!window.document.querySelector('audio'));
   assert.equal(window.document.querySelector('.command-visual'),null);
 });
-test('likes animate overtakes and demo changes stay out of the real scoreboard',async t=>{
+test('likes animate overtakes and the example toggle never changes the real scoreboard',async t=>{
   const {window,publish,requests}=await mount(t,'/likes');const animations=[];
   Object.defineProperty(window.HTMLElement.prototype,'offsetTop',{get(){return this.tagName==='LI'?Array.from(this.parentNode.children).indexOf(this)*80:0;}});
   window.HTMLElement.prototype.animate=function(frames){animations.push({id:this.dataset.userId,frames});return {cancel(){}};};
@@ -360,14 +360,16 @@ test('likes animate overtakes and demo changes stay out of the real scoreboard',
   assert.ok(luis.querySelector('.likes-crown'));
   await until(()=>luis.querySelector('.likes-counter>span').textContent==='120');
   const count=animations.length;publish(state);await pause();assert.equal(animations.length,count);
-  const label=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Ver ejemplo (solo vista previa)');
-  window.document.getElementById(label.htmlFor).click();await pause();
+  const demoLabel=()=>Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Ver ejemplo');
+  window.document.getElementById(demoLabel().htmlFor).click();await pause();
   assert.equal(window.document.querySelector('.likes-name').textContent,'María');
   await until(()=>window.document.querySelector('.likes-name').textContent==='Carlos');
-  assert.equal(requests.length,0);
-  window.document.getElementById(label.htmlFor).click();await pause();assert.equal(window.document.querySelector('.likes-name').textContent,'Luis');
+  await until(()=>requests.some(r=>r.url==='/api/likes/save'&&r.body.previewInOutput===true));
+  assert.equal(tool.ranking[0].name,'Luis','The example never overwrites the real scoreboard');
+  window.document.getElementById(demoLabel().htmlFor).click();await pause();assert.equal(window.document.querySelector('.likes-name').textContent,'Luis');
+  await until(()=>requests.some(r=>r.body.previewInOutput===false));
 });
-test('Top likes route autosaves design without losing edits on live updates; preview stays local',async t=>{
+test('Top likes route autosaves design without losing edits on live updates',async t=>{
   const {window,publish,requests}=await mount(t,'/likes');
   const state={token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},likes:{config:structuredClone(defaultLikes),ranking:[],total:0,participants:0}}};
   publish(state);await until(()=>window.document.querySelector('.likes-settings'));
@@ -385,10 +387,10 @@ test('Top likes route autosaves design without losing edits on live updates; pre
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(title,'Mi comunidad');title.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
   state.tools.likes.ranking=[{id:'1',name:'Ana',likes:14}];state.tools.likes.total=14;publish(state);await pause();assert.equal(title.value,'Mi comunidad');
   assert.match(window.document.querySelector('.likes-board').textContent,/Ana/);
-  const demoLabel=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Ver ejemplo (solo vista previa)');window.document.getElementById(demoLabel.htmlFor).click();await pause();
+  const demoLabel=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Ver ejemplo');window.document.getElementById(demoLabel.htmlFor).click();await pause();
   assert.match(window.document.querySelector('.likes-board').textContent,/Carlos/);
-  await until(()=>requests.some(r=>r.url==='/api/likes/save'));
-  assert.equal(requests.find(r=>r.url==='/api/likes/save').body.title,'Mi comunidad');
+  await until(()=>requests.some(r=>r.url==='/api/likes/save'&&r.body.previewInOutput===true));
+  assert.equal(requests.find(r=>r.url==='/api/likes/save'&&r.body.previewInOutput===true).body.title,'Mi comunidad');
   assert.equal(requests.some(r=>r.url==='/api/likes/reset'),false);
 });
 test('Top likes output updates ranks, escapes names and hides when disconnected or disabled',async t=>{
@@ -401,7 +403,15 @@ test('Top likes output updates ranks, escapes names and hides when disconnected 
   avatar.dispatchEvent(new window.Event('error'));await until(()=>!window.document.querySelector('.likes-avatar img'));assert.equal(window.document.querySelector('.likes-avatar').textContent,'L');
   state.tools.likes.ranking[0].avatar='https://example.com/luis-new.jpg';publish(state);await until(()=>window.document.querySelector('.likes-avatar img')?.src==='https://example.com/luis-new.jpg');
   state.tools.likes.config={...defaultLikes,enabled:false};publish(state);await until(()=>!window.document.querySelector('.likes-board'));
-  state.tools.likes.config=defaultLikes;publish(state);await until(()=>window.document.querySelector('.likes-board'));disconnect();await until(()=>!window.document.querySelector('.likes-board'));
+  state.tools.likes.config=defaultLikes;publish(state);await until(()=>window.document.querySelector('.likes-board'));
+  state.tools.likes.config={...defaultLikes,previewInOutput:true};state.tools.likes.ranking=[];state.tools.likes.total=0;
+  publish(state);await until(()=>window.document.querySelector('.likes-name')?.textContent==='María');
+  assert.deepEqual([...window.document.querySelectorAll('.likes-name')].map(name=>name.textContent),['María','Carlos','Ana','José','Sofía']);
+  assert.match(window.document.querySelector('.likes-board footer').textContent,/6500 likes/);
+  state.tools.likes.ranking=[{id:'9',name:'Dato real',likes:4}];state.tools.likes.total=4;
+  publish(state);await until(()=>window.document.querySelector('.likes-name')?.textContent==='Dato real');
+  assert.equal(window.document.querySelectorAll('.likes-board li').length,1);
+  disconnect();await until(()=>!window.document.querySelector('.likes-board'));
 });
 test('Top gifters output switches metrics, renders gifts and hides when disconnected',async t=>{
   const {window,publish,disconnect}=await mount(t,'/?gifters-output=1');
@@ -418,6 +428,13 @@ test('Top gifters output switches metrics, renders gifts and hides when disconne
   publish(state);await until(()=>window.document.querySelector('.gifters-gift').textContent==='🎁');
   assert.deepEqual([...window.document.querySelectorAll('.gifters-name')].map(name=>name.textContent),['Luis','Ana']);
   assert.match(window.document.querySelector('.gifters-board footer').textContent,/11 regalos/);
+  state.tools.gifters.config={...defaultGifters,metric:'gifts',previewInOutput:true};state.tools.gifters.ranking=[];state.tools.gifters.total=0;
+  publish(state);await until(()=>window.document.querySelector('.gifters-name')?.textContent==='María');
+  assert.deepEqual([...window.document.querySelectorAll('.gifters-name')].map(name=>name.textContent),['María','Carlos','Ana','José','Sofía']);
+  assert.match(window.document.querySelector('.gifters-board footer').textContent,/52 regalos/);
+  state.tools.gifters.ranking=[{id:'9',name:'Dato real',gifts:1,diamonds:10}];state.tools.gifters.total=1;
+  publish(state);await until(()=>window.document.querySelector('.gifters-name')?.textContent==='Dato real');
+  assert.equal(window.document.querySelectorAll('.gifters-board li').length,1);
   disconnect();await until(()=>!window.document.querySelector('.gifters-board'));
 });
 test('Top gifters route exposes the design editor and autosaves the chosen metric',async t=>{
@@ -429,6 +446,9 @@ test('Top gifters route exposes the design editor and autosaves the chosen metri
   const select=window.document.getElementById(label.htmlFor);select.value='gifts';select.dispatchEvent(new window.Event('change',{bubbles:true}));
   await until(()=>requests.some(r=>r.url==='/api/gifters/save'));
   assert.equal(requests.find(r=>r.url==='/api/gifters/save').body.metric,'gifts');
+  const previewToggle=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Ver ejemplo');assert.ok(previewToggle);
+  window.document.getElementById(previewToggle.htmlFor).click();
+  await until(()=>requests.some(r=>r.url==='/api/gifters/save'&&r.body.previewInOutput===true));
 });
 test('Auction output shows the leading bid, countdown and winner, then hides when disabled or disconnected',async t=>{
   const {window,publish,disconnect}=await mount(t,'/?auction-output=1');
@@ -448,6 +468,18 @@ test('Auction output shows the leading bid, countdown and winner, then hides whe
   assert.match(window.document.querySelector('.auction-sold').textContent,/Gana Ana/);
   state.tools.auction.config={...defaultAuction,enabled:false};publish(state);await until(()=>!window.document.querySelector('.auction-board'));
   state.tools.auction.config=defaultAuction;publish(state);await until(()=>window.document.querySelector('.auction-board'));
+  state.tools.auction.status='idle';state.tools.auction.round=0;state.tools.auction.winner=null;
+  state.tools.auction.ranking=[];state.tools.auction.leader=null;state.tools.auction.total=0;state.tools.auction.participants=0;state.tools.auction.endsAt=0;
+  state.tools.auction.config={...defaultAuction,previewInOutput:true};
+  publish(state);await until(()=>window.document.querySelector('.auction-winner')?.textContent==='María');
+  assert.equal(window.document.querySelector('.auction-status').textContent,'Sin iniciar');
+  assert.deepEqual([...window.document.querySelectorAll('.auction-name')].map(name=>name.textContent),['María','Carlos','Ana','José','Sofía']);
+  assert.match(window.document.querySelector('.auction-total').textContent,/6500 diamantes/);
+  state.tools.auction.ranking=[{id:'9',name:'Dato real',diamonds:10,gifts:1}];state.tools.auction.leader=state.tools.auction.ranking[0];state.tools.auction.total=10;state.tools.auction.participants=1;
+  publish(state);await until(()=>window.document.querySelector('.auction-winner')?.textContent==='Dato real');
+  state.tools.auction.ranking=[];state.tools.auction.leader=null;state.tools.auction.total=0;state.tools.auction.participants=0;state.tools.auction.status='live';state.tools.auction.round=1;
+  publish(state);await until(()=>window.document.querySelector('.auction-empty'));
+  assert.equal(window.document.querySelectorAll('.auction-name').length,0);
   disconnect();await until(()=>!window.document.querySelector('.auction-board'));
 });
 
@@ -464,6 +496,9 @@ test('Auction route exposes the design editor, autosaves the lot title and start
   assert.equal(requests.find(r=>r.url==='/api/auction/save').body.itemTitle,'Guitarra');
   const start=Array.from(window.document.querySelectorAll('button')).find(b=>b.textContent==='Iniciar subasta');assert.ok(start);
   start.click();await until(()=>requests.some(r=>r.url==='/api/auction/start'));
+  const previewToggle=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Ver ejemplo');assert.ok(previewToggle);
+  window.document.getElementById(previewToggle.htmlFor).click();
+  await until(()=>requests.some(r=>r.url==='/api/auction/save'&&r.body.previewInOutput===true));
 });
 
 test('Super Fan editor restores older pending settings and sends a customized preview', async t => {

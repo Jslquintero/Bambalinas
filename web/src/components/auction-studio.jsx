@@ -21,16 +21,9 @@ import { EditorViewSwitch } from './editor-view-switch';
 import { AutoFitPreview } from './auto-fit-preview';
 import './editor-workspace.css';
 import './auction-editor.css';
-import { AuctionAmount, useAuctionClock, useAuctionMotion, useAuctionDemo } from './auction-motion';
+import { AuctionAmount, useAuctionClock, useAuctionMotion, useAuctionDemo, auctionSample } from './auction-motion';
 
 const storage = { key: 'live-studio.auction.pending.v1', validate: validateAuction, migrate: validateAuction, action: 'auction/save' };
-const sample = [
-  { id: 'a', name: 'María', diamonds: 2500, gifts: 6 },
-  { id: 'b', name: 'Carlos', diamonds: 1800, gifts: 4 },
-  { id: 'c', name: 'Ana', diamonds: 950, gifts: 3 },
-  { id: 'd', name: 'José', diamonds: 830, gifts: 2 },
-  { id: 'e', name: 'Sofía', diamonds: 420, gifts: 1 },
-];
 const statusText = { idle: 'Sin iniciar', live: 'En vivo', ended: 'Cerrada' };
 const number = value => Number(value || 0).toLocaleString('es');
 
@@ -92,14 +85,21 @@ export function AuctionOutput() {
   const { state, online } = useStudio('auction');
   const tool = state?.tools?.auction;
   useEffect(() => { document.documentElement.classList.add('auction-output'); document.documentElement.style.colorScheme = 'normal'; return () => { document.documentElement.classList.remove('auction-output'); document.documentElement.style.removeProperty('color-scheme'); }; }, []);
-  return <div className={'auction-stage ' + (tool?.config?.position || 'top-right')}>{online && tool && <AuctionBoard {...tool}/>}</div>;
+  const preview = tool?.config?.previewInOutput && tool.status === 'idle' && !(tool?.ranking?.length);
+  return <div className={'auction-stage ' + (tool?.config?.position || 'top-right')}>{online && tool && <AuctionBoard config={tool.config}
+    ranking={preview ? auctionSample : tool.ranking}
+    total={preview ? auctionSample.reduce((sum, user) => sum + Number(user.diamonds || 0), 0) : tool.total}
+    participants={preview ? auctionSample.length : tool.participants}
+    leader={preview ? auctionSample[0] : tool.leader}
+    winner={tool.winner} status={tool.status} round={tool.round} itemTitle={tool.itemTitle} endsAt={tool.endsAt}/>}</div>;
 }
 
 export function AuctionStudio({ tool, api, notice, online, connected }) {
   const outputOrigin = useOutputOrigin();
   const { config, setConfig, dirty, saving, error } = useNotificationSettings(tool.config, tool.revision, api, online, storage);
-  const [demo, setDemo] = useState(false), [reset, setReset] = useState(false), [mobileView, setMobileView] = useState('editor'), [designTab, setDesignTab] = useState('size');
-  const demoRows = useAuctionDemo(demo, sample);
+  const [reset, setReset] = useState(false), [mobileView, setMobileView] = useState('editor'), [designTab, setDesignTab] = useState('size');
+  const demo = Boolean(config.previewInOutput);
+  const demoRows = useAuctionDemo(demo, auctionSample);
   const [previewEndsAt, setPreviewEndsAt] = useState(0);
   useEffect(() => {
     if (demo) setPreviewEndsAt(Number(config.duration) > 0 ? Date.now() + Number(config.duration) * 1000 : 0);
@@ -193,7 +193,10 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
       </Card>
       <div className="auction-monitor editor-workspace-monitor">
         <Card data-guide="auction-preview">
-          <div className="auction-editor-heading"><h2>Vista previa</h2><Toggle name="demo" label="Ver ejemplo (solo vista previa)" settings={{ demo }} update={(_, value) => setDemo(value)}/></div>
+          <div className="auction-editor-heading"><h2>Vista previa</h2>
+            <Toggle name="previewInOutput" label="Ver ejemplo" settings={{ ...defaultAuction, ...config }} update={update}
+              description="También se muestra en la salida solo con la ronda sin iniciar y sin pujas, hasta que llegue el primer dato real."/>
+          </div>
           <AutoFitPreview width={config.width} className={'auction-preview auction-preview-' + config.position.split('-')[1]}>
             <AuctionBoard key={demo ? 'demo' : 'live'} config={config} ranking={ranking} total={total} participants={participants} leader={leader}
               winner={demo ? demoRows[0] : tool.winner} status={demo ? 'live' : status} round={demo ? 1 : tool.round} itemTitle={demo ? config.itemTitle : tool.itemTitle} endsAt={demo ? previewEndsAt : tool.endsAt} preview/>

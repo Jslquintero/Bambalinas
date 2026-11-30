@@ -8,10 +8,9 @@ import {useStudio} from '../hooks/use-studio';
 import {useNotificationSettings} from '../hooks/use-notification-settings';
 import {defaultGifters,validateGifters,safeAvatar} from '../../../modules/gifters/config';
 import './gifters.css';
-import {GiftersCount,useGiftersMotion,useGiftersDemo} from './gifters-motion';
+import {GiftersCount,useGiftersMotion,useGiftersDemo,giftersSample} from './gifters-motion';
 import {RankingEditor} from './ranking-editor';
 const storage={key:'live-studio.gifters.pending.v1',validate:validateGifters,migrate:validateGifters,action:'gifters/save'};
-const sample=[{id:'a',name:'María',gifts:18,diamonds:2500},{id:'b',name:'Carlos',gifts:14,diamonds:1800},{id:'c',name:'Ana',gifts:9,diamonds:950},{id:'d',name:'José',gifts:7,diamonds:830},{id:'e',name:'Sofía',gifts:4,diamonds:420}];
 function GiftersAvatar({user}){
   const [failed,setFailed]=useState('');
   const src=safeAvatar(user.avatar);
@@ -56,12 +55,15 @@ function GiftersBoardContent({config,ranking=[],total=0,preview=false}){
 export function GiftersOutput(){
   const {state,online}=useStudio('gifters');const tool=state?.tools.gifters;
   useEffect(()=>{document.documentElement.classList.add('gifters-output');document.documentElement.style.colorScheme='normal';return()=>{document.documentElement.classList.remove('gifters-output');document.documentElement.style.removeProperty('color-scheme');};},[]);
-  return <div className={'gifters-stage '+(tool?.config.position||'top-right')}>{online&&tool&&<GiftersBoard {...tool}/>}</div>;
+  const preview=tool?.config?.previewInOutput&&!(tool?.ranking?.length);
+  const ranking=preview?giftersSample:tool?.ranking;
+  const total=preview?giftersSample.reduce((sum,user)=>sum+(tool?.config?.metric==='gifts'?Number(user.gifts)||0:Number(user.diamonds)||0),0):tool?.total;
+  return <div className={'gifters-stage '+(tool?.config?.position||'top-right')}>{online&&tool&&<GiftersBoard config={tool.config} ranking={ranking} total={total}/>}</div>;
 }
 export function GiftersStudio({tool,api,notice,online,connected}){
   const {config,setConfig,dirty,saving,error}=useNotificationSettings(tool.config,tool.revision,api,online,storage);
-  const [demo,setDemo]=useState(false);
-  const demoRows=useGiftersDemo(demo,sample);
+  const demo=Boolean(config.previewInOutput);
+  const demoRows=useGiftersDemo(demo,giftersSample);
   const demoTotal=demoRows.reduce((sum,row)=>sum+valueOf(config,row),0);
   const total=demo?demoTotal:tool.total;
   const diamonds=demo?demoRows.reduce((sum,row)=>sum+Number(row.diamonds||0),0):(tool.totalDiamonds||0);
@@ -79,8 +81,6 @@ export function GiftersStudio({tool,api,notice,online,connected}){
     dirty={dirty}
     saving={saving}
     error={error}
-    demo={demo}
-    setDemo={setDemo}
     stats={[
       {label:'Diamantes',value:diamonds,icon:Gem},
       {label:'Regalos',value:gifts,icon:Gift},

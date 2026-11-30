@@ -21,7 +21,7 @@ Si ya usabas Stream Buddy, puedes importar tus perfiles y escenas al abrirlo por
 Un overlay es un elemento que aparece encima del vídeo, como una alerta o un marco para tu cámara.
 
 1. En Stream Buddy, abre el elemento que quieras mostrar y pulsa **Copiar salida**.
-2. En TikTok LIVE Studio, añade una fuente de **Enlace**. En OBS, añade una fuente de **Navegador**. Pega el enlace que copiaste.
+2. En TikTok LIVE Studio, añade una fuente de **Enlace**. Pega el enlace que copiaste.
 3. Mantén Stream Buddy abierto mientras transmites.
 
 Si solo quieres preparar el diseño, puedes editar tus escenas y probar la voz sin conectarte a TikTok.

@@ -21,7 +21,9 @@ test('auction validates design fields, duration and custom CSS',()=>{
   assert.throws(()=>validateAuction({...custom,limit:11}));
   assert.throws(()=>validateAuction({...custom,itemTitle:'   '}));
   assert.throws(()=>validateAuction({...custom,pulseLeader:'true'}));
+  assert.throws(()=>validateAuction({...custom,previewInOutput:'true'}));
   assert.throws(()=>validateAuction({...custom,accent:'gold'}));
+  assert.equal(validateAuction({...custom,previewInOutput:true}).previewInOutput,true);
 });
 
 test('auction accepts bids only while live, deduplicates gifts and restores the round after restart',t=>{
@@ -54,8 +56,8 @@ test('auction accepts bids only while live, deduplicates gifts and restores the 
   assert.equal(reopened.results().users.length,2);
   reopened.next();
   assert.equal(reopened.state().status,'live');assert.equal(reopened.state().round,2);assert.equal(reopened.state().total,0);assert.equal(reopened.state().winner,null);
-  reopened.save({...defaultAuction,title:'Mi subasta',itemTitle:'Lote 2',limit:1,duration:0,style:'spotlight'});
-  assert.equal(reopened.state().config.title,'Mi subasta');assert.equal(reopened.state().endsAt,0);
+  reopened.save({...defaultAuction,title:'Mi subasta',itemTitle:'Lote 2',limit:1,duration:0,style:'spotlight',previewInOutput:true});
+  assert.equal(reopened.state().config.title,'Mi subasta');assert.equal(reopened.state().endsAt,0);assert.equal(reopened.state().config.previewInOutput,true);
   reopened.receive({userId:'4',user:'Eva',count:2,diamonds:300},'otro');
   assert.equal(reopened.state().total,300);assert.equal(reopened.state().channel,'otro');
   reopened.reset();

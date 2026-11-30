@@ -103,8 +103,6 @@ export function RankingEditor({
   dirty,
   saving,
   error,
-  demo,
-  setDemo,
   stats,
   preview,
 }) {
@@ -276,7 +274,8 @@ export function RankingEditor({
               <h2>Vista previa</h2>
               <p className="help">Así se verá en el directo.</p>
             </div>
-            <Toggle name="demo" label="Ver ejemplo (solo vista previa)" settings={{ demo }} update={(_, value) => setDemo(value)}/>
+            <Toggle name="previewInOutput" label="Ver ejemplo" settings={config} update={update}
+              description="También se muestra en la salida hasta que llegue el primer dato real. Útil para colocar la fuente en TikTok LIVE Studio."/>
           </div>
           <AutoFitPreview width={Number(config.width) || 420}
             className={`${variant}-preview ${variant}-preview-${side} ranking-preview ranking-preview-${side}`}>

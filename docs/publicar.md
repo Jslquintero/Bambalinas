@@ -39,6 +39,6 @@ El flujo sincroniza las versiones de npm y Rust, sube el commit y la etiqueta, e
 ## Comprobaciones antes de distribuir
 
 1. En un Windows limpio y sin conexión, instala la aplicación, abre el panel y prueba la voz Lola.
-2. Con conexión, comprueba que se reciben eventos de un LIVE y abre un overlay existente en OBS o TikTok LIVE Studio.
+2. Con conexión, comprueba que se reciben eventos de un LIVE y abre un overlay existente en TikTok LIVE Studio.
 3. Actualiza entre dos versiones de prueba. Comprueba que se conservan los perfiles y las composiciones, y que los overlays vuelven a responder.
 4. Prueba que **Más tarde** mantiene el servicio activo y que una firma inválida impide instalar el paquete.

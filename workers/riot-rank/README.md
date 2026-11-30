@@ -1,6 +1,6 @@
 # Rango de Riot en Stream Buddy
 
-Para probar LoL o TFT en PowerShell, establece `$env:RIOT_API_KEY` con tu clave de desarrollo antes de ejecutar `npm start`. En Rango de Riot, guarda tu cuenta, región y cola. Copia la salida a OBS o TikTok LIVE Studio. El panel consulta al guardar y la salida abierta actualiza el rango cada cinco minutos. La última lectura se guarda en cada perfil.
+Para probar LoL o TFT en PowerShell, establece `$env:RIOT_API_KEY` con tu clave de desarrollo antes de ejecutar `npm start`. En Rango de Riot, guarda tu cuenta, región y cola. Copia la salida a TikTok LIVE Studio. El panel consulta al guardar y la salida abierta actualiza el rango cada cinco minutos. La última lectura se guarda en cada perfil.
 
 ## Publicación con Workers Free
 

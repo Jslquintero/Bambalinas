@@ -262,7 +262,7 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
     <div className="spotify-workspace"><Card className="spotify-preview-panel" aria-label="Vista previa y enlace de salida" data-guide="riot-preview">
       <div className="rank-list-heading"><h2>Vista previa</h2><span className="rank-format-tag">{rankFormats[preview?.format]}</span></div>
       {preview ? <><RankPreview tool={gameTool(tool, preview)} {...preview} stylesheet={cssError ? savedCss : css}/>
-      <div className="spotify-broadcast" data-guide="riot-output"><h3>Enlace para el directo</h3><p className="help">Usa la salida «{preview.name}» como fuente de navegador en OBS o TikTok LIVE Studio.</p>
+      <div className="spotify-broadcast" data-guide="riot-output"><h3>Enlace para el directo</h3><p className="help">Usa la salida «{preview.name}» como fuente de navegador en TikTok LIVE Studio.</p>
       <div className="actions"><OutputLinks size="sm" iconSize={14} url={outputUrl} notice={notice} onCopied={guide.markCopy}/></div>
       <details><summary>Ver URL</summary><code>{outputUrl}</code></details></div></> : <p>Añade una salida para ver su tarjeta.</p>}</Card>
     <Card className="spotify-settings" data-guide="riot-settings"><h2>Ajustes del widget</h2>

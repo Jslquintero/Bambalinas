@@ -8,10 +8,9 @@ import {useStudio} from '../hooks/use-studio';
 import {useNotificationSettings} from '../hooks/use-notification-settings';
 import {defaultLikes,validateLikes,safeAvatar} from '../../../modules/likes/config';
 import './likes.css';
-import {LikesCount,useLikesMotion,useLikesDemo} from './likes-motion';
+import {LikesCount,useLikesMotion,useLikesDemo,likesSample} from './likes-motion';
 import {RankingEditor} from './ranking-editor';
 const storage={key:'live-studio.likes.pending.v1',validate:validateLikes,migrate:validateLikes,action:'likes/save'};
-const sample=[{id:'a',name:'María',likes:2500},{id:'b',name:'Carlos',likes:1800},{id:'c',name:'Ana',likes:950},{id:'d',name:'José',likes:830},{id:'e',name:'Sofía',likes:420}];
 function LikesAvatar({user}){
   const [failed,setFailed]=useState('');
   const src=safeAvatar(user.avatar);
@@ -53,12 +52,15 @@ function LikesBoardContent({config,ranking=[],total=0,preview=false}){
 export function LikesOutput(){
   const {state,online}=useStudio('likes');const tool=state?.tools.likes;
   useEffect(()=>{document.documentElement.classList.add('likes-output');document.documentElement.style.colorScheme='normal';return()=>{document.documentElement.classList.remove('likes-output');document.documentElement.style.removeProperty('color-scheme');};},[]);
-  return <div className={'likes-stage '+(tool?.config.position||'top-right')}>{online&&tool&&<LikesBoard {...tool}/>}</div>;
+  const preview=tool?.config?.previewInOutput&&!(tool?.ranking?.length);
+  const ranking=preview?likesSample:tool?.ranking;
+  const total=preview?likesSample.reduce((sum,user)=>sum+(Number(user.likes)||0),0):tool?.total;
+  return <div className={'likes-stage '+(tool?.config?.position||'top-right')}>{online&&tool&&<LikesBoard config={tool.config} ranking={ranking} total={total}/>}</div>;
 }
 export function LikesStudio({tool,api,notice,online,connected}){
   const {config,setConfig,dirty,saving,error}=useNotificationSettings(tool.config,tool.revision,api,online,storage);
-  const [demo,setDemo]=useState(false);
-  const demoRows=useLikesDemo(demo,sample);
+  const demo=Boolean(config.previewInOutput);
+  const demoRows=useLikesDemo(demo,likesSample);
   const total=demo?demoRows.reduce((sum,row)=>sum+row.likes,0):tool.total;
   const participants=demo?demoRows.length:tool.participants||0;
   return <RankingEditor
@@ -73,8 +75,6 @@ export function LikesStudio({tool,api,notice,online,connected}){
     dirty={dirty}
     saving={saving}
     error={error}
-    demo={demo}
-    setDemo={setDemo}
     stats={[
       {label:'Likes',value:total,icon:Heart},
       {label:'Usuarios',value:participants,icon:Users},

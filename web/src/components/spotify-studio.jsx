@@ -141,7 +141,7 @@ export function SpotifyStudio({ tool, api, notice, online }) {
         <SpotifyPreview config={config} playback={online && tool.connected && !tool.error ? tool.playback : null} dimensions={`${width} × ${height} px`}/>
         <div className="spotify-broadcast">
           <h3>Enlace para el directo</h3>
-          <p className="help">Pega el enlace en una fuente de navegador de OBS o TikTok LIVE Studio y usa las dimensiones de la vista previa.</p>
+          <p className="help">Pega el enlace en una fuente de navegador de TikTok LIVE Studio y usa las dimensiones de la vista previa.</p>
           <div className="actions"><OutputLinks url={output} notice={notice} iconSize={14} onCopied={guide.markCopy}/></div>
           <details>
             <summary>Ver URL</summary>

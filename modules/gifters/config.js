@@ -1,5 +1,5 @@
 import {validateThemeCSS} from '../../shared/custom-themes.js';
-export const defaultGifters = {enabled:true,title:'TOP GIFTERS',limit:5,width:680,fontSize:32,background:'#171b24',color:'#ffffff',accent:'#f5b942',opacity:90,borderOpacity:50,radius:20,position:'top-right',showTotal:true,style:'classic',showTitle:true,customCss:'',cssEnabled:true,rgbNames:false,animateNames:false,pulseGifts:false,metric:'diamonds'};
+export const defaultGifters = {enabled:true,title:'TOP GIFTERS',limit:5,width:680,fontSize:32,background:'#171b24',color:'#ffffff',accent:'#f5b942',opacity:90,borderOpacity:50,radius:20,position:'top-right',showTotal:true,style:'classic',showTitle:true,customCss:'',cssEnabled:true,rgbNames:false,animateNames:false,pulseGifts:false,metric:'diamonds',previewInOutput:false};
 export const giftersStyles=[['classic','Clásico'],['medals','Columna con medallas'],['compact','Compacto'],['cards','Tarjetas']];
 export const giftersMetrics=[['gifts','Regalos enviados'],['diamonds','Diamantes enviados']];
 export const giftersPresets={classic:{width:420,fontSize:32,color:'#ffffff'},medals:{width:400,fontSize:30,color:'#ffffff',accent:'#299cdd',background:'#222222',opacity:100,borderOpacity:0,radius:0,showTitle:false,showTotal:false},compact:{width:360,fontSize:28,color:'#ffffff',showTitle:true,showTotal:false},cards:{width:400,fontSize:30,color:'#ffffff',opacity:0,borderOpacity:0,showTitle:true,showTotal:false}};
@@ -11,7 +11,7 @@ export function safeAvatar(value){
 export function validateGifters(input){
   if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Configuración inválida');
   const value={...defaultGifters,...input},result={};
-  for(const key of ['enabled','cssEnabled','showTotal','showTitle','rgbNames','animateNames','pulseGifts']){if(typeof value[key]!=='boolean')throw new Error('Estado inválido');result[key]=value[key];}
+  for(const key of ['enabled','cssEnabled','showTotal','showTitle','rgbNames','animateNames','pulseGifts','previewInOutput']){if(typeof value[key]!=='boolean')throw new Error('Estado inválido');result[key]=value[key];}
   if(!giftersStyles.some(([id])=>id===value.style))throw new Error('Estilo inválido');result.style=value.style;
   if(!giftersMetrics.some(([id])=>id===value.metric))throw new Error('Métrica inválida');result.metric=value.metric;
   result.customCss=validateThemeCSS(value.customCss);
