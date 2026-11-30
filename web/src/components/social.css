@@ -368,6 +368,11 @@
 .social-animation-fade { animation: social-fade 0.45s ease both; }
 .social-animation-float { animation: social-float 0.65s ease-out both; }
 .social-animation-scale { animation: social-scale 0.5s cubic-bezier(.15, 1.9, .48, 1) both; }
+.social-card.social-leaving { animation: social-hide 0.3s ease forwards; pointer-events: none; }
+@keyframes social-hide {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.96); }
+}
 
 .social-animation-reveal { animation: social-text-reveal 0.5s ease-out backwards; }
 .social-animation-blur { animation: social-text-focus 0.5s ease-out both; }
@@ -872,6 +877,7 @@ html.social-output #root {
 @media (prefers-reduced-motion: reduce) {
   .social-card,
   .social-copy { animation: none !important; }
+  .social-card.social-leaving { opacity: 0 !important; }
   .social-card.social-border-rgb::before,
   .social-card.social-border-glow::before { animation: none; }
   .social-card.social-style-aurora .social-glow,

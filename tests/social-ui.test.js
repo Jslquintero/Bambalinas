@@ -784,3 +784,43 @@ test('Social Media Rotator accepts icons on branded and QR channels and saves th
   await until(() => output.window.document.querySelector('.social-card .social-qr'));
   assert.equal(outputIcon().querySelector('img').getAttribute('src'), uploadedSvg);
 });
+
+test('Social Media Rotator saves the auto-hide timing settings', async t => {
+  const { window, requests, publish } = await mount(t, '/social');
+  publish({
+    token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
+    tools: { layout: {}, ads: {}, social: { config: structuredClone(defaultSocial), revision: 10 } },
+  });
+  const doc = window.document;
+  await until(() => doc.querySelector('.social-settings'));
+  const field = label => [...doc.querySelectorAll('label')].find(node => node.textContent === label)?.control;
+  const toggle = field('Auto ocultar el banner');
+  assert.ok(toggle, 'No se encontró el interruptor de auto ocultar');
+  toggle.click();
+  await until(() => field('Visible · segundos'));
+  const setValue = (input, value) => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, value);
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  };
+  setValue(field('Visible · segundos'), '3');
+  setValue(field('Oculto · segundos'), '4');
+  await until(() => requests.some(request => request.url === '/api/social/save' &&
+    request.body.autoHide === true && request.body.visibleSeconds === 3 && request.body.hiddenSeconds === 4));
+  const saved = requests.filter(request => request.url === '/api/social/save').at(-1).body;
+  assert.equal(saved.autoHide, true);
+  assert.equal(saved.visibleSeconds, 3);
+  assert.equal(saved.hiddenSeconds, 4);
+});
+
+test('Social Media Rotator hides the output and shows it again with auto-hide enabled', async t => {
+  const { window, publish } = await mount(t, '/?social-output=1');
+  const config = { ...structuredClone(defaultSocial), autoHide: true, visibleSeconds: 1, hiddenSeconds: 1 };
+  publish({ tools: { social: { config } } });
+  const doc = window.document;
+  const card = () => doc.querySelector('.social-card');
+  await until(card);
+  assert.match(card().textContent, /Instagram/);
+  await until(() => !card());
+  await until(card);
+  assert.match(card().textContent, /Instagram/);
+});

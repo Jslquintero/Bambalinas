@@ -189,7 +189,37 @@ export function useSocialRotation(config, { auto = true, requireQrUrl = false } 
   };
 }
 
-export function SocialCard({ channel, config, cycle = 0, progress = true, textCycle = 0 }) {
+const socialHideMs = 300;
+
+export function useSocialAutoHide(config, active = true) {
+  const settings = config ?? defaultSocial;
+  const enabled = Boolean(active && settings.autoHide);
+  const visibleMs = Math.max(1, Number(settings.visibleSeconds) || defaultSocial.visibleSeconds) * 1000;
+  const hiddenMs = Math.max(1, Number(settings.hiddenSeconds) || defaultSocial.hiddenSeconds) * 1000;
+  const [phase, setPhase] = useState('visible');
+  const [epoch, setEpoch] = useState(0);
+
+  useEffect(() => {
+    if (!enabled) {
+      setPhase('visible');
+      return;
+    }
+    const delay = phase === 'visible' ? Math.max(0, visibleMs - socialHideMs) : phase === 'leaving' ? socialHideMs : hiddenMs;
+    const timer = window.setTimeout(() => {
+      setPhase(current => current === 'visible' ? 'leaving' : current === 'leaving' ? 'hidden' : 'visible');
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [enabled, phase, visibleMs, hiddenMs, epoch]);
+
+  const show = useCallback(() => {
+    setPhase('visible');
+    setEpoch(value => value + 1);
+  }, []);
+
+  return { phase, visible: phase !== 'hidden', leaving: phase === 'leaving', show };
+}
+
+export function SocialCard({ channel, config, cycle = 0, progress = true, textCycle = 0, leaving = false }) {
   const settings = resolveSocialDesign(config, channel);
   const layout = settings.layout;
   const flat = Math.max(0, Number(settings.opacity) || 0) <= 0;
@@ -199,7 +229,7 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
   const qr = channel.platform === 'qr' ? qrUrl(channel) : '';
   const style = Object.fromEntries(Object.entries(socialCardProperties(settings, channel))
     .map(([name, value]) => [name.replace('--social-', '--social-config-'), value]));
-  return <article className={'social-card social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '')} style={style}
+  return <article className={'social-card social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
     aria-label={[label, channel.handle].filter(Boolean).join(', ') || undefined} data-cycle={cycle} data-border-style={settings.borderStyle}>
     <NotificationFontResource family={settings.fontFamily}/>
     {image && <span className={'social-media' + (imageCover ? ' social-media-background' : '')} aria-hidden="true">
@@ -225,7 +255,8 @@ export function SocialOutput() {
   const { state, online } = useStudio('social');
   const tool = state?.tools.social;
   const config = tool?.config;
-  const rotation = useSocialRotation(config, { requireQrUrl: true });
+  const autoHide = useSocialAutoHide(config);
+  const rotation = useSocialRotation(config, { auto: autoHide.phase === 'visible', requireQrUrl: true });
   const design = resolveSocialDesign(config, rotation.channel);
 
   useEffect(() => {
@@ -240,8 +271,8 @@ export function SocialOutput() {
   return <>
     <CustomCss value={design.cssEnabled ? socialCustomCss(design) : ''}/>
     <div className={'social-stage ' + design.position}>
-      {online && config?.enabled && rotation.channel && <SocialCard key={rotation.channel.id + '-' + rotation.cycle}
-        channel={rotation.channel} config={config} cycle={rotation.cycle} progress={rotation.count > 1}/>}
+      {online && config?.enabled && rotation.channel && autoHide.phase !== 'hidden' && <SocialCard key={rotation.channel.id + '-' + rotation.cycle}
+        channel={rotation.channel} config={config} cycle={rotation.cycle} progress={rotation.count > 1} leaving={autoHide.leaving}/>}
     </div>
   </>;
 }
@@ -251,13 +282,14 @@ function CustomCss({ value, scope }) {
   return <style>{scope ? `@scope (${scope}) {\n${value}\n}` : value}</style>;
 }
 
-function SocialPreview({ channel, config, cycle, progress, textCycle }) {
+function SocialPreview({ channel, config, cycle, progress, textCycle, autoHidePhase = 'visible' }) {
   const frame = useRef(null);
   const previewId = useId();
   const design = resolveSocialDesign(config, channel);
   const position = design.position;
   const cardWidth = Number(design.width) || defaultSocial.width;
   const previewWidth = Math.max(540, cardWidth + 40);
+  const hidden = autoHidePhase === 'hidden';
 
   useLayoutEffect(() => {
     const element = frame.current;
@@ -275,9 +307,12 @@ function SocialPreview({ channel, config, cycle, progress, textCycle }) {
   return <div ref={frame} className="social-preview" data-preview={previewId} style={{ '--social-preview-width': previewWidth + 'px' }}>
     <CustomCss value={design.cssEnabled ? socialCustomCss(design) : ''} scope={`.social-preview[data-preview="${previewId}"]`}/>
     <div className={'social-stage ' + position}>
-      {channel
-        ? <SocialCard key={channel.id + '-' + cycle} channel={channel} config={config} cycle={cycle} progress={progress} textCycle={textCycle}/>
-        : <p className="social-empty">Activa una red para verla aquí.</p>}
+      {channel && !hidden
+        ? <SocialCard key={channel.id + '-' + cycle} channel={channel} config={config} cycle={cycle} progress={progress}
+          textCycle={textCycle} leaving={autoHidePhase === 'leaving'}/>
+        : hidden
+          ? <p className="social-empty">Banner oculto · reaparece automáticamente.</p>
+          : <p className="social-empty">Activa una red para verla aquí.</p>}
     </div>
   </div>;
 }
@@ -518,7 +553,8 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   const [removingId, setRemovingId] = useState(null);
   const [uploading, setUploading] = useState(null);
   const uploadInFlight = useRef(false);
-  const rotation = useSocialRotation(config, { auto: autoRotate && !editingId });
+  const autoHide = useSocialAutoHide(config, !editingId);
+  const rotation = useSocialRotation(config, { auto: autoRotate && !editingId && autoHide.phase === 'visible' });
   const update = (key, value) => setConfig(previous => ({ ...previous, [key]: value }));
   const editChannel = (id, patch) => setConfig(previous => ({
     ...previous,
@@ -641,6 +677,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
       return;
     }
     rotation.select(channel.id);
+    autoHide.show();
     setMobileView('monitor');
   }
 
@@ -736,6 +773,16 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
             <Toggle name="random" label="Orden aleatorio" settings={config} update={update}/>
             <Toggle name="showProgress" label="Barra de progreso" settings={config} update={update}/>
           </div>
+          <div className="social-auto-hide">
+            <Toggle name="autoHide" label="Auto ocultar el banner" settings={config} update={update}
+              description="Se muestra unos segundos y vuelve a aparecer pasado el tiempo oculto."/>
+            {config.autoHide && <div className="social-rotation-controls social-auto-hide-timing">
+              <Field label="Visible · segundos">{id => <Input id={id} type="number" min="1" max="300" value={config.visibleSeconds}
+                onChange={event => update('visibleSeconds', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+              <Field label="Oculto · segundos">{id => <Input id={id} type="number" min="1" max="3600" value={config.hiddenSeconds}
+                onChange={event => update('hiddenSeconds', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+            </div>}
+          </div>
         </section>
 
         <div className={'social-savebar' + (error ? ' has-error' : '')}>
@@ -753,13 +800,13 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
               <h2>Vista previa</h2>
               <p className="help">Así se verá la tarjeta en la salida del directo.</p>
             </div>
-            <Badge className={config.enabled && rotation.count ? 'success' : ''}>{!config.enabled ? 'Oculta en directo' : rotation.count ? selected + ' / ' + rotation.count : 'Sin activas'}</Badge>
+            <Badge className={config.enabled && rotation.count && autoHide.phase !== 'hidden' ? 'success' : ''}>{!config.enabled ? 'Oculta en directo' : autoHide.phase === 'hidden' ? 'Oculta · reaparece' : rotation.count ? selected + ' / ' + rotation.count : 'Sin activas'}</Badge>
           </div>
-          <SocialPreview channel={previewed} config={config} cycle={rotation.cycle} progress={rotation.count > 1}/>
+          <SocialPreview channel={previewed} config={config} cycle={rotation.cycle} progress={rotation.count > 1} autoHidePhase={autoHide.phase}/>
           <div className="social-preview-controls">
-            <Button variant="outline" size="sm" disabled={!rotation.count} onClick={rotation.previous}><SkipBack size={14}/>Anterior</Button>
-            <Button variant="outline" size="sm" disabled={!rotation.count} onClick={rotation.next}>Siguiente<SkipForward size={14}/></Button>
-            <Button variant="ghost" size="sm" disabled={!rotation.count} onClick={rotation.restart}><RotateCcw size={14}/>Reiniciar</Button>
+            <Button variant="outline" size="sm" disabled={!rotation.count} onClick={() => { autoHide.show(); rotation.previous(); }}><SkipBack size={14}/>Anterior</Button>
+            <Button variant="outline" size="sm" disabled={!rotation.count} onClick={() => { autoHide.show(); rotation.next(); }}>Siguiente<SkipForward size={14}/></Button>
+            <Button variant="ghost" size="sm" disabled={!rotation.count} onClick={() => { autoHide.show(); rotation.restart(); }}><RotateCcw size={14}/>Reiniciar</Button>
           </div>
           <div className="social-preview-autoplay">
             <Toggle name="auto" label="Rotación automática en la vista previa" settings={{ auto: autoRotate }} update={(_, value) => setAutoRotate(value)}/>

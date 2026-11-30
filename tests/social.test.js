@@ -16,6 +16,9 @@ test('social validates channel rotations, platforms and safe links', () => {
     ...defaultSocial,
     heading: 'MIS REDES',
     interval: 12,
+    autoHide: true,
+    visibleSeconds: 12,
+    hiddenSeconds: 300,
     width: 520,
     animation: 'flip',
     position: 'bottom-right',
@@ -27,6 +30,11 @@ test('social validates channel rotations, platforms and safe links', () => {
   };
   assert.deepEqual(validateSocial(custom), custom);
   assert.throws(() => validateSocial({ ...custom, interval: 1 }));
+  assert.throws(() => validateSocial({ ...custom, autoHide: 'yes' }));
+  assert.throws(() => validateSocial({ ...custom, visibleSeconds: 0 }));
+  assert.throws(() => validateSocial({ ...custom, visibleSeconds: 301 }));
+  assert.throws(() => validateSocial({ ...custom, hiddenSeconds: 0 }));
+  assert.throws(() => validateSocial({ ...custom, hiddenSeconds: 3601 }));
   assert.throws(() => validateSocial({ ...custom, width: 1000 }));
   assert.throws(() => validateSocial({ ...custom, animation: 'spin' }));
   assert.throws(() => validateSocial({ ...custom, textAnimation: 'spin' }));
@@ -46,6 +54,19 @@ test('social validates channel rotations, platforms and safe links', () => {
   assert.throws(() => validateSocial({ ...custom, channels: [{ ...custom.channels[0], color: 'red' }] }));
   assert.throws(() => validateSocial({ ...custom, channels: [custom.channels[0], custom.channels[0]] }));
   assert.throws(() => validateSocial({ ...custom, channels: Array.from({ length: 26 }, (_, index) => ({ ...custom.channels[0], id: 'red-' + index })) }));
+});
+
+test('social auto-hide defaults for old configs and validates its ranges', () => {
+  const legacy = { ...defaultSocial };
+  delete legacy.autoHide;
+  delete legacy.visibleSeconds;
+  delete legacy.hiddenSeconds;
+  const migrated = validateSocial(legacy);
+  assert.equal(migrated.autoHide, false);
+  assert.equal(migrated.visibleSeconds, 10);
+  assert.equal(migrated.hiddenSeconds, 120);
+  assert.equal(validateSocial({ ...migrated, autoHide: true, visibleSeconds: 1, hiddenSeconds: 3600 }).visibleSeconds, 1);
+  assert.equal(validateSocial({ ...migrated, autoHide: true, visibleSeconds: 300, hiddenSeconds: 1 }).hiddenSeconds, 1);
 });
 
 test('social accepts new platforms, icon sizes and custom CSS', () => {
@@ -178,6 +199,9 @@ test('social saves rotations atomically and restores them after restart', t => {
     ...defaultSocial,
     heading: 'SÍGUEME',
     interval: 8,
+    autoHide: true,
+    visibleSeconds: 15,
+    hiddenSeconds: 600,
     animation: 'bounce',
     textAnimation: 'blur',
     textAnimationDuration: 950,
@@ -195,6 +219,9 @@ test('social saves rotations atomically and restores them after restart', t => {
   assert.ok(changes > 0);
   assert.ok(module.state().revision > before);
   assert.equal(module.state().config.heading, 'SÍGUEME');
+  assert.equal(module.state().config.autoHide, true);
+  assert.equal(module.state().config.visibleSeconds, 15);
+  assert.equal(module.state().config.hiddenSeconds, 600);
   assert.equal(module.state().config.channels[1].handle, '@canal1');
   assert.throws(() => module.save({ ...design, interval: 0 }));
   assert.equal(module.state().config.interval, 8);
@@ -202,6 +229,9 @@ test('social saves rotations atomically and restores them after restart', t => {
   const reopened = createSocialModule(context);
   t.after(() => reopened.close());
   assert.equal(reopened.state().config.animation, 'bounce');
+  assert.equal(reopened.state().config.autoHide, true);
+  assert.equal(reopened.state().config.visibleSeconds, 15);
+  assert.equal(reopened.state().config.hiddenSeconds, 600);
   assert.equal(reopened.state().config.textAnimation, 'blur');
   assert.equal(reopened.state().config.textAnimationDuration, 950);
   assert.equal(reopened.state().config.fontFamily, design.fontFamily);

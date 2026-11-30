@@ -185,6 +185,9 @@ export const defaultSocial = {
     { id: 'youtube', platform: 'youtube', label: 'YouTube', handle: '@tucanal', url: '', color: '#ff0033', enabled: true, image: '' },
   ],
   interval: 6,
+  autoHide: false,
+  visibleSeconds: 10,
+  hiddenSeconds: 120,
   animation: 'pop',
   textAnimation: 'none',
   textAnimationDuration: 500,
@@ -357,12 +360,16 @@ export function validateSocial(input) {
   const value = { ...defaultSocial, ...input };
   const result = validateSocialDesign(value);
   result.image = validateSocialImage(value.image);
-  for (const key of ['enabled', 'showProgress', 'random']) {
+  for (const key of ['enabled', 'showProgress', 'random', 'autoHide']) {
     if (typeof value[key] !== 'boolean') throw new Error('Estado inválido');
     result[key] = value[key];
   }
   if (!Number.isInteger(value.interval) || value.interval < 2 || value.interval > 120) throw new Error('Valor inválido: interval');
   result.interval = value.interval;
+  if (!Number.isInteger(value.visibleSeconds) || value.visibleSeconds < 1 || value.visibleSeconds > 300) throw new Error('Valor inválido: visibleSeconds');
+  result.visibleSeconds = value.visibleSeconds;
+  if (!Number.isInteger(value.hiddenSeconds) || value.hiddenSeconds < 1 || value.hiddenSeconds > 3600) throw new Error('Valor inválido: hiddenSeconds');
+  result.hiddenSeconds = value.hiddenSeconds;
   if (!socialLayoutIds.has(value.layout)) throw new Error('Diseño inválido');
   result.layout = value.layout;
   if (!Array.isArray(value.cssTemplates) || value.cssTemplates.length > 20) throw new Error('Plantillas CSS inválidas: máximo 20');
