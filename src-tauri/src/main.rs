@@ -16,7 +16,7 @@ use std::{
 };
 use tauri::{
     App, AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder,
-    menu::{MenuBuilder, SubmenuBuilder},
+    menu::MenuBuilder,
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     webview::NewWindowResponse,
 };
@@ -268,12 +268,6 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         output_windows: Mutex::new(()),
         checking_updates: false.into(),
     });
-    let menu = SubmenuBuilder::new(app, "Stream Buddy")
-        .text("updates", "Buscar actualizaciones")
-        .separator()
-        .text("quit", "Salir")
-        .build()?;
-    app.set_menu(MenuBuilder::new(app).item(&menu).build()?)?;
     let tray_menu = MenuBuilder::new(app)
         .text("show", "Abrir Stream Buddy")
         .separator()
@@ -364,7 +358,6 @@ fn main() {
         })
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => show_panel(app),
-            "updates" => updates::check(app, true),
             "quit" => app.exit(0),
             _ => {}
         })
