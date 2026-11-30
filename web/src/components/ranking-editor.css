@@ -387,36 +387,20 @@
 .ranking-position-bottom-center i { bottom: 4px; left: 50%; transform: translateX(-50%); }
 .ranking-position-bottom-right i { bottom: 4px; right: 4px; }
 
-/* Desplegables avanzados. */
-.ranking-details {
+/* Pestañas de diseño. */
+.ranking-tabs {
   border-top: 1px solid var(--ranking-border);
-  padding-top: 1px;
+  padding-top: 12px;
 }
 
-.ranking-details summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 11px 0;
-  font-size: 13px;
-  font-weight: 600;
+.ranking-tabs > .editor-tabs-list {
+  background: var(--ranking-surface-3);
+  border-color: var(--ranking-border);
+}
+
+.ranking-tabs .tabs-trigger[data-state="active"] {
+  background: var(--ranking-surface);
   color: var(--ranking-text);
-  cursor: pointer;
-  list-style: none;
-}
-
-.ranking-details summary::-webkit-details-marker {
-  display: none;
-}
-
-.ranking-details summary svg {
-  color: var(--ranking-subtle);
-  transition: transform .15s ease;
-}
-
-.ranking-details[open] summary svg {
-  transform: rotate(180deg);
 }
 
 .ranking-details-body {

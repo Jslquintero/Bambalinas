@@ -491,63 +491,32 @@
   font-size: 10px;
 }
 
-/* Diseño plegable */
-.banner-design-section {
-  overflow: hidden;
+/* Pestañas de diseño */
+.banner-tabs { margin-top: 4px; }
+
+.banner-tabs > .editor-tabs-list {
+  background: var(--b-surface-3);
+  border-color: var(--b-border);
+}
+
+.banner-tabs .tabs-trigger[data-state="active"] {
+  background: var(--b-surface);
+  color: var(--b-text);
+}
+
+.banner-tabs > .editor-tabs-list .tabs-trigger {
+  flex: 1 1 0;
+}
+
+.banner-tab-hint {
+  margin: 0 0 8px;
+}
+
+.banner-tabs .banner-design-body {
   border: 1px solid var(--b-border);
   border-radius: 12px;
-  background: var(--b-surface);
+  overflow: hidden;
 }
-
-.banner-design-section > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 11px 13px;
-  color: var(--b-text);
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-
-.banner-design-section > summary::-webkit-details-marker { display: none; }
-.banner-design-section > summary:hover { background: var(--b-surface-2); }
-.banner-design-section[open] > summary { border-bottom: 1px solid var(--b-border); }
-
-.banner-design-summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.banner-design-summary > span {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.banner-design-summary strong {
-  color: var(--b-text);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.banner-design-summary small {
-  color: var(--b-muted);
-  font-size: 10px;
-  line-height: 1.4;
-}
-
-.banner-design-chevron {
-  flex: 0 0 auto;
-  color: var(--b-subtle);
-  transition: transform .18s ease;
-}
-
-.banner-design-section[open] .banner-design-chevron { transform: rotate(180deg); }
 
 .banner-design-body {
   display: grid;

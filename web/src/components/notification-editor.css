@@ -199,39 +199,22 @@
 .notification-alert-heading .toggle-row { margin: 0; padding: 0; }
 
 /* Pestañas */
-.notifications-studio .notification-panel-tabs {
-  display: flex;
-  width: 100%;
-  gap: 4px;
+.notifications-studio .notification-editor-tabs {
   margin-top: 14px;
-  padding: 4px;
-  border: 1px solid var(--n-border);
-  border-radius: 10px;
+}
+
+.notification-editor-tabs > .editor-tabs-list {
   background: var(--n-surface-3);
+  border-color: var(--n-border);
 }
 
-.notifications-studio .notification-panel-tabs .tabs-trigger {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--n-muted);
-}
-.notifications-studio .notification-panel-tabs .tabs-trigger[data-state="active"] {
-  background: #ffffff;
-  border: 0;
+.notification-editor-tabs .tabs-trigger[data-state="active"] {
+  background: var(--n-surface);
   color: var(--n-text);
-  box-shadow: 0 1px 2px #17171614;
 }
 
-.notifications-studio .tabs-content { padding: 16px 0 0; }
-.notifications-studio .tabs-content[hidden] { display: none; }
+.notifications-studio .notification-editor-tabs > .tabs-content { padding: 16px 0 0; }
+.notifications-studio .notification-editor-tabs > .tabs-content[hidden] { display: none; }
 
 /* Secciones del formulario */
 .notification-form-section {
@@ -804,6 +787,12 @@
 .notification-design-group { margin-top: 16px; }
 .notification-custom-design + .notification-design-group { margin-top: 16px; }
 .notification-design-group .notification-form-heading { margin-bottom: 8px; }
+
+.notification-design-tabs { margin-top: 14px; }
+.notification-design-tabs > .editor-tabs-list { background: var(--n-surface-3); border-color: var(--n-border); }
+.notification-design-tabs > .editor-tabs-list .tabs-trigger { flex: 1 1 0; padding-inline: 6px; }
+.notification-design-tabs .tabs-trigger[data-state="active"] { background: var(--n-surface); color: var(--n-text); }
+.notification-tab-hint { margin: 0 0 8px; }
 
 .notification-design-grid {
   display: grid;

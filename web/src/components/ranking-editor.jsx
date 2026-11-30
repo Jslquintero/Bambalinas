@@ -2,8 +2,9 @@ import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useState } from 'react';
 import { boardStyle } from '../lib/widget-css';
 import { WidgetCssEditor } from './css-reference';
+import { EditorTabs } from './editor-tabs';
 import { AutoFitPreview } from './auto-fit-preview';
-import { ChevronDown, Gift, Heart, MapPin, RotateCcw } from 'lucide-react';
+import { Code2, Gift, Heart, MapPin, RotateCcw, Ruler, Sparkles } from 'lucide-react';
 import { downloadFile } from '../lib/download-file';
 import { DownloadButton } from './ui/download-button';
 import { OutputLinks, OutputToolbar } from './output-controls';
@@ -112,6 +113,7 @@ export function RankingEditor({
   const Icon = meta.icon;
   const [mobileView, setMobileView] = useState('editor');
   const [reset, setReset] = useState(false);
+  const [designTab, setDesignTab] = useState('size');
   const update = (key, value) => setConfig(current => ({ ...current, [key]: value }));
   const url = new URL(meta.outputPath, outputOrigin).href;
   const side = (config.position || 'top-right').split('-')[1];
@@ -215,42 +217,54 @@ export function RankingEditor({
           <OverlayColors settings={config} update={update}/>
         </div>
 
-        <details className="ranking-details" open>
-          <summary><span>Dimensiones y bordes</span><ChevronDown size={15} aria-hidden="true"/></summary>
-          <div className="ranking-details-body">
-            <NumberSettings fields={[
-              ['width', 'Ancho · px', 280, 1600],
-              ['fontSize', 'Tamaño de texto · px', 16, 96],
-              ['opacity', 'Opacidad del fondo · %', 0, 100],
-              ['borderOpacity', 'Opacidad del borde · %', 0, 100],
-              ['radius', 'Bordes redondeados · px', 0, 80],
-            ]} settings={config} update={update}/>
-            <Button variant="outline" size="sm" onClick={() => setConfig(current => ({
-              ...current,
-              fontSize: Math.max(30, Number(current.fontSize) || 30),
-              width: Math.max(400, Number(current.width) || 400),
-              color: '#ffffff',
-            }))}>Mejorar lectura en móvil</Button>
-          </div>
-        </details>
-
-        <details className="ranking-details" open>
-          <summary><span>Efectos</span><ChevronDown size={15} aria-hidden="true"/></summary>
-          <div className="ranking-details-body ranking-toggles">
-            {meta.effects.map(([name, label]) => <Toggle key={name} name={name} label={label} settings={defaults} update={update}/>)}
-          </div>
-        </details>
-
-        <details className={`ranking-details ranking-css-editor ${variant}-css-editor`} open>
-          <summary><span>CSS personalizado</span><ChevronDown size={15} aria-hidden="true"/></summary>
-          <div className="ranking-details-body">
-            <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
-              enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
-              selector={`.${variant}-board`} properties={boardStyle(variant, config)}
-              selectors={['rank', 'portrait', 'avatar', 'crown', 'name', 'score', 'empty', variant === 'likes' ? 'heart' : 'gift'].map(name => `.${variant}-${name}`).concat([`.${variant}-board > header`, `.${variant}-board > ol > li`, `.${variant}-board > footer`])}
-              extraVariables={['share', 'name-color', 'name-motion'].map(name => `--${variant}-${name}`)}/>
-          </div>
-        </details>
+        <EditorTabs
+          label={`Ajustes de diseño de ${meta.title}`}
+          value={designTab}
+          onChange={setDesignTab}
+          className="ranking-tabs"
+          tabs={[
+            {
+              id: 'size',
+              label: 'Dimensiones',
+              icon: Ruler,
+              content: <div className="ranking-details-body">
+                <NumberSettings fields={[
+                  ['width', 'Ancho · px', 280, 1600],
+                  ['fontSize', 'Tamaño de texto · px', 16, 96],
+                  ['opacity', 'Opacidad del fondo · %', 0, 100],
+                  ['borderOpacity', 'Opacidad del borde · %', 0, 100],
+                  ['radius', 'Bordes redondeados · px', 0, 80],
+                ]} settings={config} update={update}/>
+                <Button variant="outline" size="sm" onClick={() => setConfig(current => ({
+                  ...current,
+                  fontSize: Math.max(30, Number(current.fontSize) || 30),
+                  width: Math.max(400, Number(current.width) || 400),
+                  color: '#ffffff',
+                }))}>Mejorar lectura en móvil</Button>
+              </div>,
+            },
+            {
+              id: 'effects',
+              label: 'Efectos',
+              icon: Sparkles,
+              content: <div className="ranking-details-body ranking-toggles">
+                {meta.effects.map(([name, label]) => <Toggle key={name} name={name} label={label} settings={defaults} update={update}/>)}
+              </div>,
+            },
+            {
+              id: 'css',
+              label: 'CSS',
+              icon: Code2,
+              content: <div className={`ranking-details-body ranking-css-editor ${variant}-css-editor`}>
+                <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
+                  enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
+                  selector={`.${variant}-board`} properties={boardStyle(variant, config)}
+                  selectors={['rank', 'portrait', 'avatar', 'crown', 'name', 'score', 'empty', variant === 'likes' ? 'heart' : 'gift'].map(name => `.${variant}-${name}`).concat([`.${variant}-board > header`, `.${variant}-board > ol > li`, `.${variant}-board > footer`])}
+                  extraVariables={['share', 'name-color', 'name-motion'].map(name => `--${variant}-${name}`)}/>
+              </div>,
+            },
+          ]}
+        />
 
         <p role="status" className={`ranking-status ${error ? 'error' : 'help'}`}>{error || (saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada')}</p>
       </Card>

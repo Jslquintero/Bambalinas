@@ -5,15 +5,21 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  Code2,
   Copy,
+  Image,
+  LayoutTemplate,
+  Paintbrush,
   Pencil,
   Plus,
+  QrCode,
   RotateCcw,
   Search,
   Share2,
   SkipBack,
   SkipForward,
   Trash2,
+  Type,
   X,
 } from 'lucide-react';
 import { Badge, Button, Card, Dialog, Input, Select, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from './ui';
@@ -405,9 +411,9 @@ function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fo
       <Tabs value={tab} onValueChange={setTab} className="social-dialog-tabs" data-qr={isQr || undefined}>
         <TabsList aria-label="Ajustes de la red">
           {[
-            ['network', 'Red'], ...(isQr ? [['qr', 'QR']] : []), ['format', 'Formato'], ['image', 'Imagen'],
-            ['text', 'Texto'], ['style', 'Estilo'], ['css', 'CSS'],
-          ].map(([value, name]) => <TabsTrigger key={value} value={value}>{name}</TabsTrigger>)}
+            ['network', 'Red', Share2], ...(isQr ? [['qr', 'QR', QrCode]] : []), ['format', 'Formato', LayoutTemplate], ['image', 'Imagen', Image],
+            ['text', 'Texto', Type], ['style', 'Estilo', Paintbrush], ['css', 'CSS', Code2],
+          ].map(([value, name, Icon]) => <TabsTrigger key={value} value={value}><Icon size={14} aria-hidden="true"/><span>{name}</span></TabsTrigger>)}
         </TabsList>
         <TabsContent value="network">
           <fieldset className="social-dialog-form" disabled={!online}>

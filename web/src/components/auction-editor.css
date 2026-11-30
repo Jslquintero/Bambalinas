@@ -5,9 +5,10 @@
 .auction-editor .field{margin:0;min-width:0;gap:4px}
 .auction-editor .input{min-height:32px;min-width:0;padding:5px 8px;font-size:13px}
 .auction-settings>.auction-editor-fields{margin-top:8px}
-.auction-settings .auction-design-section{margin:0;padding:0 0 2px}
-.auction-design-section summary{padding:8px 0;font-size:13px;font-weight:600;cursor:pointer}
-.auction-design-section>.form-row{grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:8px}
+.auction-tabs{margin-top:10px}
+.auction-tabs>.editor-tabs-panel>.form-row,.auction-tab-body>.form-row{grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:8px}
+.auction-tab-body{display:grid;gap:8px}
+.auction-tabs>.editor-tabs-panel>.auction-display-options{gap:0}
 .auction-settings [role="status"]{margin-top:8px}
 .auction-editor .auction-preview{margin-top:8px;padding:10px;align-items:flex-start}
 .auction-editor .auction-totals{margin:8px 0 2px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}

@@ -14,7 +14,8 @@ import { statLabels, tftStatLabels, tftHistoryStats, statFields, rankThemes, val
 import { OutputLinks } from './output-controls';
 import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import './riot.css';
-import { Pencil, Plus, Trash2, Trophy } from 'lucide-react';
+import { Code2, MonitorPlay, Palette, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
+import './editor-tabs.css';
 
 const serverNames = { la1:'LAN', la2:'LAS', na1:'NA', euw1:'EUW', eun1:'EUNE' };
 const tiers = { IRON: 'Hierro', BRONZE: 'Bronce', SILVER: 'Plata', GOLD: 'Oro', PLATINUM: 'Platino', EMERALD: 'Esmeralda', DIAMOND: 'Diamante', MASTER: 'Maestro', GRANDMASTER: 'Gran Maestro', CHALLENGER: 'Aspirante', UNRANKED: 'Sin clasificar' };
@@ -265,7 +266,7 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
       <div className="actions"><OutputLinks size="sm" iconSize={14} url={outputUrl} notice={notice} onCopied={guide.markCopy}/></div>
       <details><summary>Ver URL</summary><code>{outputUrl}</code></details></div></> : <p>Añade una salida para ver su tarjeta.</p>}</Card>
     <Card className="spotify-settings" data-guide="riot-settings"><h2>Ajustes del widget</h2>
-    <Tabs value={tab} onValueChange={setTab}><TabsList className="tabs-list spotify-tabs" aria-label="Ajustes de rango"><TabsTrigger value="outputs">Salidas</TabsTrigger><TabsTrigger value="design" disabled={!preview}>Diseño</TabsTrigger><TabsTrigger value="advanced" disabled={!preview}>Avanzado</TabsTrigger></TabsList>
+    <Tabs value={tab} onValueChange={setTab} className="editor-tabs"><TabsList className="tabs-list editor-tabs-list spotify-tabs" aria-label="Ajustes de rango"><TabsTrigger value="outputs"><MonitorPlay size={15} aria-hidden="true"/><span>Salidas</span></TabsTrigger><TabsTrigger value="design" disabled={!preview}><Palette size={15} aria-hidden="true"/><span>Diseño</span></TabsTrigger><TabsTrigger value="advanced" disabled={!preview}><Code2 size={15} aria-hidden="true"/><span>Avanzado</span></TabsTrigger></TabsList>
     <TabsContent value="outputs"><div className="rank-list-heading"><h3>Salidas por juego</h3><Button size="sm" aria-expanded={picking} onClick={() => setPicking(!picking)}><Plus size={14}/>Añadir salida</Button></div>
     {picking && <fieldset className="rank-game-picker"><legend>Elige el juego</legend>{Object.entries(rankGames).filter(([game]) => game !== 'valorant').map(([game, name]) => <Button key={game} size="sm" variant="outline" onClick={() => {
       setPicking(false);

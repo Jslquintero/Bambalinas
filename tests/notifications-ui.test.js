@@ -372,7 +372,9 @@ test('Top likes route autosaves design without losing edits on live updates; pre
   const state={token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},likes:{config:structuredClone(defaultLikes),ranking:[],total:0,participants:0}}};
   publish(state);await until(()=>window.document.querySelector('.likes-settings'));
   assert.equal(window.document.querySelector('.nav-item.active').textContent,'Quién da más «Me gusta»');
-  assert.ok([...window.document.querySelectorAll('.likes-settings details')].every(section => !section.open));
+  const likesTabs = [...window.document.querySelectorAll('.likes-settings .editor-tabs-list [role="tab"]')].map(tab => tab.textContent);
+  assert.deepEqual(likesTabs, ['Dimensiones', 'Efectos', 'CSS']);
+  assert.equal(window.document.querySelector('.likes-settings [role="tab"][aria-selected="true"]').textContent, 'Dimensiones');
   assert.ok(![...window.document.querySelectorAll('.likes-settings button')].some(button => button.textContent === 'Guardar diseño'));
   const mobileMonitor = [...window.document.querySelectorAll('.editor-mobile-view button')].find(button => button.textContent === 'Vista previa y conteo');
   mobileMonitor.click();
@@ -525,6 +527,8 @@ test('notification editor preserves drafts, saves configuration and sends explic
   designTab.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
   await until(() => designTab.getAttribute('aria-selected') === 'true');
   assert.equal(window.document.querySelector('[data-panel="content"]').hidden,true);
+  assert.deepEqual([...window.document.querySelectorAll('.notification-design-tabs [role="tab"]')].map(tab => tab.textContent), ['Estructura', 'Colores', 'Medidas', 'Tipografía']);
+  assert.equal(window.document.querySelector('.notification-design-tabs [role="tab"][aria-selected="true"]').textContent, 'Estructura');
   const custom=Array.from(window.document.querySelectorAll('.notifications-settings label')).find(label=>label.textContent==='Diseño propio para esta alerta');
   window.document.getElementById(custom.htmlFor).click();await pause();
   const layoutLabel=Array.from(window.document.querySelectorAll('.notifications-settings label')).find(label=>label.textContent==='Distribución');

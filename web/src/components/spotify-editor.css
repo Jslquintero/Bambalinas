@@ -418,9 +418,13 @@
 .spotify-settings-heading { padding: var(--music-padding); padding-bottom: 12px; }
 .spotify-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .spotify-error { color: var(--studio-danger); font-size: 12px; }
-.spotify-studio .spotify-tabs { padding: 0 var(--music-padding); gap: 4px; }
-.spotify-studio .tabs-trigger { min-height: 42px; padding: 8px; font-size: 12px; }
-.spotify-studio .spotify-tabs .tabs-trigger[data-state='active'] { color: var(--music-accent); border-color: currentColor; }
+.spotify-studio .editor-tabs > .spotify-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 var(--music-padding);
+}
+.spotify-studio .spotify-tabs .tabs-trigger { width: 100%; min-width: 0; min-height: 38px; padding: 7px 8px; font-size: 12px; }
+.spotify-studio .spotify-tabs .tabs-trigger[data-state='active'] { color: var(--music-accent); }
 .spotify-settings .tabs-content { padding: var(--music-padding); }
 .spotify-form { display: grid; gap: 12px; min-width: 0; }
 .spotify-form > label, .spotify-form .spotify-palette label, .spotify-form .spotify-canvas-fields label {

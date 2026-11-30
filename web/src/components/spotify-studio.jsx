@@ -1,7 +1,8 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useState } from 'react';
-import { ExternalLink, Music2 } from 'lucide-react';
-import { Badge, Button, Card, Input, Select, Tabs, TabsContent, TabsList, TabsTrigger } from './ui';
+import { Code2, ExternalLink, Eye, Image, Music2, Palette } from 'lucide-react';
+import { Badge, Button, Card, Input, Select } from './ui';
+import { EditorTabs } from './editor-tabs';
 import { CopyLinkButton, OutputLinks } from './output-controls';
 import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
@@ -107,6 +108,7 @@ function SpotifySource({ tool, config, setDraft, online, api, notice, save, savi
 
 export function SpotifyStudio({ tool, api, notice, online }) {
   const outputOrigin = useOutputOrigin();
+  const [tab, setTab] = useState('design');
   const { config: draft, setConfig: setDraft, dirty, saving, error, save } = useNotificationSettings(tool.config, undefined, api, online, spotifyStorage);
   const config = { ...appearanceDefaults, ...draft };
   const update = (key, value) => setDraft(previous => ({ ...previous, [key]: value }));
@@ -155,18 +157,19 @@ export function SpotifyStudio({ tool, api, notice, online }) {
             {error && <Button variant="outline" size="sm" disabled={!online || saving} onClick={save}>Reintentar guardado</Button>}
           </div>
         </div>
-        <Tabs defaultValue="design">
-          <TabsList className="tabs-list spotify-tabs" aria-label="Ajustes de música">
-            <TabsTrigger value="design">Diseño</TabsTrigger>
-            <TabsTrigger value="cover">Carátula</TabsTrigger>
-            <TabsTrigger value="visibility">Visibilidad</TabsTrigger>
-            <TabsTrigger value="advanced">Avanzado</TabsTrigger>
-          </TabsList>
-          <TabsContent value="design"><SpotifyDesignSettings config={config} update={update}/></TabsContent>
-          <TabsContent value="cover"><SpotifyCoverSettings config={config} update={update} notice={notice}/></TabsContent>
-          <TabsContent value="visibility"><SpotifyVisibilitySettings config={config} update={update}/></TabsContent>
-          <TabsContent value="advanced"><SpotifyCssEditor config={config} update={update}/></TabsContent>
-        </Tabs>
+        <EditorTabs
+          label="Ajustes de música"
+          value={tab}
+          onChange={setTab}
+          className="spotify-tabs-root"
+          listClassName="spotify-tabs"
+          tabs={[
+            { id: 'design', label: 'Diseño', icon: Palette, content: <SpotifyDesignSettings config={config} update={update}/> },
+            { id: 'cover', label: 'Carátula', icon: Image, content: <SpotifyCoverSettings config={config} update={update} notice={notice}/> },
+            { id: 'visibility', label: 'Visibilidad', icon: Eye, content: <SpotifyVisibilitySettings config={config} update={update}/> },
+            { id: 'advanced', label: 'Avanzado', icon: Code2, content: <SpotifyCssEditor config={config} update={update}/> },
+          ]}
+        />
       </Card>
     </div>
   </div>;

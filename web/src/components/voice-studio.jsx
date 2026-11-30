@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Pause, Play, RefreshCw, Save, SkipForward, Square, Trash2, Volume2 } from 'lucide-react';
+import { AudioLines, Library, ListFilter, Mic, Pause, Play, RefreshCw, Save, SkipForward, Square, Trash2, Volume2 } from 'lucide-react';
 import { migrateVoiceEngine, pocketVoices } from '../../../shared/pocket-voices.js';
 import { defaultBlocked } from '../../../shared/blocked-words.js';
 import { downloadFile } from '../lib/download-file';
@@ -9,6 +9,7 @@ import { Badge, Button, Card, Tabs, TabsContent, TabsList, TabsTrigger, Textarea
 import { Field, Setting, Toggle } from './fields';
 import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { useProfileChangeGuard } from '../hooks/use-studio-profile';
+import './editor-tabs.css';
 
 export function VoiceStudio({ state, api, notice }) {
  const [settings,setSettings]=useState(()=>({...state.settings,Engine:migrateVoiceEngine(state.settings.Engine)}));
@@ -55,7 +56,7 @@ export function VoiceStudio({ state, api, notice }) {
   <Button disabled={!r.pocketSetupAvailable||task?.running||t.speaking} onClick={()=>api('tts/install-pocket')}>Preparar Pocket TTS</Button>
  </Card>}
  <div className="voice-grid"><Card className="settings-card" data-guide="tts-settings"><form onSubmit={e=>{e.preventDefault();void save();}}>
- <Tabs value={tab} onValueChange={setTab}><TabsList><TabsTrigger value="voice">Voz y audio</TabsTrigger><TabsTrigger value="rules">Lectura y filtros</TabsTrigger><TabsTrigger value="library">Biblioteca</TabsTrigger></TabsList>
+ <Tabs value={tab} onValueChange={setTab} className="editor-tabs"><TabsList className="tabs-list editor-tabs-list"><TabsTrigger value="voice"><Mic size={15} aria-hidden="true"/><span>Voz y audio</span></TabsTrigger><TabsTrigger value="rules"><ListFilter size={15} aria-hidden="true"/><span>Lectura y filtros</span></TabsTrigger><TabsTrigger value="library"><Library size={15} aria-hidden="true"/><span>Biblioteca</span></TabsTrigger></TabsList>
  <TabsContent value="voice">
   <div className="panel-heading"><span className="module-icon mint"><AudioLines/></span><div><h3>Tu identidad sonora</h3><p className="muted">Elige cómo quieres sonar en el directo.</p></div></div>
   {toggle('Enabled','Lectura de comentarios','Activa la voz de tu comunidad.')}

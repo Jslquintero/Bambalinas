@@ -8,8 +8,9 @@ import { inspectNotificationMedia } from '../lib/notification-media';
 import { MediaPicker, AlertAudio, AudioTrimmer, VideoClip } from './notification-media';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bell, Film, Gift, Heart, ImagePlus, Music2, Share2, Star, Play, SkipForward, Trash2, SlidersHorizontal, Type, X } from 'lucide-react';
-import { Badge, Button, Card, Dialog, Input, Textarea, Tabs, TabsList, TabsTrigger, TabsContent } from './ui';
+import { Badge, Button, Card, Dialog, Input, Textarea } from './ui';
 import { Field, Toggle } from './fields';
+import { EditorTabs } from './editor-tabs';
 import { useStudio } from '../hooks/use-studio';
 import { eventNames, notificationText, notificationOutputPath, notificationDesign, designExtras, isLocalNotificationAsset } from '../../../modules/notifications/config';
 import { NotificationDesign } from './notification-design';
@@ -200,19 +201,17 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
           <div className="notification-section-heading"><h3>Tipo de alerta</h3><span className="help">Cuatro momentos, un mismo estilo.</span></div>
           <div className="notification-types" role="group" aria-label="Tipo de alerta">{Object.entries(eventNames).map(([id, label]) => { const Icon = icons[id]; return <Button key={id} variant="outline" data-type={id} data-enabled={config.events[id].enabled} title={typeInfo[id].description} aria-pressed={type === id} onClick={() => setType(id)}><Icon size={17}/><span>{label}</span></Button>; })}</div>
         </div>
-        <Tabs value={panel} onValueChange={setPanel}>
-          <div className="notification-alert-heading">
-            <div className="notification-alert-identity">
-              <span className="notification-alert-icon" data-type={type} aria-hidden="true"><TypeIcon size={17}/></span>
-              <div><h3>{eventNames[type]}</h3><p className="help">{typeInfo[type].description}</p></div>
-            </div>
-            <Toggle name="enabled" label={'Mostrar: ' + eventNames[type]} settings={event} update={updateEvent}/>
+        <div className="notification-alert-heading">
+          <div className="notification-alert-identity">
+            <span className="notification-alert-icon" data-type={type} aria-hidden="true"><TypeIcon size={17}/></span>
+            <div><h3>{eventNames[type]}</h3><p className="help">{typeInfo[type].description}</p></div>
           </div>
-          <TabsList className="tabs-list notification-panel-tabs" aria-label="Ajustes de la alerta" data-guide="notifications-editor">
-            <TabsTrigger value="content"><Type size={15}/>Contenido</TabsTrigger>
-            <TabsTrigger value="design"><SlidersHorizontal size={15}/>Diseño</TabsTrigger>
-          </TabsList>
-          <TabsContent value="content" data-panel="content" forceMount hidden={panel !== 'content'}>
+          <Toggle name="enabled" label={'Mostrar: ' + eventNames[type]} settings={event} update={updateEvent}/>
+        </div>
+        <EditorTabs label="Ajustes de la alerta" value={panel} onChange={setPanel}
+          className="notification-editor-tabs" listProps={{ 'data-guide': 'notifications-editor' }}
+          tabs={[
+            { id: 'content', label: 'Contenido', icon: Type, panelProps: { 'data-panel': 'content' }, content: <>
             <section className="notification-form-section">
               <div className="notification-form-heading">
                 <div><h4>Texto de la alerta</h4><p className="help">Aparece en la vista previa y en el directo.</p></div>
@@ -277,14 +276,15 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
                 </div>
               </Dialog>
             </section>
-          </TabsContent>
-          <TabsContent value="design" data-panel="design" forceMount hidden={panel !== 'design'}>
+            </> },
+            { id: 'design', label: 'Diseño', icon: SlidersHorizontal, panelProps: { 'data-panel': 'design' }, content: <>
             <div className={'notification-custom-design' + (event.appearance ? ' is-active' : '')}>
               <Toggle name="custom" label="Diseño propio para esta alerta" description={event.appearance?'Solo cambia '+eventNames[type]+'.':'Estás editando el diseño compartido.'} settings={{custom:!!event.appearance}} update={(_,value)=>updateEvent('appearance',value?notificationDesign(config,type):null)}/>
             </div>
             <NotificationDesign design={design} update={updateDesign} resize={values=>setConfig(s=>s.events[type].appearance?{...s,events:{...s.events,[type]:{...s.events[type],appearance:{...s.events[type].appearance,...values}}}}:{...s,...values})} fonts={tool.fonts} api={api} online={online}/>
-          </TabsContent>
-        </Tabs>
+            </> },
+          ]}
+        />
         {saveError&&<p className="error" role="alert">{saveError}</p>}
         <div className="save-bar"><span role="status" className={dirty ? 'unsaved' : 'help'}>{saveLabel}</span></div>
       </Card>

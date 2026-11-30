@@ -1,15 +1,18 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WidgetCssEditor } from './css-reference';
+import { EditorTabs } from './editor-tabs';
 import {
   ArrowDown,
   ArrowUp,
   Check,
-  ChevronDown,
+  Code2,
   Copy,
+  Frame,
   GalleryHorizontal,
   ImageOff,
   ImagePlus,
+  Palette,
   Pencil,
   Plus,
   RotateCcw,
@@ -411,6 +414,7 @@ export function BannersStudio({ tool, api, notice, online }) {
   const [removingId, setRemovingId] = useState(null);
   const [uploadBusy, setUploadBusy] = useState('');
   const [dragging, setDragging] = useState(false);
+  const [designTab, setDesignTab] = useState('format');
   const file = useRef(null);
   const rotation = useBannerRotation(config, { auto: autoRotate });
   const update = (key, value) => setConfig(previous => ({ ...previous, [key]: value }));
@@ -663,107 +667,105 @@ export function BannersStudio({ tool, api, notice, online }) {
           </div>
         </section>
 
-        <details className="banner-design-section" open data-guide="banners-design">
-          <summary>
-            <span className="banner-design-summary">
-              <span>
-                <strong>Espacio y formato</strong>
-                <small>{config.fitToCreative ? 'Según el tamaño de cada imagen' : 'Fijo · ' + config.width + ' × ' + config.height + ' px'}</small>
-              </span>
-            </span>
-            <ChevronDown className="banner-design-chevron" size={16} aria-hidden="true"/>
-          </summary>
-          <div className="banner-design-body">
-            <Toggle name="fitToCreative" label="Ajustar al tamaño de cada imagen" description="Sin recortes ni barras: ideal para piezas y SVG hechos a medida." settings={config} update={update}/>
-            {config.fitToCreative
-              ? <p className="banner-auto-note">La salida muestra cada creatividad con su tamaño y proporción originales, sin recortes ni barras. Si es más grande que el área visible, se escala manteniendo la proporción.</p>
-              : <div className="banner-fields">
-                  <Field label="Ancho fijo · px" hint="120 a 1920 px.">{id => <Input id={id} type="number" min="120" max="1920" value={config.width}
-                    onChange={event => setDimension('width', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-                  <Field label="Alto fijo · px" hint="40 a 1080 px.">{id => <Input id={id} type="number" min="40" max="1080" value={config.height}
-                    onChange={event => setDimension('height', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-                  <Field label="Ajuste de la imagen">{id => <Select id={id} value={config.fit} onChange={event => update('fit', event.target.value)}>
-                    {bannerFits.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </Select>}</Field>
-                </div>}
-            <div className="banner-fields">
-              <Field label="Relleno interior · px" hint="Solo en el marco corporativo.">{id => <Input id={id} type="number" min="0" max="48" value={config.padding}
-                onChange={event => update('padding', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-            </div>
-            <fieldset className="banner-choices">
-              <legend>Formato del anuncio</legend>
-              <div>
-                {bannerLayouts.map(([value, label]) => (
-                  <button type="button" key={value} aria-pressed={config.layout === value} onClick={() => update('layout', value)}>
-                    <span className={'bn-layout-mini bn-layout-mini-' + value} aria-hidden="true"><i/><b/></span>
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <div className="banner-toggle-grid">
-              <Toggle name="showLabel" label="Etiqueta de publicidad" settings={config} update={update}/>
-              <Toggle name="imageMotion" label="Movimiento suave de imagen" settings={config} update={update}/>
-              <Toggle name="showAdvertiser" label="Mostrar anunciante" settings={config} update={update}/>
-              <Toggle name="showCaption" label="Mostrar mensaje" settings={config} update={update}/>
-            </div>
-            {config.showLabel && <Field label="Texto de la etiqueta" hint="Déjalo vacío para ocultarla. Máximo 24 caracteres.">{id =>
-              <Input id={id} value={config.labelText} maxLength={24} placeholder="PUBLICIDAD"
-                onChange={event => update('labelText', event.target.value)}/>}</Field>}
-          </div>
-        </details>
-
-        <details className="banner-design-section" open>
-          <summary>
-            <span className="banner-design-summary">
-              <span>
-                <strong>Diseño</strong>
-                <small>{styleLabel(config.style)} · radio {config.radius} px</small>
-              </span>
-            </span>
-            <ChevronDown className="banner-design-chevron" size={16} aria-hidden="true"/>
-          </summary>
-          <div className="banner-design-body">
-            <fieldset className="banner-choices banner-style-choices">
-              <legend>Tema visual</legend>
-              <div>
-                {bannerStyles.map(([value, label]) => (
-                  <button type="button" key={value} aria-pressed={config.style === value} onClick={() => update('style', value)}>
-                    <span className={'bn-swatch bn-swatch-' + value} aria-hidden="true"><i/><b/></span>
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <OverlayColors settings={config} update={update}/>
-            <NumberSettings fields={[
-              ['opacity', 'Opacidad del fondo · %', 0, 100],
-              ['borderOpacity', 'Opacidad del borde · %', 0, 100],
-              ['borderWidth', 'Grosor del borde · px', 0, 8],
-              ['radius', 'Bordes redondeados · px', 0, 60],
-            ]} settings={config} update={update}/>
-          </div>
-        </details>
-
-        <details className="banner-design-section" open>
-          <summary>
-            <span className="banner-design-summary">
-              <span>
-                <strong>CSS personalizado</strong>
-                <small>{config.customCss ? 'Con reglas propias' : 'Opcional'}</small>
-              </span>
-            </span>
-            <ChevronDown className="banner-design-chevron" size={16} aria-hidden="true"/>
-          </summary>
-          <div className="banner-design-body">
-            <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)} maxLength={4000}
-              enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
-              className="banner-css-input" selector=".bn-card" properties={bannerStyle(config)}
-              dynamicVariables={['--bn-ratio', '--bn-natural-w']}
-              extraVariables={['--bn-avail-w', '--bn-avail-h']}
-              selectors={['.bn-media', '.bn-image', '.bn-broken', '.bn-tag', '.bn-caption', '.bn-progress', '.bn-progress > i']}/>
-          </div>
-        </details>
+        <EditorTabs
+          label="Ajustes de diseño del anuncio"
+          value={designTab}
+          onChange={setDesignTab}
+          className="banner-tabs"
+          listProps={{ 'data-guide': 'banners-design' }}
+          tabs={[
+            {
+              id: 'format',
+              label: 'Formato',
+              icon: Frame,
+              content: <>
+                <p className="help banner-tab-hint">{config.fitToCreative ? 'Según el tamaño de cada imagen' : 'Fijo · ' + config.width + ' × ' + config.height + ' px'}</p>
+                <div className="banner-design-body">
+                  <Toggle name="fitToCreative" label="Ajustar al tamaño de cada imagen" description="Sin recortes ni barras: ideal para piezas y SVG hechos a medida." settings={config} update={update}/>
+                  {config.fitToCreative
+                    ? <p className="banner-auto-note">La salida muestra cada creatividad con su tamaño y proporción originales, sin recortes ni barras. Si es más grande que el área visible, se escala manteniendo la proporción.</p>
+                    : <div className="banner-fields">
+                        <Field label="Ancho fijo · px" hint="120 a 1920 px.">{id => <Input id={id} type="number" min="120" max="1920" value={config.width}
+                          onChange={event => setDimension('width', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+                        <Field label="Alto fijo · px" hint="40 a 1080 px.">{id => <Input id={id} type="number" min="40" max="1080" value={config.height}
+                          onChange={event => setDimension('height', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+                        <Field label="Ajuste de la imagen">{id => <Select id={id} value={config.fit} onChange={event => update('fit', event.target.value)}>
+                          {bannerFits.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </Select>}</Field>
+                      </div>}
+                  <div className="banner-fields">
+                    <Field label="Relleno interior · px" hint="Solo en el marco corporativo.">{id => <Input id={id} type="number" min="0" max="48" value={config.padding}
+                      onChange={event => update('padding', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+                  </div>
+                  <fieldset className="banner-choices">
+                    <legend>Formato del anuncio</legend>
+                    <div>
+                      {bannerLayouts.map(([value, label]) => (
+                        <button type="button" key={value} aria-pressed={config.layout === value} onClick={() => update('layout', value)}>
+                          <span className={'bn-layout-mini bn-layout-mini-' + value} aria-hidden="true"><i/><b/></span>
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="banner-toggle-grid">
+                    <Toggle name="showLabel" label="Etiqueta de publicidad" settings={config} update={update}/>
+                    <Toggle name="imageMotion" label="Movimiento suave de imagen" settings={config} update={update}/>
+                    <Toggle name="showAdvertiser" label="Mostrar anunciante" settings={config} update={update}/>
+                    <Toggle name="showCaption" label="Mostrar mensaje" settings={config} update={update}/>
+                  </div>
+                  {config.showLabel && <Field label="Texto de la etiqueta" hint="Déjalo vacío para ocultarla. Máximo 24 caracteres.">{id =>
+                    <Input id={id} value={config.labelText} maxLength={24} placeholder="PUBLICIDAD"
+                      onChange={event => update('labelText', event.target.value)}/>}</Field>}
+                </div>
+              </>,
+            },
+            {
+              id: 'design',
+              label: 'Diseño',
+              icon: Palette,
+              content: <>
+                <p className="help banner-tab-hint">{styleLabel(config.style)} · radio {config.radius} px</p>
+                <div className="banner-design-body">
+                  <fieldset className="banner-choices banner-style-choices">
+                    <legend>Tema visual</legend>
+                    <div>
+                      {bannerStyles.map(([value, label]) => (
+                        <button type="button" key={value} aria-pressed={config.style === value} onClick={() => update('style', value)}>
+                          <span className={'bn-swatch bn-swatch-' + value} aria-hidden="true"><i/><b/></span>
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <OverlayColors settings={config} update={update}/>
+                  <NumberSettings fields={[
+                    ['opacity', 'Opacidad del fondo · %', 0, 100],
+                    ['borderOpacity', 'Opacidad del borde · %', 0, 100],
+                    ['borderWidth', 'Grosor del borde · px', 0, 8],
+                    ['radius', 'Bordes redondeados · px', 0, 60],
+                  ]} settings={config} update={update}/>
+                </div>
+              </>,
+            },
+            {
+              id: 'css',
+              label: 'CSS',
+              icon: Code2,
+              content: <>
+                <p className="help banner-tab-hint">{config.customCss ? 'Con reglas propias' : 'Opcional'}</p>
+                <div className="banner-design-body">
+                  <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)} maxLength={4000}
+                    enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
+                    className="banner-css-input" selector=".bn-card" properties={bannerStyle(config)}
+                    dynamicVariables={['--bn-ratio', '--bn-natural-w']}
+                    extraVariables={['--bn-avail-w', '--bn-avail-h']}
+                    selectors={['.bn-media', '.bn-image', '.bn-broken', '.bn-tag', '.bn-caption', '.bn-progress', '.bn-progress > i']}/>
+                </div>
+              </>,
+            },
+          ]}
+        />
 
         <div className={'banner-savebar' + (error ? ' has-error' : '')}>
           <span role="status" className={error ? 'bn-save-error' : dirty ? 'banner-save-dirty' : 'help'}>

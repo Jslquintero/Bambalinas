@@ -1,0 +1,60 @@
+.editor-tabs {
+  display: grid;
+  min-width: 0;
+}
+
+.editor-tabs > .editor-tabs-list {
+  display: flex;
+  max-width: 100%;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--studio-border, #e3e3df);
+  border-bottom: 1px solid var(--studio-border, #e3e3df);
+  border-radius: 10px;
+  background: var(--studio-surface-3, #f1f1ee);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.editor-tabs > .editor-tabs-list .tabs-trigger {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--studio-muted, #6c6c67);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.editor-tabs > .editor-tabs-list .tabs-trigger:hover {
+  color: var(--studio-text, #171716);
+}
+
+.editor-tabs > .editor-tabs-list .tabs-trigger[data-state="active"] {
+  background: var(--studio-surface, #ffffff);
+  border: 0;
+  color: var(--studio-text, #171716);
+  box-shadow: 0 1px 2px #17171614;
+}
+
+.editor-tabs > .editor-tabs-list .tabs-trigger svg {
+  opacity: .9;
+}
+
+.editor-tabs > .editor-tabs-panel {
+  min-width: 0;
+  padding: 12px 0 0;
+}
+
+@media (max-width: 620px) {
+  .editor-tabs > .editor-tabs-list .tabs-trigger {
+    flex: 0 0 auto;
+  }
+}
