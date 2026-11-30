@@ -38,7 +38,7 @@ test('Spotify panel preserves draft during updates and saves design; copies outp
   await until(() => doc.querySelector('.spotify-settings'));
   assert.equal(doc.querySelector('.nav-item[aria-current="page"]').textContent, 'Canción actual');
   assert.equal(doc.querySelector('.breadcrumb strong').textContent, 'Canción actual');
-  doc.querySelector('.spotify-source summary').click();
+  assert.equal(doc.querySelector('.spotify-source details').open, true);
   const input = doc.querySelector('.spotify-source input');
   Object.getOwnPropertyDescriptor(f.window.HTMLInputElement.prototype, 'value').set.call(input, 'b'.repeat(32));
   input.dispatchEvent(new f.window.Event('input', { bubbles: true })); await pause(); await f.publish();
@@ -59,7 +59,7 @@ test('Spotify panel preserves draft during updates and saves design; copies outp
 test('local Spotify panel activates without Client ID or authorization redirect', async t => {
   const f = await setup(t, '/music', 'local'), doc = f.window.document;
   await until(() => doc.querySelector('.spotify-local-help'));
-  doc.querySelector('.spotify-source summary').click();
+  assert.equal(doc.querySelector('.spotify-source details').open, true);
   assert.equal(doc.querySelector('input[placeholder="Client ID de tu app de Spotify"]'), null);
   const button = [...doc.querySelectorAll('button')].find(b => b.textContent === 'Activar lectura local');
   assert.equal(button.disabled, false); button.click(); await pause();
@@ -71,7 +71,7 @@ test('Spotify Web API mode explains what it does and opens the developer links i
   const calls = [];
   const f = await setup(t, '/music', 'api', null, calls), doc = f.window.document;
   await until(() => doc.querySelector('.spotify-source summary'));
-  doc.querySelector('.spotify-source summary').click();
+  assert.equal(doc.querySelector('.spotify-source details').open, true);
   const form = doc.querySelector('.spotify-form');
   assert.match(form.textContent, /cualquier dispositivo/);
   assert.match(form.textContent, /no reproduce ni controla tu música/);

@@ -63,6 +63,7 @@ test('home shows live state, onboarding and typed connection notices', async t =
   await until(() => doc.querySelector('.home-status'));
 
   assert.match(doc.querySelector('.home-banner').textContent, /Prepara tu primer directo/);
+  assert.equal(doc.querySelector('.home-banner').open, true);
   assert.ok(doc.querySelector('.first-run'));
   assert.match(doc.querySelector('.first-run').textContent, /Conecta tu TikTok/);
 

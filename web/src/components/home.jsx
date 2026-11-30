@@ -71,7 +71,7 @@ export function Home({ api, widgets, state, online, open, notice }) {
     return api('network/share', body);
   }
   return <div className="home home-dashboard">
-    {guideOpen && <details className="home-banner">
+    {guideOpen && <details className="home-banner" open>
       <summary><strong>Prepara tu primer directo</strong><span>{guideDone} de 4 pasos</span><ChevronDown size={16} aria-hidden="true"/></summary>
       <FirstRun state={state} online={online} copied={onboarding.copied} added={onboarding.added}
             copyName={copyTarget.name} dismissed={onboarding.dismissed}

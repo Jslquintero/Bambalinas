@@ -51,7 +51,7 @@ function SpotifySource({ tool, config, setDraft, online, api, notice, save, savi
   }
 
   return <Card className="spotify-source">
-    <details>
+    <details open>
       <summary>
         <span className="spotify-disclosure"><span>Fuente de música</span>
           <Badge className={online && tool.connected && !tool.error ? 'success' : ''}>{sourceStatus(tool, online)}</Badge>
