@@ -8,7 +8,8 @@ export function createGiftersModule({dataDir,changed,log}){
     const data=JSON.parse(fs.readFileSync(target,'utf8').replace(/^\uFEFF/,''));
     const restored=validateGifters(data.config);
     if(!Array.isArray(data.users)||data.users.some(u=>!u||typeof u.id!=='string'||typeof u.name!=='string'||!Number.isSafeInteger(u.gifts)||u.gifts<1||!Number.isSafeInteger(u.diamonds)||u.diamonds<0))throw new Error('Clasificación inválida');
-    config=restored;users=new Map(data.users.map(u=>[u.id,{id:u.id,name:String(u.name).slice(0,80),gifts:u.gifts,diamonds:u.diamonds,avatar:safeAvatar(u.avatar),lastGift:String(u.lastGift||'').slice(0,80)}]));channel=String(data.channel||'');seen=new Set((data.seen||[]).filter(id=>typeof id==='string'));revision=data.revision||Date.now();updatedAt=data.updatedAt||0;savedAt=data.savedAt||0;
+    // Las clasificaciones antiguas pasan a ordenarse por valor de los regalos.
+    config=Number(data.schemaVersion)>=2?restored:{...restored,metric:'diamonds'};users=new Map(data.users.map(u=>[u.id,{id:u.id,name:String(u.name).slice(0,80),gifts:u.gifts,diamonds:u.diamonds,avatar:safeAvatar(u.avatar),lastGift:String(u.lastGift||'').slice(0,80)}]));channel=String(data.channel||'');seen=new Set((data.seen||[]).filter(id=>typeof id==='string'));revision=data.revision||Date.now();updatedAt=data.updatedAt||0;savedAt=data.savedAt||0;
   }
   try{read(file);}catch(e){if(e.code!=='ENOENT'){try{read(file+'.bak');error='Clasificación recuperada de la copia local.';}catch{error='No se pudo cargar Top gifters: '+e.message;}}}
   function persist(){
@@ -16,7 +17,7 @@ export function createGiftersModule({dataDir,changed,log}){
     try{
       fs.mkdirSync(dataDir,{recursive:true});
       const writtenAt=Date.now();
-      fs.writeFileSync(file+'.tmp',JSON.stringify({config,revision,channel,updatedAt,savedAt:writtenAt,users:[...users.values()],seen:[...seen].slice(-2000)}));
+      fs.writeFileSync(file+'.tmp',JSON.stringify({schemaVersion:2,config,revision,channel,updatedAt,savedAt:writtenAt,users:[...users.values()],seen:[...seen].slice(-2000)}));
       if(fs.existsSync(file)&&!error)fs.copyFileSync(file,file+'.bak');
       fs.renameSync(file+'.tmp',file);savedAt=writtenAt;error='';
     }catch(e){error='No se pudo guardar Top gifters: '+e.message;log(error);}

@@ -420,9 +420,9 @@ test('Top gifters route exposes the design editor and autosaves the chosen metri
   publish(state);await until(()=>window.document.querySelector('.gifters-settings'));
   assert.equal(window.document.querySelector('.nav-item.active').textContent,'Quién envía más regalos');
   const label=Array.from(window.document.querySelectorAll('.gifters-settings label')).find(el=>el.textContent==='Métrica');assert.ok(label);
-  const select=window.document.getElementById(label.htmlFor);select.value='diamonds';select.dispatchEvent(new window.Event('change',{bubbles:true}));
+  const select=window.document.getElementById(label.htmlFor);select.value='gifts';select.dispatchEvent(new window.Event('change',{bubbles:true}));
   await until(()=>requests.some(r=>r.url==='/api/gifters/save'));
-  assert.equal(requests.find(r=>r.url==='/api/gifters/save').body.metric,'diamonds');
+  assert.equal(requests.find(r=>r.url==='/api/gifters/save').body.metric,'gifts');
 });
 test('Auction output shows the leading bid, countdown and winner, then hides when disabled or disconnected',async t=>{
   const {window,publish,disconnect}=await mount(t,'/?auction-output=1');
