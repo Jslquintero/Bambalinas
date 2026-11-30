@@ -1,5 +1,6 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { OutputLinks, OutputToolbar } from './output-controls';
+import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { notificationFontStack, NotificationFontResource } from './notification-fonts';
 import { imageMimeFromBytes, maxImageBytes } from '../../../modules/notifications/image-files';
@@ -118,6 +119,14 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
   const update=(key,value)=>setConfig(s=>({...s,[key]:value}));
   const updateEvent=(key,value)=>setConfig(s=>({...s,events:{...s.events,[type]:{...s.events[type],[key]:value}}}));
   const output = new URL(notificationOutputPath, outputOrigin).href;
+  const guide = useModuleGuide('notifications', {
+    tool,
+    connected,
+    online,
+    url: output,
+    notice,
+    copyMessage: 'Enlace de notificaciones copiado.',
+  });
   const event = config.events[type];
   const design = notificationDesign(config,type);
   const TypeIcon = icons[type] || Bell;
@@ -164,28 +173,30 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
   };
   const saveLabel = saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada';
   return <div className="notifications-studio editor-workspace">
-    <header className="editor-workspace-header notifications-header">
+    <header className="editor-workspace-header notifications-header" data-guide="notifications-header">
       <div className="notifications-heading">
         <p className="eyebrow">Alertas del directo</p>
         <h1 className="editor-workspace-title">Notificaciones</h1>
         <p className="help">Diseña cómo reacciona tu directo a cada muestra de apoyo de la comunidad.</p>
       </div>
       <OutputToolbar connected={connected} description={connected ? 'Recibiendo eventos del LIVE.' : 'Conecta TikTok para recibir eventos.'}>
-        <OutputLinks notice={notice} url={output} message="Enlace de notificaciones copiado." fallback="Enlace de notificaciones" copyLabel="Copiar enlace" openLabel="Abrir salida" iconSize={15} size="sm"/>
+        <ModuleGuideButton guide={guide}/>
+        <OutputLinks notice={notice} url={output} message="Enlace de notificaciones copiado." fallback="Enlace de notificaciones" copyLabel="Copiar enlace" openLabel="Abrir salida" iconSize={15} size="sm" onCopied={guide.markCopy}/>
       </OutputToolbar>
     </header>
+    <ModuleGuide guide={guide}/>
     {tool.error && <p className="error" role="alert">{tool.error}</p>}
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Editar alerta" monitorLabel="Vista previa y cola"/>
     <div className="notifications-grid editor-workspace-grid" data-view={mobileView}>
       <Card className="notifications-settings editor-workspace-settings">
-        <div className="notification-editor-heading">
+        <div className="notification-editor-heading" data-guide="notifications-activation">
           <div className="notification-editor-title">
             <span className="notification-editor-icon" aria-hidden="true"><Bell size={18}/></span>
             <div><h2>Editor de alertas</h2><p className="help">Elige el evento y ajusta su aspecto.</p></div>
           </div>
           <Toggle name="enabled" label="Activar notificaciones" settings={config} update={update}/>
         </div>
-        <div className="notification-type-section">
+        <div className="notification-type-section" data-guide="notifications-types">
           <div className="notification-section-heading"><h3>Tipo de alerta</h3><span className="help">Cuatro momentos, un mismo estilo.</span></div>
           <div className="notification-types" role="group" aria-label="Tipo de alerta">{Object.entries(eventNames).map(([id, label]) => { const Icon = icons[id]; return <Button key={id} variant="outline" data-type={id} data-enabled={config.events[id].enabled} title={typeInfo[id].description} aria-pressed={type === id} onClick={() => setType(id)}><Icon size={17}/><span>{label}</span></Button>; })}</div>
         </div>
@@ -197,7 +208,7 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
             </div>
             <Toggle name="enabled" label={'Mostrar: ' + eventNames[type]} settings={event} update={updateEvent}/>
           </div>
-          <TabsList className="tabs-list notification-panel-tabs" aria-label="Ajustes de la alerta">
+          <TabsList className="tabs-list notification-panel-tabs" aria-label="Ajustes de la alerta" data-guide="notifications-editor">
             <TabsTrigger value="content"><Type size={15}/>Contenido</TabsTrigger>
             <TabsTrigger value="design"><SlidersHorizontal size={15}/>Diseño</TabsTrigger>
           </TabsList>
@@ -278,7 +289,7 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
         <div className="save-bar"><span role="status" className={dirty ? 'unsaved' : 'help'}>{saveLabel}</span></div>
       </Card>
       <div className="notifications-monitor editor-workspace-monitor">
-        <Card className="notification-preview">
+        <Card className="notification-preview" data-guide="notifications-preview">
           <div className="notification-preview-heading">
             <div><h2>Vista previa</h2><p className="help">Así se verá la alerta en tu directo.</p></div>
             <Badge>DATOS DE EJEMPLO</Badge>
@@ -295,7 +306,7 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
             <Button disabled={!online || uploading || !config.enabled || !event.enabled} onClick={async () => { if (await api('notifications/test', { type, config })) notice('Prueba enviada a la salida de alertas.'); }}><Play size={15}/>Enviar prueba al directo</Button>
           </div>
         </Card>
-        <Card className="notifications-queue">
+        <Card className="notifications-queue" data-guide="notifications-queue">
           <div className="notifications-queue-heading">
             <div><h2>Cola de alertas</h2><p className="muted">{tool.current ? `Mostrando: ${eventNames[tool.current.type]}` : 'Esperando eventos'} · {tool.queued} pendientes</p></div>
             <Badge className={tool.current ? 'success' : ''}>{tool.current ? 'En pantalla' : 'En espera'}</Badge>

@@ -6,6 +6,7 @@ import { DownloadButton } from './ui/download-button';
 import { FilePicker } from './ui/file-picker';
 import { Badge, Button, Card, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from './ui';
 import { Field, Setting, Toggle } from './fields';
+import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { useProfileChangeGuard } from '../hooks/use-studio-profile';
 
 export function VoiceStudio({ state, api, notice }) {
@@ -13,6 +14,12 @@ export function VoiceStudio({ state, api, notice }) {
  const [dirty,setDirty]=useState(false),[tab,setTab]=useState('voice'),[preview,setPreview]=useState('Hola, bienvenidos al directo.'),[comment,setComment]=useState(''),[saving,setSaving]=useState(false);
  useProfileChangeGuard(dirty || saving);
  const t=state.tts,r=t.resources||{},task=r.task;
+ const guide=useModuleGuide('tts',{
+  tts:t,
+  connected:Boolean(t.connected),
+  notice,
+  actions:{preview:()=>api('tts/preview',{text:preview,settings})},
+ });
  const configured=useRef(r.configured?.id);
  const pocketVoiceReady=typeof state.settings.PocketVoice==='string';
  const pocketActive=settings.Engine==='PocketTTS';
@@ -38,14 +45,15 @@ export function VoiceStudio({ state, api, notice }) {
   } catch(error){notice(error.message,{type:'error'});}
  };
  return <>
- <div className="section-heading"><div><h2>Estudio de voz</h2><p className="muted">Una voz que suena como tu comunidad.</p></div><Button variant="outline" disabled={task?.running} onClick={()=>api('tts/refresh')}><RefreshCw size={15}/>Detectar voces y audio</Button></div>
+ <div className="section-heading" data-guide="tts-heading"><div><h2>Estudio de voz</h2><p className="muted">Una voz que suena como tu comunidad.</p></div><div className="actions"><ModuleGuideButton guide={guide}/><Button variant="outline" disabled={task?.running} onClick={()=>api('tts/refresh')}><RefreshCw size={15}/>Detectar voces y audio</Button></div></div>
+ <ModuleGuide guide={guide}/>
  {!r.pocketBundled&&!r.pocketSetupAvailable&&<p role="alert" className="notice notice-warning">Reinicia Stream Buddy para cargar la versión actual del servidor.</p>}
  {task&&<Card className="task" role="status"><strong>{task.name}</strong><p>{task.message}</p><progress max="100" value={task.progress||0}/></Card>}
  {!r.pocketBundled&&<Card className="voice-setup">
   <div><h3>Pocket TTS</h3><p className="muted">{r.configured?'Motor y modelo en español preparados.':r.pocketInstalled?'Ejecutable instalado. Prepara el modelo en español y comprueba la voz guardada.':'Instala el motor local y descarga el modelo en español.'}</p></div>
   <Button disabled={!r.pocketSetupAvailable||task?.running||t.speaking} onClick={()=>api('tts/install-pocket')}>Preparar Pocket TTS</Button>
  </Card>}
- <div className="voice-grid"><Card className="settings-card"><form onSubmit={e=>{e.preventDefault();void save();}}>
+ <div className="voice-grid"><Card className="settings-card" data-guide="tts-settings"><form onSubmit={e=>{e.preventDefault();void save();}}>
  <Tabs value={tab} onValueChange={setTab}><TabsList><TabsTrigger value="voice">Voz y audio</TabsTrigger><TabsTrigger value="rules">Lectura y filtros</TabsTrigger><TabsTrigger value="library">Biblioteca</TabsTrigger></TabsList>
  <TabsContent value="voice">
   <div className="panel-heading"><span className="module-icon mint"><AudioLines/></span><div><h3>Tu identidad sonora</h3><p className="muted">Elige cómo quieres sonar en el directo.</p></div></div>
@@ -63,7 +71,7 @@ export function VoiceStudio({ state, api, notice }) {
  </TabsContent></Tabs>
  <div className="save-bar"><span className={dirty?'unsaved':'help'}>{dirty?'Cambios sin guardar':'Configuración guardada'}</span><Button type="submit" disabled={saving}><Save size={15}/>{saving?'Guardando…':'Guardar cambios'}</Button></div>
  </form></Card>
- <div className="voice-monitor"><Card><Badge>PRUEBA LOCAL</Badge><h3>Escucha tu voz</h3><p className="muted">Encuentra el sonido de tu directo.</p><Field label="Texto de prueba">{id=><Textarea id={id} rows={3} value={preview} onChange={e=>setPreview(e.target.value)}/>}</Field><Button className="full-width" disabled={!preview.trim()} onClick={()=>api('tts/preview',{text:preview,settings})}><Volume2 size={16}/>Probar estos ajustes</Button><p className="help">Prueba sin guardar ni aplicar filtros. Reanuda la cola si está pausada.</p><details><summary>Simular comentario del chat</summary><Field label="Comentario">{id=><Textarea id={id} value={comment} onChange={e=>setComment(e.target.value)} placeholder="!tts Hola"/>}</Field><Button variant="outline" disabled={!comment.trim()} onClick={()=>api('test',{text:comment})}>Enviar comentario</Button><p className="help">Usa los ajustes guardados y sus filtros.</p></details></Card><Card><div className="section-heading"><h3>Cola de voz</h3><Badge>{t.metrics?.completed||0} LEÍDOS</Badge></div><p className="muted">{t.queued} en cola · {t.paused?'Pausado':t.speaking?'Reproduciendo':'Listo para leer'}</p><div className="actions queue-actions"><Button variant="outline" size="sm" onClick={()=>api('pause')}>{t.paused?<Play size={14}/>:<Pause size={14}/>} {t.paused?'Reanudar':'Pausar'}</Button><Button variant="outline" size="sm" onClick={()=>api('skip')}><SkipForward size={14}/>Saltar</Button><Button variant="destructive" size="sm" onClick={()=>api('stop')}><Square size={13}/>Detener</Button></div><div className="current-message"><AudioLines size={20}/><p>{t.current?`${t.current.user}: ${t.current.text}`:'Sin mensaje en reproducción'}</p></div><div className="queue-list">{(t.items||[]).map(item=><div key={item.id}><p><strong>{item.user}</strong><br/>{item.text}</p><Button variant="ghost" size="icon" aria-label={'Quitar mensaje de '+item.user} onClick={()=>api('tts/remove',{id:item.id})}><XIcon/></Button></div>)}</div><Button variant="ghost" size="sm" onClick={()=>api('tts/clear')}><Trash2 size={14}/>Vaciar pendientes</Button>{(t.lastError||r.error)&&<p className="error" role="alert">{t.lastError||r.error}</p>}</Card></div></div></>;
+ <div className="voice-monitor"><Card data-guide="tts-preview"><Badge>PRUEBA LOCAL</Badge><h3>Escucha tu voz</h3><p className="muted">Encuentra el sonido de tu directo.</p><Field label="Texto de prueba">{id=><Textarea id={id} rows={3} value={preview} onChange={e=>setPreview(e.target.value)}/>}</Field><Button className="full-width" disabled={!preview.trim()} onClick={()=>api('tts/preview',{text:preview,settings})}><Volume2 size={16}/>Probar estos ajustes</Button><p className="help">Prueba sin guardar ni aplicar filtros. Reanuda la cola si está pausada.</p><details><summary>Simular comentario del chat</summary><Field label="Comentario">{id=><Textarea id={id} value={comment} onChange={e=>setComment(e.target.value)} placeholder="!tts Hola"/>}</Field><Button variant="outline" disabled={!comment.trim()} onClick={()=>api('test',{text:comment})}>Enviar comentario</Button><p className="help">Usa los ajustes guardados y sus filtros.</p></details></Card><Card data-guide="tts-queue"><div className="section-heading"><h3>Cola de voz</h3><Badge>{t.metrics?.completed||0} LEÍDOS</Badge></div><p className="muted">{t.queued} en cola · {t.paused?'Pausado':t.speaking?'Reproduciendo':'Listo para leer'}</p><div className="actions queue-actions"><Button variant="outline" size="sm" onClick={()=>api('pause')}>{t.paused?<Play size={14}/>:<Pause size={14}/>} {t.paused?'Reanudar':'Pausar'}</Button><Button variant="outline" size="sm" onClick={()=>api('skip')}><SkipForward size={14}/>Saltar</Button><Button variant="destructive" size="sm" onClick={()=>api('stop')}><Square size={13}/>Detener</Button></div><div className="current-message"><AudioLines size={20}/><p>{t.current?`${t.current.user}: ${t.current.text}`:'Sin mensaje en reproducción'}</p></div><div className="queue-list">{(t.items||[]).map(item=><div key={item.id}><p><strong>{item.user}</strong><br/>{item.text}</p><Button variant="ghost" size="icon" aria-label={'Quitar mensaje de '+item.user} onClick={()=>api('tts/remove',{id:item.id})}><XIcon/></Button></div>)}</div><Button variant="ghost" size="sm" onClick={()=>api('tts/clear')}><Trash2 size={14}/>Vaciar pendientes</Button>{(t.lastError||r.error)&&<p className="error" role="alert">{t.lastError||r.error}</p>}</Card></div></div></>;
 }
 function XIcon(){return <Trash2 size={14}/>;}
 

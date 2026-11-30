@@ -2,10 +2,11 @@ import { Copy, ExternalLink } from 'lucide-react';
 import { isDesktopApp, openOutput } from '../lib/desktop';
 import { Badge, Button, Card } from './ui';
 
-export function CopyLinkButton({ url, notice, message = 'Enlace copiado.', fallback = 'Enlace', children, variant = 'outline', size, 'aria-label': ariaLabel }) {
+export function CopyLinkButton({ url, notice, message = 'Enlace copiado.', fallback = 'Enlace', children, variant = 'outline', size, onCopied, 'aria-label': ariaLabel }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
+      onCopied?.();
       notice(message);
     } catch {
       notice(`${fallback}: ${url}`, { type: 'warning', sticky: true });
@@ -14,14 +15,14 @@ export function CopyLinkButton({ url, notice, message = 'Enlace copiado.', fallb
   return <Button variant={variant} size={size} onClick={copy} aria-label={ariaLabel}>{children}</Button>;
 }
 
-export function OutputLinks({ url, notice, message, fallback, copyLabel = 'Copiar salida', openLabel = 'Abrir salida', iconSize, size, variant = 'outline' }) {
+export function OutputLinks({ url, notice, message, fallback, copyLabel = 'Copiar salida', openLabel = 'Abrir salida', iconSize, size, variant = 'outline', onCopied }) {
   const open = event => {
     if (!isDesktopApp()) return;
     event.preventDefault();
     openOutput(url).catch(error => notice?.(error?.message || 'No se pudo abrir la salida.', { type: 'error' }));
   };
   return <>
-    <CopyLinkButton url={url} notice={notice} message={message} fallback={fallback} size={size} variant={variant}>
+    <CopyLinkButton url={url} notice={notice} message={message} fallback={fallback} size={size} variant={variant} onCopied={onCopied}>
       {iconSize && <Copy size={iconSize}/>}{copyLabel}
     </CopyLinkButton>
     <Button asChild variant={variant} size={size}>

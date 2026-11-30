@@ -2,6 +2,7 @@ import { useOutputOrigin } from '../hooks/use-output-origin';
 import { isDesktopApp, openOutput } from '../lib/desktop';
 import { MediaFileField } from './ui/file-picker';
 import { OutputLinks, OutputToolbar } from './output-controls';
+import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { useEffect, useRef, useState } from 'react';
 import { useProfileChangeGuard } from '../hooks/use-studio-profile';
 import {
@@ -305,6 +306,15 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
   const locked = busy || !online;
   const url = new URL(commandsOutputPath, outputOrigin).href;
   const listUrl = new URL(commandsListOutputPath, outputOrigin).href;
+  const guide = useModuleGuide('commands', {
+    tool,
+    connected,
+    online,
+    url,
+    notice,
+    copyMessage: 'Salida de comandos copiada.',
+    actions: { setup: addCommand },
+  });
   const normalizedQuery = query.trim().toLowerCase();
   const visible = commands.filter(row => {
     if (filter === 'active' && !row.enabled) return false;
@@ -384,7 +394,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
   }
 
   return <div className="commands-editor editor-workspace">
-    <header className="editor-workspace-header commands-header">
+    <header className="editor-workspace-header commands-header" data-guide="commands-header">
       <div className="commands-heading">
         <span className="commands-heading-icon"><Sparkles size={21}/></span>
         <div>
@@ -393,15 +403,17 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
         </div>
       </div>
       <OutputToolbar connected={connected} description={connected ? 'Recibiendo mensajes del LIVE.' : 'Conecta TikTok para recibir comandos.'}>
-        <OutputLinks notice={notice} url={url} message="Salida de comandos copiada." fallback="Salida" size="sm" iconSize={15}/>
+        <ModuleGuideButton guide={guide}/>
+        <OutputLinks notice={notice} url={url} message="Salida de comandos copiada." fallback="Salida" size="sm" iconSize={15} onCopied={guide.markCopy}/>
         <Button variant="outline" size="sm" disabled={!online} onClick={async () => { if (await api('commands/clear')) notice('Salida de comandos detenida.', { type: 'info' }); }}>Detener salida</Button>
       </OutputToolbar>
     </header>
+    <ModuleGuide guide={guide}/>
     {tool.error && <p className="error" role="alert">{tool.error}</p>}
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Comandos" monitorLabel="Vista previa y lista"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="commands-settings editor-workspace-settings">
-        <div className="commands-summary">
+        <div className="commands-summary" data-guide="commands-summary">
           <div className="commands-summary-copy">
             <h2>Comandos</h2>
             <p className="help">Pulsa un comando para editarlo o usa el interruptor para activarlo.</p>
@@ -415,7 +427,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
           </div>
         </div>
 
-        <div className="commands-toolbar">
+        <div className="commands-toolbar" data-guide="commands-toolbar">
           <div className="commands-search">
             <Search size={15} aria-hidden="true"/>
             <Input type="search" value={query} placeholder="Buscar comando o descripción…" aria-label="Buscar comandos" onChange={event => setQuery(event.target.value)}/>
@@ -457,7 +469,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
                 onDelete={id => { setSelectedId(id); setDeleteId(id); }}/>)}
             </div>}
 
-        <div className="commands-savebar">
+        <div className="commands-savebar" data-guide="commands-save">
           <span className={busy ? 'help' : dirty ? 'unsaved' : 'help'} role="status">{busy ? 'Procesando…' : dirty ? 'Cambios sin guardar' : 'Guardado en este equipo'}</span>
           <div className="commands-savebar-actions">
             {dirty && <Button variant="ghost" size="sm" disabled={busy} onClick={discardChanges}>Descartar</Button>}
@@ -467,7 +479,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
       </Card>
 
       <div className="commands-monitor editor-workspace-monitor">
-        <Card className="commands-preview-card">
+        <Card className="commands-preview-card" data-guide="commands-preview">
           <div className="commands-panel-heading">
             <div>
               <h2>Vista previa</h2>
@@ -495,7 +507,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
             </div>}
         </Card>
 
-        <Card className="commands-live-card">
+        <Card className="commands-live-card" data-guide="commands-list">
           <div className="commands-panel-heading">
             <div>
               <h2>Lista en el directo</h2>

@@ -12,6 +12,7 @@ import { Button, Card, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from '
 import { rankCardUrl } from '../../../shared/routes';
 import { statLabels, tftStatLabels, tftHistoryStats, statFields, rankThemes, valorantServers } from '../../../shared/riot-rank';
 import { OutputLinks } from './output-controls';
+import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import './riot.css';
 import { Pencil, Plus, Trophy } from 'lucide-react';
 
@@ -198,22 +199,36 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
     return api(action, body);
   }
   const outputUrl = preview && origin + rankCardUrl(preview.id);
+  const guide = useModuleGuide('riot', {
+    tool,
+    online,
+    url: outputUrl,
+    notice,
+    copyMessage: 'Enlace de la tarjeta de rango copiado.',
+    actions: {
+      setup: () => {
+        setTab('outputs');
+        setPicking(true);
+      },
+    },
+  });
   const [changingFormat, setChangingFormat] = useState(false);
   async function updateDesign(patch) {
     setChangingFormat(true);
     await riotApi('riot/output', { id:preview.id, ...patch });
     setChangingFormat(false);
   }
-  return <section className="rank-editor spotify-studio"><header className="spotify-heading">
-    <span className="spotify-heading-icon"><Trophy size={24}/></span><div><h1>Tarjeta de rango</h1><p className="muted">Configura la tarjeta de clasificación que aparecerá en tu directo.</p></div></header>
+  return <section className="rank-editor spotify-studio"><header className="spotify-heading" data-guide="riot-heading">
+    <span className="spotify-heading-icon"><Trophy size={24}/></span><div><h1>Tarjeta de rango</h1><p className="muted">Configura la tarjeta de clasificación que aparecerá en tu directo.</p></div><ModuleGuideButton guide={guide}/></header>
+    <ModuleGuide guide={guide}/>
     {legacy && <Card role="status">Estás viendo tus salidas guardadas. Vuelve a iniciar Stream Buddy con Iniciar.cmd para activar la edición de cuentas por salida.</Card>}
-    <div className="spotify-workspace"><Card className="spotify-preview-panel" aria-label="Vista previa y enlace de salida">
+    <div className="spotify-workspace"><Card className="spotify-preview-panel" aria-label="Vista previa y enlace de salida" data-guide="riot-preview">
       <div className="rank-list-heading"><h2>Vista previa</h2><span className="rank-format-tag">{rankFormats[preview?.format]}</span></div>
       {preview ? <><RankPreview tool={gameTool(tool, preview)} {...preview} stylesheet={cssError ? savedCss : css}/>
-      <div className="spotify-broadcast"><h3>Enlace para el directo</h3><p className="help">Usa la salida «{preview.name}» como fuente de navegador en OBS o TikTok LIVE Studio.</p>
-      <div className="actions"><OutputLinks size="sm" iconSize={14} url={outputUrl} notice={notice}/></div>
+      <div className="spotify-broadcast" data-guide="riot-output"><h3>Enlace para el directo</h3><p className="help">Usa la salida «{preview.name}» como fuente de navegador en OBS o TikTok LIVE Studio.</p>
+      <div className="actions"><OutputLinks size="sm" iconSize={14} url={outputUrl} notice={notice} onCopied={guide.markCopy}/></div>
       <details><summary>Ver URL</summary><code>{outputUrl}</code></details></div></> : <p>Añade una salida para ver su tarjeta.</p>}</Card>
-    <Card className="spotify-settings"><h2>Ajustes del widget</h2>
+    <Card className="spotify-settings" data-guide="riot-settings"><h2>Ajustes del widget</h2>
     <Tabs value={tab} onValueChange={setTab}><TabsList className="tabs-list spotify-tabs" aria-label="Ajustes de rango"><TabsTrigger value="outputs">Salidas</TabsTrigger><TabsTrigger value="design" disabled={!preview}>Diseño</TabsTrigger><TabsTrigger value="advanced" disabled={!preview}>Avanzado</TabsTrigger></TabsList>
     <TabsContent value="outputs"><div className="rank-list-heading"><h3>Salidas por juego</h3><Button size="sm" aria-expanded={picking} onClick={() => setPicking(!picking)}><Plus size={14}/>Añadir salida</Button></div>
     {picking && <fieldset className="rank-game-picker"><legend>Elige el juego</legend>{Object.entries(rankGames).filter(([game]) => game !== 'valorant').map(([game, name]) => <Button key={game} size="sm" variant="outline" onClick={() => {

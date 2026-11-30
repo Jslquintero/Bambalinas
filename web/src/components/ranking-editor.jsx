@@ -8,6 +8,7 @@ import { downloadFile } from '../lib/download-file';
 import { DownloadButton } from './ui/download-button';
 import { OutputLinks, OutputToolbar } from './output-controls';
 import { EditorViewSwitch } from './editor-view-switch';
+import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { Badge, Button, Card, Input, Select } from './ui';
 import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
 import {
@@ -116,9 +117,17 @@ export function RankingEditor({
   const side = (config.position || 'top-right').split('-')[1];
   const defaults = { ...meta.defaults, ...config };
   const styleLabel = meta.styles.find(([id]) => id === config.style)?.[1] ?? '';
+  const guide = useModuleGuide(variant, {
+    tool,
+    connected,
+    online,
+    url,
+    notice,
+    copyMessage: meta.copyMessage,
+  });
 
   return <div className={`${variant}-editor editor-workspace ranking-editor`} style={{ '--ranking-accent': config.accent }}>
-    <header className="editor-workspace-header ranking-header">
+    <header className="editor-workspace-header ranking-header" data-guide="ranking-header">
       <div className="ranking-heading">
         <span className={`ranking-heading-icon ranking-heading-icon-${variant}`}><Icon size={21}/></span>
         <div>
@@ -127,15 +136,17 @@ export function RankingEditor({
         </div>
       </div>
       <OutputToolbar connected={connected} description={connected ? meta.connectedText : meta.offlineText}>
-        <OutputLinks notice={notice} url={url} message={meta.copyMessage} iconSize={15} size="sm"/>
+        <ModuleGuideButton guide={guide}/>
+        <OutputLinks notice={notice} url={url} message={meta.copyMessage} iconSize={15} size="sm" onCopied={guide.markCopy}/>
       </OutputToolbar>
     </header>
 
+    <ModuleGuide guide={guide}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Diseño" monitorLabel="Vista previa y conteo"/>
 
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className={`${variant}-settings editor-workspace-settings ranking-settings`}>
-        <div className="ranking-section ranking-intro">
+        <div className="ranking-section ranking-intro" data-guide="ranking-activation">
           <div className="ranking-section-heading">
             <div>
               <h2>Clasificación</h2>
@@ -145,7 +156,7 @@ export function RankingEditor({
           </div>
         </div>
 
-        <div className="ranking-section">
+        <div className="ranking-section" data-guide="ranking-style">
           <div className="ranking-section-heading">
             <div>
               <h3>Estilo visual</h3>
@@ -162,7 +173,7 @@ export function RankingEditor({
           </div>
         </div>
 
-        <div className="ranking-section">
+        <div className="ranking-section" data-guide="ranking-content">
           <div className="ranking-section-heading">
             <h3>Contenido</h3>
           </div>
@@ -181,7 +192,7 @@ export function RankingEditor({
           </div>
         </div>
 
-        <div className="ranking-section">
+        <div className="ranking-section" data-guide="ranking-appearance">
           <div className="ranking-section-heading">
             <div>
               <h3>Posición en pantalla</h3>
@@ -245,7 +256,7 @@ export function RankingEditor({
       </Card>
 
       <div className={`${variant}-monitor editor-workspace-monitor ranking-monitor`}>
-        <Card className="ranking-preview-card">
+        <Card className="ranking-preview-card" data-guide="ranking-preview">
           <div className="ranking-panel-heading">
             <div>
               <h2>Vista previa</h2>
@@ -263,7 +274,7 @@ export function RankingEditor({
           </div>
         </Card>
 
-        <Card className="ranking-live-card">
+        <Card className="ranking-live-card" data-guide="ranking-count">
           <div className="ranking-panel-heading">
             <div>
               <h2>Conteo local</h2>

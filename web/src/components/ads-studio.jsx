@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, ExternalLink, Play, RefreshCw, Square, Trash2 } from 'lucide-react';
 import { Button, Card, Input, Select } from './ui';
 import { CopyLinkButton } from './output-controls';
+import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { isDesktopApp, openOutput as openOutputWindow } from '../lib/desktop';
 import { useStudio } from '../hooks/use-studio';
@@ -167,6 +168,16 @@ export function AdsStudio({ tool, token, api, notice, outputConnected }) {
     return api('ads/test');
   }
   const update = (key, value) => setDraft(old => ({ ...old, [key]: value }));
+  const guide = useModuleGuide('ads', {
+    tool,
+    url: new URL(tool.url, base).href,
+    notice,
+    copyMessage: 'Salida de anuncios copiada.',
+    actions: {
+      setup: () => fileInput.current?.click(),
+      start: () => api('ads/arm', { ...draft, minutes: Number(draft.minutes) }),
+    },
+  });
   async function testBinding(value) {
     if (!value) return notice('Elige un atajo antes de probarlo.', { type: 'warning' });
     if (await api('ads/press', { value })) notice('Atajo enviado: ' + value + '. Comprueba que TikTok LIVE Studio cambió de escena.');
@@ -199,11 +210,13 @@ export function AdsStudio({ tool, token, api, notice, outputConnected }) {
     : (tool.playback === 'playing' ? 'Reproduciendo · ' : 'Esperando al reproductor · ') + tool.current.name);
   return <section className="ads-editor">
     <h1>Cola de anuncios</h1>
-    <Card className="ads-output-card">
+    <ModuleGuide guide={guide}/>
+    <Card className="ads-output-card" data-guide="ads-output">
       <div className="ads-output-links">
         <div><h2>Salida del directo</h2><p className="help">Añade el enlace como fuente de navegador en la escena de anuncios y habilita su audio.</p></div>
         <div className="actions">
-          <CopyLinkButton url={new URL(tool.url, base).href} notice={notice} size="sm"><Copy size={15}/>Copiar salida</CopyLinkButton>
+          <ModuleGuideButton guide={guide}/>
+          <CopyLinkButton url={new URL(tool.url, base).href} notice={notice} size="sm" onCopied={guide.markCopy}><Copy size={15}/>Copiar salida</CopyLinkButton>
           <Button variant="outline" size="sm" onClick={openOutput}><ExternalLink size={15}/>Abrir salida</Button>
         </div>
       </div>
@@ -219,7 +232,7 @@ export function AdsStudio({ tool, token, api, notice, outputConnected }) {
       {tool.error && <p className="ads-output-status" role="alert">{tool.error}</p>}
     </Card>
     <div className="ads-columns">
-      <Card className="ads-panel"><div className="ads-heading"><h2>Videos en cola</h2>
+      <Card className="ads-panel" data-guide="ads-videos"><div className="ads-heading"><h2>Videos en cola</h2>
         <Button disabled={locked} onClick={() => fileInput.current.click()}>Añadir videos</Button>
         <input ref={fileInput} hidden type="file" accept="video/mp4,video/webm,video/ogg" multiple onChange={upload}/>
       </div>
@@ -244,7 +257,7 @@ export function AdsStudio({ tool, token, api, notice, outputConnected }) {
         </div>
       </> : <p className="help">Selecciona videos MP4, WebM u Ogg de tu equipo.</p>}
       </Card>
-      <Card className="ads-panel"><div className="ads-heading"><h2>Programación</h2>
+      <Card className="ads-panel" data-guide="ads-schedule"><div className="ads-heading"><h2>Programación</h2>
         <Button variant="ghost" size="sm" onClick={refreshScenes}><RefreshCw size={15}/>Actualizar escenas</Button>
       </div>
         <fieldset disabled={locked}>

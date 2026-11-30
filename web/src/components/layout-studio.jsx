@@ -1,6 +1,7 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { FilePicker } from './ui/file-picker';
 import { OutputLinks } from './output-controls';
+import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { LayoutLibrary } from './layout-library';
 import { Button, Card, Dialog, Select, Input, Textarea, Badge } from './ui';
@@ -197,6 +198,14 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const [templatesOpen,setTemplatesOpen]=useState(false);
   const [themeOpen,setThemeOpen]=useState(false);
   const [mobileView,setMobileView]=useState('editor');
+  const output=layoutOutputURL(outputOrigin,compositionId);
+  const guide=useModuleGuide('layout',{
+    tool,
+    url:output,
+    notice,
+    scope:compositionId||'main',
+    copyMessage:`Enlace de ${compositionId?'la composición':'la escena'} copiado.`,
+  });
   const composition=tool?.compositions?.find(item=>item.id===compositionId);
   const editorApi=useCallback((action,body)=>compositionId&&action==='layout/save'?api('layout/save-composition',{id:compositionId,document:body}):api(action,body),[api,compositionId]);
   const source=compositionId?composition:tool;
@@ -298,7 +307,6 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
     if(undo()){setSelected(null);notice?.('Plantilla deshecha.',{type:'info'});}
   };
   const openComposition = view => {setLibraryOpen(false);open?.(view);};
-  const output = layoutOutputURL(outputOrigin,compositionId);
   const addMessengerCamera = () => {
     const id=crypto.randomUUID();
     const dimensions=messengerCameraDimensions(Math.min(width,height)*.4,width,height);
@@ -405,7 +413,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const gridStepChange = event => {const next=Number(event.target.value);if(Number.isFinite(next))setGridSize(Math.min(128,Math.max(1,Math.round(next))));};
 
   return <div className="layout-studio layout-editor" onKeyDown={deleteKey}>
-    <header className="layout-header">
+    <header className="layout-header" data-guide="layout-header">
       <div className="layout-heading">
         <span className="layout-heading-icon" aria-hidden="true"><Monitor size={22}/></span>
         <div className="layout-heading-copy">
@@ -423,9 +431,10 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
         </div>
       </div>
     </header>
+    <ModuleGuide guide={guide}/>
     {tool.error&&<p className="layout-alert error" role="alert">{tool.error}</p>}
     {saveError&&<p className="layout-alert error" role="alert">{saveError} Tus cambios siguen en el editor.</p>}
-    <div className="layout-toolbar">
+    <div className="layout-toolbar" data-guide="layout-toolbar">
       <div className="layout-toolbar-meta">
         <Badge>{draft.format==='portrait'?'Vertical · 9:16':'Horizontal · 16:9'}</Badge>
         <Badge>{width} × {height} px</Badge>
@@ -433,15 +442,16 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
         <Badge>{themeLabel}</Badge>
       </div>
       <div className="layout-toolbar-actions">
+        <ModuleGuideButton guide={guide}/>
         <Button variant="outline" size="sm" onClick={()=>setLibraryOpen(true)}><FolderOpen size={15}/>Mis composiciones<span className="layout-toolbar-count">{1+(tool.compositions?.length||0)}</span></Button>
         <Button variant="outline" size="sm" onClick={()=>setTemplatesOpen(true)}><LayoutTemplate size={15}/>Plantillas</Button>
-        <OutputLinks notice={notice} url={output} message={`Enlace de ${composition?.name ?? 'Layout principal'} copiado.`} fallback="Salida" openLabel="Ver salida" size="sm" iconSize={14}/>
+        <OutputLinks notice={notice} url={output} message={`Enlace de ${composition?.name ?? 'Layout principal'} copiado.`} fallback="Salida" openLabel="Ver salida" size="sm" iconSize={14} onCopied={guide.markCopy}/>
       </div>
     </div>
     {templateUndo&&<div className="layout-undo-bar" role="status"><Wand2 size={15}/><span>Plantilla <strong>{templateUndo}</strong> aplicada.</span><Button variant="ghost" size="sm" onClick={undoTemplate}><Undo2 size={14}/>Deshacer plantilla</Button></div>}
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Ajustes" monitorLabel="Lienzo"/>
     <div className="layout-editor-grid" data-view={mobileView}>
-      <Card className="layout-options layout-panel layout-panel-setup">
+      <Card className="layout-options layout-panel layout-panel-setup" data-guide="layout-setup">
         <div className="layout-panel-head"><div><h2>Escena</h2><p className="help">Estilo, lienzo y fondo del overlay.</p></div></div>
         <div className="layout-panel-block">
           <div className="layout-block-head"><h3><Palette size={14}/>Estilo</h3><span className="layout-block-meta">{themeLabel}</span></div>
@@ -512,7 +522,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
         </details>
       </Card>
 
-      <section className="layout-preview layout-preview-body" aria-label="Lienzo de la escena">
+      <section className="layout-preview layout-preview-body" aria-label="Lienzo de la escena" data-guide="layout-preview">
         <div className="layout-preview-bar">
           <div className="layout-preview-title"><span>VISTA PREVIA</span><strong>{width} × {height} px</strong></div>
           <div className="layout-view-options">
@@ -548,7 +558,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
         </div>
       </section>
 
-      <Card className="layout-inspector layout-panel layout-panel-inspector">
+      <Card className="layout-inspector layout-panel layout-panel-inspector" data-guide="layout-inspector">
         <div className="layout-panel-head">
           <div><h2>Propiedades</h2><p className="help">Ajusta el elemento seleccionado.</p></div>
           {current&&<Badge className="layout-kind-badge">{KindIcon&&<KindIcon size={12}/>}{elementKind(current.kind).label}</Badge>}

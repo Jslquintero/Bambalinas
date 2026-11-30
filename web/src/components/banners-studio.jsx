@@ -23,6 +23,7 @@ import { Badge, Button, Card, Dialog, Input, Select, Switch } from './ui';
 import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
 import { OutputLinks, OutputToolbar } from './output-controls';
 import { EditorViewSwitch } from './editor-view-switch';
+import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
 import {
@@ -424,6 +425,14 @@ export function BannersStudio({ tool, api, notice, online }) {
   const editing = ads.find(ad => ad.id === editingId) ?? null;
   const removing = ads.find(ad => ad.id === removingId) ?? null;
   const interval = Number(config.interval) || 8;
+  const guide = useModuleGuide('banners', {
+    tool,
+    online,
+    url,
+    notice,
+    copyMessage: 'Enlace de Ad Banner Rotator copiado.',
+    actions: { setup: openPicker },
+  });
 
   const setDimension = (key, value) => setConfig(previous => ({ ...previous, [key]: value }));
 
@@ -547,7 +556,7 @@ export function BannersStudio({ tool, api, notice, online }) {
   }
 
   return <div className="banner-editor editor-workspace">
-    <header className="editor-workspace-header banner-header">
+    <header className="editor-workspace-header banner-header" data-guide="banners-header">
       <div className="banner-heading-block">
         <span className="banner-heading-icon"><GalleryHorizontal size={21}/></span>
         <div>
@@ -556,13 +565,15 @@ export function BannersStudio({ tool, api, notice, online }) {
         </div>
       </div>
       <OutputToolbar title="Salida del directo" description="Añade esta fuente de navegador al directo. Funciona con uno o varios anuncios, sin conectar TikTok.">
-        <OutputLinks notice={notice} url={url} message="Enlace de Ad Banner Rotator copiado." iconSize={15} size="sm"/>
+        <ModuleGuideButton guide={guide}/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Ad Banner Rotator copiado." iconSize={15} size="sm" onCopied={guide.markCopy}/>
       </OutputToolbar>
     </header>
+    <ModuleGuide guide={guide}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Anuncios" monitorLabel="Vista previa"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="banner-settings editor-workspace-settings">
-        <div className="banner-summary">
+        <div className="banner-summary" data-guide="banners-summary">
           <div className="banner-summary-copy">
             <h2>Anuncios y rotación</h2>
             <p className="help">{rotation.count > 1
@@ -579,7 +590,7 @@ export function BannersStudio({ tool, api, notice, online }) {
           </div>
         </div>
 
-        <section className="banner-section">
+        <section className="banner-section" data-guide="banners-list">
           <div className="banner-section-heading">
             <div>
               <h3>Anuncios del espacio</h3>
@@ -623,7 +634,7 @@ export function BannersStudio({ tool, api, notice, online }) {
           </section>
         </section>
 
-        <section className="banner-section">
+        <section className="banner-section" data-guide="banners-timing">
           <div className="banner-section-heading">
             <div>
               <h3>Ritmo y transición</h3>
@@ -652,7 +663,7 @@ export function BannersStudio({ tool, api, notice, online }) {
           </div>
         </section>
 
-        <details className="banner-design-section" open>
+        <details className="banner-design-section" open data-guide="banners-design">
           <summary>
             <span className="banner-design-summary">
               <span>
@@ -762,7 +773,7 @@ export function BannersStudio({ tool, api, notice, online }) {
         </div>
       </Card>
 
-      <div className="banner-monitor editor-workspace-monitor">
+      <div className="banner-monitor editor-workspace-monitor" data-guide="banners-preview">
         <Card className="banner-preview-card">
           <div className="banner-panel-heading">
             <div>

@@ -20,6 +20,7 @@ import { Badge, Button, Card, Dialog, Input, Select, Switch, Tabs, TabsContent, 
 import { Field, Toggle } from './fields';
 import { OutputLinks, OutputToolbar } from './output-controls';
 import { EditorViewSwitch } from './editor-view-switch';
+import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
 import { NotificationFontResource } from './notification-fonts';
@@ -588,6 +589,14 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   const editing = config.channels.find(channel => channel.id === editingId) ?? null;
   const previewed = editing ?? rotation.channel;
   const removing = config.channels.find(channel => channel.id === removingId) ?? null;
+  const guide = useModuleGuide('social', {
+    tool,
+    online,
+    url,
+    notice,
+    copyMessage: 'Enlace de Social Media Rotator copiado.',
+    actions: { setup: openPicker },
+  });
 
   const availablePlatforms = socialPlatforms.filter(platform => !config.channels.some(channel => channel.platform === platform.id));
 
@@ -735,7 +744,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   }
 
   return <div className="social-editor editor-workspace">
-    <header className="editor-workspace-header social-header">
+    <header className="editor-workspace-header social-header" data-guide="social-header">
       <div className="social-heading-block">
         <span className="social-heading-icon"><Share2 size={21}/></span>
         <div>
@@ -744,13 +753,15 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
         </div>
       </div>
       <OutputToolbar title="Salida del directo" description="Añade esta fuente de navegador al directo. La rotación funciona sin conectar TikTok.">
-        <OutputLinks notice={notice} url={url} message="Enlace de Social Media Rotator copiado." iconSize={15} size="sm"/>
+        <ModuleGuideButton guide={guide}/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Social Media Rotator copiado." iconSize={15} size="sm" onCopied={guide.markCopy}/>
       </OutputToolbar>
     </header>
+    <ModuleGuide guide={guide}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Redes" monitorLabel="Vista previa"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="social-settings editor-workspace-settings">
-        <div className="social-summary">
+        <div className="social-summary" data-guide="social-summary">
           <div className="social-summary-copy">
             <h2>Redes</h2>
             <p className="help">Selecciona una red para verla. Usa Editar para cambiar su tarjeta.</p>
@@ -765,7 +776,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
           </div>
         </div>
 
-        <section className="social-section">
+        <section className="social-section" data-guide="social-channels">
           <div className="social-channel-list">
             {config.channels.map((channel, index) => <ChannelRow key={channel.id} channel={channel} index={index} count={config.channels.length}
               format={layoutLabel(resolveSocialLayout(config, channel))}
@@ -786,7 +797,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
           </div>}
         </section>
 
-        <section className="social-section">
+        <section className="social-section" data-guide="social-rotation">
           <div className="social-section-heading"><h3>Rotación</h3></div>
           <div className="social-rotation-controls">
             <Field label="Intervalo · segundos">{id => <Input id={id} type="number" min="2" max="120" value={config.interval}
@@ -814,7 +825,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
         </div>
       </Card>
 
-      <div className="social-monitor editor-workspace-monitor">
+      <div className="social-monitor editor-workspace-monitor" data-guide="social-preview">
         <Card className="social-preview-card">
           <div className="social-panel-heading">
             <div>

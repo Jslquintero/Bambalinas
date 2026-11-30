@@ -4,6 +4,7 @@ import { WidgetCssEditor } from './css-reference';
 import { downloadFile } from '../lib/download-file';
 import { DownloadButton } from './ui/download-button';
 import { OutputLinks, OutputToolbar } from './output-controls';
+import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
 import { createPortal } from 'react-dom';
 import boardCSS from './auction.css?raw';
 import { validateThemeCSS } from '../../../shared/custom-themes';
@@ -111,17 +112,28 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
   const leader = demo ? demoRows[0] : tool.leader;
   const total = demo ? demoTotal : tool.total || 0;
   const participants = demo ? demoRows.length : tool.participants || 0;
+  const guide = useModuleGuide('auction', {
+    tool,
+    connected,
+    online,
+    url,
+    notice,
+    copyMessage: 'Enlace de Subasta copiado.',
+    actions: { start: () => api('auction/start') },
+  });
 
   return <div className="auction-editor editor-workspace">
-    <header className="editor-workspace-header">
+    <header className="editor-workspace-header" data-guide="auction-header">
       <h1 className="editor-workspace-title">Subasta</h1>
       <OutputToolbar connected={connected} description={connected ? 'Recibiendo pujas del LIVE.' : 'Conecta TikTok para recibir pujas.'}>
-        <OutputLinks notice={notice} url={url} message="Enlace de Subasta copiado." iconSize={15} size="sm"/>
+        <ModuleGuideButton guide={guide}/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Subasta copiado." iconSize={15} size="sm" onCopied={guide.markCopy}/>
       </OutputToolbar>
     </header>
+    <ModuleGuide guide={guide}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Diseño" monitorLabel="Vista previa y control"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
-      <Card className="auction-settings editor-workspace-settings">
+      <Card className="auction-settings editor-workspace-settings" data-guide="auction-design">
         <div className="auction-editor-heading"><h2>Diseño de la subasta</h2><Toggle name="enabled" label="Mostrar subasta en el directo" settings={config} update={update}/></div>
         <div className="auction-editor-fields">
           <Field label="Estilo">{id => <Select id={id} value={config.style || 'classic'} onChange={event => { const style = event.target.value; setConfig(current => ({ ...current, ...auctionPresets[style], style })); }}>{auctionStyles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
@@ -157,14 +169,14 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
         <p role="status" className={error ? 'error' : 'help'}>{error || (saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada')}</p>
       </Card>
       <div className="auction-monitor editor-workspace-monitor">
-        <Card>
+        <Card data-guide="auction-preview">
           <div className="auction-editor-heading"><h2>Vista previa</h2><Toggle name="demo" label="Ver ejemplo (solo vista previa)" settings={{ demo }} update={(_, value) => setDemo(value)}/></div>
           <AutoFitPreview width={config.width} className={'auction-preview auction-preview-' + config.position.split('-')[1]}>
             <AuctionBoard key={demo ? 'demo' : 'live'} config={config} ranking={ranking} total={total} participants={participants} leader={leader}
               winner={demo ? demoRows[0] : tool.winner} status={demo ? 'live' : status} round={demo ? 1 : tool.round} itemTitle={demo ? config.itemTitle : tool.itemTitle} endsAt={demo ? previewEndsAt : tool.endsAt} preview/>
           </AutoFitPreview>
         </Card>
-        <Card>
+        <Card data-guide="auction-control">
           <div className="auction-editor-heading"><h2>Control de la subasta</h2><Badge className={status === 'live' ? 'success' : ''}>{statusText[status]}</Badge></div>
           <p className="auction-totals"><strong>Ronda {tool.round || 0}</strong><span>{tool.channel && '@' + tool.channel}</span><span><strong>{number(tool.total)}</strong> diamantes</span><span><strong>{number(tool.participants)}</strong> pujas</span></p>
           <p className="help">{tool.updatedAt ? 'Última puja a las ' + new Date(tool.updatedAt).toLocaleTimeString('es') : 'Esperando la primera puja'}</p>
