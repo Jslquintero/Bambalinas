@@ -4,7 +4,16 @@ mod server;
 mod updates;
 
 use server::{ADDRESS, Installation, Server, URL};
-use std::{fs, net::TcpListener, path::PathBuf, sync::Mutex, thread, time::Instant};
+use std::{
+    collections::hash_map::DefaultHasher,
+    fs,
+    hash::{Hash, Hasher},
+    net::TcpListener,
+    path::{Path, PathBuf},
+    sync::Mutex,
+    thread,
+    time::Instant,
+};
 use tauri::{
     App, AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder,
     menu::{MenuBuilder, SubmenuBuilder},
@@ -20,6 +29,7 @@ const SPLASH_MINIMUM: std::time::Duration = std::time::Duration::from_millis(140
 struct Studio {
     installation: Installation,
     server: Mutex<Option<Server>>,
+    output_windows: Mutex<()>,
     checking_updates: std::sync::atomic::AtomicBool,
 }
 
@@ -53,6 +63,113 @@ fn message(app: &AppHandle, text: impl Into<String>, kind: MessageDialogKind) {
         .title("Stream Buddy")
         .kind(kind)
         .blocking_show();
+}
+
+fn download_name(filename: &str) -> String {
+    const RESERVED: [&str; 22] = [
+        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7",
+        "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    ];
+    let base = Path::new(filename)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("stream-buddy");
+    let mut name: String = base
+        .chars()
+        .map(|character| {
+            if character.is_control() || matches!(character, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') {
+                '-'
+            } else {
+                character
+            }
+        })
+        .collect();
+    name = name.trim_matches(|character| character == ' ' || character == '.').to_string();
+    if name.is_empty() {
+        return "stream-buddy".into();
+    }
+    let stem = name.split('.').next().unwrap_or_default().to_ascii_uppercase();
+    if RESERVED.contains(&stem.as_str()) {
+        name.insert(0, '_');
+    }
+    name
+}
+
+fn download_filter(name: &str) -> Option<(&'static str, &'static str)> {
+    match Path::new(name)
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("json") => Some(("Archivo JSON", "json")),
+        Some("css") => Some(("Archivo CSS", "css")),
+        Some("txt") => Some(("Archivo de texto", "txt")),
+        _ => None,
+    }
+}
+
+/// Guarda una descarga generada por el panel usando el diálogo nativo de Windows.
+#[tauri::command]
+async fn save_download_file(
+    app: AppHandle,
+    filename: String,
+    content: String,
+) -> Result<Option<String>, String> {
+    let filename = download_name(&filename);
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title("Guardar archivo")
+        .set_file_name(&filename);
+    if let Some((label, extension)) = download_filter(&filename) {
+        dialog = dialog.add_filter(label, &[extension]);
+    }
+    let Some(target) = dialog
+        .blocking_save_file()
+        .and_then(|path| path.into_path().ok())
+    else {
+        return Ok(None);
+    };
+    fs::write(&target, content)
+        .map_err(|error| format!("No se pudo guardar el archivo: {error}"))?;
+    Ok(Some(target.to_string_lossy().into_owned()))
+}
+
+fn output_label(url: &str) -> String {
+    let mut hasher = DefaultHasher::new();
+    url.hash(&mut hasher);
+    format!("output-{:016x}", hasher.finish())
+}
+
+fn build_output_window(app: &AppHandle, url: &str) -> Result<(), String> {
+    let parsed = tauri::Url::parse(url)
+        .map_err(|_| "La salida no tiene un enlace válido.".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("La salida debe usar un enlace HTTP o HTTPS.".into());
+    }
+    let label = output_label(parsed.as_str());
+    if let Some(window) = app.get_webview_window(&label) {
+        let _ = window.show();
+        let _ = window.unminimize();
+        return window.set_focus().map_err(|error| error.to_string());
+    }
+    let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(parsed))
+        .title("Salida · Stream Buddy")
+        .inner_size(960.0, 600.0)
+        .min_inner_size(320.0, 240.0)
+        .build()
+        .map_err(|error| error.to_string())?;
+    let _ = window.show();
+    window.set_focus().map_err(|error| error.to_string())
+}
+
+/// Abre una salida local en una ventana propia y reutiliza la que ya esté abierta.
+#[tauri::command]
+async fn open_output_window(app: AppHandle, url: String) -> Result<(), String> {
+    let studio = app.state::<Studio>();
+    let _guard = studio.output_windows.lock().expect("output window lock");
+    build_output_window(&app, &url)
 }
 
 fn select_import(app: &AppHandle, local: &std::path::Path) -> Option<PathBuf> {
@@ -106,8 +223,15 @@ fn launch(app: &AppHandle) -> Result<(), String> {
             false
         })
         .on_new_window(move |url, _| {
-            if url.origin() == popup_origin || url.as_str() == "about:blank" {
-                return NewWindowResponse::Allow;
+            if url.origin() == popup_origin {
+                let target = url.to_string();
+                let app = popups.clone();
+                std::thread::spawn(move || {
+                    let studio = app.state::<Studio>();
+                    let _guard = studio.output_windows.lock().expect("output window lock");
+                    let _ = build_output_window(&app, &target);
+                });
+                return NewWindowResponse::Deny;
             }
             if matches!(url.scheme(), "http" | "https") {
                 let _ = popups.opener().open_url(url.as_str(), None::<&str>);
@@ -141,6 +265,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             local,
         },
         server: Mutex::new(None),
+        output_windows: Mutex::new(()),
         checking_updates: false.into(),
     });
     let menu = SubmenuBuilder::new(app, "Stream Buddy")
@@ -222,7 +347,11 @@ fn main() {
                 .body(SPLASH_HTML.as_bytes().to_vec())
                 .expect("valid splash response")
         })
-        .invoke_handler(tauri::generate_handler![check_updates])
+        .invoke_handler(tauri::generate_handler![
+            check_updates,
+            save_download_file,
+            open_output_window
+        ])
         .setup(setup)
         .on_window_event(|window, event| {
             if window.label() == "main" {

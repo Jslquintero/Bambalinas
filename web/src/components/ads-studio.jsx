@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Copy, ExternalLink, Play, RefreshCw, Square, Trash2
 import { Button, Card, Input, Select } from './ui';
 import { CopyLinkButton } from './output-controls';
 import { useOutputOrigin } from '../hooks/use-output-origin';
+import { isDesktopApp, openOutput as openOutputWindow } from '../lib/desktop';
 import { useStudio } from '../hooks/use-studio';
 import { sceneKeys } from '../../../shared/scene-keys';
 import './ads.css';
@@ -148,7 +149,16 @@ export function AdsStudio({ tool, token, api, notice, outputConnected }) {
       notice(count === 1 ? 'Video eliminado.' : count + ' videos eliminados.');
     }
   }
-  function openOutput() {
+  async function openOutput() {
+    if (isDesktopApp()) {
+      try {
+        await openOutputWindow(new URL(tool.url, base).href);
+        return true;
+      } catch (error) {
+        notice(error?.message || 'No se pudo abrir la salida.', { type: 'error' });
+        return false;
+      }
+    }
     return api('ads/open-output');
   }
   async function testOutput() {

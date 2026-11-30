@@ -1,4 +1,5 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
+import { isDesktopApp, openOutput } from '../lib/desktop';
 import { MediaFileField } from './ui/file-picker';
 import { OutputLinks, OutputToolbar } from './output-controls';
 import { useEffect, useRef, useState } from 'react';
@@ -344,9 +345,19 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
     notice('Cambios descartados.', { type: 'info' });
   }
   async function testOutput(id) {
-    const output = window.open(id === '!comandos' ? listUrl : url, id === '!comandos' ? 'live-studio-commands-list' : 'live-studio-commands-output');
-    if (!output) { notice('Permite las ventanas emergentes para abrir la salida de comandos.', { type: 'warning' }); return; }
-    output.focus();
+    const target = id === '!comandos' ? listUrl : url;
+    if (isDesktopApp()) {
+      try {
+        await openOutput(target);
+      } catch (error) {
+        notice(error?.message || 'No se pudo abrir la salida de comandos.', { type: 'error' });
+        return;
+      }
+    } else {
+      const output = window.open(target, id === '!comandos' ? 'live-studio-commands-list' : 'live-studio-commands-output');
+      if (!output) { notice('Permite las ventanas emergentes para abrir la salida de comandos.', { type: 'warning' }); return; }
+      output.focus();
+    }
     if (!dirty || await save()) {
       if (await api('commands/test', { id })) notice('Prueba enviada a la ventana de salida.');
     }

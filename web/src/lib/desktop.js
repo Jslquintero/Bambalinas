@@ -1,0 +1,31 @@
+function invoke(command, args) {
+  const call = typeof window !== 'undefined' ? window.__TAURI_INTERNALS__?.invoke : null;
+  if (typeof call !== 'function') throw new Error('Esta función solo está disponible en la aplicación de Windows.');
+  return call(command, args);
+}
+
+export function isDesktopApp() {
+  return typeof window !== 'undefined'
+    && Boolean(window.__STREAM_BUDDY_DESKTOP__)
+    && typeof window.__TAURI_INTERNALS__?.invoke === 'function';
+}
+
+export async function saveDownloadFile(filename, content) {
+  return invoke('save_download_file', { filename, content: String(content) });
+}
+
+export function outputPreviewURL(url) {
+  const target = new URL(url, window.location.href);
+  const panel = new URL(window.location.href);
+  if (target.protocol === 'http:' || target.protocol === 'https:') {
+    target.protocol = panel.protocol;
+    target.host = panel.host;
+  }
+  return target.href;
+}
+
+export async function openOutput(url) {
+  if (!isDesktopApp()) return false;
+  await invoke('open_output_window', { url: outputPreviewURL(url) });
+  return true;
+}

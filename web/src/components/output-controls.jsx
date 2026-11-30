@@ -1,4 +1,5 @@
 import { Copy, ExternalLink } from 'lucide-react';
+import { isDesktopApp, openOutput } from '../lib/desktop';
 import { Badge, Button, Card } from './ui';
 
 export function CopyLinkButton({ url, notice, message = 'Enlace copiado.', fallback = 'Enlace', children, variant = 'outline', size, 'aria-label': ariaLabel }) {
@@ -14,12 +15,17 @@ export function CopyLinkButton({ url, notice, message = 'Enlace copiado.', fallb
 }
 
 export function OutputLinks({ url, notice, message, fallback, copyLabel = 'Copiar salida', openLabel = 'Abrir salida', iconSize, size, variant = 'outline' }) {
+  const open = event => {
+    if (!isDesktopApp()) return;
+    event.preventDefault();
+    openOutput(url).catch(error => notice?.(error?.message || 'No se pudo abrir la salida.', { type: 'error' }));
+  };
   return <>
     <CopyLinkButton url={url} notice={notice} message={message} fallback={fallback} size={size} variant={variant}>
       {iconSize && <Copy size={iconSize}/>}{copyLabel}
     </CopyLinkButton>
     <Button asChild variant={variant} size={size}>
-      <a href={url} target="_blank" rel="noopener noreferrer">{iconSize && <ExternalLink size={iconSize}/>}{openLabel}</a>
+      <a href={url} target="_blank" rel="noopener noreferrer" onClick={open}>{iconSize && <ExternalLink size={iconSize}/>}{openLabel}</a>
     </Button>
   </>;
 }

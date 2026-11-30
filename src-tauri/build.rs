@@ -1,7 +1,8 @@
 fn main() {
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(
-            tauri_build::AppManifest::new().commands(&["check_updates"]),
+            tauri_build::AppManifest::new()
+                .commands(&["check_updates", "save_download_file", "open_output_window"]),
         ),
     )
     .expect("failed to run tauri-build");

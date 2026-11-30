@@ -72,7 +72,8 @@ export function LayoutLibrary({document,tool,api,notice,open,compositionId,busy,
       }
       const json=serializeLayoutFile(title,document,backgroundData,imageAssets);
       if(new Blob([json]).size>maxLayoutFileBytes)throw new Error('El layout exportado supera 100 MB. Reduce el tamaño de los GIF o imágenes.');
-      downloadFile(filename, json, 'application/json');
+      const result=await downloadFile(filename, json, 'application/json');
+      if(result.saved)notice('Layout exportado.');
     }catch(error){notice(error.message,{type:'error'});}finally{setWorking(false);setProgress('');}
   };
   const manage = async (event, item) => {

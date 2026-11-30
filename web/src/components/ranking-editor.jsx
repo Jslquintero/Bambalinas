@@ -284,8 +284,14 @@ export function RankingEditor({
           {tool.error && <p className="error">{tool.error}</p>}
           <div className="actions ranking-actions">
             <DownloadButton disabled={!online} onClick={async () => {
-              const data = await api(meta.exportAction);
-              if (data) downloadFile(meta.exportFile, JSON.stringify(data, null, 2), 'application/json');
+              try {
+                const data = await api(meta.exportAction);
+                if (!data) return;
+                const result = await downloadFile(meta.exportFile, JSON.stringify(data, null, 2), 'application/json');
+                if (result.saved) notice('Scoreboard guardado.');
+              } catch (error) {
+                notice(error?.message || 'No se pudo guardar el scoreboard.', { type: 'error' });
+              }
             }}>Descargar scoreboard</DownloadButton>
             {reset
               ? <div className="ranking-confirm" role="alert">

@@ -175,7 +175,16 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
               ? <Button disabled={!online} onClick={() => act('auction/end', 'Subasta cerrada.')}><Square size={15}/>Cerrar subasta</Button>
               : <Button disabled={!online} onClick={() => act('auction/start', 'Subasta iniciada.')}><Play size={15}/>{status === 'ended' ? 'Nueva ronda' : 'Iniciar subasta'}</Button>}
             <Button variant="outline" size="sm" disabled={!online} onClick={() => act('auction/next', 'Nueva ronda iniciada.')}><SkipForward size={15}/>Siguiente ronda</Button>
-            <DownloadButton disabled={!online} onClick={async () => { const data = await api('auction/export'); if (data) downloadFile('subasta-ronda-' + (tool.round || 0) + '.json', JSON.stringify(data, null, 2), 'application/json'); }}>Descargar resultados</DownloadButton>
+            <DownloadButton disabled={!online} onClick={async () => {
+              try {
+                const data = await api('auction/export');
+                if (!data) return;
+                const result = await downloadFile('subasta-ronda-' + (tool.round || 0) + '.json', JSON.stringify(data, null, 2), 'application/json');
+                if (result.saved) notice('Resultados de la subasta guardados.');
+              } catch (error) {
+                notice(error?.message || 'No se pudieron guardar los resultados.', { type: 'error' });
+              }
+            }}>Descargar resultados</DownloadButton>
           </div>
           {reset ? <div className="auction-reset-confirm" role="alert"><p>¿Reiniciar la subasta? Se borrarán las pujas y los ganadores; el diseño se conservará.</p><div className="actions"><Button disabled={!online} onClick={async () => { if (await api('auction/reset')) { setReset(false); notice('Subasta reiniciada.'); } }}>Confirmar reinicio</Button><Button variant="outline" onClick={() => setReset(false)}>Cancelar</Button></div></div>
             : <Button variant="outline" size="sm" disabled={!online} onClick={() => setReset(true)}><RotateCcw size={16}/>Reiniciar subasta</Button>}

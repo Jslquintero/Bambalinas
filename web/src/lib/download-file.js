@@ -1,4 +1,10 @@
-export function downloadFile(filename, content, type) {
+import { isDesktopApp, saveDownloadFile } from './desktop.js';
+
+export async function downloadFile(filename, content, type) {
+  if (isDesktopApp()) {
+    const path = await saveDownloadFile(filename, content);
+    return { saved: Boolean(path), path: path || null };
+  }
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement('a');
   link.href = url;
@@ -10,4 +16,5 @@ export function downloadFile(filename, content, type) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  return { saved: true, path: null };
 }

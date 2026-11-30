@@ -18,5 +18,5 @@ export async function readThemeFile(file) {
 export function downloadThemeCSS(theme) {
   const css=validateThemeCSS(theme.css);
   const slug=theme.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'tema';
-  downloadFile('overlay-'+slug+'.css', css, 'text/css;charset=utf-8');
+  return downloadFile('overlay-'+slug+'.css', css, 'text/css;charset=utf-8');
 }
