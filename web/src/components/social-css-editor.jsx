@@ -4,12 +4,14 @@ import { Button, Input } from './ui';
 import { ToggleRow } from './fields';
 import { resolveSocialDesign, socialLayouts, socialStyles } from '../../../modules/social/config';
 import { socialCardCss, socialCardProperties, socialCustomCss } from '../../../modules/social/css';
+import { widgetThemeAppearance } from '../../../shared/widget-themes';
 import { CssReference } from './css-reference';
+import { WidgetThemeTools } from './widget-theme-tools';
 
 const styleLabel = id => socialStyles.find(([value]) => value === id)?.[1] ?? 'Limpio';
 const layoutLabel = id => socialLayouts.find(([value]) => value === id)?.[1] ?? 'Tarjeta · completa';
 
-export function SocialCssEditor({ config, channel, update, notice }) {
+export function SocialCssEditor({ config, channel, update, notice, onThemeImport }) {
   const [templateName, setTemplateName] = useState('');
   const design = resolveSocialDesign(config, channel);
   const style = design.style;
@@ -73,6 +75,8 @@ export function SocialCssEditor({ config, channel, update, notice }) {
       <Button type="button" variant="outline" size="sm" disabled={!css} onClick={() => change('')}>Restaurar CSS de este tema</Button>
       <span>{css.length.toLocaleString('es')} / 12 000</span>
     </div>
+    {onThemeImport && <WidgetThemeTools widget="social" style={style} css={css} appearance={widgetThemeAppearance('social', design)}
+      onImport={onThemeImport} notice={notice}/>}
     <CssReference className="social-css-help"
       selectors={['.social-stage', '.social-card', '.social-icon', '.social-copy', '.social-heading', '.social-label', '.social-handle', '.social-media', '.social-media img', '.social-media-scrim', '.social-qr', '.social-progress', '.social-progress > i', '.social-glow']}
       variables={Object.keys(socialCardProperties(design, channel))}/>

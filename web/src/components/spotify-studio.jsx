@@ -8,6 +8,7 @@ import { ModuleHeader } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { appearanceDefaults, spotifySize, validateSpotifyConfig } from '../../../shared/spotify';
+import { applySpotifyWidgetTheme } from '../../../shared/widget-themes';
 import { SpotifyCoverSettings, SpotifyDesignSettings } from './spotify-appearance';
 import { SpotifyCssEditor } from './spotify-css-editor';
 import { SpotifyPreview } from './spotify-playback';
@@ -157,7 +158,8 @@ export function SpotifyStudio({ tool, api, notice, online }) {
             { id: 'design', label: 'Diseño', icon: Palette, content: <SpotifyDesignSettings config={config} update={update}/> },
             { id: 'cover', label: 'Carátula', icon: Image, content: <SpotifyCoverSettings config={config} update={update} notice={notice}/> },
             { id: 'visibility', label: 'Visibilidad', icon: Eye, content: <SpotifyVisibilitySettings config={config} update={update}/> },
-            { id: 'advanced', label: 'Avanzado', icon: Code2, content: <SpotifyCssEditor config={config} update={update}/> },
+            { id: 'advanced', label: 'Avanzado', icon: Code2, content: <SpotifyCssEditor config={config} update={update} notice={notice}
+              onThemeImport={theme => setDraft(previous => applySpotifyWidgetTheme({ ...appearanceDefaults, ...previous }, theme))}/> },
           ]}
         />
       </Card>

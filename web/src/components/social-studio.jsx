@@ -46,6 +46,7 @@ import {
   resolveSocialDesign,
 } from '../../../modules/social/config';
 import { socialCardProperties, socialCustomCss } from '../../../modules/social/css';
+import { applySocialWidgetTheme } from '../../../shared/widget-themes';
 import { SocialCssEditor } from './social-css-editor';
 import { SocialFormatSettings, SocialIconSettings, SocialImageSettings, SocialQrSettings, SocialStyleSettings, SocialTextSettings, socialPhotoCovers, socialPhotoLayouts } from './social-channel-design';
 import { SocialPlatformIcon, streamBuddyBars } from './social-icons';
@@ -388,7 +389,7 @@ function ChannelRow({ channel, format, index, count, active, online, locked, onP
 }
 
 function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fonts, api, notice, online,
-  saving, dirty, error, uploading, onClose, onEdit, onDuplicate, onUpload, updateShared, updateDesign }) {
+  saving, dirty, error, uploading, onClose, onEdit, onDuplicate, onUpload, updateShared, updateDesign, onThemeImport }) {
   useDialogDismiss(open, onClose);
   const first = useRef(null);
   const [tab, setTab] = useState('network');
@@ -480,7 +481,7 @@ function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fo
           <SocialStyleSettings design={design} update={update}/>
         </TabsContent>
         <TabsContent value="css">
-          <SocialCssEditor config={config} channel={channel} update={update} notice={notice}/>
+          <SocialCssEditor config={config} channel={channel} update={update} notice={notice} onThemeImport={onThemeImport}/>
         </TabsContent>
       </Tabs>
       <aside className="social-dialog-preview">
@@ -858,6 +859,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
       <ChannelEditorDialog key={editingId} open={Boolean(editing)} channel={editing} config={config}
         count={config.channels.length} cycle={rotation.cycle} progress={rotation.count > 1} fonts={fonts} api={api} notice={notice} online={online}
         saving={saving} dirty={dirty} error={error} uploading={uploading} updateShared={update} updateDesign={updateDesign}
+        onThemeImport={theme => { if (editing) setConfig(previous => applySocialWidgetTheme(previous, editing.id, theme)); }}
         onClose={closeChannelEditor}
         onEdit={(id, patch) => patch.platform ? changePlatform(config.channels.find(channel => channel.id === id), patch.platform) : editChannel(id, patch)}
         onDuplicate={duplicateChannel}

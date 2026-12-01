@@ -10,6 +10,7 @@ import { ModuleTourButton } from './module-tour';
 import { createPortal } from 'react-dom';
 import boardCSS from './auction.css?raw';
 import { validateThemeCSS } from '../../../shared/custom-themes';
+import { applySimpleWidgetTheme, widgetThemeAppearance } from '../../../shared/widget-themes';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Code2, Crown, Gavel, Play, RotateCcw, Ruler, SkipForward, Sparkles, Square, Timer, Trophy } from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from './ui';
@@ -176,7 +177,9 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
                 <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
                   enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
                   selector=".auction-board" properties={boardStyle('auction', config)}
-                  selectors={['head', 'title', 'round', 'status', 'lot', 'lot-label', 'lot-name', 'current', 'current-crown', 'current-label', 'winner', 'value', 'empty', 'clock', 'sold', 'rank', 'avatar', 'name', 'bid', 'total'].map(name => '.auction-' + name).concat('.auction-board > ol > li')}/>
+                  selectors={['head', 'title', 'round', 'status', 'lot', 'lot-label', 'lot-name', 'current', 'current-crown', 'current-label', 'winner', 'value', 'empty', 'clock', 'sold', 'rank', 'avatar', 'name', 'bid', 'total'].map(name => '.auction-' + name).concat('.auction-board > ol > li')}
+                  widget="auction" style={config.style} appearance={widgetThemeAppearance('auction', config)} notice={notice}
+                  onImportTheme={theme => setConfig(current => applySimpleWidgetTheme('auction', current, theme))}/>
               </div>,
             },
           ]}

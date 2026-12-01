@@ -3,8 +3,10 @@ import { Button, Input } from './ui';
 import { spotifyLabels } from './spotify-labels';
 import { CssReference } from './css-reference';
 import { spotifyCurrentCss } from './spotify-style';
+import { widgetThemeAppearance } from '../../../shared/widget-themes';
+import { WidgetThemeTools } from './widget-theme-tools';
 
-export function SpotifyCssEditor({ config, update }) {
+export function SpotifyCssEditor({ config, update, onThemeImport, notice }) {
   const style = config.playerStyle || 'compact';
   const css = config.customCss?.[style] || '';
   const change = value => update('customCss', { ...config.customCss, [style]: value });
@@ -28,6 +30,8 @@ export function SpotifyCssEditor({ config, update }) {
         <Button variant="outline" size="sm" disabled={!css} onClick={() => change('')}>Restaurar CSS de este diseño</Button>
         <span>{css.length.toLocaleString()} / 12 000</span>
       </div>
+      {onThemeImport && <WidgetThemeTools widget="spotify" style={style} css={css} appearance={widgetThemeAppearance('spotify', config)}
+        onImport={onThemeImport} notice={notice}/>}
       <CssReference selectors={['.music-widget', '.music-now', '.music-art', '.music-cover', '.music-track', '.music-info', '.music-title', '.music-artist', '.music-brand', '.music-progress', '.music-progress > span', '.music-time', '.music-equalizer', '.music-waveform', '.music-terminal-header', '.music-terminal-body', '.player-caption']}
         variables={['--card-background', '--card-text', '--card-muted', '--card-border', '--card-radius', '--music-accent', '--cd-bevel', '--cd-caption', '--cd-caption-text', '--cd-display', '--cd-raised', '--motion']}>
         <p className="help">Los selectores de carátula y ventana dependen del diseño. Usa <code>!important</code> para personalizar el acento.</p>

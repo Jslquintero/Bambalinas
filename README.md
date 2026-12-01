@@ -32,7 +32,7 @@ Usa **Perfil local** si quieres guardar voces, escenas y ajustes distintos para 
 
 Al abrir la aplicación, la pantalla de inicio comprueba si hay una versión nueva. También puedes buscarla cuando quieras con **Buscar actualización**, al final de la barra lateral, o desde el menú **Stream Buddy**. Si estás transmitiendo, elige **Más tarde** para que los overlays sigan funcionando.
 
-[Guía para quienes mantienen el proyecto](docs/publicar.md)
+[Comparte temas CSS de los widgets](docs/temas-widgets.md) · [Guía para quienes mantienen el proyecto](docs/publicar.md)
 
 ## Licencia
 

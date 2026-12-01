@@ -1,6 +1,7 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WidgetCssEditor } from './css-reference';
+import { applySimpleWidgetTheme, widgetThemeAppearance } from '../../../shared/widget-themes';
 import { EditorTabs } from './editor-tabs';
 import {
   ArrowDown,
@@ -745,7 +746,9 @@ export function BannersStudio({ tool, api, notice, online }) {
                     className="banner-css-input" selector=".bn-card" properties={bannerStyle(config)}
                     dynamicVariables={['--bn-ratio', '--bn-natural-w']}
                     extraVariables={['--bn-avail-w', '--bn-avail-h']}
-                    selectors={['.bn-media', '.bn-image', '.bn-broken', '.bn-tag', '.bn-caption', '.bn-progress', '.bn-progress > i']}/>
+                    selectors={['.bn-media', '.bn-image', '.bn-broken', '.bn-tag', '.bn-caption', '.bn-progress', '.bn-progress > i']}
+                    widget="banners" style={config.style} appearance={widgetThemeAppearance('banners', config)} notice={notice}
+                    onImportTheme={theme => setConfig(current => applySimpleWidgetTheme('banners', current, theme))}/>
                 </div>
               </>,
             },

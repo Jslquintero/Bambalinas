@@ -14,6 +14,8 @@ import { statLabels, tftStatLabels, tftHistoryStats, statFields, rankThemes, val
 import { OutputLinks } from './output-controls';
 import { ModuleHeader } from './module-header';
 import { ModuleTourButton } from './module-tour';
+import { riotThemePatch, widgetThemeAppearance } from '../../../shared/widget-themes';
+import { WidgetThemeTools } from './widget-theme-tools';
 import './riot.css';
 import { Code2, MonitorPlay, Palette, Pencil, Plus, Trash2 } from 'lucide-react';
 import './editor-tabs.css';
@@ -233,8 +235,9 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
   const removing = outputs.find(output => output.id === removingId) || null;
   async function updateDesign(patch) {
     setChangingFormat(true);
-    await riotApi('riot/output', { id:preview.id, ...patch });
+    const result = await riotApi('riot/output', { id:preview.id, ...patch });
     setChangingFormat(false);
+    return result;
   }
   async function removeOutput() {
     if (!removing || deleting) return;
@@ -295,6 +298,13 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
       {cssError && <p role="alert">{cssError}</p>}
       <div className="actions"><Button disabled={changingFormat || !!cssError || css === savedCss} onClick={() => updateDesign({stylesheet:css === rankStyles ? null : css})}>Guardar CSS</Button>
         <Button variant="outline" disabled={css === rankStyles} onClick={() => setCssDrafts({...cssDrafts,[preview.id]:rankStyles})}>Restaurar CSS original</Button></div>
+      <WidgetThemeTools widget="riot" style={preview.theme || 'original'} css={css} appearance={widgetThemeAppearance('riot', preview)}
+        hasCss={Boolean(preview.stylesheet || preview.customCss)} notice={notice}
+        onImport={async theme => {
+          const saved = await updateDesign(riotThemePatch(theme));
+          if (saved === false) throw new Error('No se pudo guardar el tema en esta salida.');
+          setCssDrafts(current => { const next = {...current}; delete next[preview.id]; return next; });
+        }}/>
     </div>}</TabsContent></Tabs></Card></div>
     <DeleteOutputDialog output={removing} deleting={deleting} onCancel={() => setRemovingId(null)} onConfirm={removeOutput}/>
     {editing && <OutputEditor initial={editing} tool={tool} api={riotApi} close={id => { if (typeof id === 'string') setSelected(id); setEditing(null); }}/>}

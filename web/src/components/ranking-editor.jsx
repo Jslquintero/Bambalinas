@@ -4,6 +4,7 @@ import { boardStyle } from '../lib/widget-css';
 import { WidgetCssEditor } from './css-reference';
 import { EditorTabs } from './editor-tabs';
 import { AutoFitPreview } from './auto-fit-preview';
+import { applySimpleWidgetTheme, widgetThemeAppearance } from '../../../shared/widget-themes';
 import { Code2, Gift, Heart, MapPin, RotateCcw, Ruler, Sparkles } from 'lucide-react';
 import { downloadFile } from '../lib/download-file';
 import { DownloadButton } from './ui/download-button';
@@ -243,7 +244,9 @@ export function RankingEditor({
                   enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
                   selector={`.${variant}-board`} properties={boardStyle(variant, config)}
                   selectors={['rank', 'portrait', 'avatar', 'crown', 'name', 'score', 'empty', variant === 'likes' ? 'heart' : 'gift'].map(name => `.${variant}-${name}`).concat([`.${variant}-board > header`, `.${variant}-board > ol > li`, `.${variant}-board > footer`])}
-                  extraVariables={['share', 'name-color', 'name-motion'].map(name => `--${variant}-${name}`)}/>
+                  extraVariables={['share', 'name-color', 'name-motion'].map(name => `--${variant}-${name}`)}
+                  widget={variant} style={config.style} appearance={widgetThemeAppearance(variant, config)} notice={notice}
+                  onImportTheme={theme => setConfig(current => applySimpleWidgetTheme(variant, current, theme))}/>
               </div>,
             },
           ]}
