@@ -22,12 +22,14 @@ async function mount(t, route) {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900' + route, runScripts: 'outside-only', pretendToBeVisual: true });
   t.after(() => dom.window.close());
   const { window } = dom;
-  let stream;
+  let stream, latest = null, offline = false, polls = 0;
   const requests = [];
   window.structuredClone = structuredClone;
+  window.__STREAM_BUDDY_POLL_MS__ = 5;
   window.EventSource = class { constructor() { stream = this; } close() {} };
   window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-  window.fetch = async (url, options) => {
+  window.fetch = async (url, options = {}) => {
+    if (String(url).startsWith('/api/output')) { polls += 1; if (offline) throw new Error('sin conexión'); return { ok: true, status: 200, headers: { get: () => null }, json: async () => structuredClone(latest ?? { tools: {} }) }; }
     const body = JSON.parse(options.body);
     requests.push({ url, body });
     const responses = {
@@ -38,12 +40,12 @@ async function mount(t, route) {
   };
   const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
   window.eval(fs.readFileSync(new URL('../dist' + html.match(/src="([^"]+\.js)"/)[1], import.meta.url), 'utf8'));
-  await until(() => stream);
+  await until(() => stream || polls > 0);
   return {
     window,
     requests,
-    publish: state => stream.onmessage({ data: JSON.stringify(state) }),
-    disconnect: () => stream.onerror(),
+    publish: state => { latest = state; offline = false; if (stream) stream.onmessage({ data: JSON.stringify(state) }); },
+    disconnect: () => { if (stream) stream.onerror(); else offline = true; },
   };
 }
 

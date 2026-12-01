@@ -17,9 +17,14 @@ async function setup(t, pathname, mode = 'api', pending = null, desktopCalls = n
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900' + pathname, runScripts: 'outside-only', pretendToBeVisual: true });
   t.after(() => dom.window.close()); const { window } = dom;
   if (pending) window.localStorage.setItem('live-studio.spotify.pending.v1',pending);
-  let stream; const requests = [];
+  let stream, latest = null, offline = false, polls = 0; const requests = [];
+  window.__STREAM_BUDDY_POLL_MS__ = 5;
   window.EventSource = class { constructor() { stream = this; } close() {} };
-  window.fetch = async (url, options) => { requests.push({ url, ...options }); return { ok: true, json: async () => ({ ok: true }) }; };
+  window.fetch = async (url, options = {}) => {
+    if (String(url).startsWith('/api/output')) { polls += 1; if (offline) throw new Error('sin conexión'); return { ok: true, status: 200, headers: { get: () => null }, json: async () => structuredClone(latest ?? { tools: {} }) }; }
+    requests.push({ url, ...options });
+    return { ok: true, json: async () => ({ ok: true }) };
+  };
   window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   if (desktopCalls) {
     window.__STREAM_BUDDY_DESKTOP__ = true;
@@ -27,11 +32,11 @@ async function setup(t, pathname, mode = 'api', pending = null, desktopCalls = n
   }
   const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8'), asset = html.match(/src="([^"]+\.js)"/)[1];
   window.eval(fs.readFileSync(new URL('../dist' + asset, import.meta.url), 'utf8'));
-  await until(() => stream);
+  await until(() => stream || polls > 0);
   const spotify = { running: true, connected: true, config: { mode, enabled: true, clientId: 'a'.repeat(32), hideWhenPaused: true, theme: 'dark' }, url: '/output/music#tiktok.studio', playback: { title: 'Canción de prueba', artist: 'Artista', playing: true, progress: 1000, duration: 200000, updatedAt: Date.now() } };
   const state = { token: 'csrf', settings: defaults, tools: { spotify, layout: {}, ads: {} }, tts: { resources: {} }, events: [] };
-  const publish = async () => { stream.onmessage({ data: JSON.stringify(state) }); await pause(); };
-  await publish(); return { window, state, spotify, publish, requests, getStream: () => stream };
+  const publish = async () => { latest = state; offline = false; if (stream) stream.onmessage({ data: JSON.stringify(state) }); await pause(); };
+  await publish(); return { window, state, spotify, publish, requests, getStream: () => stream ?? { onerror: () => { offline = true; } } };
 }
 test('Spotify panel preserves draft during updates and saves design; copies output', async t => {
   const f = await setup(t, '/music'), doc = f.window.document;

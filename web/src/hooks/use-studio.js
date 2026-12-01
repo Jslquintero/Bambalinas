@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+const outputPollMs = Number(globalThis.__STREAM_BUDDY_POLL_MS__) || 300;
+
 export function useStudio(output) {
   const [state, setState] = useState(null);
   const [toasts, setToasts] = useState([]);
@@ -45,11 +47,69 @@ export function useStudio(output) {
   }, []);
 
   useEffect(() => {
+    const restart = window.__STREAM_BUDDY_DESKTOP__ ? 'Vuelve a abrir Stream Buddy desde el menú Inicio.' : 'Abre Iniciar.cmd para volver a conectar el panel.';
+    if (output) {
+      // Las salidas consultan un endpoint ligero en vez de mantener un SSE abierto:
+      // así no consumen las 6 conexiones por host del navegador (TikTok/OBS).
+      let stopped = false, busy = false, offline = false, failures = 0, timer = null, inflight = null, etag = '', lastPayload = '';
+      const design = output === 'riot' ? new URLSearchParams(window.location.search).get('design') || 'principal' : '';
+      const url = '/api/output?tool=' + encodeURIComponent(output) + (design ? '&design=' + encodeURIComponent(design) : '');
+      const tick = async () => {
+        if (busy || stopped) return;
+        busy = true;
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        inflight = controller;
+        const timeout = controller ? setTimeout(() => controller.abort(), 4000) : null;
+        try {
+          const response = await fetch(url, { cache: 'no-store', signal: controller?.signal, headers: etag ? { 'If-None-Match': etag } : undefined });
+          if (response.status !== 304) {
+            if (!response.ok) throw new Error('No se pudo leer la salida.');
+            const next = await response.json();
+            if (!next || typeof next !== 'object' || !next.tools) throw new Error('Respuesta de salida inválida.');
+            etag = response.headers?.get?.('ETag') || '';
+            const payload = JSON.stringify(next);
+            if (payload !== lastPayload) {
+              lastPayload = payload;
+              current.current = next;
+              setState(next);
+            }
+          }
+          setOnline(true);
+          if (offline) notice('Conexión con el centro restablecida.', { type: 'success', key: 'connection' });
+          offline = false;
+          failures = 0;
+        } catch {
+          if (stopped) return;
+          failures += 1;
+          if (failures >= 2 && !offline) {
+            offline = true;
+            setOnline(false);
+            notice(`Sin conexión con Stream Buddy. ${restart}`, { type: 'error', key: 'connection', sticky: true });
+          }
+        } finally {
+          clearTimeout(timeout);
+          busy = false;
+          if (!stopped) timer = setTimeout(tick, outputPollMs);
+        }
+      };
+      const onVisible = () => {
+        if (document.visibilityState === 'visible' && !stopped) {
+          clearTimeout(timer);
+          void tick();
+        }
+      };
+      document.addEventListener('visibilitychange', onVisible);
+      void tick();
+      return () => {
+        stopped = true;
+        clearTimeout(timer);
+        inflight?.abort();
+        document.removeEventListener('visibilitychange', onVisible);
+      };
+    }
+    // El panel de control mantiene su única conexión SSE.
     let disconnected = false;
-    let rotating = false;
-    const design = output === 'riot' ? new URLSearchParams(window.location.search).get('design') || 'principal' : '';
-    const stream = new EventSource(output ? `/api/events?output=${output}` + (design ? '&design=' + encodeURIComponent(design) : '') : '/api/events');
-    if (output) stream.addEventListener?.('rotate', () => { rotating = true; });
+    const stream = new EventSource('/api/events');
     stream.onmessage = event => {
       try {
         const next = JSON.parse(event.data);
@@ -63,13 +123,8 @@ export function useStudio(output) {
       }
     };
     stream.onerror = () => {
-      if (rotating) {
-        rotating = false;
-        return;
-      }
       disconnected = true;
       setOnline(false);
-      const restart = window.__STREAM_BUDDY_DESKTOP__ ? 'Vuelve a abrir Stream Buddy desde el menú Inicio.' : 'Abre Iniciar.cmd para volver a conectar el panel.';
       notice(`Sin conexión con Stream Buddy. ${restart}`, { type: 'error', key: 'connection', sticky: true });
     };
     return () => stream.close();

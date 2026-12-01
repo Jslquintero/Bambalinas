@@ -183,15 +183,17 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
 
 test('live output has transparent window interiors in every theme, without editor placeholders', async t => {
  const dom=new JSDOM('<div id="root"></div>',{url:'http://127.0.0.1:17900/?layout-output=1#tiktok.studio',runScripts:'outside-only',pretendToBeVisual:true});t.after(()=>dom.window.close());
- const {window}=dom;let stream;
+ const {window}=dom;let stream,latest=null,polls=0;
+ window.__STREAM_BUDDY_POLL_MS__=5;
  window.EventSource=class{constructor(){stream=this;}close(){}};
  window.ResizeObserver=class{observe(){}disconnect(){}};
+ window.fetch=async(url,options={})=>String(url).startsWith('/api/output')?(polls++,{ok:true,status:200,headers:{get:()=>null},json:async()=>structuredClone(latest??{tools:{}})}):{ok:true,json:async()=>({ok:true})};
  Object.defineProperty(window.HTMLElement.prototype,'clientWidth',{get(){return this.classList.contains('layout-canvas')?640:0;}});
  Object.defineProperty(window.HTMLElement.prototype,'clientHeight',{get(){return this.classList.contains('layout-canvas')?360:0;}});
  const html=fs.readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
  const asset=html.match(/src="([^"]+\.js)"/)[1];
  window.eval(fs.readFileSync(new URL('../dist'+asset,import.meta.url),'utf8'));
- await until(()=>stream);
+ await until(()=>stream||polls>0);
  const {createVerticalLayout,themes,createIconRow}=await import('../shared/layout.js');
  const cameraColors={xp:'#b8e2f6',dark:'#303f59',neon:'#522672',minimal:'#f0f1f4'};
  for(const theme of Object.keys(themes)){
@@ -199,7 +201,7 @@ test('live output has transparent window interiors in every theme, without edito
    layout.elements.push(createIconRow('icons'));
    layout.elements.at(-1).icons[0].image='data:image/png;base64,aGVsbG8=';
    layout.elements.push({id:'messenger',kind:messengerCameraKind,title:'Cámara MSN Messenger',text:'',x:5,y:50,...messengerCameraDimensions(360,1080,1920),fontSize:26,hidden:false,frameAnimated:theme==='xp'});
-   stream.onmessage({data:JSON.stringify({tools:{layout:{document:layout}}})});
+   latest={tools:{layout:{document:layout}}};
    await until(()=>window.document.querySelector('.theme-'+theme));
    const plane=window.document.querySelector('.layout-plane');
    assert.equal(plane.style.width,'1080px');assert.equal(plane.style.height,'1920px');

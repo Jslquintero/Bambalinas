@@ -270,15 +270,20 @@ async function until(check,timeout=3500){const start=Date.now();while(!check()&&
 async function fixture(t,fetch,output=false,compositions){
   const path=typeof output==='string'?output:output?'/?layout-output=1':'/';
   const dom=new JSDOM('<div id="root"></div>',{url:'http://127.0.0.1:17900'+path,runScripts:'outside-only',pretendToBeVisual:true});t.after(()=>dom.window.close());
-  const {window}=dom;let stream;
+  const {window}=dom;let stream,latest=null,polls=0;
+  window.__STREAM_BUDDY_POLL_MS__=5;
   window.EventSource=class{constructor(){stream=this;}close(){}};
   window.ResizeObserver=class{observe(){}disconnect(){}};
-  window.fetch=fetch;
+  const request=fetch;
+  window.fetch=async(url,options={})=>{
+    if(String(url).startsWith('/api/output')){polls++;return {ok:true,status:200,headers:{get:()=>null},json:async()=>structuredClone(latest??{tools:{}})};}
+    return request(url,options);
+  };
   const html=fs.readFileSync(new URL('../dist/index.html',import.meta.url),'utf8'),asset=html.match(/src="([^"]+\.js)"/)[1];
   window.eval(fs.readFileSync(new URL('../dist'+asset,import.meta.url),'utf8'));
-  await until(()=>stream);
+  await until(()=>stream||polls>0);
   const state={token:'token',settings:defaults,tools:{layout:{revision:100,document:structuredClone(defaultLayout),compositions},ads:{}},tts:{resources:{},metrics:{}},events:[]};
-  const send=()=>stream.onmessage({data:JSON.stringify(state)});send();
+  const send=()=>{latest=state;if(stream)stream.onmessage({data:JSON.stringify(state)});};send();
   await until(()=>window.document.querySelector(output?'.layout-canvas':'.layout-studio'));
   const click=async text=>{const button=[...window.document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);assert.ok(button,text);button.click();await pause(25);};
   if(!output)await click('Editor de escenas');

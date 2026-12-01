@@ -55,10 +55,8 @@ export function createDashboardServer(center, profiles) {
   let transition;
   let activeProfileId = profiles?.state().activeId;
   const snapshot = () => ({ ...center.snapshot(), token, adsOutputConnected: [...clients.values()].includes('ads') || Date.now() - lastAdsOutput < outputStreamLifetime + 1000, network: { address: sharedAddress, port: server.address()?.port }, ...(profiles && { profiles: { ...profiles.state(), activeId: activeProfileId } }) });
-  const eventData = output => {
-    const data = output ? { tools: { [output]: center.tools[output].output?.() ?? center.tools[output].state() } } : snapshot();
-    return `data: ${JSON.stringify(data)}\n\n`;
-  };
+  const outputPayload = output => ({ tools: { [output]: center.tools[output].output?.() ?? center.tools[output].state() } });
+  const eventData = output => `data: ${JSON.stringify(output ? outputPayload(output) : snapshot())}\n\n`;
   const publish = () => {
     if (publishTimer) return;
     publishTimer = setTimeout(() => {
@@ -129,7 +127,8 @@ export function createDashboardServer(center, profiles) {
           || (url.pathname === '/commands' && ['commands-output', 'commands-list-output'].some(key => url.searchParams.has(key)));
         const allowed = page || url.pathname === rankCardOutputPath || url.pathname === songOutputPath || layoutOutputId(url.pathname) !== undefined
           || /^\/(assets|notification-assets|notification-fonts|social-assets|ad-videos|banner-assets)\//.test(url.pathname)
-          || (url.pathname === '/api/events' && outputTools.has(url.searchParams.get('output')));
+          || (url.pathname === '/api/events' && outputTools.has(url.searchParams.get('output')))
+          || (url.pathname === '/api/output' && outputTools.has(url.searchParams.get('tool')));
         if (!allowed || req.method !== 'GET') return json(res, 403, { error: 'Solo se comparten las salidas' });
       }
       if (req.method === 'GET') {
@@ -201,6 +200,22 @@ export function createDashboardServer(center, profiles) {
           if (asset.mime === 'image/svg+xml') headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
           res.writeHead(200, headers);
           return res.end(asset.bytes);
+        }
+        if (url.pathname === '/api/output') {
+          const tool = url.searchParams.get('tool');
+          if (!outputTools.has(tool)) return json(res, 400, { error: 'Salida no válida' });
+          if (tool === 'riot') void center.riot.refresh(url.searchParams.get('design') || 'principal');
+          if (tool === 'ads') lastAdsOutput = Date.now();
+          if (tool !== 'layout') return json(res, 200, outputPayload(tool));
+          const layout = center.tools.layout.state();
+          const etag = '"layout-' + layout.revision + '-' + (layout.compositions || []).map(item => item.id + ':' + item.revision).join(',') + '"';
+          if (req.headers['if-none-match'] === etag) {
+            res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+            return res.end();
+          }
+          const body = JSON.stringify({ tools: { layout } });
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ETag: etag });
+          return res.end(body);
         }
         if (url.pathname === '/api/state') return json(res, 200, snapshot());
         if (url.pathname === '/api/events') {

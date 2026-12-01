@@ -24,6 +24,8 @@ Un overlay es un elemento que aparece encima del vídeo, como una alerta o un ma
 2. En TikTok LIVE Studio, añade una fuente de **Enlace**. Pega el enlace que copiaste.
 3. Mantén Stream Buddy abierto mientras transmites.
 
+Las salidas usan consultas ligeras en vez de conexiones permanentes, así que puedes repartir varios widgets entre escenas sin agotar el límite de conexiones del navegador de TikTok. Si usas muchas fuentes de **Enlace**, desactiva **Mantener siempre activa** en las que estén en escenas que no están al aire. Después de actualizar Stream Buddy, recarga la fuente en TikTok (o reinicia TikTok LIVE Studio) para que cargue el panel nuevo.
+
 Si solo quieres preparar el diseño, puedes editar tus escenas y probar la voz sin conectarte a TikTok.
 
 ## Perfiles y actualizaciones

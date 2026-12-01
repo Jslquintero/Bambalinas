@@ -339,7 +339,7 @@ test('command output replaces media, interrupts old audio and clears on disconne
   const old=window.document.querySelector('audio');assert.equal(old.volume,.35);
   state.tools.commands.visual={...state.tools.commands.visual,id:'2',image:'https://example.com/b.gif',text:'Otro'};
   state.tools.commands.audio={...state.tools.commands.audio,id:'2',src:'https://example.com/b.mp3'};
-  publish(state);await until(()=>window.document.querySelector('audio')!==old);
+  publish(state);await until(()=>window.document.querySelector('audio')!==old);await pause();
   assert.ok(old.pauseCalls);assert.equal(window.document.querySelectorAll('audio').length,1);
   assert.equal(window.document.querySelectorAll('.command-visual').length,1,window.document.body.innerHTML);
   assert.equal(window.document.querySelector('.command-visual img').src,'https://example.com/b.gif');
@@ -554,18 +554,22 @@ test('Super Fan editor restores older pending settings and sends a customized pr
 async function until(check,attempts=80) { for(let i=0;i<attempts;i++){if(check())return;await pause();}assert.ok(check()); }
 async function mount(t, route) {
   const dom = new JSDOM('<div id="root"></div>', {url:'http://127.0.0.1:17900'+route,runScripts:'outside-only',pretendToBeVisual:true});
-  t.after(()=>dom.window.close()); const {window}=dom; let stream; const requests=[];
+  t.after(()=>dom.window.close()); const {window}=dom; let stream, latest=null, offline=false, polls=0; const requests=[];
   window.structuredClone=structuredClone;
+  window.__STREAM_BUDDY_POLL_MS__=5;
   window.HTMLMediaElement.prototype.play=function(){this.playCalls=(this.playCalls||0)+1;return Promise.resolve();};
   window.HTMLMediaElement.prototype.pause=function(){this.pauseCalls=(this.pauseCalls||0)+1;};
   window.HTMLMediaElement.prototype.load=function(){};
   window.EventSource=class { constructor(){stream=this;} close(){} };
   window.ResizeObserver=class {observe(){}unobserve(){}disconnect(){}};
-  window.fetch=async (url,options)=>{const body=JSON.parse(options.body);requests.push({url,body});const kind=body.kind||'image';return {ok:true,json:async()=>({ok:true,...(url==='/api/notifications/upload'?{[kind]:'/notification-assets/'+'a'.repeat(64)+'.'+({image:'gif',video:'mp4',audio:'mp3'})[kind]}:{})})};};
+  window.fetch=async (url,options={})=>{
+    if(String(url).startsWith('/api/output')){polls++;if(offline)throw new Error('sin conexión');return {ok:true,status:200,headers:{get:()=>null},json:async()=>structuredClone(latest??{tools:{}})};}
+    const body=JSON.parse(options.body);requests.push({url,body});const kind=body.kind||'image';return {ok:true,json:async()=>({ok:true,...(url==='/api/notifications/upload'?{[kind]:'/notification-assets/'+'a'.repeat(64)+'.'+({image:'gif',video:'mp4',audio:'mp3'})[kind]}:{})})};
+  };
   const html=fs.readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
   window.eval(fs.readFileSync(new URL('../dist'+html.match(/src="([^"]+\.js)"/)[1],import.meta.url),'utf8'));
-  await until(()=>stream);
-  return {window,requests,publish:state=>stream.onmessage({data:JSON.stringify(state)}),disconnect:()=>stream.onerror()};
+  await until(()=>stream||polls>0);
+  return {window,requests,publish:state=>{latest=state;offline=false;if(stream)stream.onmessage({data:JSON.stringify(state)});},disconnect:()=>{if(stream)stream.onerror();else offline=true;}};
 }
 test('notification editor preserves drafts, saves configuration and sends explicit previews',async t=>{
   const {window,requests,publish}=await mount(t,'/notifications');
@@ -677,7 +681,7 @@ test('output starts media at the trim point, never replays on SSE and stops on c
   const {window,publish}=await mount(t,'/?notifications-output=1');
   const current={id:'media',type:'follow',title:'Hola',message:'Gracias',style:defaultNotifications,video:'/notification-assets/'+'b'.repeat(64)+'.mp4',videoStart:10,videoEnd:16,videoMuted:true,audio:'/notification-assets/'+'c'.repeat(64)+'.mp3',audioStart:3,audioEnd:5,audioDuration:10,volume:25,expiresAt:Date.now()+6000};
   const state={tools:{notifications:{current}}};publish(state);
-  await until(()=>window.document.querySelector('video'));
+  await until(()=>window.document.querySelector('video'));await pause();
   const video=window.document.querySelector('video'),audio=window.document.querySelector('audio');
   video.dispatchEvent(new window.Event('loadedmetadata'));audio.dispatchEvent(new window.Event('loadedmetadata'));await pause();
   assert.ok(video.currentTime>=10&&video.currentTime<11);assert.equal(audio.volume,.25);
@@ -945,7 +949,12 @@ test('ad output reuses the video element and loads the next clip', async t => {
 test('ad widget plays with audio and acknowledges the clip that ended', async t => {
   const { window, publish } = await mount(t, '/?ads-output=1');
   const reports = [];
-  window.fetch = async (url, options) => { reports.push([url, options.headers]); return { ok: true }; };
+  const pollFetch = window.fetch;
+  window.fetch = async (url, options) => {
+    if (!String(url).startsWith('/api/ads/playback')) return pollFetch(url, options);
+    reports.push([url, options.headers]);
+    return { ok: true };
+  };
   const clip = { id: 'first', ticket: 'run-1' };
   publish({ tools: { ads: { current: clip } } });
   await until(() => window.document.querySelector('video')?.playCalls);
