@@ -19,6 +19,8 @@ import { SocialStudio } from './components/social-studio';
 import { BannersStudio } from './components/banners-studio';
 import { SpotifyStudio } from './components/spotify-studio';
 import { Home } from './components/home';
+import { ModuleTour } from './components/module-tour';
+import { guideFor } from './lib/module-guides';
 import { ToastRegion } from './components/toast';
 import { ProfilePicker } from './components/profile-picker';
 import { StudioProfileContext } from './hooks/use-studio-profile';
@@ -72,6 +74,7 @@ export default function App(){
  useEffect(()=>{document.documentElement.scrollTop=0;document.body.scrollTop=0;},[view]);
  const go=id=>{setView(id);setMenu(false);}; const open=async id=>{go(id);if(id!=='tts')await api('start',{tool:id});};
  const t=state?.tts;
+ const tourModule = view?.startsWith('layout:') ? 'layout' : (guideFor(view) ? view : null);
  return <div className="app-shell" ref={appShell}><aside className={menu?'sidebar mobile-open':'sidebar'}><a className="brand" href="/" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('home');}}} aria-label="Stream Buddy inicio"><span className="brand-mark"><AudioLines/></span><span>stream<span className="brand-light"> buddy</span><small>CENTRO DE DIRECTO</small></span></a>
  {state?.profiles ? <ProfilePicker key={profileId} profiles={state.profiles} online={online} connected={Boolean(t?.connected || t?.connecting)} api={api} notice={notice} dialogRoot={appShell}/>
    : <div className="workspace"><span className="avatar">SB</span><span>Mi espacio de trabajo<small>Personal · Local</small></span><Badge>LOCAL</Badge></div>}
@@ -93,7 +96,7 @@ export default function App(){
  <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Stream Buddy para cargar Ad Banner Rotator.</Card>}</div>
  <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected}/>}</div>
  <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
- <footer><span><span className="online-dot"/> Hecho para tu próximo directo.</span><span>Stream Buddy <span className="footer-separator">/</span> Tu producción, bajo control.</span></footer></main></OutputOriginProvider></StudioProfileContext.Provider></div><ToastRegion toasts={toasts} onDismiss={dismissToast}/></div>;
+ <footer><span><span className="online-dot"/> Hecho para tu próximo directo.</span><span>Stream Buddy <span className="footer-separator">/</span> Tu producción, bajo control.</span></footer></main></OutputOriginProvider></StudioProfileContext.Provider></div><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
 }
 
 function UpdateCard({notice}) {

@@ -1,0 +1,124 @@
+.module-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--studio-border);
+}
+
+.module-header-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.module-header-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 1px solid var(--studio-border);
+  border-radius: 12px;
+  background: var(--studio-surface-2);
+  color: var(--studio-text);
+}
+
+.module-header-icon.is-mint {
+  background: #eef7f0;
+  border-color: #cfe6d6;
+  color: #2f7a4d;
+}
+
+.module-header-icon.is-violet {
+  background: #f2eefc;
+  border-color: #ddd2f5;
+  color: #6b4fb3;
+}
+
+.module-header-icon.is-orange {
+  background: #fdf4e8;
+  border-color: #f0dfc4;
+  color: #a96a1c;
+}
+
+.module-header-icon.is-pink {
+  background: #fdf1f3;
+  border-color: #f4d8de;
+  color: #d83e5b;
+}
+
+.module-header-icon.is-amber {
+  background: #fdf7e9;
+  border-color: #f0e2c3;
+  color: #a97612;
+}
+
+.module-header-copy {
+  min-width: 0;
+}
+
+.module-header-eyebrow {
+  margin: 0 0 4px;
+  color: var(--studio-muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+
+.module-header-heading {
+  margin: 0;
+  font-size: clamp(24px, 2.4vw, 31px);
+  font-weight: 650;
+  letter-spacing: -.9px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.module-header-subtitle {
+  max-width: 60ch;
+  margin-top: 5px;
+  color: var(--studio-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.module-header-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.module-header-status-text {
+  color: var(--studio-muted);
+  font-size: 11px;
+}
+
+.module-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .module-header {
+    gap: 12px;
+  }
+
+  .module-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

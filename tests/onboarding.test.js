@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { moduleGuideKey, readModuleGuide, readOnboarding, writeModuleGuide, writeOnboarding } from '../web/src/lib/onboarding.js';
+import { hasSeenModuleTour, markModuleTourSeen, readOnboarding, writeOnboarding } from '../web/src/lib/onboarding.js';
 
 test('onboarding preferences are sanitized and restored', () => {
   const store = new Map();
@@ -20,7 +20,7 @@ test('onboarding preferences are sanitized and restored', () => {
   }
 });
 
-test('module guides keep independent progress and sanitize bad data', () => {
+test('module tours remember the first visit per module and sanitize bad data', () => {
   const store = new Map();
   const previous = globalThis.window;
   globalThis.window = { localStorage: {
@@ -28,20 +28,21 @@ test('module guides keep independent progress and sanitize bad data', () => {
     setItem: (key, value) => store.set(key, value),
   } };
   try {
-    assert.deepEqual(readModuleGuide('banners'), { dismissed: false, completed: false, steps: {} });
-    writeModuleGuide('banners', { steps: { content: true, copy: false, '': true } });
-    writeModuleGuide('notifications', { dismissed: true, completed: false, steps: { copy: true } });
-    assert.deepEqual(readModuleGuide('banners'), { dismissed: false, completed: false, steps: { content: true } });
-    assert.deepEqual(readModuleGuide('notifications'), { dismissed: true, completed: false, steps: { copy: true } });
-    assert.deepEqual(readModuleGuide('missing'), { dismissed: false, completed: false, steps: {} });
+    assert.equal(hasSeenModuleTour('banners'), false);
+    markModuleTourSeen('banners');
+    markModuleTourSeen('notifications');
+    assert.equal(hasSeenModuleTour('banners'), true);
+    assert.equal(hasSeenModuleTour('notifications'), true);
+    assert.equal(hasSeenModuleTour('missing'), false);
+    assert.equal(hasSeenModuleTour(''), false);
 
-    const saved = JSON.parse(store.get(moduleGuideKey));
+    const saved = JSON.parse(store.get('live-studio.onboarding.tours.v1'));
     assert.deepEqual(Object.keys(saved).sort(), ['banners', 'notifications']);
 
-    store.set(moduleGuideKey, '{broken');
-    assert.deepEqual(readModuleGuide('banners'), { dismissed: false, completed: false, steps: {} });
-    writeModuleGuide('banners', { steps: { copy: true } });
-    assert.deepEqual(readModuleGuide('banners'), { dismissed: false, completed: false, steps: { copy: true } });
+    store.set('live-studio.onboarding.tours.v1', '{broken');
+    assert.equal(hasSeenModuleTour('banners'), false);
+    markModuleTourSeen('banners');
+    assert.equal(hasSeenModuleTour('banners'), true);
   } finally {
     globalThis.window = previous;
   }

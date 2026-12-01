@@ -7,9 +7,10 @@ import { AutoFitPreview } from './auto-fit-preview';
 import { Code2, Gift, Heart, MapPin, RotateCcw, Ruler, Sparkles } from 'lucide-react';
 import { downloadFile } from '../lib/download-file';
 import { DownloadButton } from './ui/download-button';
-import { OutputLinks, OutputToolbar } from './output-controls';
+import { OutputLinks } from './output-controls';
 import { EditorViewSwitch } from './editor-view-switch';
-import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
+import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import { Badge, Button, Card, Input, Select } from './ui';
 import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
 import {
@@ -108,7 +109,6 @@ export function RankingEditor({
 }) {
   const outputOrigin = useOutputOrigin();
   const meta = variants[variant];
-  const Icon = meta.icon;
   const [mobileView, setMobileView] = useState('editor');
   const [reset, setReset] = useState(false);
   const [designTab, setDesignTab] = useState('size');
@@ -117,31 +117,16 @@ export function RankingEditor({
   const side = (config.position || 'top-right').split('-')[1];
   const defaults = { ...meta.defaults, ...config };
   const styleLabel = meta.styles.find(([id]) => id === config.style)?.[1] ?? '';
-  const guide = useModuleGuide(variant, {
-    tool,
-    connected,
-    online,
-    url,
-    notice,
-    copyMessage: meta.copyMessage,
-  });
 
   return <div className={`${variant}-editor editor-workspace ranking-editor`} style={{ '--ranking-accent': config.accent }}>
-    <header className="editor-workspace-header ranking-header" data-guide="ranking-header">
-      <div className="ranking-heading">
-        <span className={`ranking-heading-icon ranking-heading-icon-${variant}`}><Icon size={21}/></span>
-        <div>
-          <h1 className="editor-workspace-title">{meta.title}</h1>
-          <p className="ranking-subtitle">{meta.subtitle}</p>
-        </div>
-      </div>
-      <OutputToolbar connected={connected} description={connected ? meta.connectedText : meta.offlineText}>
-        <ModuleGuideButton guide={guide}/>
-        <OutputLinks notice={notice} url={url} message={meta.copyMessage} iconSize={15} size="sm" onCopied={guide.markCopy}/>
-      </OutputToolbar>
-    </header>
+    <ModuleHeader module={variant} guide="ranking-header" title={meta.title} subtitle={meta.subtitle}
+      connected={connected}
+      statusText={connected ? meta.connectedText : meta.offlineText}
+      actions={<>
+        <ModuleTourButton module={variant}/>
+        <OutputLinks notice={notice} url={url} message={meta.copyMessage} iconSize={15} size="sm"/>
+      </>}/>
 
-    <ModuleGuide guide={guide}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Diseño" monitorLabel="Vista previa y conteo"/>
 
     <div className="editor-workspace-grid" data-view={mobileView}>

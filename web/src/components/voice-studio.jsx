@@ -7,7 +7,8 @@ import { DownloadButton } from './ui/download-button';
 import { FilePicker } from './ui/file-picker';
 import { Badge, Button, Card, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from './ui';
 import { Field, Setting, Toggle } from './fields';
-import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
+import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import { useProfileChangeGuard } from '../hooks/use-studio-profile';
 import './editor-tabs.css';
 
@@ -16,12 +17,6 @@ export function VoiceStudio({ state, api, notice }) {
  const [dirty,setDirty]=useState(false),[tab,setTab]=useState('voice'),[preview,setPreview]=useState('Hola, bienvenidos al directo.'),[comment,setComment]=useState(''),[saving,setSaving]=useState(false);
  useProfileChangeGuard(dirty || saving);
  const t=state.tts,r=t.resources||{},task=r.task;
- const guide=useModuleGuide('tts',{
-  tts:t,
-  connected:Boolean(t.connected),
-  notice,
-  actions:{preview:()=>api('tts/preview',{text:preview,settings})},
- });
  const configured=useRef(r.configured?.id);
  const pocketVoiceReady=typeof state.settings.PocketVoice==='string';
  const pocketActive=settings.Engine==='PocketTTS';
@@ -47,8 +42,8 @@ export function VoiceStudio({ state, api, notice }) {
   } catch(error){notice(error.message,{type:'error'});}
  };
  return <>
- <div className="section-heading" data-guide="tts-heading"><div><h2>Estudio de voz</h2><p className="muted">Una voz que suena como tu comunidad.</p></div><div className="actions"><ModuleGuideButton guide={guide}/><Button variant="outline" disabled={task?.running} onClick={()=>api('tts/refresh')}><RefreshCw size={15}/>Detectar voces y audio</Button></div></div>
- <ModuleGuide guide={guide}/>
+ <ModuleHeader module="tts" guide="tts-heading" title="Estudio de voz" subtitle="Una voz que suena como tu comunidad."
+  actions={<><ModuleTourButton module="tts"/><Button variant="outline" size="sm" disabled={task?.running} onClick={()=>api('tts/refresh')}><RefreshCw size={15}/>Detectar voces y audio</Button></>}/>
  {!r.pocketBundled&&!r.pocketSetupAvailable&&<p role="alert" className="notice notice-warning">Reinicia Stream Buddy para cargar la versión actual del servidor.</p>}
  {task&&<Card className="task" role="status"><strong>{task.name}</strong><p>{task.message}</p><progress max="100" value={task.progress||0}/></Card>}
  {!r.pocketBundled&&<Card className="voice-setup">

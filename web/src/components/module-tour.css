@@ -1,0 +1,110 @@
+.app-shell .button.module-tour-button {
+  gap: 6px;
+  border-color: var(--studio-border-strong);
+  background: var(--studio-surface-2);
+  color: var(--studio-text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(23, 23, 22, .04);
+}
+
+.app-shell .button.module-tour-button svg {
+  color: var(--studio-muted);
+}
+
+.app-shell .button.module-tour-button:hover,
+.app-shell .button.module-tour-button:focus-visible {
+  border-color: var(--studio-text);
+  background: var(--studio-accent-soft);
+  color: var(--studio-text);
+}
+
+.app-shell .button.module-tour-button:hover svg,
+.app-shell .button.module-tour-button:focus-visible svg {
+  color: var(--studio-text);
+}
+
+.module-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: auto;
+}
+
+.module-tour-highlight {
+  position: fixed;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px var(--studio-text), 0 0 0 9999px rgba(12, 14, 16, .6);
+  transition: top .2s ease, left .2s ease, width .2s ease, height .2s ease;
+  pointer-events: none;
+}
+
+.module-tour-card {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 201;
+  width: min(540px, calc(100vw - 32px));
+  padding: 18px 20px;
+  transform: translateX(-50%);
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 14px;
+  background: var(--studio-surface);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .3);
+}
+
+.module-tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.module-tour-head .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--studio-surface-3);
+  border-color: var(--studio-border);
+  color: var(--studio-muted);
+  font-size: 9px;
+  letter-spacing: .5px;
+}
+
+.module-tour-card h2 {
+  margin-top: 10px;
+  font-size: 19px;
+}
+
+.module-tour-card > p {
+  margin-top: 4px;
+  color: var(--studio-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.module-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--studio-border);
+}
+
+.module-tour-actions .actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .module-tour-card {
+    bottom: 12px;
+    padding: 15px;
+  }
+
+  .module-tour-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

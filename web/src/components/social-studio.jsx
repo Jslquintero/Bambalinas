@@ -24,9 +24,10 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card, Dialog, Input, Select, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from './ui';
 import { Field, Toggle } from './fields';
-import { OutputLinks, OutputToolbar } from './output-controls';
+import { OutputLinks } from './output-controls';
 import { EditorViewSwitch } from './editor-view-switch';
-import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
+import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
 import { NotificationFontResource } from './notification-fonts';
@@ -595,14 +596,6 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   const editing = config.channels.find(channel => channel.id === editingId) ?? null;
   const previewed = editing ?? rotation.channel;
   const removing = config.channels.find(channel => channel.id === removingId) ?? null;
-  const guide = useModuleGuide('social', {
-    tool,
-    online,
-    url,
-    notice,
-    copyMessage: 'Enlace de Social Media Rotator copiado.',
-    actions: { setup: openPicker },
-  });
 
   const availablePlatforms = socialPlatforms.filter(platform => !config.channels.some(channel => channel.platform === platform.id));
 
@@ -750,20 +743,12 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   }
 
   return <div className="social-editor editor-workspace">
-    <header className="editor-workspace-header social-header" data-guide="social-header">
-      <div className="social-heading-block">
-        <span className="social-heading-icon"><Share2 size={21}/></span>
-        <div>
-          <h1 className="editor-workspace-title">Social Media Rotator</h1>
-          <p className="social-subtitle">Tus redes se turnan en pantalla con un pop-up animado.</p>
-        </div>
-      </div>
-      <OutputToolbar title="Salida del directo" description="Añade esta fuente de navegador al directo. La rotación funciona sin conectar TikTok.">
-        <ModuleGuideButton guide={guide}/>
-        <OutputLinks notice={notice} url={url} message="Enlace de Social Media Rotator copiado." iconSize={15} size="sm" onCopied={guide.markCopy}/>
-      </OutputToolbar>
-    </header>
-    <ModuleGuide guide={guide}/>
+    <ModuleHeader module="social" guide="social-header" title="Social Media Rotator"
+      subtitle="Tus redes se turnan en pantalla con un pop-up animado."
+      actions={<>
+        <ModuleTourButton module="social"/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Social Media Rotator copiado." iconSize={15} size="sm"/>
+      </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Redes" monitorLabel="Vista previa"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="social-settings editor-workspace-settings">

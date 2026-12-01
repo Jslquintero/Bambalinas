@@ -1,8 +1,9 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { isDesktopApp, openOutput } from '../lib/desktop';
 import { MediaFileField } from './ui/file-picker';
-import { OutputLinks, OutputToolbar } from './output-controls';
-import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
+import { OutputLinks } from './output-controls';
+import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import { useEffect, useRef, useState } from 'react';
 import { useProfileChangeGuard } from '../hooks/use-studio-profile';
 import {
@@ -306,15 +307,6 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
   const locked = busy || !online;
   const url = new URL(commandsOutputPath, outputOrigin).href;
   const listUrl = new URL(commandsListOutputPath, outputOrigin).href;
-  const guide = useModuleGuide('commands', {
-    tool,
-    connected,
-    online,
-    url,
-    notice,
-    copyMessage: 'Salida de comandos copiada.',
-    actions: { setup: addCommand },
-  });
   const normalizedQuery = query.trim().toLowerCase();
   const visible = commands.filter(row => {
     if (filter === 'active' && !row.enabled) return false;
@@ -394,21 +386,15 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
   }
 
   return <div className="commands-editor editor-workspace">
-    <header className="editor-workspace-header commands-header" data-guide="commands-header">
-      <div className="commands-heading">
-        <span className="commands-heading-icon"><Sparkles size={21}/></span>
-        <div>
-          <h1 className="editor-workspace-title">Comandos de chat</h1>
-          <p className="commands-subtitle">GIF, clips y sonidos que tu comunidad activa con una palabra.</p>
-        </div>
-      </div>
-      <OutputToolbar connected={connected} description={connected ? 'Recibiendo mensajes del LIVE.' : 'Conecta TikTok para recibir comandos.'}>
-        <ModuleGuideButton guide={guide}/>
-        <OutputLinks notice={notice} url={url} message="Salida de comandos copiada." fallback="Salida" size="sm" iconSize={15} onCopied={guide.markCopy}/>
+    <ModuleHeader module="commands" guide="commands-header" title="Comandos de chat"
+      subtitle="GIF, clips y sonidos que tu comunidad activa con una palabra."
+      connected={connected}
+      statusText={connected ? 'Recibiendo mensajes del LIVE.' : 'Conecta TikTok para recibir comandos.'}
+      actions={<>
+        <ModuleTourButton module="commands"/>
+        <OutputLinks notice={notice} url={url} message="Salida de comandos copiada." fallback="Salida" size="sm" iconSize={15}/>
         <Button variant="outline" size="sm" disabled={!online} onClick={async () => { if (await api('commands/clear')) notice('Salida de comandos detenida.', { type: 'info' }); }}>Detener salida</Button>
-      </OutputToolbar>
-    </header>
-    <ModuleGuide guide={guide}/>
+      </>}/>
     {tool.error && <p className="error" role="alert">{tool.error}</p>}
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Comandos" monitorLabel="Vista previa y lista"/>
     <div className="editor-workspace-grid" data-view={mobileView}>

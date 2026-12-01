@@ -1,10 +1,11 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useState } from 'react';
-import { Code2, ExternalLink, Eye, Image, Music2, Palette } from 'lucide-react';
+import { Code2, ExternalLink, Eye, Image, Palette } from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from './ui';
 import { EditorTabs } from './editor-tabs';
 import { CopyLinkButton, OutputLinks } from './output-controls';
-import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
+import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { appearanceDefaults, spotifySize, validateSpotifyConfig } from '../../../shared/spotify';
 import { SpotifyCoverSettings, SpotifyDesignSettings } from './spotify-appearance';
@@ -113,28 +114,18 @@ export function SpotifyStudio({ tool, api, notice, online }) {
   const config = { ...appearanceDefaults, ...draft };
   const update = (key, value) => setDraft(previous => ({ ...previous, [key]: value }));
   const output = new URL(tool.url, outputOrigin).href;
-  const guide = useModuleGuide('spotify', {
-    tool,
-    online,
-    url: output,
-    notice,
-    copyMessage: 'Enlace de música copiado.',
-    actions: {
-      setup: () => document.querySelector('.spotify-source')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }),
-    },
-  });
   const [width, height] = spotifySize(config.playerStyle, config);
   const saveStatus = saving ? 'Guardando…' : dirty
     ? online ? 'Cambios pendientes' : 'Cambios conservados en este navegador'
     : 'Cambios guardados automáticamente';
 
   return <div className="spotify-studio">
-    <header className="spotify-heading" data-guide="spotify-heading">
-      <span className="spotify-heading-icon"><Music2 size={24} aria-hidden="true"/></span>
-      <div><h1>Música en directo</h1><p className="muted">Muestra la canción, el artista y la carátula en tu transmisión.</p></div>
-      <ModuleGuideButton guide={guide}/>
-    </header>
-    <ModuleGuide guide={guide}/>
+    <ModuleHeader module="spotify" guide="spotify-heading" title="Música en directo"
+      subtitle="Muestra la canción, el artista y la carátula en tu transmisión."
+      actions={<>
+        <ModuleTourButton module="spotify"/>
+        <OutputLinks url={output} notice={notice} iconSize={14} size="sm"/>
+      </>}/>
     <SpotifySource {...{ tool, config, setDraft, online, api, notice, save, saving, dirty }}/>
     <div className="spotify-workspace">
       <Card className="spotify-preview-panel" aria-label="Vista previa y enlace de salida" data-guide="spotify-preview">
@@ -142,7 +133,6 @@ export function SpotifyStudio({ tool, api, notice, online }) {
         <div className="spotify-broadcast">
           <h3>Enlace para el directo</h3>
           <p className="help">Pega el enlace en una fuente de navegador de TikTok LIVE Studio y usa las dimensiones de la vista previa.</p>
-          <div className="actions"><OutputLinks url={output} notice={notice} iconSize={14} onCopied={guide.markCopy}/></div>
           <details>
             <summary>Ver URL</summary>
             <code>{output}</code>

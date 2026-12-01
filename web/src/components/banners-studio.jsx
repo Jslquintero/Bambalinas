@@ -24,9 +24,10 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card, Dialog, Input, Select, Switch } from './ui';
 import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
-import { OutputLinks, OutputToolbar } from './output-controls';
+import { OutputLinks } from './output-controls';
 import { EditorViewSwitch } from './editor-view-switch';
-import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
+import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
 import {
@@ -429,14 +430,6 @@ export function BannersStudio({ tool, api, notice, online }) {
   const editing = ads.find(ad => ad.id === editingId) ?? null;
   const removing = ads.find(ad => ad.id === removingId) ?? null;
   const interval = Number(config.interval) || 8;
-  const guide = useModuleGuide('banners', {
-    tool,
-    online,
-    url,
-    notice,
-    copyMessage: 'Enlace de Ad Banner Rotator copiado.',
-    actions: { setup: openPicker },
-  });
 
   const setDimension = (key, value) => setConfig(previous => ({ ...previous, [key]: value }));
 
@@ -560,20 +553,12 @@ export function BannersStudio({ tool, api, notice, online }) {
   }
 
   return <div className="banner-editor editor-workspace">
-    <header className="editor-workspace-header banner-header" data-guide="banners-header">
-      <div className="banner-heading-block">
-        <span className="banner-heading-icon"><GalleryHorizontal size={21}/></span>
-        <div>
-          <h1 className="editor-workspace-title">Ad Banner Rotator</h1>
-          <p className="banner-subtitle">Un espacio publicitario con imágenes y SVG, animado con un toque corporativo.</p>
-        </div>
-      </div>
-      <OutputToolbar title="Salida del directo" description="Añade esta fuente de navegador al directo. Funciona con uno o varios anuncios, sin conectar TikTok.">
-        <ModuleGuideButton guide={guide}/>
-        <OutputLinks notice={notice} url={url} message="Enlace de Ad Banner Rotator copiado." iconSize={15} size="sm" onCopied={guide.markCopy}/>
-      </OutputToolbar>
-    </header>
-    <ModuleGuide guide={guide}/>
+    <ModuleHeader module="banners" guide="banners-header" title="Ad Banner Rotator"
+      subtitle="Un espacio publicitario con imágenes y SVG, animado con un toque corporativo."
+      actions={<>
+        <ModuleTourButton module="banners"/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Ad Banner Rotator copiado." iconSize={15} size="sm"/>
+      </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Anuncios" monitorLabel="Vista previa"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="banner-settings editor-workspace-settings">

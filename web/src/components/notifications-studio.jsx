@@ -1,6 +1,7 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
-import { OutputLinks, OutputToolbar } from './output-controls';
-import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
+import { OutputLinks } from './output-controls';
+import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { notificationFontStack, NotificationFontResource } from './notification-fonts';
 import { imageMimeFromBytes, maxImageBytes } from '../../../modules/notifications/image-files';
@@ -120,14 +121,6 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
   const update=(key,value)=>setConfig(s=>({...s,[key]:value}));
   const updateEvent=(key,value)=>setConfig(s=>({...s,events:{...s.events,[type]:{...s.events[type],[key]:value}}}));
   const output = new URL(notificationOutputPath, outputOrigin).href;
-  const guide = useModuleGuide('notifications', {
-    tool,
-    connected,
-    online,
-    url: output,
-    notice,
-    copyMessage: 'Enlace de notificaciones copiado.',
-  });
   const event = config.events[type];
   const design = notificationDesign(config,type);
   const TypeIcon = icons[type] || Bell;
@@ -174,18 +167,14 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
   };
   const saveLabel = saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada';
   return <div className="notifications-studio editor-workspace">
-    <header className="editor-workspace-header notifications-header" data-guide="notifications-header">
-      <div className="notifications-heading">
-        <p className="eyebrow">Alertas del directo</p>
-        <h1 className="editor-workspace-title">Notificaciones</h1>
-        <p className="help">Diseña cómo reacciona tu directo a cada muestra de apoyo de la comunidad.</p>
-      </div>
-      <OutputToolbar connected={connected} description={connected ? 'Recibiendo eventos del LIVE.' : 'Conecta TikTok para recibir eventos.'}>
-        <ModuleGuideButton guide={guide}/>
-        <OutputLinks notice={notice} url={output} message="Enlace de notificaciones copiado." fallback="Enlace de notificaciones" copyLabel="Copiar enlace" openLabel="Abrir salida" iconSize={15} size="sm" onCopied={guide.markCopy}/>
-      </OutputToolbar>
-    </header>
-    <ModuleGuide guide={guide}/>
+    <ModuleHeader module="notifications" guide="notifications-header" eyebrow="Alertas del directo" title="Notificaciones"
+      subtitle="Diseña cómo reacciona tu directo a cada muestra de apoyo de la comunidad."
+      connected={connected}
+      statusText={connected ? 'Recibiendo eventos del LIVE.' : 'Conecta TikTok para recibir eventos.'}
+      actions={<>
+        <ModuleTourButton module="notifications"/>
+        <OutputLinks notice={notice} url={output} message="Enlace de notificaciones copiado." fallback="Enlace de notificaciones" copyLabel="Copiar enlace" openLabel="Abrir salida" iconSize={15} size="sm"/>
+      </>}/>
     {tool.error && <p className="error" role="alert">{tool.error}</p>}
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Editar alerta" monitorLabel="Vista previa y cola"/>
     <div className="notifications-grid editor-workspace-grid" data-view={mobileView}>

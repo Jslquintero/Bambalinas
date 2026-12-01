@@ -585,7 +585,7 @@ test('notification editor preserves drafts, saves configuration and sends explic
   state.tools.notifications.config=saved;publish(state);
   await until(()=>window.document.querySelector('.notifications-settings .save-bar span').textContent==='Configuración guardada');
   assert.equal(window.document.querySelector('.notifications-settings .save-bar span').textContent,'Configuración guardada');
-  assert.equal(window.document.querySelector('.notifications-toolbar a').href,'http://127.0.0.1:17900/?notifications-output=1#tiktok.studio');
+  assert.equal(window.document.querySelector('.notifications-studio .module-header a').href,'http://127.0.0.1:17900/?notifications-output=1#tiktok.studio');
 });
 test('notification output is empty when idle, renders escaped events and clears expired or disconnected alerts',async t=>{
   const {window,publish,disconnect}=await mount(t,'/?notifications-output=1');

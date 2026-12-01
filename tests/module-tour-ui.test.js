@@ -10,8 +10,8 @@ import { defaultAuction } from '../modules/auction/config.js';
 import { defaultSocial } from '../modules/social/config.js';
 import { defaultBanners } from '../modules/banners/config.js';
 import { defaultCommands } from '../modules/commands/config.js';
-import { moduleGuideKey } from '../web/src/lib/onboarding.js';
 
+const toursKey = 'live-studio.onboarding.tours.v1';
 const pause = () => new Promise(resolve => setTimeout(resolve, 30));
 async function until(check) {
   for (let i = 0; i < 100; i++) {
@@ -63,71 +63,54 @@ function nav(doc, label) {
   return [...doc.querySelectorAll('nav button')].find(button => button.textContent.trim() === label);
 }
 
-test('module guides appear, detect progress, copy, hide and reopen', async t => {
+function tourButton(doc) {
+  return [...doc.querySelectorAll('.module-tour-card button')].find(button => button.textContent.includes('Siguiente'));
+}
+
+test('module tours open on the first visit and can be replayed from a discreet button', async t => {
   const { window, publish } = await mount(t);
-  let copied = '';
-  Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: async url => { copied = url; } } });
+  const doc = window.document;
+  window.Element.prototype.getBoundingClientRect = function () {
+    if (this.closest?.('[hidden]')) return { top: 0, left: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON() {} };
+    return { top: 120, left: 80, width: 420, height: 90, right: 500, bottom: 210, x: 80, y: 120, toJSON() {} };
+  };
+
   const state = baseState();
   publish(state);
-  const doc = window.document;
   await until(() => doc.querySelector('.home-status'));
 
   nav(doc, 'Anuncios rotativos').click();
-  await until(() => doc.querySelector('.banner-editor'));
-  await until(() => doc.querySelector('.module-guide[data-module="banners"]'));
-
-  const guide = doc.querySelector('.module-guide[data-module="banners"]');
-  assert.match(guide.textContent, /Tu primer banner en el directo/);
-  assert.match(guide.textContent, /No necesitas conectar TikTok/);
-  assert.match(guide.textContent, /Qué hace cada parte/);
-  assert.equal(guide.querySelectorAll('.module-guide-elements li').length, 6);
-  assert.match(guide.querySelector('.module-guide-elements').textContent, /Lista de anuncios/);
-  for (const selector of ['banners-header', 'banners-summary', 'banners-list', 'banners-timing', 'banners-design', 'banners-preview']) {
-    assert.ok(doc.querySelector(`[data-guide="${selector}"]`), 'missing ' + selector);
-  }
-  assert.equal(guide.querySelectorAll('.module-guide-steps li.is-done').length, 0);
-
-  window.Element.prototype.getBoundingClientRect = () => ({ top: 120, left: 80, width: 420, height: 90, right: 500, bottom: 210, x: 80, y: 120, toJSON() {} });
-  [...guide.querySelectorAll('.module-guide-elements button')][0].click();
   await until(() => doc.querySelector('.module-tour-card'));
+  assert.equal(doc.querySelectorAll('.module-guide').length, 0);
   assert.match(doc.querySelector('.module-tour-card h2').textContent, /Cabecera y enlace de salida/);
-  [...doc.querySelectorAll('.module-tour-card button')].find(button => button.textContent.includes('Siguiente')).click();
+
+  tourButton(doc).click();
   await pause();
   assert.match(doc.querySelector('.module-tour-card h2').textContent, /Resumen y visibilidad/);
-  [...doc.querySelectorAll('.module-tour-card button')].find(button => button.textContent.includes('Saltar recorrido')).click();
+
+  [...doc.querySelectorAll('.module-tour-card button')].find(button => button.textContent.trim() === 'Cerrar').click();
+  await until(() => !doc.querySelector('.module-tour-card'));
+  assert.match(window.localStorage.getItem(toursKey), /"banners":true/);
+
+  nav(doc, 'Vista general').click();
+  await pause();
+  nav(doc, 'Anuncios rotativos').click();
+  await until(() => doc.querySelector('.banner-editor'));
+  await pause();
+  assert.equal(doc.querySelector('.module-tour-card'), null, 'the tour should not reopen on later visits');
+
+  const reopen = doc.querySelector('.banner-editor .module-tour-button');
+  assert.ok(reopen);
+  assert.equal(reopen.getAttribute('aria-label'), 'Ver recorrido de la pantalla');
+  reopen.click();
+  await until(() => doc.querySelector('.module-tour-card'));
+  assert.match(doc.querySelector('.module-tour-card h2').textContent, /Cabecera y enlace de salida/);
+
+  doc.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await until(() => !doc.querySelector('.module-tour-card'));
 
-  const ad = { id: 'ad-1', image: '/notification-assets/banner.png', imageName: 'banner.png', name: 'Banner de prueba', enabled: true };
-  publish({
-    ...state,
-    tools: { ...state.tools, banners: { ...state.tools.banners, config: { ...state.tools.banners.config, ads: [ad] } } },
-  });
-  await until(() => doc.querySelector('.module-guide[data-module="banners"]')?.querySelectorAll('.module-guide-steps li.is-done').length >= 1);
-
-  const current = doc.querySelector('.module-guide[data-module="banners"]');
-  const copy = [...current.querySelectorAll('button')].find(button => button.textContent.trim() === 'Copiar enlace');
-  assert.ok(copy);
-  copy.click();
-  await until(() => copied.endsWith('/?banners-output=1#tiktok.studio'));
-  await until(() => window.localStorage.getItem(moduleGuideKey)?.includes('"copy":true'));
-
-  const hide = [...current.querySelectorAll('button')].find(button => button.textContent.trim() === 'Ocultar guía');
-  assert.ok(hide);
-  hide.click();
-  await until(() => !doc.querySelector('.module-guide[data-module="banners"]'));
-  assert.match(window.localStorage.getItem(moduleGuideKey), /"dismissed":true/);
-
-  const reopen = doc.querySelector('.banner-editor .module-guide-button');
-  assert.ok(reopen);
-  reopen.click();
-  await until(() => doc.querySelector('.module-guide[data-module="banners"]'));
-
   nav(doc, 'Alertas del directo').click();
-  await until(() => doc.querySelector('.module-guide[data-module="notifications"]'));
-  const notifications = doc.querySelector('.module-guide[data-module="notifications"]');
-  assert.match(notifications.textContent, /Tu primera alerta en el directo/);
-  const connect = [...notifications.querySelectorAll('button')].find(button => button.textContent.trim() === 'Conectar');
-  assert.ok(connect);
-  connect.click();
-  await until(() => doc.querySelector('#tiktok-panel'));
+  await until(() => doc.querySelector('.module-tour-card'));
+  assert.match(doc.querySelector('.module-tour-card h2').textContent, /Cabecera y enlace de alertas/);
+  assert.match(window.localStorage.getItem(toursKey), /"notifications":true/);
 });

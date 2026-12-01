@@ -1,0 +1,38 @@
+import { AudioLines, Bell, Clapperboard, GalleryHorizontal, Gavel, Gift, Heart, Monitor, Music2, Share2, Sparkles, Trophy } from 'lucide-react';
+import { Badge } from './ui';
+import './module-header.css';
+
+const moduleMeta = {
+  tts: { icon: AudioLines, tone: 'mint', title: 'Estudio de voz' },
+  layout: { icon: Monitor, tone: 'violet', title: 'Escena principal' },
+  riot: { icon: Trophy, tone: 'mint', title: 'Tarjeta de rango' },
+  ads: { icon: Clapperboard, tone: 'orange', title: 'Cola de anuncios' },
+  banners: { icon: GalleryHorizontal, tone: 'violet', title: 'Ad Banner Rotator' },
+  notifications: { icon: Bell, tone: 'mint', title: 'Notificaciones' },
+  likes: { icon: Heart, tone: 'pink', title: 'Top likes' },
+  gifters: { icon: Gift, tone: 'amber', title: 'Top gifters' },
+  auction: { icon: Gavel, tone: 'orange', title: 'Subasta' },
+  social: { icon: Share2, tone: 'violet', title: 'Social Media Rotator' },
+  commands: { icon: Sparkles, tone: 'violet', title: 'Comandos de chat' },
+  spotify: { icon: Music2, tone: 'mint', title: 'Música en directo' },
+};
+
+export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connected, statusText, actions, className = '' }) {
+  const meta = moduleMeta[module] ?? {};
+  const Icon = meta.icon;
+  return <header className={['module-header', className].filter(Boolean).join(' ')} data-guide={guide}>
+    <div className="module-header-title">
+      {Icon && <span className={`module-header-icon is-${meta.tone}`} aria-hidden="true"><Icon size={22}/></span>}
+      <div className="module-header-copy">
+        {eyebrow && <p className="module-header-eyebrow">{eyebrow}</p>}
+        <h1 className="module-header-heading">{title ?? meta.title}</h1>
+        {subtitle && <p className="module-header-subtitle">{subtitle}</p>}
+        {connected !== undefined && <div className="module-header-status">
+          <Badge className={connected ? 'success' : ''}>{connected ? 'TikTok conectado' : 'TikTok sin conectar'}</Badge>
+          {statusText && <span className="module-header-status-text">{statusText}</span>}
+        </div>}
+      </div>
+    </div>
+    {actions && <div className="module-header-actions">{actions}</div>}
+  </header>;
+}

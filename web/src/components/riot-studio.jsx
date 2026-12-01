@@ -12,9 +12,10 @@ import { Button, Card, Dialog, Switch, Tabs, TabsContent, TabsList, TabsTrigger 
 import { rankCardUrl } from '../../../shared/routes';
 import { statLabels, tftStatLabels, tftHistoryStats, statFields, rankThemes, valorantServers } from '../../../shared/riot-rank';
 import { OutputLinks } from './output-controls';
-import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
+import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import './riot.css';
-import { Code2, MonitorPlay, Palette, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
+import { Code2, MonitorPlay, Palette, Pencil, Plus, Trash2 } from 'lucide-react';
 import './editor-tabs.css';
 
 const serverNames = { la1:'LAN', la2:'LAS', na1:'NA', euw1:'EUW', eun1:'EUNE' };
@@ -226,19 +227,6 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
     return api(action, body);
   }
   const outputUrl = preview && origin + rankCardUrl(preview.id);
-  const guide = useModuleGuide('riot', {
-    tool,
-    online,
-    url: outputUrl,
-    notice,
-    copyMessage: 'Enlace de la tarjeta de rango copiado.',
-    actions: {
-      setup: () => {
-        setTab('outputs');
-        setPicking(true);
-      },
-    },
-  });
   const [changingFormat, setChangingFormat] = useState(false);
   const [removingId, setRemovingId] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -255,15 +243,17 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
     setDeleting(false);
     if (removed !== false) setRemovingId(null);
   }
-  return <section className="rank-editor spotify-studio"><header className="spotify-heading" data-guide="riot-heading">
-    <span className="spotify-heading-icon"><Trophy size={24}/></span><div><h1>Tarjeta de rango</h1><p className="muted">Configura la tarjeta de clasificación que aparecerá en tu directo.</p></div><ModuleGuideButton guide={guide}/></header>
-    <ModuleGuide guide={guide}/>
+  return <section className="rank-editor spotify-studio"><ModuleHeader module="riot" guide="riot-heading" title="Tarjeta de rango"
+    subtitle="Configura la tarjeta de clasificación que aparecerá en tu directo."
+    actions={<>
+      <ModuleTourButton module="riot"/>
+      {preview && <OutputLinks size="sm" iconSize={14} url={outputUrl} notice={notice}/>}
+    </>}/>
     {legacy && <Card role="status">Estás viendo tus salidas guardadas. Vuelve a iniciar Stream Buddy con Iniciar.cmd para activar la edición de cuentas por salida.</Card>}
     <div className="spotify-workspace"><Card className="spotify-preview-panel" aria-label="Vista previa y enlace de salida" data-guide="riot-preview">
       <div className="rank-list-heading"><h2>Vista previa</h2><span className="rank-format-tag">{rankFormats[preview?.format]}</span></div>
       {preview ? <><RankPreview tool={gameTool(tool, preview)} {...preview} stylesheet={cssError ? savedCss : css}/>
       <div className="spotify-broadcast" data-guide="riot-output"><h3>Enlace para el directo</h3><p className="help">Usa la salida «{preview.name}» como fuente de navegador en TikTok LIVE Studio.</p>
-      <div className="actions"><OutputLinks size="sm" iconSize={14} url={outputUrl} notice={notice} onCopied={guide.markCopy}/></div>
       <details><summary>Ver URL</summary><code>{outputUrl}</code></details></div></> : <p>Añade una salida para ver su tarjeta.</p>}</Card>
     <Card className="spotify-settings" data-guide="riot-settings"><h2>Ajustes del widget</h2>
     <Tabs value={tab} onValueChange={setTab} className="editor-tabs"><TabsList className="tabs-list editor-tabs-list spotify-tabs" aria-label="Ajustes de rango"><TabsTrigger value="outputs"><MonitorPlay size={15} aria-hidden="true"/><span>Salidas</span></TabsTrigger><TabsTrigger value="design" disabled={!preview}><Palette size={15} aria-hidden="true"/><span>Diseño</span></TabsTrigger><TabsTrigger value="advanced" disabled={!preview}><Code2 size={15} aria-hidden="true"/><span>Avanzado</span></TabsTrigger></TabsList>

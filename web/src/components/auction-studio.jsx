@@ -4,8 +4,9 @@ import { WidgetCssEditor } from './css-reference';
 import { EditorTabs } from './editor-tabs';
 import { downloadFile } from '../lib/download-file';
 import { DownloadButton } from './ui/download-button';
-import { OutputLinks, OutputToolbar } from './output-controls';
-import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
+import { OutputLinks } from './output-controls';
+import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import { createPortal } from 'react-dom';
 import boardCSS from './auction.css?raw';
 import { validateThemeCSS } from '../../../shared/custom-themes';
@@ -113,25 +114,16 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
   const leader = demo ? demoRows[0] : tool.leader;
   const total = demo ? demoTotal : tool.total || 0;
   const participants = demo ? demoRows.length : tool.participants || 0;
-  const guide = useModuleGuide('auction', {
-    tool,
-    connected,
-    online,
-    url,
-    notice,
-    copyMessage: 'Enlace de Subasta copiado.',
-    actions: { start: () => api('auction/start') },
-  });
 
   return <div className="auction-editor editor-workspace">
-    <header className="editor-workspace-header" data-guide="auction-header">
-      <h1 className="editor-workspace-title">Subasta</h1>
-      <OutputToolbar connected={connected} description={connected ? 'Recibiendo pujas del LIVE.' : 'Conecta TikTok para recibir pujas.'}>
-        <ModuleGuideButton guide={guide}/>
-        <OutputLinks notice={notice} url={url} message="Enlace de Subasta copiado." iconSize={15} size="sm" onCopied={guide.markCopy}/>
-      </OutputToolbar>
-    </header>
-    <ModuleGuide guide={guide}/>
+    <ModuleHeader module="auction" guide="auction-header" title="Subasta"
+      subtitle="Los espectadores pujan con regalos y compiten por el primer puesto de cada ronda."
+      connected={connected}
+      statusText={connected ? 'Recibiendo pujas del LIVE.' : 'Conecta TikTok para recibir pujas.'}
+      actions={<>
+        <ModuleTourButton module="auction"/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Subasta copiado." iconSize={15} size="sm"/>
+      </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Diseño" monitorLabel="Vista previa y control"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="auction-settings editor-workspace-settings" data-guide="auction-design">

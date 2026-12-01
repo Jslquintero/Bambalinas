@@ -1,41 +1,7 @@
-const outputInstructions = 'En TikTok LIVE Studio añade una fuente de tipo «Enlace». Pega el enlace y coloca la fuente donde quieras que aparezca.';
-
-function connectStep(description = 'Abre el panel de conexión y escribe tu usuario de TikTok. No necesitas contraseña.') {
-  return {
-    id: 'connect',
-    title: 'Conecta tu TikTok',
-    description,
-    done: ({ connected }) => Boolean(connected),
-    action: 'connect',
-    actionLabel: 'Conectar',
-  };
-}
-
-function copyStep(description = 'Copia el enlace de esta salida. Lo pegarás en TikTok LIVE Studio.') {
-  return {
-    id: 'copy',
-    title: 'Copia el enlace de la salida',
-    description,
-    action: 'copy',
-    actionLabel: 'Copiar enlace',
-  };
-}
-
-function addStep(description = outputInstructions) {
-  return {
-    id: 'add',
-    title: 'Añádelo a tu directo',
-    description,
-    action: 'manual',
-    actionLabel: 'Ya lo añadí',
-  };
-}
-
 export const moduleGuides = {
   tts: {
-    title: 'Tu primera voz en el directo',
-    intro: 'Convierte los comentarios de TikTok en voz. Empieza conectando TikTok y probando el sonido.',
-    note: 'Stream Buddy debe seguir abierto mientras estás en directo.',
+    title: 'Estudio de voz',
+    root: 'main',
     elements: [
       {
         id: 'heading',
@@ -62,34 +28,11 @@ export const moduleGuides = {
         description: 'Muestra el mensaje que se está leyendo y los pendientes. Desde aquí puedes pausar, reanudar, saltar o detener la lectura.',
       },
     ],
-    steps: [
-      connectStep('Así Stream Buddy puede leer los comentarios que llegan a tu LIVE.'),
-      {
-        id: 'preview',
-        title: 'Prueba cómo suena',
-        description: 'Elige la voz, la velocidad y el volumen en los ajustes de la izquierda. Después pulsa «Probar voz» para escucharla antes de empezar.',
-        action: 'preview',
-        actionLabel: 'Probar voz',
-      },
-      {
-        id: 'audio',
-        title: 'Escucha el chat en TikTok LIVE Studio',
-        description: 'En TikTok LIVE Studio elige como entrada de audio el mismo dispositivo que aparece en «Salida de audio». Así la voz llegará al directo.',
-        action: 'manual',
-        actionLabel: 'Ya lo configuré',
-      },
-    ],
-    troubleshoot: [
-      'Comprueba que el volumen de Windows y el de Stream Buddy no estén silenciados.',
-      'Si usas Pocket TTS con una voz nueva, la primera vez necesita Internet para descargarla.',
-      'En TikTok LIVE Studio revisa que el dispositivo de audio elegido sea el mismo que ves en «Salida de audio».',
-    ],
   },
 
   layout: {
-    title: 'Tu primera escena en el directo',
-    intro: 'El editor de escenas coloca tu cámara, tu juego y otros elementos. Lo que ves en el lienzo es lo que se emite.',
-    note: 'No necesitas conectar TikTok para usar una escena.',
+    title: 'Editor de escenas',
+    root: '.layout-studio',
     elements: [
       {
         id: 'header',
@@ -122,34 +65,17 @@ export const moduleGuides = {
         description: 'Ajusta el contenido, la posición, el tamaño y los estilos del elemento seleccionado. En «Capas» ordenas qué se dibuja encima.',
       },
     ],
-    steps: [
-      {
-        id: 'scene',
-        title: 'Prepara tu escena',
-        description: 'Puedes empezar con una plantilla desde el botón «Plantillas» o ajustar el lienzo a tu gusto. Cuando la tengas lista, marca este paso.',
-        action: 'manual',
-        actionLabel: 'Ya la preparé',
-      },
-      copyStep('Copia el enlace de la escena. Si has creado una composición, elige la composición correcta antes de copiar.'),
-      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». Pega el enlace y ajusta el tamaño al de tu escena.'),
-    ],
-    troubleshoot: [
-      'Comprueba que la fuente esté visible y por encima de la cámara en TikTok LIVE Studio.',
-      'Si usas una composición, asegúrate de haber copiado el enlace de esa composición y no el del layout principal.',
-      'Los cambios se aplican al guardar la escena con el botón «Guardar layout».',
-    ],
   },
 
   riot: {
-    title: 'Tu tarjeta de rango en el directo',
-    intro: 'Muestra tu rango actual de League of Legends, TFT o Valorant con una tarjeta que se actualiza sola.',
-    note: 'No necesitas conectar TikTok para esta salida.',
+    title: 'Tarjeta de rango',
+    root: '.spotify-studio',
     elements: [
       {
         id: 'heading',
         selector: '[data-guide="riot-heading"]',
         title: 'Cabecera del módulo',
-        description: 'El título y el botón de la guía. La tarjeta funciona sin conectar TikTok; solo necesita tu Riot ID y conexión a Internet.',
+        description: 'El título de la tarjeta. Funciona sin conectar TikTok; solo necesita tu Riot ID y conexión a Internet.',
       },
       {
         id: 'preview',
@@ -170,30 +96,11 @@ export const moduleGuides = {
         description: 'En «Salidas» añades cuentas y eliges juego; en «Diseño» cambias formato, tema, fuente y estadísticas; en «Avanzado» editas el CSS de la tarjeta.',
       },
     ],
-    steps: [
-      {
-        id: 'account',
-        title: 'Añade tu cuenta de Riot',
-        description: 'Pulsa «Añadir salida», elige el juego y escribe tu Riot ID, por ejemplo Nombre#LAS. Después actualiza el rango.',
-        done: ({ tool }) => Boolean(tool?.outputs?.some(output => output.config?.riotId)),
-        action: 'setup',
-        actionLabel: 'Añadir salida',
-        actionMarks: false,
-      },
-      copyStep('Copia el enlace de la salida que quieres mostrar. Si tienes varias cuentas, elige la correcta antes de copiar.'),
-      addStep(),
-    ],
-    troubleshoot: [
-      'Si el rango no aparece, revisa que el Riot ID tenga el formato Nombre#Región y pulsa «Actualizar».',
-      'La tarjeta se actualiza cada pocos minutos; puedes forzar una actualización desde la lista de salidas.',
-      'En Valorant el rango se elige manualmente desde la pestaña «Diseño».',
-    ],
   },
 
   ads: {
-    title: 'Tu primera tanda de anuncios',
-    intro: 'La cola reproduce videos en una escena aparte y después vuelve a tu escena habitual. Prepara el contenido y las escenas antes de empezar.',
-    note: 'Necesitas TikTok LIVE Studio para cambiar de escena automáticamente.',
+    title: 'Cola de anuncios',
+    root: '.ads-editor',
     elements: [
       {
         id: 'output',
@@ -214,57 +121,17 @@ export const moduleGuides = {
         description: 'Define cada cuánto entra la tanda, el tamaño de la fuente y los atajos que cambian a la escena de anuncios y vuelven a la escena principal. «Probar atajo» comprueba que coinciden con TikTok LIVE Studio.',
       },
     ],
-    steps: [
-      {
-        id: 'videos',
-        title: 'Sube tus videos',
-        description: 'Añade uno o varios videos MP4, WebM u Ogg desde el botón «Añadir videos». Puedes ordenarlos antes de programar la tanda.',
-        done: ({ tool }) => (tool?.videos?.length ?? 0) > 0,
-        action: 'setup',
-        actionLabel: 'Añadir videos',
-        actionMarks: false,
-      },
-      {
-        id: 'source',
-        title: 'Copia la salida y pégala en la escena de anuncios',
-        description: 'En TikTok LIVE Studio añade una fuente de tipo «Enlace» dentro de la escena que usarás para anuncios. Activa su audio y usa el mismo tamaño que configures aquí.',
-        action: 'copy',
-        actionLabel: 'Copiar salida',
-      },
-      {
-        id: 'binding',
-        title: 'Configura las escenas de ida y vuelta',
-        description: 'Elige qué escena se abre al empezar los anuncios y a cuál volver al terminar. Después usa «Probar atajo» para comprobarlo.',
-        done: ({ tool }) => Boolean(tool?.config?.adsKey && tool?.config?.homeKey),
-        action: 'manual',
-        actionLabel: 'Ya las configuré',
-      },
-      {
-        id: 'start',
-        title: 'Inicia la programación',
-        description: 'Pulsa «Iniciar programación». La primera tanda empezará según el intervalo que hayas elegido.',
-        done: ({ tool }) => Boolean(tool?.enabled || tool?.current || tool?.testing),
-        action: 'start',
-        actionLabel: 'Iniciar programación',
-      },
-    ],
-    troubleshoot: [
-      'Si el video no se ve, revisa que la fuente de anuncios esté en la escena correcta y que su audio esté activado.',
-      'Si la escena no cambia, comprueba que los atajos de TikTok LIVE Studio coincidan con los configurados aquí.',
-      'Algunos navegadores bloquean el audio automático: abre la salida una vez y pulsa «Reproducir con audio».',
-    ],
   },
 
   banners: {
-    title: 'Tu primer banner en el directo',
-    intro: 'Muestra anuncios o imágenes rotando en pantalla, sin necesidad de conectar TikTok.',
-    note: 'No necesitas conectar TikTok para esta salida.',
+    title: 'Ad Banner Rotator',
+    root: '.banner-editor',
     elements: [
       {
         id: 'header',
         selector: '[data-guide="banners-header"]',
         title: 'Cabecera y enlace de salida',
-        description: 'El título del módulo, el botón Guía y el enlace que se pega en TikTok LIVE Studio. La rotación funciona sin conectar TikTok.',
+        description: 'El título del módulo y el enlace que se pega en TikTok LIVE Studio. La rotación funciona sin conectar TikTok.',
       },
       {
         id: 'summary',
@@ -297,35 +164,17 @@ export const moduleGuides = {
         description: 'Así lo verá tu audiencia. Pulsa un anuncio de la lista para previsualizarlo y usa las flechas para cambiar de creatividad.',
       },
     ],
-    steps: [
-      {
-        id: 'content',
-        title: 'Sube tu primer anuncio',
-        description: 'Añade una imagen PNG, JPG, WebP, GIF o SVG. Puedes subir varios y cambiar el orden de la rotación.',
-        done: ({ tool }) => (tool?.config?.ads?.length ?? 0) > 0,
-        action: 'setup',
-        actionLabel: 'Añadir anuncio',
-        actionMarks: false,
-      },
-      copyStep('Copia el enlace de la rotación cuando tengas al menos un anuncio activo.'),
-      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». Pega el enlace y ajusta el tamaño al espacio que quieras ocupar.'),
-    ],
-    troubleshoot: [
-      'Comprueba que el anuncio esté activo y que el interruptor «Mostrar en el directo» esté encendido.',
-      'Si la imagen se ve borrosa, sube un archivo con más resolución o ajusta el tamaño de salida.',
-      'Las imágenes SVG animadas también se reproducen como banner.',
-    ],
   },
 
   notifications: {
-    title: 'Tu primera alerta en el directo',
-    intro: 'Diseña cómo reacciona el directo a un seguidor nuevo, un regalo o un mensaje destacado.',
+    title: 'Notificaciones',
+    root: '.notifications-studio',
     elements: [
       {
         id: 'header',
         selector: '[data-guide="notifications-header"]',
         title: 'Cabecera y enlace de alertas',
-        description: 'El botón Guía y el enlace que se añade al directo. El estado de TikTok indica si los eventos reales están llegando.',
+        description: 'El enlace que se añade al directo. El estado de TikTok indica si los eventos reales están llegando.',
       },
       {
         id: 'activation',
@@ -358,27 +207,17 @@ export const moduleGuides = {
         description: 'Muestra cuántas alertas esperan y cuál está en pantalla. Puedes saltar la actual o vaciar la cola si llegan demasiadas.',
       },
     ],
-    steps: [
-      connectStep('Así llegan a Stream Buddy los seguidores, regalos, likes y comentarios del LIVE.'),
-      copyStep('Copia el enlace de alertas. Puedes cambiar el evento y el diseño antes de copiarlo.'),
-      addStep(),
-    ],
-    troubleshoot: [
-      'La alerta solo aparece cuando llega un evento real de TikTok o cuando envías una prueba desde la vista previa.',
-      'Comprueba que la alerta esté activa para el evento que quieres mostrar.',
-      'Si no se ve, revisa que la fuente esté visible y por encima de la cámara.',
-    ],
   },
 
   likes: {
-    title: 'Tu primer Top likes',
-    intro: 'Muestra una clasificación en directo de las personas que más «Me gusta» han dado.',
+    title: 'Top likes',
+    root: '.ranking-editor',
     elements: [
       {
         id: 'header',
         selector: '[data-guide="ranking-header"]',
         title: 'Cabecera y enlace',
-        description: 'El título del módulo, el botón Guía y el enlace que se añade al directo. El estado de TikTok indica si los likes están llegando.',
+        description: 'El título del módulo y el enlace que se añade al directo. El estado de TikTok indica si los likes están llegando.',
       },
       {
         id: 'activation',
@@ -396,7 +235,7 @@ export const moduleGuides = {
         id: 'content',
         selector: '[data-guide="ranking-content"]',
         title: 'Contenido',
-        description: 'Cambia el título, cuántos usuarios se muestran y si se ve el total recibido. En Top gifters también eliges la métrica (regalos o diamantes).',
+        description: 'Cambia el título, cuántos usuarios se muestran y si se ve el total recibido.',
       },
       {
         id: 'appearance',
@@ -417,27 +256,17 @@ export const moduleGuides = {
         description: 'Resume los datos guardados del directo. Desde aquí descargas el scoreboard o reinicias el conteo sin borrar el diseño.',
       },
     ],
-    steps: [
-      connectStep('Los likes solo llegan si TikTok está conectado durante el LIVE.'),
-      copyStep('Copia el enlace de Top likes cuando quieras mostrarlo en pantalla.'),
-      addStep(),
-    ],
-    troubleshoot: [
-      'Si la clasificación está vacía, espera a recibir los primeros likes del LIVE.',
-      'Puedes activar «Ver ejemplo» en la vista previa para comprobar el diseño y colocar la fuente sin esperar eventos.',
-      'Comprueba que el interruptor «Mostrar en el directo» esté encendido.',
-    ],
   },
 
   gifters: {
-    title: 'Tu primer Top gifters',
-    intro: 'Reconoce en pantalla a las personas que más regalos envían durante el LIVE.',
+    title: 'Top gifters',
+    root: '.ranking-editor',
     elements: [
       {
         id: 'header',
         selector: '[data-guide="ranking-header"]',
         title: 'Cabecera y enlace',
-        description: 'El título del módulo, el botón Guía y el enlace que se añade al directo. El estado de TikTok indica si los regalos están llegando.',
+        description: 'El título del módulo y el enlace que se añade al directo. El estado de TikTok indica si los regalos están llegando.',
       },
       {
         id: 'activation',
@@ -476,27 +305,17 @@ export const moduleGuides = {
         description: 'Resume los datos guardados del directo. Desde aquí descargas el scoreboard o reinicias el conteo sin borrar el diseño.',
       },
     ],
-    steps: [
-      connectStep('Los regalos solo llegan si TikTok está conectado durante el LIVE.'),
-      copyStep('Copia el enlace de Top gifters cuando quieras mostrarlo en pantalla.'),
-      addStep(),
-    ],
-    troubleshoot: [
-      'Si la clasificación está vacía, espera a recibir los primeros regalos del LIVE.',
-      'Puedes activar «Ver ejemplo» en la vista previa para comprobar el diseño y colocar la fuente sin esperar eventos.',
-      'Comprueba que el interruptor «Mostrar en el directo» esté encendido.',
-    ],
   },
 
   auction: {
-    title: 'Tu primera subasta en el directo',
-    intro: 'Los espectadores pujan con regalos y compiten por el primer puesto de la ronda.',
+    title: 'Subasta',
+    root: '.auction-editor',
     elements: [
       {
         id: 'header',
         selector: '[data-guide="auction-header"]',
         title: 'Cabecera y salida',
-        description: 'El título, el botón Guía y el enlace de la subasta. El estado de TikTok indica si las pujas están llegando.',
+        description: 'El título y el enlace de la subasta. El estado de TikTok indica si las pujas están llegando.',
       },
       {
         id: 'design',
@@ -517,36 +336,17 @@ export const moduleGuides = {
         description: 'Inicia, cierra o pasa de ronda. También reinicia la subasta o descarga los resultados de la ronda.',
       },
     ],
-    steps: [
-      connectStep('Las pujas llegan como regalos, así que TikTok debe estar conectado.'),
-      copyStep('Copia el enlace de la subasta y añádelo al directo antes de iniciar la ronda.'),
-      addStep(),
-      {
-        id: 'start',
-        title: 'Inicia la subasta',
-        description: 'Cuando la salida ya esté en pantalla, pulsa «Iniciar subasta». Al cerrar la ronda se muestra el ganador.',
-        done: ({ tool }) => tool?.status === 'live' || Number(tool?.round) > 0,
-        action: 'start',
-        actionLabel: 'Iniciar subasta',
-      },
-    ],
-    troubleshoot: [
-      'Si no aparecen pujas, comprueba que TikTok esté conectado y que los regalos estén llegando al LIVE.',
-      'La duración 0 significa que la subasta no termina sola: ciérrala manualmente.',
-      'Puedes activar «Ver ejemplo» para comprobar el diseño y colocar la fuente antes de empezar.',
-    ],
   },
 
   social: {
-    title: 'Tus redes en el directo',
-    intro: 'Tus redes sociales se turnan en pantalla con un pop-up animado.',
-    note: 'No necesitas conectar TikTok para esta salida.',
+    title: 'Social Media Rotator',
+    root: '.social-editor',
     elements: [
       {
         id: 'header',
         selector: '[data-guide="social-header"]',
         title: 'Cabecera y enlace',
-        description: 'El título, el botón Guía y el enlace que se añade al directo. La rotación funciona sin conectar TikTok.',
+        description: 'El título y el enlace que se añade al directo. La rotación funciona sin conectar TikTok.',
       },
       {
         id: 'summary',
@@ -573,35 +373,17 @@ export const moduleGuides = {
         description: 'Así se verá la tarjeta. Usa Anterior, Siguiente y Reiniciar para recorrer las redes, y activa la rotación automática de la vista previa.',
       },
     ],
-    steps: [
-      {
-        id: 'content',
-        title: 'Añade tu primera red',
-        description: 'Pulsa «Añadir red», elige la plataforma y escribe tu usuario o enlace. Puedes activar o desactivar cada red cuando quieras.',
-        done: ({ tool }) => (tool?.config?.channels || []).some(channel => channel?.enabled && channel.platform !== 'stream-buddy' && (channel.handle || channel.url)),
-        action: 'setup',
-        actionLabel: 'Añadir red',
-        actionMarks: false,
-      },
-      copyStep('Copia el enlace de la rotación cuando tengas al menos una red activa.'),
-      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». Pega el enlace y coloca el pop-up donde quieras que aparezca.'),
-    ],
-    troubleshoot: [
-      'Comprueba que la red esté activa y que el interruptor «Mostrar en el directo» esté encendido.',
-      'El banner de apoyo a Stream Buddy no se puede eliminar, pero puedes desactivarlo.',
-      'Si la rotación no cambia, revisa el intervalo configurado.',
-    ],
   },
 
   commands: {
-    title: 'Tu primer comando de chat',
-    intro: 'Tu comunidad activa GIF, clips y sonidos escribiendo una palabra en el chat.',
+    title: 'Comandos de chat',
+    root: '.commands-editor',
     elements: [
       {
         id: 'header',
         selector: '[data-guide="commands-header"]',
         title: 'Cabecera y salida',
-        description: 'El título, el botón Guía, el enlace de la salida y el botón para detener los comandos en pantalla.',
+        description: 'El título, el enlace de la salida y el botón para detener los comandos en pantalla.',
       },
       {
         id: 'summary',
@@ -634,37 +416,17 @@ export const moduleGuides = {
         description: 'Configura la palabra que muestra el catálogo, su cooldown y el enlace de la lista. Desde aquí también puedes probar el comando de lista.',
       },
     ],
-    steps: [
-      connectStep('Los comandos llegan desde el chat del LIVE, así que TikTok debe estar conectado.'),
-      {
-        id: 'command',
-        title: 'Crea y activa un comando',
-        description: 'Pulsa «Añadir comando», escribe la palabra (por ejemplo !hola), añade una imagen, un video, un sonido o un texto y activa el interruptor.',
-        done: ({ tool }) => (tool?.config?.commands || []).some(command => command?.enabled && (command.image || command.video || command.audio || command.text)),
-        action: 'setup',
-        actionLabel: 'Crear comando',
-        actionMarks: false,
-      },
-      copyStep('Copia el enlace de la salida de comandos. Si quieres mostrar la lista de comandos, usa también el enlace de lista que aparece en la cabecera.'),
-      addStep(),
-    ],
-    troubleshoot: [
-      'Si el comando no se activa, revisa que tenga una imagen, video, sonido o texto.',
-      'Comprueba que la palabra esté escrita igual en el chat, incluyendo el signo !.',
-      'La lista de comandos tiene su propio enlace y se copia desde la cabecera del módulo.',
-    ],
   },
 
   spotify: {
-    title: 'Tu música en el directo',
-    intro: 'Muestra la canción, el artista y la carátula que estás escuchando.',
-    note: 'No necesitas conectar TikTok para esta salida.',
+    title: 'Música en directo',
+    root: '.spotify-studio',
     elements: [
       {
         id: 'heading',
         selector: '[data-guide="spotify-heading"]',
         title: 'Cabecera del módulo',
-        description: 'El título y el botón de la guía. La salida de música funciona sin conectar TikTok.',
+        description: 'El título del módulo. La salida de música funciona sin conectar TikTok.',
       },
       {
         id: 'source',
@@ -684,30 +446,6 @@ export const moduleGuides = {
         title: 'Ajustes del widget',
         description: 'Cuatro pestañas: Diseño cambia el reproductor; Carátula ajusta la portada; Visibilidad decide cuándo se muestra; Avanzado permite editar el CSS.',
       },
-    ],
-    steps: [
-      {
-        id: 'source',
-        title: 'Activa la lectura de música',
-        description: 'En la tarjeta «Fuente de música» elige la lectura local o conecta tu cuenta de Spotify. Después reproduce una canción para comprobar que se detecta.',
-        done: ({ tool }) => Boolean(tool?.connected),
-        action: 'setup',
-        actionLabel: 'Ir a la fuente',
-        actionMarks: false,
-      },
-      {
-        id: 'playback',
-        title: 'Reproduce una canción',
-        description: 'Pon música en tu navegador o reproductor. La vista previa debería mostrar la canción y la carátula.',
-        done: ({ tool }) => Boolean(tool?.playback),
-      },
-      copyStep('Copia el enlace de música cuando la vista previa ya esté mostrando una canción.'),
-      addStep('En TikTok LIVE Studio añade una fuente de tipo «Enlace». Pega el enlace y usa las dimensiones que aparecen junto a la vista previa.'),
-    ],
-    troubleshoot: [
-      'Si no se detecta la canción, comprueba que estés reproduciendo música en el mismo equipo.',
-      'Con Spotify conectado, la cuenta debe estar reproduciendo en algún dispositivo.',
-      'La portada puede tardar unos segundos en actualizarse.',
     ],
   },
 };

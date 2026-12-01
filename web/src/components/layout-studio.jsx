@@ -1,7 +1,8 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { FilePicker } from './ui/file-picker';
 import { OutputLinks } from './output-controls';
-import { ModuleGuide, ModuleGuideButton, useModuleGuide } from './module-guide';
+import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { LayoutLibrary } from './layout-library';
 import { Button, Card, Dialog, Select, Input, Textarea, Badge } from './ui';
@@ -20,7 +21,7 @@ import { prepareBackground, prepareImageElement } from '../lib/layout-image';
 import { useStudio } from '../hooks/use-studio';
 import { layoutOutputURL } from '../../../shared/layout-url';
 import { EditorViewSwitch } from './editor-view-switch';
-import { AlertTriangle, AppWindow, Camera, ChevronDown, ChevronUp, Copy, Eye, EyeOff, FolderOpen, Frame, Gamepad2, Image as ImageIcon, Layers, LayoutTemplate, Monitor, MousePointer2, Palette, PanelBottom, Plus, Redo2, Save, SlidersHorizontal, Square, Trash2, Type, Undo2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, AppWindow, Camera, ChevronDown, ChevronUp, Copy, Eye, EyeOff, FolderOpen, Frame, Gamepad2, Image as ImageIcon, Layers, LayoutTemplate, MousePointer2, Palette, PanelBottom, Plus, Redo2, Save, SlidersHorizontal, Square, Trash2, Type, Undo2, Wand2, X } from 'lucide-react';
 import './layout.css';
 
 function ThemedTaskbar({element}) {
@@ -199,13 +200,6 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const [themeOpen,setThemeOpen]=useState(false);
   const [mobileView,setMobileView]=useState('editor');
   const output=layoutOutputURL(outputOrigin,compositionId);
-  const guide=useModuleGuide('layout',{
-    tool,
-    url:output,
-    notice,
-    scope:compositionId||'main',
-    copyMessage:`Enlace de ${compositionId?'la composición':'la escena'} copiado.`,
-  });
   const composition=tool?.compositions?.find(item=>item.id===compositionId);
   const editorApi=useCallback((action,body)=>compositionId&&action==='layout/save'?api('layout/save-composition',{id:compositionId,document:body}):api(action,body),[api,compositionId]);
   const source=compositionId?composition:tool;
@@ -413,25 +407,16 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const gridStepChange = event => {const next=Number(event.target.value);if(Number.isFinite(next))setGridSize(Math.min(128,Math.max(1,Math.round(next))));};
 
   return <div className="layout-studio layout-editor" onKeyDown={deleteKey}>
-    <header className="layout-header" data-guide="layout-header">
-      <div className="layout-heading">
-        <span className="layout-heading-icon" aria-hidden="true"><Monitor size={22}/></span>
-        <div className="layout-heading-copy">
-          <p className="eyebrow">ESCENAS DEL DIRECTO</p>
-          <h1 className="layout-heading-title">{composition?.name ?? 'Escena principal'}</h1>
-          <p className="layout-heading-subtitle">{composition ? 'Composición guardada · ' : ''}Diseña el fondo y las ventanas que verá tu audiencia. La salida se actualiza sola.</p>
-        </div>
-      </div>
-      <div className="layout-header-actions">
+    <ModuleHeader module="layout" guide="layout-header" className="layout-header" eyebrow="ESCENAS DEL DIRECTO"
+      title={composition?.name ?? 'Escena principal'}
+      subtitle={(composition ? 'Composición guardada · ' : '') + 'Diseña el fondo y las ventanas que verá tu audiencia. La salida se actualiza sola.'}
+      actions={<>
         <span className={'layout-status is-'+saveState} role="status"><span className="layout-status-dot"/>{saveLabel}</span>
-        <div className="layout-header-buttons">
-          <Button size="icon" variant="ghost" disabled={!canUndo} onClick={undoChange} aria-label="Deshacer" title="Deshacer · Ctrl+Z"><Undo2 size={16}/></Button>
-          <Button size="icon" variant="ghost" disabled={!canRedo} onClick={redoChange} aria-label="Rehacer" title="Rehacer · Ctrl+Shift+Z"><Redo2 size={16}/></Button>
-          <Button size="sm" disabled={!dirty||saving||loadingImage||iconImageTasks>0} onClick={save}><Save size={14}/>{saving?'Guardando…':saveError?'Reintentar':'Guardar layout'}</Button>
-        </div>
-      </div>
-    </header>
-    <ModuleGuide guide={guide}/>
+        <ModuleTourButton module="layout"/>
+        <Button size="icon" variant="ghost" disabled={!canUndo} onClick={undoChange} aria-label="Deshacer" title="Deshacer · Ctrl+Z"><Undo2 size={16}/></Button>
+        <Button size="icon" variant="ghost" disabled={!canRedo} onClick={redoChange} aria-label="Rehacer" title="Rehacer · Ctrl+Shift+Z"><Redo2 size={16}/></Button>
+        <Button size="sm" disabled={!dirty||saving||loadingImage||iconImageTasks>0} onClick={save}><Save size={14}/>{saving?'Guardando…':saveError?'Reintentar':'Guardar layout'}</Button>
+      </>}/>
     {tool.error&&<p className="layout-alert error" role="alert">{tool.error}</p>}
     {saveError&&<p className="layout-alert error" role="alert">{saveError} Tus cambios siguen en el editor.</p>}
     <div className="layout-toolbar" data-guide="layout-toolbar">
@@ -442,10 +427,10 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
         <Badge>{themeLabel}</Badge>
       </div>
       <div className="layout-toolbar-actions">
-        <ModuleGuideButton guide={guide}/>
+        <ModuleTourButton module="layout"/>
         <Button variant="outline" size="sm" onClick={()=>setLibraryOpen(true)}><FolderOpen size={15}/>Mis composiciones<span className="layout-toolbar-count">{1+(tool.compositions?.length||0)}</span></Button>
         <Button variant="outline" size="sm" onClick={()=>setTemplatesOpen(true)}><LayoutTemplate size={15}/>Plantillas</Button>
-        <OutputLinks notice={notice} url={output} message={`Enlace de ${composition?.name ?? 'Layout principal'} copiado.`} fallback="Salida" openLabel="Ver salida" size="sm" iconSize={14} onCopied={guide.markCopy}/>
+        <OutputLinks notice={notice} url={output} message={`Enlace de ${composition?.name ?? 'Layout principal'} copiado.`} fallback="Salida" openLabel="Ver salida" size="sm" iconSize={14}/>
       </div>
     </div>
     {templateUndo&&<div className="layout-undo-bar" role="status"><Wand2 size={15}/><span>Plantilla <strong>{templateUndo}</strong> aplicada.</span><Button variant="ghost" size="sm" onClick={undoTemplate}><Undo2 size={14}/>Deshacer plantilla</Button></div>}
