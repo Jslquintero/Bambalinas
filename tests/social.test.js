@@ -78,7 +78,10 @@ test('social keeps the Stream Buddy support banner first and only preserves its 
   assert.equal(migrated.channels[0].id, streamBuddyChannelId);
   assert.equal(migrated.channels[0].enabled, true);
   assert.equal(migrated.channels[0].label, 'Stream Buddy');
+  assert.equal(migrated.channels[0].handle, 'Discord oficial');
+  assert.equal(migrated.channels[0].url, 'https://discord.gg/bt6MUpyXdQ');
   assert.equal(migrated.channels[0].design.heading, 'APOYA EL PROYECTO');
+  assert.equal(resolveSocialDesign(migrated, migrated.channels[0]).showUrl, false);
 
   const disabled = {
     ...legacy,

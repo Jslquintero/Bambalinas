@@ -137,7 +137,8 @@ test('Social Media Rotator previews channels, rotates manually and autosaves the
   assert.equal(doc.querySelector('.social-settings .social-choices'), null);
   assert.ok(doc.querySelector('.social-preview .social-card').className.includes('social-layout-card'));
   assert.ok(doc.querySelector('.social-preview .social-card').className.includes('social-style-clean'));
-  assert.equal(doc.querySelectorAll('.social-preview .social-card .social-buddy-bar').length, 6);
+  assert.equal(doc.querySelectorAll('.social-preview .social-card .social-qr').length, 1);
+  assert.match(decodeURIComponent(doc.querySelector('.social-preview .social-card .social-qr').getAttribute('src')), /social-qr-buddy/);
   const card = doc.querySelector('.social-preview .social-card');
   assert.equal(configuredValue(card, 'icon-size'), '56px');
   assert.equal(configuredValue(card, 'border-width'), '1px');
@@ -152,7 +153,7 @@ test('Social Media Rotator previews channels, rotates manually and autosaves the
   assert.equal(requests.find(request => request.url === '/api/social/save').body.interval, 9);
 });
 
-test('Social Media Rotator keeps the Stream Buddy support banner fixed and shows its link', async t => {
+test('Social Media Rotator keeps the Stream Buddy support banner fixed and shows its Discord QR', async t => {
   const { window, requests, publish } = await mount(t, '/social');
   publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
@@ -164,8 +165,11 @@ test('Social Media Rotator keeps the Stream Buddy support banner fixed and shows
   assert.ok(card().classList.contains('social-support-banner'));
   assert.match(card().textContent, /APOYA EL PROYECTO/);
   assert.match(card().textContent, /Stream Buddy/);
-  assert.match(card().textContent, /Descarga gratis para Windows/);
-  assert.match(card().textContent, /https:\/\/jslquintero\.github\.io\/stream-buddy-page\//);
+  assert.match(card().textContent, /Discord oficial/);
+  assert.doesNotMatch(card().textContent, /Descarga gratis|jslquintero|https?:\/\//);
+  const qr = () => card().querySelector('.social-qr');
+  assert.ok(qr());
+  assert.match(decodeURIComponent(qr().getAttribute('src')), /social-qr-buddy/);
   assert.equal(doc.querySelector('[aria-label="Editar Stream Buddy"]').disabled, true);
   assert.equal(doc.querySelector('[aria-label="Eliminar Stream Buddy"]').disabled, true);
   assert.equal(doc.querySelector('[aria-label="Subir Stream Buddy"]').disabled, true);

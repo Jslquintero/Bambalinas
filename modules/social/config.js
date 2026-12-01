@@ -3,7 +3,7 @@ import { googleFontId } from '../../shared/google-fonts.js';
 export const socialOutputPath = '/?social-output=1#tiktok.studio';
 
 export const streamBuddyChannelId = 'stream-buddy';
-export const streamBuddyUrl = 'https://jslquintero.github.io/stream-buddy-page/';
+export const streamBuddyUrl = 'https://discord.gg/bt6MUpyXdQ';
 
 // Banner de apoyo al proyecto: siempre presente y no editable, solo se puede desactivar.
 export function streamBuddyChannel(enabled = true) {
@@ -11,7 +11,7 @@ export function streamBuddyChannel(enabled = true) {
     id: streamBuddyChannelId,
     platform: 'streambuddy',
     label: 'Stream Buddy',
-    handle: 'Descarga gratis para Windows',
+    handle: 'Discord oficial',
     url: streamBuddyUrl,
     color: '#171716',
     enabled: enabled !== false,
@@ -40,7 +40,7 @@ export function streamBuddyChannel(enabled = true) {
       iconShape: 'rounded',
       showLabel: true,
       showHandle: true,
-      showUrl: true,
+      showUrl: false,
       textShadow: false,
       imageShadow: false,
     },
@@ -59,7 +59,7 @@ export const socialPlatforms = [
   { id: 'telegram', name: 'Telegram', color: '#2aabee', placeholder: '@tucanal' },
   { id: 'threads', name: 'Threads', color: '#e7e9ea', placeholder: '@tuusuario' },
   { id: 'website', name: 'Sitio web', color: '#b9f678', placeholder: 'tupagina.com' },
-  { id: 'streambuddy', name: 'Stream Buddy', color: '#171716', placeholder: 'jslquintero.github.io/stream-buddy-page' },
+  { id: 'streambuddy', name: 'Stream Buddy', color: '#171716', placeholder: 'discord.gg/bt6MUpyXdQ' },
   { id: 'custom', name: 'Personalizada', color: '#a78bfa', placeholder: '@tuusuario' },
   { id: 'qr', name: 'QR', color: '#64748b', placeholder: 'https://tupagina.com' },
   { id: 'linkedin', name: 'LinkedIn', color: '#0a66c2', placeholder: '/tuperfil' },

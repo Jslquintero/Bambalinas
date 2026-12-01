@@ -85,7 +85,7 @@ function WebsiteIcon({ url, size }) {
   return <Globe size={size} strokeWidth={1.9} aria-hidden="true"/>;
 }
 
-const streamBuddyBars = [
+export const streamBuddyBars = [
   [10.5, 18.5, 3],
   [14.5, 14.5, 11],
   [18.5, 11.5, 18],
