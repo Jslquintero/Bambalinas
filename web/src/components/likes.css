@@ -58,6 +58,11 @@
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   overflow: hidden;
+  --sb-fx-1: var(--likes-text-effect-color, var(--likes-color, #ffffff));
+  --sb-fx-2: var(--likes-text-effect-color-2, var(--likes-accent, #ff668e));
+  --sb-fx-3: var(--likes-text-effect-color-3, #7eeaff);
+  --sb-fx-4: var(--likes-text-effect-color-4, #b7a3ff);
+  --sb-fx-5: var(--likes-text-effect-color-5, #ffd166);
 }
 
 .likes-flat {
@@ -459,25 +464,11 @@
 
 /* ===== Efectos ===== */
 .likes-board .likes-name {
-  animation: var(--likes-name-color, none), var(--likes-name-motion, none);
+  animation: var(--likes-name-motion, none);
 }
 
-.likes-rgb-names {
-  --likes-name-color: likes-rgb-reflection 4s linear infinite;
-}
-
-.likes-board.likes-rgb-names .likes-name {
-  background-image:
-    linear-gradient(110deg, transparent 40%, #ffffff70 46%, #ffffff 50%, #ffffff70 54%, transparent 60%),
-    linear-gradient(90deg, #ff9cde, #b7a3ff, #7eeaff, #afffd5, #ffe7a3, #ff9cde);
-  background-size: 300% 100%, 200% 100%;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
-  filter: drop-shadow(1px 0 0 #111111) drop-shadow(-1px 0 0 #111111) drop-shadow(0 1px 0 #111111) drop-shadow(0 -1px 0 #111111) drop-shadow(0 2px 2px #000000);
+.likes-board[data-text-effect] .likes-name.sb-text-fx {
+  animation: var(--sb-fx-animation, none), var(--likes-name-motion, none);
 }
 
 .likes-animated-names {
@@ -507,12 +498,6 @@
   font-size: .62em;
   pointer-events: none;
   animation: likes-gain 1.1s ease-out both;
-}
-
-@keyframes likes-rgb-reflection {
-  0% { background-position: 150% 0, 0% 50%; }
-  50% { background-position: 0% 0, 100% 50%; }
-  100% { background-position: -150% 0, 0% 50%; }
 }
 
 @keyframes likes-name-float {

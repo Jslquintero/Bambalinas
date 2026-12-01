@@ -257,7 +257,7 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
   const style = Object.fromEntries(Object.entries(socialCardProperties(settings, channel))
     .map(([name, value]) => [name.replace('--social-', '--social-config-'), value]));
   return <article className={'social-card social-platform-' + (channel.platform || 'custom') + (channel.id === streamBuddyChannelId ? ' social-support-banner' : '') + ' social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
-    aria-label={[label, channel.handle].filter(Boolean).join(', ') || undefined} data-cycle={cycle} data-border-style={settings.borderStyle}>
+    aria-label={[label, channel.handle].filter(Boolean).join(', ') || undefined} data-cycle={cycle} data-border-style={settings.borderStyle} data-text-effect={settings.textEffect || 'solid'}>
     <NotificationFontResource family={settings.fontFamily}/>
     {image && <span className={'social-media' + (imageCover ? ' social-media-background' : '')} aria-hidden="true">
       <img className={imageCover ? 'social-media-cover' : undefined} src={image} alt="" loading="eager"/>
@@ -270,10 +270,10 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
       <SocialPlatformIcon platform={channel.platform} icon={channel.icon} url={channel.url} size={38}/>
     </span>}
     <span className={'social-copy social-animation-' + settings.textAnimation} key={textCycle}>
-      {settings.heading && <span className="social-heading">{settings.heading}</span>}
-      {settings.showLabel && label && <strong className="social-label">{label}</strong>}
-      {settings.showHandle && channel.handle && <span className="social-handle">{channel.handle}</span>}
-      {settings.showUrl && channel.url && <span className="social-url">{channel.url}</span>}
+      {settings.heading && <span className="social-heading sb-text-fx">{settings.heading}</span>}
+      {settings.showLabel && label && <strong className="social-label sb-text-fx">{label}</strong>}
+      {settings.showHandle && channel.handle && <span className="social-handle sb-text-fx">{channel.handle}</span>}
+      {settings.showUrl && channel.url && <span className="social-url sb-text-fx">{channel.url}</span>}
     </span>
     {settings.showProgress && progress && <span className="social-progress" aria-hidden="true"><i/></span>}
   </article>;

@@ -1,3 +1,5 @@
+import { validateTextEffect } from '../../shared/text-effects.js';
+
 export const bannersOutputPath = '/?banners-output=1#tiktok.studio';
 
 export const bannerPositions = [
@@ -68,6 +70,12 @@ export const defaultBanners = {
   background: '#0b1524',
   color: '#f8fafc',
   accent: '#3b82f6',
+  textEffect: 'solid',
+  textEffectColor: '#f8fafc',
+  textEffectColor2: '#3b82f6',
+  textEffectColor3: '#7eeaff',
+  textEffectColor4: '#b7a3ff',
+  textEffectColor5: '#ffd166',
   opacity: 92,
   borderOpacity: 100,
   borderWidth: 1,
@@ -152,6 +160,7 @@ export function validateBanners(input) {
     if (typeof value[key] !== 'string' || !/^#[a-f0-9]{6}$/i.test(value[key])) throw new Error('Color inválido: ' + key);
     result[key] = value[key];
   }
+  Object.assign(result, validateTextEffect(value, defaultBanners));
   if (!Array.isArray(value.ads) || value.ads.length > 24) throw new Error('Añade hasta 24 anuncios');
   const ids = new Set();
   result.ads = value.ads.map(ad => {

@@ -1,4 +1,5 @@
 import { googleFontId } from '../../shared/google-fonts.js';
+import { validateTextEffect } from '../../shared/text-effects.js';
 
 export const socialOutputPath = '/?social-output=1#tiktok.studio';
 
@@ -289,6 +290,12 @@ export const defaultSocial = {
   imageRadiusBL: 20,
   imageShadow: true,
   textShadow: false,
+  textEffect: 'solid',
+  textEffectColor: '#ffffff',
+  textEffectColor2: '#b9f678',
+  textEffectColor3: '#7eeaff',
+  textEffectColor4: '#b7a3ff',
+  textEffectColor5: '#ffd166',
   shadowColor: '#000000',
   customCss: {},
   cssEnabled: true,
@@ -406,6 +413,7 @@ function validateSocialDesign(value) {
     if (!/^#[a-f0-9]{6}$/i.test(value[key])) throw new Error('Color inválido');
     result[key] = value[key];
   }
+  Object.assign(result, validateTextEffect(value, defaultSocial));
   return result;
 }
 

@@ -6,6 +6,7 @@ import { EditorTabs } from './editor-tabs';
 import { resizeNotification } from '../../../modules/notifications/size';
 import { notificationAnimations } from '../../../modules/notifications/config';
 import { systemFonts, googleFontOptions, NotificationFonts } from './notification-fonts';
+import { TextEffectSettings } from './text-effects';
 
 export function NotificationDesign({ design, update, resize, fonts, api, online }) {
   const [tab, setTab] = useState('structure');
@@ -73,6 +74,7 @@ export function NotificationDesign({ design, update, resize, fonts, api, online 
             <Toggle name="textShadow" label="Sombra del texto" settings={design} update={update}/>
             <NotificationFonts fonts={fonts} api={api} online={online} select={value=>update('fontFamily',value)}/>
           </div>
+          <TextEffectSettings settings={design} update={update} hint="Se aplica al título y al mensaje de la alerta."/>
         </>,
       },
     ]}

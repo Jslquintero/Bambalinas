@@ -227,7 +227,7 @@ test('Top likes applies custom CSS inside an isolated output and changes sides l
   assert.equal(root.querySelector('.likes-name').textContent,'Ana');
   assert.equal(root.querySelector('.likes-board header'),null);
   assert.equal(root.querySelector('.likes-rank').textContent,'🥇');
-  assert.equal(root.querySelectorAll('style')[1].textContent,config.customCss);
+  assert.equal(root.querySelectorAll('style')[2].textContent,config.customCss);
   assert.ok(window.document.querySelector('.likes-stage.top-left'));
   config.position='bottom-right';publish(state);
   await until(()=>window.document.querySelector('.likes-stage.bottom-right'));
@@ -392,6 +392,35 @@ test('Top likes route autosaves design without losing edits on live updates',asy
   await until(()=>requests.some(r=>r.url==='/api/likes/save'&&r.body.previewInOutput===true));
   assert.equal(requests.find(r=>r.url==='/api/likes/save'&&r.body.previewInOutput===true).body.title,'Mi comunidad');
   assert.equal(requests.some(r=>r.url==='/api/likes/reset'),false);
+});
+test('Top likes applies text effects and exposes their colors to custom CSS',async t=>{
+  const {window,publish,requests}=await mount(t,'/likes');
+  const state={token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},likes:{config:structuredClone(defaultLikes),ranking:[{id:'1',name:'Ana',likes:10}],total:10,participants:1}}};
+  publish(state);await until(()=>window.document.querySelector('.likes-settings'));
+  [...window.document.querySelectorAll('.likes-settings [role="tab"]')].find(tab=>tab.textContent==='Efectos').click();
+  await until(()=>window.document.querySelector('.text-effect-settings'));
+  const select=window.document.querySelector('.text-effect-settings select');
+  Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value').set.call(select,'gradient');
+  select.dispatchEvent(new window.Event('change',{bubbles:true}));await pause();
+  const board=window.document.querySelector('.likes-board');
+  assert.equal(board.dataset.textEffect,'gradient');
+  assert.match(board.getAttribute('style'),/--likes-text-effect-color:\s*#ffffff/);
+  assert.match(board.getAttribute('style'),/--likes-text-effect-color-2:\s*#ff668e/);
+  assert.equal(window.document.querySelectorAll('.text-effect-colors input[type="color"]').length,2);
+  assert.ok(board.querySelector('.likes-name.sb-text-fx'));
+  assert.ok(window.document.querySelector('.text-effect-preview'));
+  await until(()=>requests.some(request=>request.url==='/api/likes/save'&&request.body.textEffect==='gradient'));
+  const prism=window.document.querySelector('.text-effect-settings select');
+  Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value').set.call(prism,'prism');
+  prism.dispatchEvent(new window.Event('change',{bubbles:true}));await pause();
+  assert.equal(window.document.querySelector('.likes-board').dataset.textEffect,'prism');
+  assert.match(window.document.querySelector('.likes-board').getAttribute('style'),/--likes-text-effect-color-5:\s*#ffd166/);
+  assert.equal(window.document.querySelectorAll('.text-effect-colors input[type="color"]').length,5);
+  const solid=window.document.querySelector('.text-effect-settings select');
+  Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value').set.call(solid,'solid');
+  solid.dispatchEvent(new window.Event('change',{bubbles:true}));await pause();
+  assert.equal(window.document.querySelector('.likes-board').dataset.textEffect,'solid');
+  assert.equal(window.document.querySelectorAll('.text-effect-colors input[type="color"]').length,1);
 });
 test('Top likes output updates ranks, escapes names and hides when disconnected or disabled',async t=>{
   const {window,publish,disconnect}=await mount(t,'/?likes-output=1');

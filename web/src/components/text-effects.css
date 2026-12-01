@@ -1,0 +1,237 @@
+/* Efectos de texto compartidos. Los widgets definen --sb-fx-1 a --sb-fx-5. */
+
+.text-effect-settings {
+  display: grid;
+  gap: 12px;
+}
+
+.text-effect-settings > .field {
+  margin: 0;
+}
+
+.text-effect-colors {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.text-effect-colors .field {
+  flex: 0 0 auto;
+  margin: 0;
+  gap: 6px;
+}
+
+.text-effect-colors .field label {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.text-effect-colors input[type="color"] {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 3px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.text-effect-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 62px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: repeating-conic-gradient(#242832 0% 25%, #1b1e25 0% 50%) 0 / 18px 18px;
+  overflow: hidden;
+}
+
+.text-effect-preview .sb-text-fx {
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+[data-text-effect] .sb-text-fx.sb-text-fx {
+  color: var(--sb-fx-1, currentColor);
+  -webkit-text-fill-color: var(--sb-fx-1, currentColor);
+  background-image: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-stroke: 0;
+  filter: none;
+  animation: var(--sb-fx-animation, none);
+}
+
+[data-text-effect="gradient"] .sb-text-fx.sb-text-fx {
+  background-image: linear-gradient(105deg, var(--sb-fx-1, #fff) 0%, var(--sb-fx-2, #ff668e) 48%, var(--sb-fx-1, #fff) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--sb-fx-1, #fff);
+  text-shadow: none;
+  filter: drop-shadow(0 .05em .05em #0009);
+  --sb-fx-animation: sb-fx-gradient 4.5s linear infinite;
+}
+
+[data-text-effect="neon"] .sb-text-fx.sb-text-fx {
+  color: var(--sb-fx-1, #fff);
+  -webkit-text-fill-color: var(--sb-fx-1, #fff);
+  text-shadow:
+    0 0 .06em #fff9,
+    0 0 .16em var(--sb-fx-1, #fff),
+    0 0 .34em var(--sb-fx-1, #fff),
+    0 0 .62em var(--sb-fx-1, #fff),
+    0 .04em .08em #000a;
+  filter: none;
+  --sb-fx-animation: sb-fx-neon 2s ease-in-out infinite;
+}
+
+[data-text-effect="cartoon"] .sb-text-fx.sb-text-fx {
+  color: var(--sb-fx-1, #fff);
+  -webkit-text-fill-color: var(--sb-fx-1, #fff);
+  -webkit-text-stroke: .055em color-mix(in srgb, var(--sb-fx-1, #fff) 30%, #111);
+  paint-order: stroke fill;
+  text-shadow:
+    .08em .08em 0 color-mix(in srgb, var(--sb-fx-1, #fff) 24%, #000),
+    .13em .13em .1em #0008;
+  --sb-fx-animation: sb-fx-cartoon 3.2s ease-in-out infinite;
+}
+
+[data-text-effect="pop"] .sb-text-fx.sb-text-fx {
+  color: var(--sb-fx-1, #fff);
+  -webkit-text-fill-color: var(--sb-fx-1, #fff);
+  -webkit-text-stroke: .035em color-mix(in srgb, var(--sb-fx-1, #fff) 45%, #fff);
+  paint-order: stroke fill;
+  text-shadow:
+    .07em .07em 0 color-mix(in srgb, var(--sb-fx-1, #fff) 28%, #111),
+    .12em .12em .08em #0007;
+  --sb-fx-animation: sb-fx-pop 1.8s cubic-bezier(.28, .84, .42, 1) infinite;
+}
+
+[data-text-effect="gummy"] .sb-text-fx.sb-text-fx {
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--sb-fx-1, #fff) 24%, #fff) 0%,
+    var(--sb-fx-1, #fff) 42%,
+    color-mix(in srgb, var(--sb-fx-1, #fff) 62%, #111) 72%,
+    color-mix(in srgb, var(--sb-fx-1, #fff) 42%, #111) 100%);
+  background-size: 100% 180%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--sb-fx-1, #fff);
+  text-shadow: none;
+  filter:
+    drop-shadow(0 .04em .02em #000a)
+    drop-shadow(0 .1em .12em #0007);
+  --sb-fx-animation: sb-fx-gummy 3.4s ease-in-out infinite alternate;
+}
+
+[data-text-effect="prism"] .sb-text-fx.sb-text-fx {
+  background-image: linear-gradient(115deg,
+    var(--sb-fx-1, #fff),
+    var(--sb-fx-2, #ff668e),
+    var(--sb-fx-3, #7eeaff),
+    var(--sb-fx-4, #b7a3ff),
+    var(--sb-fx-5, #ffd166),
+    var(--sb-fx-1, #fff));
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--sb-fx-1, #fff);
+  text-shadow: none;
+  filter: drop-shadow(0 .05em .06em #0008);
+  --sb-fx-animation: sb-fx-prism 6s linear infinite;
+}
+
+@keyframes sb-fx-gradient {
+  from { background-position: 0% 50%; }
+  to { background-position: 220% 50%; }
+}
+
+@keyframes sb-fx-neon {
+  0%, 100% {
+    text-shadow:
+      0 0 .06em #fff9,
+      0 0 .16em var(--sb-fx-1, #fff),
+      0 0 .34em var(--sb-fx-1, #fff),
+      0 0 .62em var(--sb-fx-1, #fff),
+      0 .04em .08em #000a;
+  }
+  50% {
+    text-shadow:
+      0 0 .09em #fff,
+      0 0 .24em var(--sb-fx-1, #fff),
+      0 0 .55em var(--sb-fx-1, #fff),
+      0 0 .95em var(--sb-fx-1, #fff),
+      0 .04em .1em #000c;
+  }
+}
+
+@keyframes sb-fx-cartoon {
+  0%, 100% {
+    transform: rotate(-1.2deg) translateY(0);
+    text-shadow:
+      .08em .08em 0 color-mix(in srgb, var(--sb-fx-1, #fff) 24%, #000),
+      .13em .13em .1em #0008;
+  }
+  25% { transform: rotate(.8deg) translateY(-.03em); }
+  50% {
+    transform: rotate(1.2deg) translateY(-.06em);
+    text-shadow:
+      .07em .1em 0 color-mix(in srgb, var(--sb-fx-1, #fff) 22%, #000),
+      .12em .16em .12em #000a;
+  }
+  75% { transform: rotate(-.8deg) translateY(-.02em); }
+}
+
+@keyframes sb-fx-pop {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    text-shadow:
+      .07em .07em 0 color-mix(in srgb, var(--sb-fx-1, #fff) 28%, #111),
+      .12em .12em .08em #0007;
+  }
+  35% {
+    transform: translateY(-.09em) scale(1.06);
+    text-shadow:
+      .04em .1em 0 color-mix(in srgb, var(--sb-fx-1, #fff) 24%, #111),
+      .14em .18em .12em #0009;
+  }
+  55% { transform: translateY(0) scale(.98); }
+  70% { transform: translateY(-.02em) scale(1.02); }
+}
+
+@keyframes sb-fx-gummy {
+  from {
+    background-position: 50% 0%;
+    filter:
+      drop-shadow(0 .04em .02em #000a)
+      drop-shadow(0 .1em .12em #0007)
+      brightness(1);
+  }
+  to {
+    background-position: 50% 100%;
+    filter:
+      drop-shadow(0 .05em .03em #000c)
+      drop-shadow(0 .13em .16em #0008)
+      brightness(1.18);
+  }
+}
+
+@keyframes sb-fx-prism {
+  from { background-position: 0% 50%; }
+  to { background-position: 300% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-text-effect] .sb-text-fx.sb-text-fx {
+    animation: none !important;
+  }
+}

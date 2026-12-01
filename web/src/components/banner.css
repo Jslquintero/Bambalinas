@@ -27,6 +27,11 @@
   overflow: hidden;
   isolation: isolate;
   color: var(--bn-color, #f8fafc);
+  --sb-fx-1: var(--bn-text-effect-color, var(--bn-color, #f8fafc));
+  --sb-fx-2: var(--bn-text-effect-color-2, var(--bn-accent, #3b82f6));
+  --sb-fx-3: var(--bn-text-effect-color-3, #7eeaff);
+  --sb-fx-4: var(--bn-text-effect-color-4, #b7a3ff);
+  --sb-fx-5: var(--bn-text-effect-color-5, #ffd166);
   background-color: var(--bn-bg, #0b1524ea);
   border: var(--bn-border-width, 1px) solid var(--bn-border, #3b82f6);
   border-radius: var(--bn-radius, 10px);

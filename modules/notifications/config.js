@@ -1,3 +1,5 @@
+import { validateTextEffect } from '../../shared/text-effects.js';
+
 export const eventNames = { follow: 'Nuevo seguidor', gift: 'Regalo', share: 'Compartido', superfan: 'Super Fan' };
 export const notificationAnimations = { none:'Sin animación', slide:'Deslizar desde abajo', 'slide-down':'Deslizar desde arriba', 'slide-left':'Entrar desde la izquierda', 'slide-right':'Entrar desde la derecha', fade:'Desvanecer', zoom:'Zoom', bounce:'Rebote', flip:'Giro', roll:'Rodar', pop:'Aparecer con impulso' };
 const localMedia = {
@@ -8,7 +10,7 @@ const localMedia = {
 export function isLocalNotificationAsset(kind, path) {
   return typeof path === 'string' && localMedia[kind].test(path);
 }
-export const designExtras = { layout: 'left', imageSize: 96, imageRadius: 0, imageFit: 'contain', width: 680, padding: 24, backgroundOpacity: 100, borderOpacity:100, animationSpeed:500, borderWidth: 2, shadow: true, textShadow: false, fontFamily: 'sans', textAlign: 'left', fontWeight: '700' };
+export const designExtras = { layout: 'left', imageSize: 96, imageRadius: 0, imageFit: 'contain', width: 680, padding: 24, backgroundOpacity: 100, borderOpacity:100, animationSpeed:500, borderWidth: 2, shadow: true, textShadow: false, textEffect: 'solid', textEffectColor: '#ffffff', textEffectColor2: '#b9f678', textEffectColor3: '#7eeaff', textEffectColor4: '#b7a3ff', textEffectColor5: '#ffd166', fontFamily: 'sans', textAlign: 'left', fontWeight: '700' };
 export const defaultAlertAudio = {
   follow: { audio: '/notification-assets/c1a22ef5e341bc139316ac93a7d8d610cb2ea08ec4bdd959325765247e71e20e.wav', audioName: 'alerta_1_nuevo_seguidor.wav', audioDuration: 1.05 },
   gift: { audio: '/notification-assets/e7e58d5855eec4ed9a9e8f01365b66ae125141f6cd61694185c42ccf1af7d665.wav', audioName: 'alerta_2_regalo.wav', audioDuration: 1.6 },
@@ -107,6 +109,7 @@ function validateDesign(input) {
   result.shadow = value.shadow;
   if (typeof value.textShadow !== 'boolean') throw new Error('Sombra del texto inválida');
   result.textShadow = value.textShadow;
+  Object.assign(result, validateTextEffect(value, designExtras));
   return result;
 }
 export function notificationText(template, data = {}) {

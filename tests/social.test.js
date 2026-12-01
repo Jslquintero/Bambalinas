@@ -158,6 +158,8 @@ test('social accepts new platforms, icon sizes and custom CSS', () => {
   assert.equal(validateSocial({ ...personalized, layout: 'photo-left' }).layout, 'photo-left');
   assert.equal(validateSocial({ ...personalized, imageCorners: 'custom', imageRadiusTL: 80 }).imageRadiusTL, 80);
   assert.throws(() => validateSocial({ ...personalized, textShadow: 'yes' }));
+  assert.throws(() => validateSocial({ ...personalized, textEffect: 'hologram' }));
+  assert.throws(() => validateSocial({ ...personalized, textEffectColor2: 'red' }));
   assert.throws(() => validateSocial({ ...personalized, shadowColor: 'red' }));
 });
 

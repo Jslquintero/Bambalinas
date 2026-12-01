@@ -14,6 +14,7 @@ import { ModuleHeader } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { Badge, Button, Card, Input, Select } from './ui';
 import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { TextEffectSettings } from './text-effects';
 import {
   defaultLikes,
   likesOutputPath,
@@ -50,7 +51,6 @@ const variants = {
     defaults: defaultLikes,
     metrics: null,
     effects: [
-      ['rgbNames', 'Reflejo RGB en los nombres'],
       ['animateNames', 'Movimiento suave en los nombres'],
       ['pulseHearts', 'Corazones con latido'],
     ],
@@ -74,7 +74,6 @@ const variants = {
     defaults: defaultGifters,
     metrics: giftersMetrics,
     effects: [
-      ['rgbNames', 'Reflejo RGB en los nombres'],
       ['animateNames', 'Movimiento suave en los nombres'],
       ['pulseGifts', 'Regalos con movimiento'],
     ],
@@ -231,8 +230,11 @@ export function RankingEditor({
               id: 'effects',
               label: 'Efectos',
               icon: Sparkles,
-              content: <div className="ranking-details-body ranking-toggles">
-                {meta.effects.map(([name, label]) => <Toggle key={name} name={name} label={label} settings={defaults} update={update}/>)}
+              content: <div className="ranking-details-body">
+                <TextEffectSettings settings={defaults} update={update} hint="Se aplica a los nombres de la clasificación."/>
+                <div className="ranking-toggles">
+                  {meta.effects.map(([name, label]) => <Toggle key={name} name={name} label={label} settings={defaults} update={update}/>)}
+                </div>
               </div>,
             },
             {
@@ -244,7 +246,7 @@ export function RankingEditor({
                   enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
                   selector={`.${variant}-board`} properties={boardStyle(variant, config)}
                   selectors={['rank', 'portrait', 'avatar', 'crown', 'name', 'score', 'empty', variant === 'likes' ? 'heart' : 'gift'].map(name => `.${variant}-${name}`).concat([`.${variant}-board > header`, `.${variant}-board > ol > li`, `.${variant}-board > footer`])}
-                  extraVariables={['share', 'name-color', 'name-motion'].map(name => `--${variant}-${name}`)}
+                  extraVariables={['share', 'name-motion'].map(name => `--${variant}-${name}`)}
                   widget={variant} style={config.style} appearance={widgetThemeAppearance(variant, config)} notice={notice}
                   onImportTheme={theme => setConfig(current => applySimpleWidgetTheme(variant, current, theme))}/>
               </div>,

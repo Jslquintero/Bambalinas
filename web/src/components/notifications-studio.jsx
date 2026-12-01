@@ -84,10 +84,10 @@ export function NotificationVisual({ notification, live = false, bannerRef }) {
   const style = { ...designExtras, ...notification.style };
   const Icon = icons[type] || Bell;
   return <div className={'notification-position ' + style.position}><NotificationFontResource family={style.fontFamily}/>
-    <div ref={bannerRef} className={'notification-banner layout-' + style.layout + ' animate-' + style.animation} style={{ background: style.background + Math.round(style.backgroundOpacity*2.55).toString(16).padStart(2,'0'), color: style.color, '--alert-accent': style.accent, fontSize: style.fontSize + 'px', borderRadius: style.radius + 'px', width:style.width+'px', padding:style.padding+'px', borderWidth:style.borderWidth+'px', boxShadow:style.shadow?undefined:'none', textAlign:style.textAlign, fontFamily:notificationFontStack(style.fontFamily),borderColor:style.accent+Math.round((style.borderOpacity??100)*2.55).toString(16).padStart(2,'0'),animationDuration:(style.animationSpeed??500)+'ms' }}>
+    <div ref={bannerRef} className={'notification-banner layout-' + style.layout + ' animate-' + style.animation} data-text-effect={style.textEffect || 'solid'} style={{ background: style.background + Math.round(style.backgroundOpacity*2.55).toString(16).padStart(2,'0'), color: style.color, '--alert-accent': style.accent, '--sb-fx-1': style.textEffectColor || style.color, '--sb-fx-2': style.textEffectColor2 || style.accent, '--sb-fx-3': style.textEffectColor3 || '#7eeaff', '--sb-fx-4': style.textEffectColor4 || '#b7a3ff', '--sb-fx-5': style.textEffectColor5 || '#ffd166', fontSize: style.fontSize + 'px', borderRadius: style.radius + 'px', width:style.width+'px', padding:style.padding+'px', borderWidth:style.borderWidth+'px', boxShadow:style.shadow?undefined:'none', textAlign:style.textAlign, fontFamily:notificationFontStack(style.fontFamily),borderColor:style.accent+Math.round((style.borderOpacity??100)*2.55).toString(16).padStart(2,'0'),animationDuration:(style.animationSpeed??500)+'ms' }}>
       {isLocalNotificationAsset('video',notification.video)?<VideoClip src={notification.video} start={notification.videoStart} end={notification.videoEnd} muted={!live||!!notification.audio||notification.videoMuted} volume={notification.volume} fit={style.imageFit} autoPlay expiresAt={notification.expiresAt} duration={style.duration} style={{width:style.imageSize+'px',height:style.imageSize+'px',maxWidth:'100%',borderRadius:style.imageRadius+'px',overflow:'hidden'}}/>:isLocalNotificationAsset('image',image)?<img className="notification-image" src={image} alt={style.layout==='image-only'?title:''} style={{width:style.imageSize+'px',height:style.imageSize+'px',objectFit:style.imageFit,borderRadius:style.imageRadius+'px'}}/>:<span className="notification-symbol"><Icon aria-hidden="true"/></span>}
       {style.layout !== 'image-only' && <div className="notification-copy" style={{textShadow: style.textShadow ? '0 1px 2px #000, 0 2px 6px #000c' : undefined}}>
-        <strong style={{fontWeight:style.fontWeight}}>{title}</strong><p>{message}</p>
+        <strong className="sb-text-fx" style={{fontWeight:style.fontWeight}}>{title}</strong><p className="sb-text-fx">{message}</p>
       </div>}
     </div>
   </div>;
@@ -124,7 +124,9 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
   const event = config.events[type];
   const design = notificationDesign(config,type);
   const TypeIcon = icons[type] || Bell;
-  const updateDesign = (key,value) => event.appearance ? updateEvent('appearance',{...design,[key]:value}) : update(key,value);
+  const updateDesign = (key,value) => event.appearance
+    ? setConfig(state => ({...state,events:{...state.events,[type]:{...state.events[type],appearance:{...design,...state.events[type].appearance,[key]:value}}}}))
+    : update(key,value);
   const visual = { type, video:event.video, videoStart:event.videoStart, videoEnd:event.videoEnd, videoMuted:true, image:event.image, style: design, title: notificationText(event.title, example), message: notificationText(event.message, example) };
   const setMedia = (target, kind, src, name, metadata = {}) => {
     const patch = { [kind]:src, [kind + 'Name']:name, ...metadata };

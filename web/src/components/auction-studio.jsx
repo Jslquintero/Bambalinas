@@ -9,12 +9,14 @@ import { ModuleHeader } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { createPortal } from 'react-dom';
 import boardCSS from './auction.css?raw';
+import effectsCSS from './text-effects.css?raw';
 import { validateThemeCSS } from '../../../shared/custom-themes';
 import { applySimpleWidgetTheme, widgetThemeAppearance } from '../../../shared/widget-themes';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Code2, Crown, Gavel, Play, RotateCcw, Ruler, SkipForward, Sparkles, Square, Timer, Trophy } from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from './ui';
 import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { TextEffectSettings } from './text-effects';
 import { useStudio } from '../hooks/use-studio';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { defaultAuction, validateAuction, auctionOutputPath, safeAvatar, auctionStyles, auctionPresets } from '../../../modules/auction/config';
@@ -38,7 +40,7 @@ function AuctionAvatar({ user }) {
 function AuctionCSSSurface({ css, children }) {
   const host = useRef(null), [root, setRoot] = useState(null);
   useLayoutEffect(() => setRoot(host.current.shadowRoot || host.current.attachShadow({ mode: 'open' })), []);
-  return <div className="auction-css-surface" ref={host}>{root && createPortal(<><style>{boardCSS}</style><style>{css}</style>{children}</>, root)}</div>;
+  return <div className="auction-css-surface" ref={host}>{root && createPortal(<><style>{boardCSS}</style><style>{effectsCSS}</style><style>{css}</style>{children}</>, root)}</div>;
 }
 
 export function AuctionBoard(props) {
@@ -53,11 +55,11 @@ function AuctionBoardContent({ config, ranking = [], total = 0, participants = 0
   const list = useAuctionMotion(JSON.stringify([config.enabled, config.limit, config.width, config.fontSize, config.style, status, round, ranking.map(user => [user.id, user.name, user.diamonds])]));
   if (!config.enabled && !preview) return null;
   const rows = ranking.slice(0, config.limit), top = leader || rows[0] || null;
-  return <section className={'auction-board auction-style-' + config.style + (config.rgbNames ? ' auction-rgb-names' : '') + (config.pulseLeader ? ' auction-pulse-leader' : '')} aria-label="Subasta en directo"
+  return <section className={'auction-board auction-style-' + config.style + (config.pulseLeader ? ' auction-pulse-leader' : '')} data-text-effect={config.textEffect || 'solid'} aria-label="Subasta en directo"
     style={boardStyle('auction', config)}>
     {config.showTitle && <header className="auction-head">
       <Gavel aria-hidden="true"/>
-      <div><strong className="auction-title">{config.title}</strong><span className="auction-round">{round > 0 ? 'Ronda ' + round : 'Subasta'}</span></div>
+      <div><strong className="auction-title sb-text-fx">{config.title}</strong><span className="auction-round">{round > 0 ? 'Ronda ' + round : 'Subasta'}</span></div>
       <span className={'auction-status auction-status-' + status}>{statusText[status]}</span>
     </header>}
     {config.showItem && <div className="auction-lot"><span className="auction-lot-label">{round > 0 ? 'Lote ' + round : 'Lote'}</span><strong className="auction-lot-name">{itemTitle || config.itemTitle}</strong></div>}
@@ -65,7 +67,7 @@ function AuctionBoardContent({ config, ranking = [], total = 0, participants = 0
       {top && <Crown className="auction-current-crown" role="img" aria-label="Mejor puja"/>}
       {top ? <>
         <AuctionAvatar user={top}/>
-        <span><span className="auction-current-label">Mejor puja</span><strong className="auction-winner">{top.name}</strong></span>
+        <span><span className="auction-current-label">Mejor puja</span><strong className="auction-winner sb-text-fx">{top.name}</strong></span>
         <strong className="auction-value"><AuctionAmount value={top.diamonds}/><small>◆</small></strong>
       </> : <p className="auction-empty">{status === 'ended' ? 'La subasta terminó sin pujas.' : 'Esperando la primera puja…'}</p>}
     </div>
@@ -165,7 +167,7 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
               label: 'Efectos',
               icon: Sparkles,
               content: <div className="auction-editor-fields auction-display-options">
-                <Toggle name="rgbNames" label="Reflejo RGB en el título y el ganador" settings={{ ...defaultAuction, ...config }} update={update}/>
+                <TextEffectSettings settings={{ ...defaultAuction, ...config }} update={update} hint="Se aplica al título y al ganador de la ronda."/>
                 <Toggle name="pulseLeader" label="Corona animada del líder" settings={{ ...defaultAuction, ...config }} update={update}/>
               </div>,
             },

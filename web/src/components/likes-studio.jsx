@@ -1,6 +1,7 @@
 import { boardStyle } from '../lib/widget-css';
 import {createPortal} from 'react-dom';
 import boardCSS from './likes.css?raw';
+import effectsCSS from './text-effects.css?raw';
 import {validateThemeCSS} from '../../../shared/custom-themes';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Heart,Crown,Users} from 'lucide-react';
@@ -20,7 +21,7 @@ const number=value=>Number(value||0).toLocaleString('es');
 function LikesCSSSurface({css,children}){
   const host=useRef(null),[root,setRoot]=useState(null);
   useLayoutEffect(()=>setRoot(host.current.shadowRoot||host.current.attachShadow({mode:'open'})),[]);
-  return <div className="likes-css-surface" ref={host}>{root&&createPortal(<><style>{boardCSS}</style><style>{css}</style>{children}</>,root)}</div>;
+  return <div className="likes-css-surface" ref={host}>{root&&createPortal(<><style>{boardCSS}</style><style>{effectsCSS}</style><style>{css}</style>{children}</>,root)}</div>;
 }
 export function LikesBoard(props){
   const config={...defaultLikes,...props.config};
@@ -34,7 +35,7 @@ function LikesBoardContent({config,ranking=[],total=0,preview=false}){
   const alpha=value=>Math.round(value*2.55).toString(16).padStart(2,'0');
   const rows=ranking.slice(0,config.limit);
   const peak=Math.max(1,...rows.map(user=>Number(user.likes)||0));
-  return <section className={"likes-board likes-style-"+config.style+(config.rgbNames?" likes-rgb-names":"")+(config.animateNames?" likes-animated-names":"")+(config.pulseHearts?" likes-pulse-hearts":"")+(Number(config.opacity)<=0?" likes-flat":"")} aria-label="Clasificación de likes" style={boardStyle('likes', config)}>
+  return <section className={"likes-board likes-style-"+config.style+(config.animateNames?" likes-animated-names":"")+(config.pulseHearts?" likes-pulse-hearts":"")+(Number(config.opacity)<=0?" likes-flat":"")} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de likes" style={boardStyle('likes', config)}>
     {config.showTitle&&<header><Heart aria-hidden="true"/><strong>{config.title}</strong></header>}
     {rows.length?<ol ref={list}>{rows.map((user,index)=>{
       const likes=Number(user.likes)||0;
@@ -42,7 +43,7 @@ function LikesBoardContent({config,ranking=[],total=0,preview=false}){
       return <li key={user.id} data-user-id={user.id} style={{'--likes-share':share+'%'}}>
         <span className="likes-rank">{config.style==='medals'&&index<3?['🥇','🥈','🥉'][index]:index+1}</span>
         <span className="likes-portrait"><LikesAvatar user={user}/>{index===0&&<Crown className="likes-crown" role="img" aria-label="Primer puesto"/>}</span>
-        <span className="likes-name">{user.name}</span>
+        <span className="likes-name sb-text-fx">{user.name}</span>
         <strong className="likes-score"><span className="likes-heart" aria-label="likes">♥</span> <LikesCount value={likes}/></strong>
       </li>;
     })}</ol>:<p className="likes-empty">Esperando los primeros likes…</p>}

@@ -62,6 +62,12 @@ test('widget themes reject incompatible files before applying anything', () => {
   assert.throws(() => parseWidgetTheme('{ roto', { widget: 'likes' }), /JSON/i);
 });
 
+test('legacy RGB reflection themes migrate to the prism text effect', () => {
+  const theme = createWidgetTheme({ widget: 'likes', style: 'classic', name: 'Viejo RGB', css, appearance: { style: 'classic', rgbNames: true } });
+  assert.equal(theme.appearance.textEffect, 'prism');
+  assert.equal(theme.appearance.rgbNames, undefined);
+});
+
 test('widget theme file names are readable and safe', () => {
   const theme = createWidgetTheme({ widget: 'likes', style: 'classic', name: 'Neón rosa / edición 2', css });
   assert.equal(widgetThemeFileName(theme), 'likes-classic-neon-rosa-edicion-2.sbtheme.json');

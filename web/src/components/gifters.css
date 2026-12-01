@@ -58,6 +58,11 @@
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   overflow: hidden;
+  --sb-fx-1: var(--gifters-text-effect-color, var(--gifters-color, #ffffff));
+  --sb-fx-2: var(--gifters-text-effect-color-2, var(--gifters-accent, #f5b942));
+  --sb-fx-3: var(--gifters-text-effect-color-3, #7eeaff);
+  --sb-fx-4: var(--gifters-text-effect-color-4, #b7a3ff);
+  --sb-fx-5: var(--gifters-text-effect-color-5, #ffd166);
 }
 
 .gifters-flat {
@@ -459,25 +464,11 @@
 
 /* ===== Efectos ===== */
 .gifters-board .gifters-name {
-  animation: var(--gifters-name-color, none), var(--gifters-name-motion, none);
+  animation: var(--gifters-name-motion, none);
 }
 
-.gifters-rgb-names {
-  --gifters-name-color: gifters-rgb-reflection 4s linear infinite;
-}
-
-.gifters-board.gifters-rgb-names .gifters-name {
-  background-image:
-    linear-gradient(110deg, transparent 40%, #ffffff70 46%, #ffffff 50%, #ffffff70 54%, transparent 60%),
-    linear-gradient(90deg, #ff9cde, #b7a3ff, #7eeaff, #afffd5, #ffe7a3, #ff9cde);
-  background-size: 300% 100%, 200% 100%;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
-  filter: drop-shadow(1px 0 0 #111111) drop-shadow(-1px 0 0 #111111) drop-shadow(0 1px 0 #111111) drop-shadow(0 -1px 0 #111111) drop-shadow(0 2px 2px #000000);
+.gifters-board[data-text-effect] .gifters-name.sb-text-fx {
+  animation: var(--sb-fx-animation, none), var(--gifters-name-motion, none);
 }
 
 .gifters-animated-names {
@@ -507,12 +498,6 @@
   font-size: .62em;
   pointer-events: none;
   animation: gifters-gain 1.1s ease-out both;
-}
-
-@keyframes gifters-rgb-reflection {
-  0% { background-position: 150% 0, 0% 50%; }
-  50% { background-position: 0% 0, 100% 50%; }
-  100% { background-position: -150% 0, 0% 50%; }
 }
 
 @keyframes gifters-name-float {

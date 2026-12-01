@@ -1,4 +1,4 @@
-.auction-board{width:var(--auction-width);max-width:100%;padding:.85em;box-sizing:border-box;font-family:Inter,'Segoe UI',sans-serif;line-height:1.3;color:var(--auction-color);background:var(--auction-background);border:2px solid var(--auction-border);border-radius:var(--auction-radius);font-size:var(--auction-font-size);text-shadow:0 2px 3px #000,0 0 6px #000b}
+.auction-board{width:var(--auction-width);max-width:100%;padding:.85em;box-sizing:border-box;font-family:Inter,'Segoe UI',sans-serif;line-height:1.3;color:var(--auction-color);background:var(--auction-background);border:2px solid var(--auction-border);border-radius:var(--auction-radius);font-size:var(--auction-font-size);text-shadow:0 2px 3px #000,0 0 6px #000b;--sb-fx-1:var(--auction-text-effect-color,var(--auction-color,#fff));--sb-fx-2:var(--auction-text-effect-color-2,var(--auction-accent,#ffb020));--sb-fx-3:var(--auction-text-effect-color-3,#7eeaff);--sb-fx-4:var(--auction-text-effect-color-4,#b7a3ff);--sb-fx-5:var(--auction-text-effect-color-5,#ffd166)}
 .auction-board *{box-sizing:border-box}
 .auction-head{display:flex;align-items:center;gap:.55em;margin-bottom:.55em}
 .auction-head>svg{width:1.35em;height:1.35em;color:var(--auction-accent);flex:0 0 auto;filter:drop-shadow(0 2px 3px #0008)}
@@ -43,7 +43,8 @@
 .auction-board li.is-leader{background:#ffffff0f}
 .auction-counter{position:relative;display:inline-block;font-variant-numeric:tabular-nums}
 .auction-gain{position:absolute;right:0;top:-1.15em;font-size:.55em;color:var(--auction-accent);pointer-events:none;animation:auction-gain 1.2s ease-out both}
-.auction-rgb-names .auction-winner,.auction-rgb-names .auction-title{background-image:linear-gradient(110deg,transparent 40%,#ffffff70 46%,#fff 50%,#ffffff70 54%,transparent 60%),linear-gradient(90deg,#ff9cde,#b7a3ff,#7eeaff,#afffd5,#ffe7a3,#ff9cde);background-size:300% 100%,200% 100%;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(1px 0 0 #111) drop-shadow(-1px 0 0 #111) drop-shadow(0 1px 0 #111) drop-shadow(0 -1px 0 #111) drop-shadow(0 2px 2px #000);animation:auction-rgb-reflection 4s linear infinite}
+.auction-board[data-text-effect] .auction-title.sb-text-fx{display:inline-block;transform-origin:left center}
+.auction-board[data-text-effect] .auction-winner.sb-text-fx{transform-origin:left center}
 .auction-pulse-leader .auction-current-crown{animation:auction-crown 1.8s ease-in-out infinite}
 .auction-style-spotlight{text-align:center;padding:1em;background:radial-gradient(circle at 50% 0%,#ffffff1f,transparent 62%),var(--auction-background)}
 .auction-style-spotlight .auction-head{justify-content:center}
@@ -84,5 +85,4 @@
 @keyframes auction-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.78)}}
 @keyframes auction-gain{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 @keyframes auction-crown{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(-6deg) translateY(-.18em)}}
-@keyframes auction-rgb-reflection{0%{background-position:150% 0,0% 50%}50%{background-position:0% 0,100% 50%}100%{background-position:-150% 0,0% 50%}}
-@media(prefers-reduced-motion:reduce){.auction-status-live,.auction-status-live::before,.auction-pulse-leader .auction-current-crown,.auction-rgb-names .auction-winner,.auction-rgb-names .auction-title,.auction-gain{animation:none}}
+@media(prefers-reduced-motion:reduce){.auction-status-live,.auction-status-live::before,.auction-pulse-leader .auction-current-crown,.auction-gain{animation:none}}

@@ -6,6 +6,7 @@ import { AdsOutput } from './components/ads-studio';
 import App from './App';
 import './styles.css';
 import './components/notifications.css';
+import './components/text-effects.css';
 import './components/xp-skin.css';
 import { LayoutOutput } from './components/layout-studio';
 import { NotificationsOutput } from './components/notifications-studio';

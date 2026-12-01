@@ -78,7 +78,7 @@ const specs = {
     styleLabels: styleLabels(likesStyles),
     styleKey: 'style',
     defaultStyle: 'classic',
-    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'rgbNames', 'animateNames', 'pulseHearts'],
+    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'animateNames', 'pulseHearts'],
     validate: validateLikes,
     validateAppearance: value => validateLikes({ ...defaultLikes, ...value }),
   },
@@ -90,7 +90,7 @@ const specs = {
     styleLabels: styleLabels(giftersStyles),
     styleKey: 'style',
     defaultStyle: 'classic',
-    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'rgbNames', 'animateNames', 'pulseGifts'],
+    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'animateNames', 'pulseGifts'],
     validate: validateGifters,
     validateAppearance: value => validateGifters({ ...defaultGifters, ...value }),
   },
@@ -102,7 +102,7 @@ const specs = {
     styleLabels: styleLabels(auctionStyles),
     styleKey: 'style',
     defaultStyle: 'classic',
-    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showItem', 'showTimer', 'showTotal', 'showRanking', 'rgbNames', 'pulseLeader'],
+    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showItem', 'showTimer', 'showTotal', 'showRanking', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'pulseLeader'],
     validate: validateAuction,
     validateAppearance: value => validateAuction({ ...defaultAuction, ...value }),
   },
@@ -114,7 +114,7 @@ const specs = {
     styleLabels: styleLabels(bannerStyles),
     styleKey: 'style',
     defaultStyle: 'corporate',
-    appearance: ['layout', 'style', 'fit', 'fitToCreative', 'width', 'height', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'borderWidth', 'radius', 'padding', 'position', 'showLabel', 'showProgress', 'showCaption', 'showAdvertiser', 'imageMotion', 'animation', 'exitAnimation', 'transition'],
+    appearance: ['layout', 'style', 'fit', 'fitToCreative', 'width', 'height', 'background', 'color', 'accent', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'opacity', 'borderOpacity', 'borderWidth', 'radius', 'padding', 'position', 'showLabel', 'showProgress', 'showCaption', 'showAdvertiser', 'imageMotion', 'animation', 'exitAnimation', 'transition'],
     validate: validateBanners,
     validateAppearance: value => validateBanners({ ...defaultBanners, ...value }),
   },
@@ -126,7 +126,7 @@ const specs = {
     styleLabels: styleLabels(socialStyles),
     styleKey: 'style',
     defaultStyle: 'clean',
-    appearance: ['layout', 'style', 'animation', 'textAnimation', 'textAnimationDuration', 'fontFamily', 'width', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'borderStyle', 'borderWidth', 'borderEffect', 'cornerStyle', 'radius', 'radiusTL', 'radiusTR', 'radiusBR', 'radiusBL', 'showIcon', 'showIconBackdrop', 'iconShape', 'iconBackdropStyle', 'showLabel', 'showHandle', 'showUrl', 'iconSize', 'qrSize', 'qrPalette', 'qrShape', 'customHeight', 'imagePositionX', 'imagePositionY', 'imageWidth', 'imageHeight', 'imageGap', 'imageFit', 'imageOffsetX', 'imageOffsetY', 'imageZoom', 'imageRadius', 'imageCorners', 'imageRadiusTL', 'imageRadiusTR', 'imageRadiusBR', 'imageRadiusBL', 'imageShadow', 'textShadow', 'shadowColor'],
+    appearance: ['layout', 'style', 'animation', 'textAnimation', 'textAnimationDuration', 'fontFamily', 'width', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'borderStyle', 'borderWidth', 'borderEffect', 'cornerStyle', 'radius', 'radiusTL', 'radiusTR', 'radiusBR', 'radiusBL', 'showIcon', 'showIconBackdrop', 'iconShape', 'iconBackdropStyle', 'showLabel', 'showHandle', 'showUrl', 'iconSize', 'qrSize', 'qrPalette', 'qrShape', 'customHeight', 'imagePositionX', 'imagePositionY', 'imageWidth', 'imageHeight', 'imageGap', 'imageFit', 'imageOffsetX', 'imageOffsetY', 'imageZoom', 'imageRadius', 'imageCorners', 'imageRadiusTL', 'imageRadiusTR', 'imageRadiusBR', 'imageRadiusBL', 'imageShadow', 'textShadow', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'shadowColor'],
     validate: validateSocial,
     validateAppearance: value => validateSocial({ ...defaultSocial, ...value }),
   },
@@ -182,11 +182,16 @@ export function widgetThemeAppearancePatch(widget, appearance) {
   const spec = widgetThemeSpec(widget);
   if (appearance === undefined || appearance === null) return {};
   if (typeof appearance !== 'object' || Array.isArray(appearance)) throw new Error('La apariencia del tema no es válida.');
+  const source = { ...appearance };
+  if (['likes', 'gifters', 'auction'].includes(spec.id) && source.rgbNames !== undefined) {
+    if (source.rgbNames === true && source.textEffect === undefined) source.textEffect = 'prism';
+    delete source.rgbNames;
+  }
   const allowed = new Set(spec.appearance);
-  for (const key of Object.keys(appearance)) {
+  for (const key of Object.keys(source)) {
     if (!allowed.has(key)) throw new Error('El tema incluye un ajuste no compatible con ' + spec.label + ': ' + key + '.');
   }
-  const filtered = appearanceKeys(appearance, spec.appearance);
+  const filtered = appearanceKeys(source, spec.appearance);
   if (!Object.keys(filtered).length) return {};
   const validated = spec.validateAppearance(filtered);
   return Object.fromEntries(Object.keys(filtered).map(key => [key, validated[key]]));

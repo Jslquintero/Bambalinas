@@ -11,9 +11,11 @@ function scratch(){
 }
 
 test('auction validates design fields, duration and custom CSS',()=>{
-  const {customCss,style,showTitle,showItem,showTimer,showRanking,showTotal,rgbNames,pulseLeader,...old}=defaultAuction;
+  const {customCss,style,showTitle,showItem,showTimer,showRanking,showTotal,textEffect,textEffectColor,textEffectColor2,pulseLeader,...old}=defaultAuction;
   assert.deepEqual(validateAuction(old),defaultAuction);
-  const custom={...defaultAuction,style:'spotlight',position:'bottom-left',duration:0,limit:3,showRanking:false,customCss:'.auction-winner { color: red; }'};
+  assert.equal(validateAuction({...old,rgbNames:true}).textEffect,'prism');
+  assert.equal(validateAuction({...old,rgbNames:false}).textEffect,'solid');
+  const custom={...defaultAuction,style:'spotlight',position:'bottom-left',duration:0,limit:3,showRanking:false,textEffect:'gummy',textEffectColor:'#00ffff',textEffectColor2:'#ff00ff',customCss:'.auction-winner { color: red; }'};
   assert.deepEqual(validateAuction(custom),custom);
   assert.throws(()=>validateAuction({...custom,customCss:'.auction-winner {'}));
   assert.throws(()=>validateAuction({...custom,style:'unknown'}));
@@ -21,6 +23,8 @@ test('auction validates design fields, duration and custom CSS',()=>{
   assert.throws(()=>validateAuction({...custom,limit:11}));
   assert.throws(()=>validateAuction({...custom,itemTitle:'   '}));
   assert.throws(()=>validateAuction({...custom,pulseLeader:'true'}));
+  assert.throws(()=>validateAuction({...custom,textEffect:'hologram'}));
+  assert.throws(()=>validateAuction({...custom,textEffectColor:'red'}));
   assert.throws(()=>validateAuction({...custom,previewInOutput:'true'}));
   assert.throws(()=>validateAuction({...custom,accent:'gold'}));
   assert.equal(validateAuction({...custom,previewInOutput:true}).previewInOutput,true);

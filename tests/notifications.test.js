@@ -69,6 +69,8 @@ test('notification settings persist and invalid updates preserve the saved confi
   assert.throws(() => module.save({ ...config, duration: -1 }));
   assert.throws(() => validateNotifications({ ...config, accent: 'url(evil)' }));
   assert.throws(() => validateNotifications({ ...config, textShadow: 'true' }), /Sombra del texto/);
+  assert.throws(() => validateNotifications({ ...config, textEffect: 'hologram' }), /Efecto de texto/);
+  assert.throws(() => validateNotifications({ ...config, textEffectColor: 'red' }), /Color del efecto/);
   assert.deepEqual(module.state().config,config);
   assert.equal(notificationText('{usuario} {cantidad} {regalo}', { user: '{regalo}', count: 4, gift: '<script>' }), '{regalo} 4 <script>');
 });

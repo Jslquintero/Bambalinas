@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card, Dialog, Input, Select, Switch } from './ui';
 import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { TextEffectSettings } from './text-effects';
 import { OutputLinks } from './output-controls';
 import { EditorViewSwitch } from './editor-view-switch';
 import { ModuleHeader } from './module-header';
@@ -190,6 +191,11 @@ function bannerStyle(settings, natural) {
     '--bn-bg': alpha(background, (Number(settings.opacity) || 0) / 100),
     '--bn-color': safeColor(settings.color, '#f8fafc'),
     '--bn-accent': accent,
+    '--bn-text-effect-color': safeColor(settings.textEffectColor, safeColor(settings.color, '#f8fafc')),
+    '--bn-text-effect-color-2': safeColor(settings.textEffectColor2, accent),
+    '--bn-text-effect-color-3': safeColor(settings.textEffectColor3, '#7eeaff'),
+    '--bn-text-effect-color-4': safeColor(settings.textEffectColor4, '#b7a3ff'),
+    '--bn-text-effect-color-5': safeColor(settings.textEffectColor5, '#ffd166'),
     '--bn-border': alpha(accent, Math.min(100, Math.max(0, Number(settings.borderOpacity ?? 100))) / 100),
     '--bn-border-width': (Number(settings.borderWidth) || 0) + 'px',
     '--bn-radius': (Number(settings.radius) || 0) + 'px',
@@ -223,7 +229,7 @@ export function BannerCard({ ad, config, phase = 'enter', cycle = 0, total = 1, 
   return <article
     className={['bn-card', 'bn-layout-' + (settings.layout || 'frame'), 'bn-style-' + (settings.style || 'corporate'), animation,
       preview ? 'bn-card-preview' : '', autoSize ? 'bn-autosize' : '', flat ? 'bn-flat' : '', hasInfo ? 'bn-has-info' : '', broken ? 'bn-is-broken' : ''].filter(Boolean).join(' ')}
-    style={bannerStyle(settings, natural)} data-cycle={cycle} data-phase={phase}
+    style={bannerStyle(settings, natural)} data-cycle={cycle} data-phase={phase} data-text-effect={settings.textEffect || 'solid'}
     aria-label={[ad.name, ad.advertiser, settings.showLabel ? settings.labelText : ''].filter(Boolean).join(', ')}>
     <span className="bn-media">
       {broken
@@ -235,10 +241,10 @@ export function BannerCard({ ad, config, phase = 'enter', cycle = 0, total = 1, 
             if (image.naturalWidth > 0 && image.naturalHeight > 0) setNatural({ width: image.naturalWidth, height: image.naturalHeight });
           }}
           onError={() => setBroken(true)}/>}
-      {settings.showLabel && settings.labelText && <span className="bn-tag">{settings.labelText}</span>}
+      {settings.showLabel && settings.labelText && <span className="bn-tag"><span className="sb-text-fx">{settings.labelText}</span></span>}
       {hasInfo && <span className="bn-caption">
-        {settings.showAdvertiser && ad.advertiser && <strong>{ad.advertiser}</strong>}
-        {settings.showCaption && ad.caption && <span>{ad.caption}</span>}
+        {settings.showAdvertiser && ad.advertiser && <strong className="sb-text-fx">{ad.advertiser}</strong>}
+        {settings.showCaption && ad.caption && <span className="sb-text-fx">{ad.caption}</span>}
       </span>}
       {settings.showProgress && total > 1 && phase === 'enter' && <span className="bn-progress" aria-hidden="true"><i/></span>}
     </span>
@@ -725,6 +731,7 @@ export function BannersStudio({ tool, api, notice, online }) {
                     </div>
                   </fieldset>
                   <OverlayColors settings={config} update={update}/>
+                  <TextEffectSettings settings={config} update={update} hint="Se aplica a la etiqueta y al mensaje del anuncio."/>
                   <NumberSettings fields={[
                     ['opacity', 'Opacidad del fondo · %', 0, 100],
                     ['borderOpacity', 'Opacidad del borde · %', 0, 100],

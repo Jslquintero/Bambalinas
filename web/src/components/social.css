@@ -60,6 +60,11 @@
   box-sizing: border-box;
   overflow: hidden;
   color: var(--social-color, #fff);
+  --sb-fx-1: var(--social-text-effect-color, var(--social-color, #fff));
+  --sb-fx-2: var(--social-text-effect-color-2, var(--social-accent, #b9f678));
+  --sb-fx-3: var(--social-text-effect-color-3, #7eeaff);
+  --sb-fx-4: var(--social-text-effect-color-4, #b7a3ff);
+  --sb-fx-5: var(--social-text-effect-color-5, #ffd166);
   background: var(--social-bg, #0f1218e8);
   background-image: linear-gradient(140deg, #ffffff0f, transparent 52%);
   border-width: var(--social-border-width, 1px);

@@ -3,6 +3,7 @@ import { ImagePlus, Trash2 } from 'lucide-react';
 import { Button, Input, Select } from './ui';
 import { FilePicker } from './ui/file-picker';
 import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { TextEffectSettings } from './text-effects';
 import { googleFontOptions, NotificationFonts } from './notification-fonts';
 import {
   socialAnimations, socialTextAnimations, socialPositions, socialLayouts, socialStyles,
@@ -172,6 +173,7 @@ export function SocialTextSettings({ design, update, fonts, api, online }) {
     {design.textAnimation !== 'none' && <RangeSetting name="textAnimationDuration" label="Duración de la animación del texto · ms"
       min={100} max={2000} step={50} unit=" ms" design={design} update={update}/>}
     <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
+    <TextEffectSettings settings={design} update={update} hint="Se aplica al encabezado, la etiqueta y el usuario."/>
   </>;
 }
 

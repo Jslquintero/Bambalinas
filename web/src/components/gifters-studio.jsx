@@ -1,6 +1,7 @@
 import { boardStyle } from '../lib/widget-css';
 import {createPortal} from 'react-dom';
 import boardCSS from './gifters.css?raw';
+import effectsCSS from './text-effects.css?raw';
 import {validateThemeCSS} from '../../../shared/custom-themes';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Gift,Gem,Crown,Users} from 'lucide-react';
@@ -22,7 +23,7 @@ const unitOf=config=>config.metric==='diamonds'?'diamantes':'regalos';
 function GiftersCSSSurface({css,children}){
   const host=useRef(null),[root,setRoot]=useState(null);
   useLayoutEffect(()=>setRoot(host.current.shadowRoot||host.current.attachShadow({mode:'open'})),[]);
-  return <div className="gifters-css-surface" ref={host}>{root&&createPortal(<><style>{boardCSS}</style><style>{css}</style>{children}</>,root)}</div>;
+  return <div className="gifters-css-surface" ref={host}>{root&&createPortal(<><style>{boardCSS}</style><style>{effectsCSS}</style><style>{css}</style>{children}</>,root)}</div>;
 }
 export function GiftersBoard(props){
   const config={...defaultGifters,...props.config};
@@ -37,7 +38,7 @@ function GiftersBoardContent({config,ranking=[],total=0,preview=false}){
   const unit=unitOf(config);
   const rows=ranking.slice(0,config.limit);
   const peak=Math.max(1,...rows.map(user=>valueOf(config,user)));
-  return <section className={"gifters-board gifters-style-"+config.style+(config.rgbNames?" gifters-rgb-names":"")+(config.animateNames?" gifters-animated-names":"")+(config.pulseGifts?" gifters-pulse-gifts":"")+(Number(config.opacity)<=0?" gifters-flat":"")} aria-label="Clasificación de regalos" style={boardStyle('gifters', config)}>
+  return <section className={"gifters-board gifters-style-"+config.style+(config.animateNames?" gifters-animated-names":"")+(config.pulseGifts?" gifters-pulse-gifts":"")+(Number(config.opacity)<=0?" gifters-flat":"")} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de regalos" style={boardStyle('gifters', config)}>
     {config.showTitle&&<header><Gift aria-hidden="true"/><strong>{config.title}</strong></header>}
     {rows.length?<ol ref={list}>{rows.map((user,index)=>{
       const value=valueOf(config,user);
@@ -45,7 +46,7 @@ function GiftersBoardContent({config,ranking=[],total=0,preview=false}){
       return <li key={user.id} data-user-id={user.id} style={{'--gifters-share':share+'%'}}>
         <span className="gifters-rank">{config.style==='medals'&&index<3?['🥇','🥈','🥉'][index]:index+1}</span>
         <span className="gifters-portrait"><GiftersAvatar user={user}/>{index===0&&<Crown className="gifters-crown" role="img" aria-label="Primer puesto"/>}</span>
-        <span className="gifters-name">{user.name}</span>
+        <span className="gifters-name sb-text-fx">{user.name}</span>
         <strong className="gifters-score"><span className="gifters-gift" role="img" aria-label={unit}>{config.metric==='diamonds'?'◆':'🎁'}</span> <GiftersCount value={value}/></strong>
       </li>;
     })}</ol>:<p className="gifters-empty">Esperando los primeros regalos…</p>}
