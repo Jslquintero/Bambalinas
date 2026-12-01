@@ -1,8 +1,8 @@
 export const commandsListOutputPath = '/commands?commands-list-output=1#tiktok.studio';
 export const commandsOutputPath = '/commands?commands-output=1#tiktok.studio';
-export const defaultCommands = { enabled: true, listCommand: '!comandos', listCooldown: 20, listAlwaysVisible: false, commands: [
-  { id: 'aatrox', command: '!Aatrox', description: 'Muestra un GIF de Aatrox', enabled: false, image: '', audio: '', text: '', duration: 5, volume: 80 },
-  { id: 'sion', command: '!Sion', description: 'Reproduce el sonido de la definitiva de Sion', enabled: false, image: '', audio: '', text: '', duration: 5, volume: 80 },
+export const defaultCommands = { enabled: true, listCommand: '!comandos', listCooldown: 20, listGlobalCooldown: 0, listAlwaysVisible: false, commands: [
+  { id: 'aatrox', command: '!Aatrox', description: 'Muestra un GIF de Aatrox', enabled: false, image: '', audio: '', audioStart: 0, audioEnd: 0, audioDuration: 0, video: '', videoStart: 0, videoEnd: 0, videoDuration: 0, text: '', duration: 5, volume: 80, cooldown: 0, globalCooldown: 0 },
+  { id: 'sion', command: '!Sion', description: 'Reproduce el sonido de la definitiva de Sion', enabled: false, image: '', audio: '', audioStart: 0, audioEnd: 0, audioDuration: 0, video: '', videoStart: 0, videoEnd: 0, videoDuration: 0, text: '', duration: 5, volume: 80, cooldown: 0, globalCooldown: 0 },
 ] };
 
 function media(value, kind) {
@@ -17,15 +17,16 @@ export function validateCommands(value) {
   if (!value || typeof value.enabled !== 'boolean' || !Array.isArray(value.commands) || value.commands.length > 100) throw new Error('Configura hasta 100 comandos');
   const listCommand = value.listCommand === undefined ? '!comandos' : typeof value.listCommand === 'string' ? value.listCommand.trim() : '';
   if (!/^![\p{L}\p{N}_-]{1,40}$/u.test(listCommand)) throw new Error('Escribe una palabra para la lista como !comandos, sin espacios');
-  const cooldown = value => {
+  const seconds = value => {
     if (!Number.isFinite(value) || value < 0 || value > 3600) throw new Error('Cooldown: entre 0 y 3600 segundos');
     return value;
   };
-  const listCooldown = cooldown(value.listCooldown ?? 20);
+  const listCooldown = seconds(value.listCooldown ?? 20);
+  const listGlobalCooldown = seconds(value.listGlobalCooldown ?? 0);
   const names = new Set([listCommand.toLowerCase()]), ids = new Set();
   const listAlwaysVisible = value.listAlwaysVisible ?? false;
   if (typeof listAlwaysVisible !== 'boolean') throw new Error('La opción de lista permanente debe estar activada o desactivada');
-  return { enabled: value.enabled, listCommand, listCooldown, listAlwaysVisible, commands: value.commands.map(row => {
+  return { enabled: value.enabled, listCommand, listCooldown, listGlobalCooldown, listAlwaysVisible, commands: value.commands.map(row => {
     if (!row || typeof row.id !== 'string' || !/^[\w-]{1,80}$/.test(row.id) || ids.has(row.id)) throw new Error('Identificador de comando inválido');
     ids.add(row.id);
     const command = typeof row.command === 'string' ? row.command.trim() : '';
@@ -39,7 +40,16 @@ export function validateCommands(value) {
     const image = media(row.image, 'image'), audio = media(row.audio, 'audio'), text = row.text.trim();
     const video = media(row.video ?? '', 'video');
     if (video && row.duration > 30) throw new Error('Los clips pueden durar hasta 30 segundos');
+    const trim = (prefix, label, max) => {
+      const start = row[prefix + 'Start'] ?? 0, end = row[prefix + 'End'] ?? 0, duration = row[prefix + 'Duration'] ?? 0;
+      if (![start, end, duration].every(Number.isFinite) || [start, end, duration].some(value => value < 0 || value > 86400)) throw new Error('Recorte de ' + label + ' inválido');
+      if (end > 0 && end <= start) throw new Error('El fin del ' + label + ' debe ser posterior al inicio');
+      if (duration > 0 && end > duration + .001) throw new Error('El fin del ' + label + ' supera la duración del archivo');
+      if (duration > 0 && start >= duration) throw new Error('El inicio del ' + label + ' supera la duración del archivo');
+      if (end > 0 && end - start > max + .001) throw new Error('Elige un fragmento de ' + label + ' de hasta ' + max + ' segundos');
+      return { [prefix + 'Start']: start, [prefix + 'End']: end, [prefix + 'Duration']: duration };
+    };
     if (row.enabled && !video && !image && !audio && !text) throw new Error('Añade un recurso o texto antes de activar ' + command);
-    return { id: row.id, cooldown: cooldown(row.cooldown ?? 0), command, description: description.trim(), enabled: row.enabled, image, audio, video, text, duration: row.duration, volume: row.volume };
+    return { id: row.id, cooldown: seconds(row.cooldown ?? 0), globalCooldown: seconds(row.globalCooldown ?? 0), command, description: description.trim(), enabled: row.enabled, image, audio, ...trim('audio', 'audio', 120), video, ...trim('video', 'video', 30), text, duration: row.duration, volume: row.volume };
   }) };
 }

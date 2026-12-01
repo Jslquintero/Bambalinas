@@ -26,13 +26,15 @@ export function createCommandsModule({ dataDir, changed }) {
     const now = Date.now(), id = randomUUID();
     if (row.image || row.video || row.text) {
       clearTimeout(timers.visual);
-      visual = { id, video: row.video || '', volume: row.volume, image: row.image, text: row.text, user, expiresAt: now + row.duration * 1000 };
+      visual = { id, video: row.video || '', videoStart: row.videoStart, videoEnd: row.videoEnd, videoDuration: row.videoDuration, volume: row.volume, image: row.image, text: row.text, user, expiresAt: now + row.duration * 1000 };
       timers.visual = setTimeout(() => { visual = null; changed(); }, row.duration * 1000); timers.visual.unref();
     }
     if (row.audio || row.video) {
+      const fragment = row.audio && row.audioEnd > row.audioStart && row.audioEnd > 0 ? row.audioEnd - row.audioStart : 0;
+      const duration = fragment ? Math.max(1000, fragment * 1000 + 1000) : 120000;
       clearTimeout(timers.audio);
-      audio = { id, src: row.audio || '', volume: row.volume, expiresAt: now + 120000 };
-      timers.audio = setTimeout(() => { audio = null; changed(); }, 120000); timers.audio.unref();
+      audio = { id, src: row.audio || '', start: row.audioStart, end: row.audioEnd, volume: row.volume, expiresAt: now + duration };
+      timers.audio = setTimeout(() => { audio = null; changed(); }, duration); timers.audio.unref();
     }
     changed(); return true;
   }
@@ -43,7 +45,7 @@ export function createCommandsModule({ dataDir, changed }) {
       const next = validateCommands(value);
       fs.mkdirSync(dataDir, { recursive: true });
       fs.writeFileSync(file + '.tmp', JSON.stringify(next, null, 2)); fs.renameSync(file + '.tmp', file);
-      config = next; error = ''; clear();
+      config = next; error = ''; clear(); cooldowns.clear();
     },
     receive(event) {
       if (!config.enabled || event.kind !== 'comment' || typeof event.text !== 'string') return false;
@@ -59,10 +61,13 @@ export function createCommandsModule({ dataDir, changed }) {
         if (expiresAt <= now) cooldowns.delete(key);
       }
       const user = String(event.userId || event.user || 'usuario').trim().toLowerCase();
-      const key = JSON.stringify([user, isList ? 'list' : row.id]);
-      if (cooldowns.has(key)) return true;
+      const target = isList ? 'list' : row.id;
+      const userKey = JSON.stringify(['user', user, target]), globalKey = JSON.stringify(['global', target]);
+      if (cooldowns.has(userKey) || cooldowns.has(globalKey)) return true;
       const cooldown = isList ? config.listCooldown : row.cooldown;
-      if (cooldown > 0) cooldowns.set(key, now + cooldown * 1000);
+      const globalCooldown = isList ? config.listGlobalCooldown : row.globalCooldown;
+      if (cooldown > 0) cooldowns.set(userKey, now + cooldown * 1000);
+      if (globalCooldown > 0) cooldowns.set(globalKey, now + globalCooldown * 1000);
       return isList ? showHelp(page) : trigger(row, String(event.user || 'usuario').slice(0, 80));
     },
     test(id) {

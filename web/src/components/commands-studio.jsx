@@ -1,6 +1,7 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { isDesktopApp, openOutput } from '../lib/desktop';
 import { MediaFileField } from './ui/file-picker';
+import { AudioTrimmer } from './notification-media';
 import { OutputLinks } from './output-controls';
 import { ModuleHeader } from './module-header';
 import { ModuleTourButton } from './module-tour';
@@ -14,6 +15,7 @@ import {
   List,
   ListChecks,
   Music2,
+  Pause,
   Pencil,
   Play,
   Plus,
@@ -48,10 +50,27 @@ const filters = [
 function mediaChips(row) {
   return [
     row?.image && { key: 'image', label: 'Imagen', icon: ImagePlus },
-    row?.video && { key: 'video', label: 'Clip', icon: Film },
-    row?.audio && { key: 'audio', label: 'Sonido', icon: Music2 },
+    row?.video && { key: 'video', label: 'Clip' + timeSuffix(mediaLength(row, 'video')), icon: Film },
+    row?.audio && { key: 'audio', label: 'Sonido' + timeSuffix(mediaLength(row, 'audio')), icon: Music2 },
     row?.text && { key: 'text', label: 'Texto', icon: Type },
   ].filter(Boolean);
+}
+
+function mediaLength(row, kind) {
+  if (!row?.[kind]) return 0;
+  const start = Math.max(0, Number(row[kind + 'Start']) || 0);
+  const end = Math.max(0, Number(row[kind + 'End']) || 0);
+  const duration = Math.max(0, Number(row[kind + 'Duration']) || 0);
+  const stop = end > start ? end : duration;
+  return stop > start ? stop - start : 0;
+}
+
+function timeSuffix(seconds) {
+  return seconds > 0 ? ' · ' + (seconds >= 10 ? seconds.toFixed(0) : seconds.toFixed(1)) + ' s' : '';
+}
+
+function seconds(value, fallback = 0) {
+  return Number.isFinite(Number(value)) ? Number(value) : fallback;
 }
 
 function nextCommandName(commands) {
@@ -90,13 +109,19 @@ function CommandPreview({ row }) {
   return <div className="command-preview">
     <div className="command-preview-stage" data-filled={hasMedia ? 'true' : 'false'}>
       {row.video
-        ? <video key={row.video} src={row.video} controls playsInline preload="metadata" className="command-preview-video"/>
+        ? <CommandVideoPreview key={row.video} row={row}/>
         : row.image
           ? failed
             ? <p className="command-preview-error" role="alert">No se pudo abrir esta imagen. Si es un enlace de Tenor, guarda el comando para resolverla.</p>
             : <img key={row.image} src={row.image} alt={'Vista previa de ' + row.command} onError={() => setFailed(true)}/>
           : row.audio
-            ? <div className="command-preview-audio"><span className="command-preview-audio-icon"><Music2 size={18}/></span><audio key={row.audio} src={row.audio} controls preload="metadata"/></div>
+            ? <div className="command-preview-audio">
+              <span className="command-preview-audio-icon"><Music2 size={18}/></span>
+              <div className="command-preview-audio-body">
+                <CommandAudioPreview key={row.audio} row={row}/>
+                <span className="help">{mediaLength(row, 'audio') ? 'Fragmento de ' + (mediaLength(row, 'audio') >= 10 ? mediaLength(row, 'audio').toFixed(0) : mediaLength(row, 'audio').toFixed(1)) + ' s' : 'Sonido'}</span>
+              </div>
+            </div>
             : <div className="command-preview-empty">
               <Type size={22}/>
               <strong>{row.text ? 'Solo texto' : 'Sin multimedia'}</strong>
@@ -107,6 +132,139 @@ function CommandPreview({ row }) {
     {chips.length
       ? <div className="command-preview-chips">{chips.map(({ key, label, icon: Icon }) => <span className="command-chip" key={key}><Icon size={11}/>{label}</span>)}</div>
       : <p className="help command-preview-hint">Este comando todavía no tiene ningún recurso.</p>}
+  </div>;
+}
+
+function CommandAudioPreview({ row }) {
+  const start = Math.max(0, seconds(row.audioStart));
+  const end = Math.max(0, seconds(row.audioEnd));
+  return <audio src={row.audio} controls preload="metadata"
+    onLoadedMetadata={event => { if (start > 0) event.currentTarget.currentTime = start; }}
+    onPlay={event => { const player = event.currentTarget; if (start > 0 && player.currentTime < start - .05) player.currentTime = start; }}
+    onTimeUpdate={event => { if (end > start && event.currentTarget.currentTime >= end) event.currentTarget.pause(); }}/>;
+}
+
+function CommandVideoPreview({ row }) {
+  const start = Math.max(0, seconds(row.videoStart));
+  const end = Math.max(0, seconds(row.videoEnd));
+  return <video src={row.video} controls playsInline preload="metadata" className="command-preview-video"
+    onLoadedMetadata={event => { if (start > 0) event.currentTarget.currentTime = start; }}
+    onPlay={event => { const player = event.currentTarget; if (start > 0 && player.currentTime < start - .05) player.currentTime = start; }}
+    onTimeUpdate={event => { if (end > start && event.currentTarget.currentTime >= end) event.currentTarget.pause(); }}/>;
+}
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+function CommandVideoTrimmer({ row, onEdit }) {
+  const player = useRef(null), track = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const duration = Math.max(0, seconds(row.videoDuration));
+  const known = duration >= .1;
+  const limit = Math.max(1, Math.min(30, seconds(row.duration, 30)));
+  const start = Math.max(0, seconds(row.videoStart));
+  const end = Math.max(0, seconds(row.videoEnd));
+  const selectedEnd = end > 0 ? end : known ? Math.min(duration, limit) : limit;
+  const fragment = Math.max(0, selectedEnd - start);
+  const maxStart = known ? Math.max(0, duration - .1) : Math.max(0, start + limit - .1);
+  const scale = known ? duration : Math.max(start + limit, .1);
+  const startPct = clamp(start / scale * 100, 0, 100);
+  const endPct = clamp(selectedEnd / scale * 100, startPct, 100);
+  const progressPct = clamp(progress / scale * 100, 0, 100);
+  const round = value => Math.round(Number(value) * 100) / 100;
+  const update = (key, value) => onEdit(row.id, key, value);
+  useEffect(() => {
+    if (known && selectedEnd - start > limit + .001) update('videoEnd', round(Math.min(duration, start + limit)));
+  }, [known, selectedEnd, start, limit, duration]);
+  const load = event => {
+    const video = event.currentTarget, length = video.duration;
+    if (!Number.isFinite(length) || length < .1) return;
+    if (!known || Math.abs(duration - length) > .05) update('videoDuration', round(length));
+    const safeStart = start >= length ? 0 : start;
+    if (safeStart !== start) update('videoStart', round(safeStart));
+    if (!(end > 0) || end > length) update('videoEnd', round(Math.min(length, limit)));
+  };
+  const stop = () => { player.current?.pause(); setPlaying(false); };
+  const changeStart = value => {
+    stop();
+    const next = clamp(Number(value) || 0, 0, maxStart);
+    const keep = Math.max(.1, Math.min(fragment || limit, limit));
+    update('videoStart', round(next));
+    update('videoEnd', round(known ? Math.min(duration, next + keep) : next + keep));
+  };
+  const changeEnd = value => {
+    stop();
+    const maxEnd = known ? Math.min(duration, start + limit) : start + limit;
+    update('videoEnd', round(Math.max(start + .1, Math.min(maxEnd, Number(value) || 0))));
+  };
+  const toggle = () => {
+    const video = player.current; if (!video || !known) return;
+    if (playing) { video.pause(); return; }
+    video.currentTime = start;
+    setProgress(start);
+    video.play().catch(() => {});
+  };
+  const reset = () => {
+    stop();
+    update('videoStart', 0);
+    update('videoEnd', round(known ? Math.min(duration, limit) : limit));
+  };
+  const moveHandle = (which, event) => {
+    if (!known || !track.current) return;
+    event.preventDefault();
+    const rect = track.current.getBoundingClientRect();
+    const move = pointer => {
+      const value = clamp((pointer.clientX - rect.left) / rect.width, 0, 1) * scale;
+      if (which === 'start') changeStart(value); else changeEnd(value);
+    };
+    move(event);
+    const stopDrag = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', stopDrag); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stopDrag);
+  };
+  const keyHandle = (which, event) => {
+    const step = event.shiftKey ? 1 : .1;
+    const current = which === 'start' ? start : selectedEnd;
+    let next = null;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = current - step;
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = current + step;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = scale;
+    if (next === null) return;
+    event.preventDefault();
+    if (which === 'start') changeStart(next); else changeEnd(next);
+  };
+  return <div className="command-clip-trimmer">
+    <p className="help">{known ? 'Archivo: ' + duration.toFixed(1) + ' s · Fragmento: ' + fragment.toFixed(1) + ' s · ' : 'Leyendo duración del clip… · '}Máximo: {limit} s.</p>
+    <div className="command-clip-preview">
+      <video ref={player} src={row.video} preload="metadata"
+        onLoadedMetadata={load}
+        onTimeUpdate={event => {
+          const video = event.currentTarget;
+          setProgress(video.currentTime);
+          if (selectedEnd > start && video.currentTime >= selectedEnd) { video.pause(); video.currentTime = start; }
+        }}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}/>
+    </div>
+    <div className="command-clip-timeline">
+      <button type="button" className="command-clip-play" disabled={!known} onClick={toggle} aria-label={playing ? 'Pausar fragmento' : 'Reproducir fragmento'}>{playing ? <Pause size={14}/> : <Play size={14}/>}</button>
+      <div className="command-clip-track" ref={track}>
+        <span className="command-clip-selection" style={{ left: startPct + '%', width: Math.max(0, endPct - startPct) + '%' }} aria-hidden="true"/>
+        {playing && <span className="command-clip-playhead" style={{ left: progressPct + '%' }} aria-hidden="true"/>}
+        <button type="button" className="command-clip-handle is-start" style={{ left: startPct + '%' }} role="slider" aria-label="Inicio del clip" aria-valuemin="0" aria-valuemax={scale} aria-valuenow={round(start)} aria-valuetext={start.toFixed(1) + ' segundos'} disabled={!known} onPointerDown={event => moveHandle('start', event)} onKeyDown={event => keyHandle('start', event)}><span/></button>
+        <button type="button" className="command-clip-handle is-end" style={{ left: endPct + '%' }} role="slider" aria-label="Fin del clip" aria-valuemin="0" aria-valuemax={scale} aria-valuenow={round(selectedEnd)} aria-valuetext={selectedEnd.toFixed(1) + ' segundos'} disabled={!known} onPointerDown={event => moveHandle('end', event)} onKeyDown={event => keyHandle('end', event)}><span/></button>
+      </div>
+      <span className="command-clip-time">{playing ? progress.toFixed(2) : fragment.toFixed(2)}s</span>
+    </div>
+    <div className="commands-dialog-fields">
+      <Field label="Inicio del clip · s">{id => <Input id={id} type="number" min="0" max={maxStart} step="0.1" value={start} disabled={!known} onChange={event => changeStart(event.target.value)}/>}</Field>
+      <Field label="Fin del clip · s">{id => <Input id={id} type="number" min={start + .1} max={known ? Math.min(duration, start + limit) : start + limit} step="0.1" value={selectedEnd} disabled={!known} onChange={event => changeEnd(event.target.value)}/>}</Field>
+    </div>
+    <div className="actions">
+      <Button variant="ghost" size="sm" disabled={!known} onClick={reset}>Usar clip completo</Button>
+    </div>
   </div>;
 }
 
@@ -189,12 +347,25 @@ function CommandEditorDialog({ open, row, locked, busy, dirty, onClose, onEdit, 
               <div><h3>Reproducción</h3><p className="help">Ajusta el mensaje y cuánto tiempo permanece en pantalla.</p></div>
             </div>
             <Field label="Texto de notificación (opcional)" hint="Se muestra debajo de la imagen o el clip.">{id => <Input id={id} maxLength={200} value={row.text ?? ''} onChange={event => onEdit(row.id, 'text', event.target.value)}/>}</Field>
-            <div className="commands-dialog-fields is-three">
+            <div className="commands-dialog-fields">
               <Field label="Duración visual · s">{id => <Input id={id} type="number" min="1" max="120" value={row.duration} onChange={event => onEdit(row.id, 'duration', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
               <Field label="Volumen · %">{id => <Input id={id} type="number" min="0" max="100" value={row.volume} onChange={event => onEdit(row.id, 'volume', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-              <Field label="Cooldown · s/usuario" hint="0 desactiva la espera.">{id => <Input id={id} type="number" min="0" max="3600" value={row.cooldown ?? 0} onChange={event => onEdit(row.id, 'cooldown', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+              <Field label="Cooldown · s/usuario" hint="0 desactiva la espera por viewer.">{id => <Input id={id} type="number" min="0" max="3600" value={row.cooldown ?? 0} onChange={event => onEdit(row.id, 'cooldown', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+              <Field label="Cooldown global · s" hint="Bloquea el comando para todos durante ese tiempo.">{id => <Input id={id} type="number" min="0" max="3600" value={row.globalCooldown ?? 0} onChange={event => onEdit(row.id, 'globalCooldown', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
             </div>
           </section>
+          {row.video && <section className="commands-dialog-section">
+            <div className="commands-dialog-section-heading">
+              <div><h3>Fragmento del clip</h3><p className="help">Elige qué parte del video se reproduce en el directo.</p></div>
+            </div>
+            <CommandVideoTrimmer key={row.video} row={row} onEdit={onEdit}/>
+          </section>}
+          {row.audio && <section className="commands-dialog-section">
+            <div className="commands-dialog-section-heading">
+              <div><h3>Fragmento de sonido</h3><p className="help">Elige qué parte del audio suena y consulta su duración.</p></div>
+            </div>
+            <AudioTrimmer key={row.audio} src={row.audio} start={row.audioStart ?? 0} end={row.audioEnd ?? 0} duration={row.audioDuration ?? 0} limit={120} accent="#b9f678" active={open} onChange={(key, value) => onEdit(row.id, key, value)}/>
+          </section>}
         </div>
       </fieldset>
       <aside className="commands-dialog-preview">
@@ -231,6 +402,7 @@ function DeleteCommandDialog({ row, locked, onCancel, onConfirm }) {
 function ListSettingsDialog({ open, onClose, config, update, locked, busy, dirty, listCommand, activeCount, onSave }) {
   useDialogDismiss(open, onClose);
   const cooldown = modelCooldown(config.listCooldown);
+  const globalCooldown = modelCooldown(config.listGlobalCooldown, 0);
   return <Dialog open={open} onClose={onClose} className="commands-dialog commands-dialog-settings" backdropClassName="commands-dialog-backdrop" aria-labelledby="commands-list-title">
     <header className="commands-dialog-header">
       <div className="commands-dialog-heading">
@@ -247,14 +419,15 @@ function ListSettingsDialog({ open, onClose, config, update, locked, busy, dirty
         <Toggle name="listAlwaysVisible" label="Mantener la lista visible siempre" description="Si lo desactivas, se oculta a los 12 segundos." settings={config} update={(_, value) => update(old => ({ ...old, listAlwaysVisible: value }))}/>
         <div className="commands-dialog-fields">
           <Field label="Palabra para mostrar la lista" hint="Sin espacios. Ej.: !comandos.">{id => <Input id={id} maxLength={41} value={config.listCommand ?? '!comandos'} onChange={event => update(old => ({ ...old, listCommand: event.target.value }))}/>}</Field>
-          <Field label="Cooldown de la lista · s/usuario" hint="0 desactiva la espera.">{id => <Input id={id} type="number" min="0" max="3600" value={config.listCooldown ?? 20} onChange={event => update(old => ({ ...old, listCooldown: event.target.value === '' ? '' : Number(event.target.value) }))}/>}</Field>
+          <Field label="Cooldown de la lista · s/usuario" hint="0 desactiva la espera por viewer.">{id => <Input id={id} type="number" min="0" max="3600" value={config.listCooldown ?? 20} onChange={event => update(old => ({ ...old, listCooldown: event.target.value === '' ? '' : Number(event.target.value) }))}/>}</Field>
+          <Field label="Cooldown global de la lista · s" hint="Bloquea la lista para todos durante ese tiempo.">{id => <Input id={id} type="number" min="0" max="3600" value={config.listGlobalCooldown ?? 0} onChange={event => update(old => ({ ...old, listGlobalCooldown: event.target.value === '' ? '' : Number(event.target.value) }))}/>}</Field>
         </div>
       </fieldset>
       <div className="commands-dialog-note">
         <span className="commands-live-keyword-code">{listCommand}</span>
         <span className="help">{activeCount === 1 ? '1 comando activo' : activeCount + ' comandos activos'} · hasta 6 por página. Añade un número al final para abrir otra página.</span>
       </div>
-      <p className="help">Cooldown actual: {cooldown === 0 ? 'sin espera' : cooldown + ' segundos por usuario'}.</p>
+      <p className="help">Cooldown actual: {cooldown === 0 ? 'sin espera' : cooldown + ' segundos por usuario'} · {globalCooldown === 0 ? 'sin espera global' : globalCooldown + ' segundos para todos'}.</p>
     </div>
     <footer className="commands-dialog-footer">
       <p className="help">{dirty ? 'Cambios sin guardar.' : 'Los cambios se aplican al guardar los comandos.'}</p>
@@ -266,10 +439,10 @@ function ListSettingsDialog({ open, onClose, config, update, locked, busy, dirty
   </Dialog>;
 }
 
-function modelCooldown(value) {
-  if (value === '' || value === null || value === undefined) return 20;
+function modelCooldown(value, fallback = 20) {
+  if (value === '' || value === null || value === undefined) return fallback;
   const number = Number(value);
-  return Number.isFinite(number) ? number : 20;
+  return Number.isFinite(number) ? number : fallback;
 }
 
 export function CommandsStudio({ tool, api, notice, online, connected }) {
@@ -294,7 +467,8 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
     if (row.id !== id) return row;
     const next = { ...row, [kind]: value };
     if (value && kind === 'image') next.video = '';
-    if (value && kind === 'video') { next.image = ''; next.duration = Math.min(row.duration, 30); }
+    if (value && kind === 'video') { next.image = ''; next.duration = Math.min(row.duration, 30); next.videoStart = 0; next.videoEnd = 0; next.videoDuration = 0; }
+    if (kind === 'audio') { next.audioStart = 0; next.audioEnd = 0; next.audioDuration = 0; }
     return next;
   }) }));
   const commands = config.commands ?? [];
@@ -304,6 +478,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
   const listCommand = config.listCommand ?? '!comandos';
   const activeCount = commands.filter(row => row.enabled).length;
   const listCooldown = modelCooldown(config.listCooldown);
+  const listGlobalCooldown = modelCooldown(config.listGlobalCooldown, 0);
   const locked = busy || !online;
   const url = new URL(commandsOutputPath, outputOrigin).href;
   const listUrl = new URL(commandsListOutputPath, outputOrigin).href;
@@ -320,7 +495,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
   function addCommand() {
     if (commands.length >= 100) { notice('Puedes guardar hasta 100 comandos.', { type: 'warning' }); return; }
     const id = crypto.randomUUID();
-    const next = { id, command: nextCommandName(commands), description: '', enabled: false, image: '', audio: '', video: '', text: '', duration: 5, volume: 80, cooldown: 0 };
+    const next = { id, command: nextCommandName(commands), description: '', enabled: false, image: '', audio: '', audioStart: 0, audioEnd: 0, audioDuration: 0, video: '', videoStart: 0, videoEnd: 0, videoDuration: 0, text: '', duration: 5, volume: 80, cooldown: 0, globalCooldown: 0 };
     update(old => ({ ...old, commands: [...old.commands, next] }));
     openEditor(id);
   }
@@ -510,6 +685,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
           </div>
           <dl className="commands-live-meta">
             <div><dt>Cooldown</dt><dd>{listCooldown === 0 ? 'Sin espera' : listCooldown + ' s'}</dd></div>
+            <div><dt>Cooldown global</dt><dd>{listGlobalCooldown === 0 ? 'Sin espera' : listGlobalCooldown + ' s'}</dd></div>
             <div><dt>Comandos activos</dt><dd>{activeCount}</dd></div>
           </dl>
           <p className="help">La lista muestra 6 comandos por página. Añade un número al final para abrir otra página.</p>
@@ -535,13 +711,26 @@ export function CommandAudio({ event, onError }) {
   const ref = useRef(null);
   useEffect(() => {
     const audio = ref.current;
+    const start = Math.max(0, Number(event.start) || 0), end = Math.max(0, Number(event.end) || 0);
     audio.src = event.src;
     audio.volume = event.volume / 100;
-    let active = true;
+    let active = true, started = false, timer;
     const fail = () => { if (active) onError('No se pudo reproducir el audio. Comprueba el archivo y permite reproducción automática en esta fuente.'); };
+    const play = () => {
+      if (started) return;
+      started = true;
+      if (Number.isFinite(audio.duration) && start >= audio.duration) return;
+      if (end > start && start >= end) return;
+      audio.currentTime = start;
+      audio.play()?.catch(fail);
+      if (end > start) timer = setTimeout(() => audio.pause(), Math.max(0, end - start) * 1000);
+    };
+    const stopAtEnd = () => { if (end > start && audio.currentTime >= end) audio.pause(); };
     audio.addEventListener('error', fail);
-    audio.play()?.catch(fail);
-    return () => { active = false; audio.removeEventListener('error', fail); audio.pause(); audio.removeAttribute('src'); audio.load(); };
+    audio.addEventListener('loadedmetadata', play);
+    audio.addEventListener('timeupdate', stopAtEnd);
+    if ((start === 0 && end === 0) || audio.readyState >= 1) play();
+    return () => { active = false; clearTimeout(timer); audio.removeEventListener('error', fail); audio.removeEventListener('loadedmetadata', play); audio.removeEventListener('timeupdate', stopAtEnd); audio.pause(); audio.removeAttribute('src'); audio.load(); };
   }, [event.id]);
   return <audio ref={ref} src={event.src}/>;
 }
@@ -581,11 +770,24 @@ export function CommandsOutput({ listOnly = false }) {
 
 function CommandVideo({ event, muted, onError }) {
   const ref = useRef(null);
+  const start = Math.max(0, Number(event.videoStart) || 0), end = Math.max(0, Number(event.videoEnd) || 0);
   useEffect(() => {
     const video = ref.current;
+    let started = false, timer;
     video.volume = event.volume / 100;
-    video.play()?.catch(() => onError('No se pudo reproducir el clip. Permite la reproduccion automatica.'));
-    return () => { video.pause(); video.removeAttribute('src'); video.load(); };
+    const play = () => {
+      if (started) return;
+      started = true;
+      video.currentTime = start;
+      video.play()?.catch(() => onError('No se pudo reproducir el clip. Permite la reproduccion automatica.'));
+      if (end > start) timer = setTimeout(() => { video.pause(); video.style.visibility = 'hidden'; }, Math.max(0, end - start) * 1000);
+    };
+    video.addEventListener('loadedmetadata', play);
+    if ((start === 0 && end === 0) || video.readyState >= 1) play();
+    return () => { clearTimeout(timer); video.removeEventListener('loadedmetadata', play); video.pause(); video.removeAttribute('src'); video.load(); };
   }, [event.id]);
-  return <video ref={ref} src={event.video} muted={muted} playsInline onEnded={e => { e.currentTarget.style.visibility = 'hidden'; }} onError={() => onError('No se pudo cargar el clip. Usa MP4 o WebM.')}/>;
+  return <video ref={ref} src={event.video} muted={muted} playsInline
+    onTimeUpdate={e => { if (end > start && e.currentTarget.currentTime >= end) { e.currentTarget.pause(); e.currentTarget.style.visibility = 'hidden'; } }}
+    onEnded={e => { e.currentTarget.style.visibility = 'hidden'; }}
+    onError={() => onError('No se pudo cargar el clip. Usa MP4 o WebM.')}/>;
 }

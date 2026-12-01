@@ -108,6 +108,67 @@ test('descriptions migrate old settings and reserve the built-in command', () =>
   assert.equal(validateCommands({ enabled: true, commands: [row('a')] }).commands[0].description, '');
   for (const extra of [{ command: '!Comandos' }, { description: 'x'.repeat(101) }, { description: 3 }]) assert.throws(() => validateCommands({ enabled: true, commands: [row('a', extra)] }));
 });
+test('global cooldown blocks every viewer and keeps per-user cooldowns independent', t => {
+  const { module } = fixture(t);
+  let now = 100000;
+  t.mock.method(Date, 'now', () => now);
+  module.save({ enabled: true, listGlobalCooldown: 4, commands: [row('a', { cooldown: 2, globalCooldown: 5 })] });
+  const send = (user, text = '!a') => module.receive({ kind: 'comment', user, text });
+  assert.equal(send('Ana'), true);
+  const first = module.state().visual;
+  assert.equal(send('Luis'), true);
+  assert.equal(module.state().visual, first);
+  now += 4000;
+  assert.equal(send('Luis'), true);
+  assert.equal(module.state().visual, first);
+  now += 1000;
+  assert.equal(send('Luis'), true);
+  assert.notEqual(module.state().visual, first);
+  const second = module.state().visual;
+  assert.equal(send('Ana'), true);
+  assert.equal(module.state().visual, second);
+  now += 5000;
+  assert.equal(send('Ana'), true);
+  assert.notEqual(module.state().visual, second);
+  assert.equal(send('Ana', '!comandos'), true);
+  const list = module.state().list;
+  assert.equal(send('Luis', '!comandos'), true);
+  assert.equal(module.state().list, list);
+  now += 4000;
+  assert.equal(send('Luis', '!comandos'), true);
+  assert.notEqual(module.state().list, list);
+  for (const settings of [{ listGlobalCooldown: -1 }, { commands: [row('a', { globalCooldown: 3601 })] }]) {
+    assert.throws(() => validateCommands({ ...module.state().config, ...settings }));
+  }
+});
+test('audio and video fragments persist and reach the live output state', t => {
+  const { module, options } = fixture(t);
+  const audio = 'https://example.com/a.mp3', video = '/notification-assets/' + 'b'.repeat(64) + '.mp4';
+  module.save({ enabled: true, commands: [
+    row('sound', { text: '', audio, audioStart: 1.5, audioEnd: 4.5, audioDuration: 12 }),
+    row('clip', { text: '', video, duration: 30, videoStart: 2, videoEnd: 7, videoDuration: 20 }),
+  ] });
+  module.test('sound');
+  assert.equal(module.state().audio.start, 1.5);
+  assert.equal(module.state().audio.end, 4.5);
+  assert.ok(module.state().audio.expiresAt <= Date.now() + 4001);
+  module.test('clip');
+  assert.equal(module.state().visual.videoStart, 2);
+  assert.equal(module.state().visual.videoEnd, 7);
+  assert.equal(module.state().visual.videoDuration, 20);
+  const restored = createCommandsModule(options); t.after(() => restored.close());
+  assert.deepEqual(restored.state().config, module.state().config);
+  for (const extra of [
+    { audioDuration: 5, audioStart: 6 },
+    { audioDuration: 5, audioEnd: 6 },
+    { audioEnd: 121, audioStart: 0 },
+    { videoDuration: 10, videoEnd: 11 },
+    { videoEnd: 31, videoStart: 0 },
+  ]) {
+    const kind = extra.audioEnd !== undefined || extra.audioStart !== undefined || extra.audioDuration !== undefined ? { audio: 'https://example.com/a.mp3' } : { video };
+    assert.throws(() => validateCommands({ enabled: true, commands: [row('bad', { ...kind, ...extra })] }));
+  }
+});
 function fixture(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-commands-'));
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
