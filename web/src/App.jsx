@@ -26,7 +26,10 @@ import { ToastRegion } from './components/toast';
 import { ProfilePicker } from './components/profile-picker';
 import { StudioProfileContext } from './hooks/use-studio-profile';
 
-const widgets = [
+// Oculta la Tarjeta de rango del menú y de «Salidas del directo» hasta contar
+// con una API key oficial de Riot. Cambia a true para volver a mostrarla.
+const RIOT_RANK_VISIBLE = false;
+const allWidgets = [
   { id: 'riot', title: 'Tarjeta de rango', description: 'Rango actual de LoL o TFT.', icon: Trophy, color: 'mint', action: 'Configurar rango' },
   { id: 'layout', title: 'Editor de escenas', description: 'Escenas y composiciones del directo.', icon: Monitor, color: 'violet', action: 'Abrir editor' },
   { id: 'ads', title: 'Cola de anuncios', description: 'Cola de videos para anuncios.', icon: Clapperboard, color: 'orange', action: 'Gestionar anuncios' },
@@ -40,6 +43,7 @@ const widgets = [
   { id: 'commands', title: 'Comandos de chat', description: 'GIF, sonidos y lista de comandos.', icon: Sparkles, color: 'violet', action: 'Configurar comandos' },
   { id: 'spotify', title: 'Canción actual', description: 'Canción actual, artista y carátula.', icon: Music2, color: 'mint', action: 'Configurar música' },
 ];
+const widgets = allWidgets.filter(({ id }) => RIOT_RANK_VISIBLE || id !== 'riot');
 const adWidgets = widgets.filter(({ id }) => id === 'ads' || id === 'banners');
 const rankingWidgets = widgets.filter(({ id }) => id === 'likes' || id === 'gifters' || id === 'points' || id === 'auction');
 const widgetItems = widgets.filter(({ id }) => id !== 'ads' && id !== 'banners' && id !== 'likes' && id !== 'gifters' && id !== 'points' && id !== 'auction');

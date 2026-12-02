@@ -52,12 +52,13 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   await until(() => doc.querySelector('.home select'));
   const menuItems = id => [...doc.querySelectorAll(`#nav-${id}-items > .nav-item`)].map(button => button.textContent);
   assert.deepEqual(menuItems('general'), ['Vista general', 'Chat en voz alta']);
-  assert.deepEqual(menuItems('widgets'), ['Tarjeta de rango', 'Editor de escenas', 'Alertas del directo', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
+  assert.deepEqual(menuItems('widgets'), ['Editor de escenas', 'Alertas del directo', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
   assert.deepEqual(menuItems('rankings'), ['Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos']);
   assert.deepEqual([...doc.querySelectorAll('#nav-publicidad-items > .nav-item')].map(button => button.textContent), ['Cola de anuncios', 'Anuncios rotativos']);
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-rankings"]'));
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-publicidad"]'));
-  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Tarjeta de rango', 'Editor de escenas', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
+  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Editor de escenas', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
+  assert.equal(doc.querySelector('.home button[aria-label="Copiar URL de Tarjeta de rango"]'), null);
   const widgetsToggle = doc.querySelector('[aria-labelledby="nav-widgets"] .nav-category-toggle');
   widgetsToggle.click(); await pause();
   assert.equal(doc.querySelector('#nav-widgets-items').hidden, true);
@@ -65,7 +66,6 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   assert.match(window.localStorage.getItem('live-studio.sidebar.collapsed.v1'), /"widgets":true/);
   widgetsToggle.click(); await pause();
   assert.equal(doc.querySelector('#nav-widgets-items').hidden, false);
-  await copy('Copiar URL de Tarjeta de rango', origin + '/output/rank-card#tiktok.studio');
   await copy('Copiar URL de Editor de escenas', origin + '/output/layout#tiktok.studio');
   const select = doc.querySelector('.home select');
   select.value = 'pausa';
@@ -86,7 +86,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   clipboardAvailable = false;
   spotifyCopy.click();
   await until(() => doc.querySelector('.home-copy-fallback code')?.textContent === origin + '/output/music#tiktok.studio');
-  assert.equal(doc.querySelectorAll('.home .home-copy-actions button').length, 12);
+  assert.equal(doc.querySelectorAll('.home .home-copy-actions button').length, 11);
   assert.equal(window.location.pathname, '/');
   assert.equal(requests.length, 0);
 
