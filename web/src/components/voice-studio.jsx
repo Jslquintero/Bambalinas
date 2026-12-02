@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Library, ListFilter, Mic, Pause, Play, RefreshCw, Save, SkipForward, Square, Trash2, Volume2 } from 'lucide-react';
+import { AudioLines, Library, ListFilter, Mic, Pause, Play, RefreshCw, Save, SkipForward, Square, Trash2, Volume2, Wrench } from 'lucide-react';
 import { groupVoicesByGender, migratePocketVoice, migrateVoiceEngine, pocketVoices } from '../../../shared/pocket-voices.js';
 import { defaultBlocked } from '../../../shared/blocked-words.js';
 import { downloadFile } from '../lib/download-file';
@@ -17,6 +17,8 @@ export function VoiceStudio({ state, api, notice }) {
  const [dirty,setDirty]=useState(false),[tab,setTab]=useState('voice'),[preview,setPreview]=useState('Hola, bienvenidos al directo.'),[comment,setComment]=useState(''),[saving,setSaving]=useState(false);
  useProfileChangeGuard(dirty || saving);
  const t=state.tts,r=t.resources||{},task=r.task;
+ const repairTask=task?.name==='Reparar voces'?task:null;
+ const repairPending=!!repairTask&&(repairTask.running||repairTask.progress!==100);
  const configured=useRef(r.configured?.id);
  const pocketVoiceReady=typeof state.settings.PocketVoice==='string';
  const pocketActive=settings.Engine==='PocketTTS';
@@ -26,6 +28,7 @@ export function VoiceStudio({ state, api, notice }) {
    setSettings(s=>({...s,Engine:r.configured.Engine,PocketVoice:s.PocketVoice??r.configured.PocketVoice}));
   }
  },[r.configured]);
+ const repair=()=>{void api('tts/install-pocket');};
  const update=(key,value)=>{setSettings(s=>({...s,[key]:value}));setDirty(true);};
  const save=async()=>{setSaving(true);try{const ok=await api('settings',{...settings,Username:state.settings.Username});if(ok){setDirty(false);notice('Configuración guardada.');}return ok;}finally{setSaving(false);}};
  const field=(name,label,props={})=><Setting name={name} label={label} settings={settings} update={update} {...props}/>;
@@ -46,20 +49,16 @@ export function VoiceStudio({ state, api, notice }) {
  };
  return <>
  <ModuleHeader module="tts" guide="tts-heading" title="Estudio de voz" subtitle="Una voz que suena como tu comunidad."
-  actions={<><ModuleTourButton module="tts"/><Button variant="outline" size="sm" disabled={task?.running} onClick={()=>api('tts/refresh')}><RefreshCw size={15}/>Detectar voces y audio</Button></>}/>
+  actions={<><ModuleTourButton module="tts"/>{!r.pocketBundled&&<Button variant="outline" size="sm" title="Instala el motor local y descarga el modelo en español" disabled={!r.pocketSetupAvailable||task?.running||t.speaking} onClick={repair}><Wrench size={15}/>Reparar voces</Button>}{repairPending&&<Button variant="outline" size="sm" disabled={task?.running} onClick={()=>api('tts/refresh')}><RefreshCw size={15}/>Detectar voces y audio</Button>}</>}/>
  {!r.pocketBundled&&!r.pocketSetupAvailable&&<p role="alert" className="notice notice-warning">Reinicia Stream Buddy para cargar la versión actual del servidor.</p>}
- {task&&<Card className="task" role="status"><strong>{task.name}</strong><p>{task.message}</p><progress max="100" value={task.progress||0}/></Card>}
- {!r.pocketBundled&&<Card className="voice-setup">
-  <div><h3>Pocket TTS</h3><p className="muted">{r.configured?'Motor y modelo en español preparados.':r.pocketInstalled?'Ejecutable instalado. Prepara el modelo en español y comprueba la voz guardada.':'Instala el motor local y descarga el modelo en español.'}</p></div>
-  <Button disabled={!r.pocketSetupAvailable||task?.running||t.speaking} onClick={()=>api('tts/install-pocket')}>Preparar Pocket TTS</Button>
- </Card>}
+ {repairPending&&<Card className="task" role="status"><strong>{repairTask.name}</strong><p>{repairTask.message}</p><progress max="100" value={repairTask.progress||0}/></Card>}
  <div className="voice-grid"><Card className="settings-card" data-guide="tts-settings"><form onSubmit={e=>{e.preventDefault();void save();}}>
  <Tabs value={tab} onValueChange={setTab} className="editor-tabs"><TabsList className="tabs-list editor-tabs-list"><TabsTrigger value="voice"><Mic size={15} aria-hidden="true"/><span>Voz y audio</span></TabsTrigger><TabsTrigger value="rules"><ListFilter size={15} aria-hidden="true"/><span>Lectura y filtros</span></TabsTrigger><TabsTrigger value="library"><Library size={15} aria-hidden="true"/><span>Biblioteca</span></TabsTrigger></TabsList>
  <TabsContent value="voice">
   <div className="panel-heading"><span className="module-icon mint"><AudioLines/></span><div><h3>Tu identidad sonora</h3><p className="muted">Elige cómo quieres sonar en el directo.</p></div></div>
   {toggle('Enabled','Lectura de comentarios','Activa la voz de tu comunidad.')}
   {field('Engine','Motor de voz',{options:[{id:'Windows',name:'Windows · voces instaladas'},...(r.pocketInstalled||pocketActive?[{id:'PocketTTS',name:'Pocket TTS · español'}]:[])]})}
-  {pocketActive?<>{pocketVoiceReady&&<Field label="Voz de Pocket TTS">{id=><VoiceSelect id={id} value={settings.PocketVoice} groups={pocketVoiceGroups} onChange={e=>update('PocketVoice',e.target.value)}/>}</Field>}<p className="help">{r.pocketBundled?'Lola está disponible sin conexión. Las demás voces se descargan al usarlas.':r.pocketInstalled?'Modelo en español · velocidad fija.':'Pulsa Preparar Pocket TTS para instalar el motor de voz.'}</p></>:<><Field label="Voz de Windows">{id=><VoiceSelect id={id} value={settings.Voice} groups={windowsVoiceGroups} placeholder="Voz predeterminada de Windows" onChange={e=>update('Voice',e.target.value)}/>}</Field><Button variant="ghost" size="sm" onClick={()=>api('tts/windows-voices')}>Administrar voces de Windows ↗</Button></>}
+  {pocketActive?<>{pocketVoiceReady&&<Field label="Voz de Pocket TTS">{id=><VoiceSelect id={id} value={settings.PocketVoice} groups={pocketVoiceGroups} onChange={e=>update('PocketVoice',e.target.value)}/>}</Field>}<p className="help">{r.pocketBundled?'Lola está disponible sin conexión. Las demás voces se descargan al usarlas.':r.pocketInstalled?'Modelo en español · velocidad fija.':'Pulsa Reparar voces para instalar el motor de voz.'}</p></>:<><Field label="Voz de Windows">{id=><VoiceSelect id={id} value={settings.Voice} groups={windowsVoiceGroups} placeholder="Voz predeterminada de Windows" onChange={e=>update('Voice',e.target.value)}/>}</Field><Button variant="ghost" size="sm" onClick={()=>api('tts/windows-voices')}>Administrar voces de Windows ↗</Button></>}
   <div className="form-row">{!pocketActive&&field('Speed','Velocidad',{type:'number',min:.5,max:2,step:.1,required:true})}{field('Volume','Volumen · 0 a 100',{type:'number',min:0,max:100,required:true})}</div>
   {field('AudioDevice','Salida de audio',{options:options(r.devices,settings.AudioDevice,'Dispositivo predeterminado de Windows')})}
   <p className="help">Elige el dispositivo que captura TikTok LIVE Studio.</p>

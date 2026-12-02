@@ -6,8 +6,8 @@ export const moduleGuides = {
       {
         id: 'heading',
         selector: '[data-guide="tts-heading"]',
-        title: 'Cabecera y detección de audio',
-        description: 'Aquí ves el título del estudio y el botón «Detectar voces y audio». Úsalo si conectas un micrófono, unos auriculares o un altavoz nuevo.',
+        title: 'Cabecera y reparación de voz',
+        description: 'Aquí ves el título del estudio y el botón «Reparar voces». Úsalo si el motor local no funciona: reinstala Pocket TTS y comprueba la voz guardada. Si la reparación no termina, aparecerá «Detectar voces y audio» para volver a buscar voces y dispositivos.',
       },
       {
         id: 'settings',

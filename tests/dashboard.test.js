@@ -252,10 +252,16 @@ test('direct module routes survive a fresh mount and TikTok connects from the na
   assert.equal(window.document.querySelector('.nav-item.active').textContent,{'/layout':'Editor de escenas','/tts':'Chat en voz alta','/ads':'Cola de anuncios'}[path]);
   assert.equal(window.document.querySelector('.connection-strip'),null);
   if (path === '/tts') {
-   const prepare=Array.from(window.document.querySelectorAll('button')).find(b=>b.textContent==='Preparar Pocket TTS');
-   assert.ok(prepare);
-   prepare.click();await pause();
+   const detect=()=>Array.from(window.document.querySelectorAll('button')).find(b=>b.textContent==='Detectar voces y audio');
+   assert.equal(detect(),undefined);
+   const repair=Array.from(window.document.querySelectorAll('button')).find(b=>b.textContent==='Reparar voces');
+   assert.ok(repair);
+   repair.click();await pause();
    assert.deepEqual(requests.find(r=>r.url==='/api/tts/install-pocket').body,{});
+   state.tts.resources.task={name:'Reparar voces',running:true,progress:20,message:'Descargando el ejecutable oficial para Windows…'};
+   stream.onmessage({data:JSON.stringify(state)});await until(detect);
+   state.tts.resources.task={name:'Reparar voces',running:false,progress:100,message:'Completado'};
+   stream.onmessage({data:JSON.stringify(state)});await until(()=>!detect());
    state.settings.Engine='PocketTTS';
    state.tts.resources.pocketInstalled=true;
    state.tts.resources.configured={id:1,Engine:'PocketTTS',PocketVoice:'lola'};
@@ -264,6 +270,10 @@ test('direct module routes survive a fresh mount and TikTok connects from the na
    const voice=Array.from(window.document.querySelectorAll('select')).find(select=>Array.from(select.options).some(option=>option.value==='estelle'));
    assert.equal(voice.value,'lola');
    assert.ok(!Array.from(window.document.querySelectorAll('option')).some(option=>option.value==='Piper'));
+   state.tts.resources.task={name:'Detectar voces y audio',running:false,progress:100,message:'Completado'};
+   stream.onmessage({data:JSON.stringify(state)});await pause();
+   assert.equal(detect(),undefined);
+   assert.doesNotMatch(window.document.body.textContent,/Detectar voces y audio/);
   }
   window.document.querySelector('.tiktok-trigger').click();await pause();
   assert.equal(window.document.querySelectorAll('#tiktok-panel').length,1);
