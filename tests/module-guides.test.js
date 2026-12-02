@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { moduleGuides } from '../web/src/lib/module-guides.js';
 
-const modules = ['tts', 'layout', 'riot', 'ads', 'banners', 'notifications', 'likes', 'gifters', 'points', 'auction', 'social', 'commands', 'spotify'];
+const modules = ['tts', 'layout', 'riot', 'ads', 'banners', 'notifications', 'likes', 'gifters', 'points', 'auction', 'wheel', 'social', 'commands', 'spotify'];
 
 test('all modules have a complete, safe screen tour', () => {
   assert.deepEqual(Object.keys(moduleGuides).sort(), [...modules].sort());

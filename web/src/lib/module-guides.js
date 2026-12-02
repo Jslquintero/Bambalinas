@@ -369,6 +369,49 @@ export const moduleGuides = {
     ],
   },
 
+  wheel: {
+    title: 'Rueda de desafíos',
+    root: '.wheel-editor',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="wheel-header"]',
+        title: 'Cabecera y salida',
+        description: 'El título del módulo y el enlace de la rueda. El estado de TikTok indica si los comandos del chat están llegando.',
+      },
+      {
+        id: 'settings',
+        selector: '[data-guide="wheel-settings"]',
+        title: 'Configuración de la rueda',
+        description: 'Activa la rueda, cambia el comando, el coste en puntos y las duraciones. Los cambios se guardan automáticamente.',
+      },
+      {
+        id: 'challenges',
+        selector: '[data-guide="wheel-challenges"]',
+        title: 'Lista de desafíos',
+        description: 'Añade, edita, ordena o elimina los desafíos. El orden define las secciones de la rueda y cada texto tiene hasta 80 caracteres.',
+      },
+      {
+        id: 'design',
+        selector: '[data-guide="wheel-design"]',
+        title: 'Diseño y sonido',
+        description: 'Elige la posición, los colores, el tamaño y los efectos. Aquí también activas los sonidos del giro y del acierto y ajustas su volumen.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="wheel-preview"]',
+        title: 'Vista previa',
+        description: 'Así se verá la rueda en el directo. Activa «Ver ejemplo» para colocar la fuente en TikTok LIVE Studio antes del primer giro real.',
+      },
+      {
+        id: 'control',
+        selector: '[data-guide="wheel-control"]',
+        title: 'Control de la rueda',
+        description: 'Gira la rueda manualmente para probarla, oculta el último resultado y consulta el desafío que salió en el último giro.',
+      },
+    ],
+  },
+
   social: {
     title: 'Social Media Rotator',
     root: '.social-editor',

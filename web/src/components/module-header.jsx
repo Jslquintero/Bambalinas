@@ -1,4 +1,4 @@
-import { AudioLines, Bell, Clapperboard, Coins, GalleryHorizontal, Gavel, Gift, Heart, Monitor, Music2, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, Monitor, Music2, Share2, Sparkles, Trophy } from 'lucide-react';
 import { Badge } from './ui';
 import './module-header.css';
 
@@ -13,6 +13,7 @@ const moduleMeta = {
   gifters: { icon: Gift, tone: 'amber', title: 'Top gifters' },
   points: { icon: Coins, tone: 'violet', title: 'Puntos del canal' },
   auction: { icon: Gavel, tone: 'orange', title: 'Subasta' },
+  wheel: { icon: Dices, tone: 'violet', title: 'Rueda de desafíos' },
   social: { icon: Share2, tone: 'violet', title: 'Social Media Rotator' },
   commands: { icon: Sparkles, tone: 'violet', title: 'Comandos de chat' },
   spotify: { icon: Music2, tone: 'mint', title: 'Música en directo' },

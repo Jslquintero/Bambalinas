@@ -1,4 +1,4 @@
-const needsTikTok = new Set(['notifications', 'likes', 'gifters', 'points', 'auction', 'commands']);
+const needsTikTok = new Set(['notifications', 'likes', 'gifters', 'points', 'auction', 'wheel', 'commands']);
 const statusText = { idle: 'Sin iniciar', live: 'En vivo', ended: 'Cerrada' };
 
 export function formatNumber(value) {
@@ -45,6 +45,13 @@ export function widgetStatus({ id, tool, state, online }) {
 
   if (needsTikTok.has(id) && !state?.tts?.connected) return { label: 'Sin conectar', tone: 'warn' };
 
+  if (id === 'wheel') {
+    if (!tool.config?.items?.length) return { label: 'Sin desafíos', tone: 'warn' };
+    if (tool.phase === 'spinning') return { label: 'Girando', tone: 'live' };
+    if (tool.phase === 'result') return { label: 'Mostrando desafío', tone: 'live' };
+    return { label: 'Lista', tone: 'live' };
+  }
+
   return { label: 'En pantalla', tone: 'live' };
 }
 
@@ -88,6 +95,14 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     return (statusText[tool.status] || 'Sin iniciar') + round + ' · ' + formatNumber(participants) + ' pujas' + remaining;
   }
 
+  if (id === 'wheel') {
+    if (tool.phase === 'spinning') return 'Girando la rueda…';
+    if (tool.phase === 'result' && tool.chosenText) return 'Desafío: ' + tool.chosenText;
+    const items = tool.config?.items?.length || 0;
+    const cost = Number(tool.config?.cost) || 0;
+    return formatNumber(items) + ' desafíos · ' + (cost > 0 ? formatNumber(cost) + ' puntos por giro' : 'giro gratis');
+  }
+
   if (id === 'social') {
     const channels = (tool.config?.channels || []).filter(channel => channel?.enabled).length;
     const interval = Number(tool.config?.interval) || 6;
@@ -127,5 +142,5 @@ export function visibleCount(widgets, tools) {
 }
 
 export function lastActivityAt(tools) {
-  return Math.max(0, ...['likes', 'gifters', 'points', 'auction'].map(id => Number(tools?.[id]?.updatedAt) || 0));
+  return Math.max(0, ...['likes', 'gifters', 'points', 'auction', 'wheel'].map(id => Number(tools?.[id]?.updatedAt) || 0));
 }

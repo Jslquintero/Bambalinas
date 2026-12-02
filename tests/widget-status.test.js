@@ -11,6 +11,10 @@ test('widget status distinguishes disconnected sources, hidden outputs and stopp
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: true, ads: [] } }, state, online: true }).label, 'Sin anuncios');
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: false, ads: [] } }, state, online: true }).label, 'Oculto');
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: true, ads: [{}] } }, state, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'idle' }, state, online: true }).label, 'Sin conectar');
+  assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'idle' }, state: { tts: { connected: true } }, online: true }).label, 'Lista');
+  assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'spinning' }, state: { tts: { connected: true } }, online: true }).label, 'Girando');
+  assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [] }, phase: 'idle' }, state: { tts: { connected: true } }, online: true }).label, 'Sin desafíos');
   assert.equal(widgetStatus({ id: 'layout', tool: { running: true }, state, online: false }).label, 'Sin conexión');
 });
 
@@ -40,4 +44,8 @@ test('widget summaries read counters and relative activity without inventing dat
   assert.equal(widgetSummary({ id: 'banners', tool: { config: { ads: [{ enabled: true }, { enabled: false }], width: 728, height: 90 } }, state: {}, now }), '1 anuncio activo · tamaño original');
   assert.equal(widgetSummary({ id: 'banners', tool: { config: { fitToCreative: false, ads: [{ enabled: true }], width: 728, height: 90 } }, state: {}, now }), '1 anuncio activo · 728×90 px');
   assert.equal(widgetSummary({ id: 'banners', tool: { config: { ads: [] } }, state: {}, now }), 'Sube tu primer banner para empezar.');
+  assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [{}, {}], cost: 50 }, phase: 'idle' }, state: {}, now }), '2 desafíos · 50 puntos por giro');
+  assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [], cost: 0 }, phase: 'idle' }, state: {}, now }), '0 desafíos · giro gratis');
+  assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [{}] }, phase: 'spinning' }, state: {}, now }), 'Girando la rueda…');
+  assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [{}] }, phase: 'result', chosenText: 'Baila' }, state: {}, now }), 'Desafío: Baila');
 });

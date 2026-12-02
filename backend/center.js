@@ -16,6 +16,7 @@ import { createSpotifyModule } from './modules/spotify.js';
 import { createSocialModule } from '../modules/social/index.js';
 import { createBannersModule } from '../modules/banners/index.js';
 import { createPointsModule } from '../modules/points/index.js';
+import { createWheelModule } from '../modules/wheel/index.js';
 
 import { createRiotModule } from '../modules/riot/index.js';
 
@@ -33,9 +34,11 @@ export class Center extends EventEmitter {
     this.social = createSocialModule(context);
     this.banners = createBannersModule(context);
     this.points = createPointsModule({ ...context, speak: (user, text) => this.tts.enqueue(user, text) });
+    this.wheel = createWheelModule({ ...context, charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
     this.commands = createCommandsModule({ ...context, reply: messages => this.tts.sendChat(messages), charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
     this.tts = new TTSModule({ ...context, charge: (event, cost) => this.points.chargeTts(event, cost), onComment: event => {
       const owner = this.settings.read().Username;
+      if (this.wheel.matchesCommand(event)) return this.wheel.receive(event, owner);
       if (this.points.matchesCommand(event)) return this.points.receive(event, owner);
       if (this.commands.matches(event)) return this.commands.receive(event, owner);
       if (this.tts.isCommandText(event.text)) return false;
@@ -52,7 +55,7 @@ export class Center extends EventEmitter {
       else this.notifications.enqueue(event.kind, event);
     } });
     this.riot = createRiotModule(context);
-    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), notifications: this.notifications, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
+    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), notifications: this.notifications, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
   }
   log(text) {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
@@ -110,6 +113,9 @@ export class Center extends EventEmitter {
       case 'points/reset': this.points.reset();break;
       case 'points/reset-user': this.points.resetUser(body.userId);break;
       case 'points/adjust': return this.points.adjust(body);
+      case 'wheel/save': this.wheel.save(body);return {notificationRevision:this.wheel.state().revision};
+      case 'wheel/spin': this.wheel.spinManual(body);break;
+      case 'wheel/clear': this.wheel.clearResult();break;
       case 'social/save': this.social.save(body);return {notificationRevision:this.social.state().revision};
       case 'social/upload': return this.social.assets.upload(body);
       case 'banners/save': this.banners.save(body);return {notificationRevision:this.banners.state().revision};
@@ -166,6 +172,7 @@ export class Center extends EventEmitter {
     this.gifters.close();
     this.auction.close();
     this.points.close();
+    this.wheel.close();
     this.social.close();
     this.banners.close();
     this.commands.close();

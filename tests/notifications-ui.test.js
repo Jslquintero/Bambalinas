@@ -7,6 +7,7 @@ import { defaultNotifications } from '../modules/notifications/config.js';
 import { defaultLikes } from '../modules/likes/config.js';
 import { defaultGifters } from '../modules/gifters/config.js';
 import { defaultAuction } from '../modules/auction/config.js';
+import { defaultWheel } from '../modules/wheel/config.js';
 import { defaultSocial } from '../modules/social/config.js';
 import { defaultBanners } from '../modules/banners/config.js';
 import { defaultCommands } from '../modules/commands/config.js';
@@ -23,6 +24,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
       likes: { config: defaultLikes, url: '/?likes-output=1#tiktok.studio' },
       gifters: { config: defaultGifters, url: '/?gifters-output=1#tiktok.studio' },
       auction: { config: defaultAuction, url: '/?auction-output=1#tiktok.studio' },
+      wheel: { config: defaultWheel, url: '/?wheel-output=1#tiktok.studio' },
       social: { config: defaultSocial, url: '/?social-output=1#tiktok.studio' },
       banners: { config: defaultBanners, url: '/?banners-output=1#tiktok.studio' },
       commands: {
@@ -52,12 +54,12 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   await until(() => doc.querySelector('.home select'));
   const menuItems = id => [...doc.querySelectorAll(`#nav-${id}-items > .nav-item`)].map(button => button.textContent);
   assert.deepEqual(menuItems('general'), ['Vista general', 'Chat en voz alta']);
-  assert.deepEqual(menuItems('widgets'), ['Editor de escenas', 'Alertas del directo', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
+  assert.deepEqual(menuItems('widgets'), ['Editor de escenas', 'Alertas del directo', 'Mostrar redes sociales', 'Comandos de chat', 'Rueda de desafíos', 'Canción actual']);
   assert.deepEqual(menuItems('rankings'), ['Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos']);
   assert.deepEqual([...doc.querySelectorAll('#nav-publicidad-items > .nav-item')].map(button => button.textContent), ['Cola de anuncios', 'Anuncios rotativos']);
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-rankings"]'));
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-publicidad"]'));
-  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Editor de escenas', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
+  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Editor de escenas', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Rueda de desafíos', 'Canción actual']);
   assert.equal(doc.querySelector('.home button[aria-label="Copiar URL de Tarjeta de rango"]'), null);
   const widgetsToggle = doc.querySelector('[aria-labelledby="nav-widgets"] .nav-category-toggle');
   widgetsToggle.click(); await pause();
@@ -76,6 +78,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   await copy('Copiar URL de Quién da más «Me gusta»', origin + '/?likes-output=1#tiktok.studio');
   await copy('Copiar URL de Quién envía más regalos', origin + '/?gifters-output=1#tiktok.studio');
   await copy('Copiar URL de Subasta con regalos', origin + '/?auction-output=1#tiktok.studio');
+  await copy('Copiar URL de Rueda de desafíos', origin + '/?wheel-output=1#tiktok.studio');
   await copy('Copiar URL de Mostrar redes sociales', origin + '/?social-output=1#tiktok.studio');
   await copy('Copiar URL de Anuncios rotativos', origin + '/?banners-output=1#tiktok.studio');
   await copy('Copiar URL de Comandos de chat', origin + '/commands?commands-output=1#tiktok.studio');
@@ -86,7 +89,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   clipboardAvailable = false;
   spotifyCopy.click();
   await until(() => doc.querySelector('.home-copy-fallback code')?.textContent === origin + '/output/music#tiktok.studio');
-  assert.equal(doc.querySelectorAll('.home .home-copy-actions button').length, 11);
+  assert.equal(doc.querySelectorAll('.home .home-copy-actions button').length, 12);
   assert.equal(window.location.pathname, '/');
   assert.equal(requests.length, 0);
 
@@ -571,6 +574,84 @@ test('Auction route exposes the design editor, autosaves the lot title and start
   const previewToggle=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Ver ejemplo');assert.ok(previewToggle);
   window.document.getElementById(previewToggle.htmlFor).click();
   await until(()=>requests.some(r=>r.url==='/api/auction/save'&&r.body.previewInOutput===true));
+});
+
+test('Wheel output spins, reveals the challenge and keeps the sound element ready',async t=>{
+  const {window,publish,disconnect}=await mount(t,'/?wheel-output=1');
+  const wheel={config:structuredClone(defaultWheel),phase:'idle',chosenIndex:-1,chosenText:'',user:'',avatar:'',startedAt:0,endsAt:0,resultEndsAt:0,spinId:''};
+  const state={tools:{wheel}};
+  publish(state);await pause();
+  assert.equal(window.document.querySelector('.wheel-board'),null);
+  wheel.phase='spinning';wheel.chosenIndex=1;wheel.chosenText=defaultWheel.items[1].text;wheel.user='Ana';wheel.startedAt=Date.now();wheel.endsAt=Date.now()+2500;wheel.spinId='spin-1';
+  publish(state);await until(()=>window.document.querySelector('.wheel-board'));
+  assert.equal(window.document.querySelectorAll('.wheel-segment').length,defaultWheel.items.length);
+  assert.equal(window.document.querySelectorAll('.wheel-segment-text').length,defaultWheel.items.length);
+  assert.match(window.document.querySelector('.wheel-status').textContent,/Ana está girando/);
+  assert.ok(window.document.querySelector('audio[src*="wheel-spin"]'));
+  const sound=window.document.querySelector('audio[src*="wheel-spin"]');
+  await pause();
+  sound.dispatchEvent(new window.Event('loadedmetadata'));
+  await until(()=>sound.playCalls>0);
+  assert.ok(sound.playCalls>0,'The spin sound starts when the wheel spins');
+  await until(()=>sound.playbackRate<1);
+  assert.ok(sound.playbackRate<1,'The spin sound slows down with the wheel');
+  const pointer=window.document.querySelector('.wheel-pointer');
+  const pointerAngle=()=>Number((/rotate\((-?[\d.]+)deg\)/.exec(pointer.style.transform)||[])[1]||0);
+  await until(()=>Math.abs(pointerAngle())>.5);
+  const pointerBefore=pointerAngle();
+  await until(()=>Math.abs(pointerAngle()-pointerBefore)>.5);
+  assert.ok(Math.abs(pointerAngle()-pointerBefore)>.5,'The pointer moves while the wheel spins');
+  assert.equal(window.document.documentElement.classList.contains('wheel-output'),true);
+  wheel.phase='result';wheel.endsAt=Date.now();
+  publish(state);await until(()=>window.document.querySelector('.wheel-result'));
+  assert.equal(window.document.querySelector('.wheel-result-text').textContent,defaultWheel.items[1].text);
+  assert.match(window.document.querySelector('.wheel-result').textContent,/Ana/);
+  assert.equal(window.document.querySelector('.wheel-board'),null);
+  const winSound=window.document.querySelector('audio[src*="wheel-win"]');
+  await until(()=>winSound.playCalls>0);
+  assert.ok(winSound.playCalls>0,'The win sound plays when the challenge appears');
+  await until(()=>sound.pauseCalls>0);
+  assert.ok(sound.pauseCalls>0,'The spin sound stops when the result appears');
+  wheel.config={...defaultWheel,enabled:false};publish(state);await until(()=>!window.document.querySelector('.wheel-result'));
+  wheel.config={...defaultWheel,previewInOutput:true};wheel.phase='idle';wheel.chosenText='';
+  publish(state);await until(()=>window.document.querySelector('.wheel-board'));
+  assert.match(window.document.querySelector('.wheel-status').textContent,new RegExp(defaultWheel.items.length+' desafíos'));
+  disconnect();await until(()=>!window.document.querySelector('.wheel-board'));
+});
+
+test('Wheel win sound starts exactly when the spin ends, before the result poll',async t=>{
+  const {window,publish,disconnect}=await mount(t,'/?wheel-output=1');
+  const wheel={config:structuredClone(defaultWheel),phase:'spinning',chosenIndex:0,chosenText:defaultWheel.items[0].text,user:'Ana',avatar:'',startedAt:Date.now(),endsAt:Date.now()+500,resultEndsAt:0,spinId:'sync-spin'};
+  publish({tools:{wheel}});await until(()=>window.document.querySelector('.wheel-board'));
+  const winSound=window.document.querySelector('audio[src*="wheel-win"]');
+  await until(()=>winSound.playCalls>0);
+  assert.ok(winSound.playCalls>0,'The win sound starts at the end of the spin');
+  const calls=winSound.playCalls;
+  wheel.phase='result';publish({tools:{wheel}});await pause();await pause();
+  assert.equal(winSound.playCalls,calls,'The result poll does not replay the win sound');
+  disconnect();await pause();
+});
+
+test('Wheel route edits the command, adds challenges, spins and saves the example toggle',async t=>{
+  const {window,publish,requests}=await mount(t,'/wheel');
+  const state={token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},wheel:{config:structuredClone(defaultWheel),revision:1,phase:'idle',chosenIndex:-1,chosenText:'',user:'',avatar:'',startedAt:0,endsAt:0,resultEndsAt:0,lastResult:null,error:''}}};
+  publish(state);await until(()=>window.document.querySelector('.wheel-settings'));
+  assert.equal(window.document.querySelector('.nav-item.active').textContent,'Rueda de desafíos');
+  const commandLabel=Array.from(window.document.querySelectorAll('.wheel-settings label')).find(el=>el.textContent==='Comando');assert.ok(commandLabel);
+  const command=window.document.getElementById(commandLabel.htmlFor);
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(command,'!reto');
+  command.dispatchEvent(new window.Event('input',{bubbles:true}));
+  await until(()=>requests.some(r=>r.url==='/api/wheel/save'));
+  assert.equal(requests.find(r=>r.url==='/api/wheel/save').body.command,'!reto');
+  const add=Array.from(window.document.querySelectorAll('button')).find(b=>b.textContent==='Añadir desafío');assert.ok(add);
+  add.click();
+  await until(()=>requests.some(r=>r.url==='/api/wheel/save'&&r.body.items.length===defaultWheel.items.length+1));
+  assert.equal(requests.filter(r=>r.url==='/api/wheel/save').at(-1).body.items.at(-1).text,'Nuevo desafío');
+  const spin=Array.from(window.document.querySelectorAll('button')).find(b=>b.textContent==='Girar ahora');assert.ok(spin);
+  spin.click();await until(()=>requests.some(r=>r.url==='/api/wheel/spin'));
+  const previewToggle=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Ver ejemplo');assert.ok(previewToggle);
+  window.document.getElementById(previewToggle.htmlFor).click();
+  await until(()=>requests.some(r=>r.url==='/api/wheel/save'&&r.body.previewInOutput===true));
 });
 
 test('Super Fan editor restores older pending settings and sends a customized preview', async t => {

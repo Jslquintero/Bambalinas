@@ -205,7 +205,7 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   const base = `http://127.0.0.1:${dashboard.server.address().port}`;
   assert.match(await (await fetch(base)).text(), /Stream Buddy · Centro de control/);
   const html = await (await fetch(base)).text();
-  for (const route of ['/tts', '/layout', '/layout/', '/output/layout', '/ads', '/notifications', '/likes', '/gifters', '/auction', '/banners']) {
+  for (const route of ['/tts', '/layout', '/layout/', '/output/layout', '/ads', '/notifications', '/likes', '/gifters', '/auction', '/wheel', '/banners']) {
     const page = await fetch(base + route);
     assert.equal(page.status, 200);
     assert.equal(await page.text(), html);
@@ -217,6 +217,13 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   assert.equal(asset.status, 200);
   assert.match(asset.headers.get('content-type'), /javascript/);
   assert.match(asset.headers.get('cache-control'), /immutable/);
+  const wheelAudio = fs.readdirSync(path.join(root, 'dist', 'assets')).filter(name => /^wheel-(spin|win)-.*\.wav$/.test(name));
+  assert.equal(wheelAudio.length, 2, 'The built wheel sounds are available');
+  for (const name of wheelAudio) {
+    const soundAsset = await fetch(base + '/assets/' + name);
+    assert.equal(soundAsset.status, 200);
+    assert.match(soundAsset.headers.get('content-type'), /audio\/wav/);
+  }
   for (const route of ['/output/music', '/?spotify-output=1', '/?notifications-output=1', '/commands?commands-output=1', '/output/layout', script]) {
     const page = await fetch(base + route);
     const head = await fetch(base + route, { method: 'HEAD' });
@@ -344,6 +351,7 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   assert.deepEqual(Object.keys(outputBody.tools), ['notifications']);
   assert.equal((await fetch(base + '/api/output?tool=unknown')).status, 400);
   assert.equal((await fetch(base + '/api/output?tool=ads')).status, 200);
+  assert.equal((await fetch(base + '/api/output?tool=wheel')).status, 200);
   assert.equal((await (await fetch(base + '/api/state')).json()).adsOutputConnected, true);
   const layoutPoll = await fetch(base + '/api/output?tool=layout');
   assert.equal(layoutPoll.status, 200);
@@ -514,4 +522,31 @@ test('points read every comment before the voice queue and consume their own com
   child.onLine(JSON.stringify({ kind: 'comment', userId: '2', user: 'Luis', text: '!tts hola' }));
   assert.equal(center.points.state().banner.kind, 'error', 'Unknown viewers cannot use paid TTS');
   assert.equal(center.tts.queue.length, queued + 1);
+});
+
+test('wheel spends points before spinning and never reaches the voice queue', async t => {
+  const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
+  const processes = new FakeProcesses();
+  const center = new Center({ root, dataDir, processes, legacyFile: path.join(dataDir, 'absent') });
+  t.after(async () => {
+    await center.close();
+    for (const name of fs.readdirSync(dataDir)) {
+      const target = path.join(dataDir, name);
+      if (fs.statSync(target).isDirectory()) fs.rmSync(target, { recursive: true });
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  center.points.receive({ kind: 'comment', userId: '1', user: 'Ana', text: 'hola' }, 'test');
+  center.points.adjust({ userId: '1', delta: 100, reason: 'Prueba de rueda' });
+  center.wheel.save({ ...center.wheel.state().config, cost: 40, duration: 5 });
+  const before = center.points.state().ranking[0].balance;
+  const queued = center.tts.queue.length;
+  assert.equal(center.tts.onComment({ kind: 'comment', userId: '1', user: 'Ana', text: '!rueda', messageId: 'wheel-1' }), true);
+  assert.equal(center.points.state().ranking[0].balance, before - 40);
+  assert.equal(center.wheel.state().phase, 'spinning');
+  assert.equal(center.tts.queue.length, queued, 'The wheel command is not read aloud');
+  assert.equal(center.tts.onComment({ kind: 'comment', userId: '1', user: 'Ana', text: '!rueda', messageId: 'wheel-2' }), true);
+  assert.equal(center.points.state().ranking[0].balance, before - 40, 'A busy wheel does not charge again');
+  center.wheel.clearResult();
 });

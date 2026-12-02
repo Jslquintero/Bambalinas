@@ -1,0 +1,362 @@
+/* Salida y tablero de la Rueda de desafíos. Este archivo también se usa dentro del shadow DOM del CSS personalizado. */
+
+/* ===== Salida del directo ===== */
+.wheel-output,
+.wheel-output body,
+.wheel-output #root {
+  background: transparent !important;
+  color-scheme: normal !important;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.wheel-stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.wheel-stage.top-left { align-items: flex-start; justify-content: flex-start; }
+.wheel-stage.top-center { align-items: flex-start; justify-content: center; }
+.wheel-stage.top-right { align-items: flex-start; justify-content: flex-end; }
+.wheel-stage.bottom-left { align-items: flex-end; justify-content: flex-start; }
+.wheel-stage.bottom-center { align-items: flex-end; justify-content: center; }
+.wheel-stage.bottom-right { align-items: flex-end; justify-content: flex-end; }
+
+.wheel-stage .wheel-board,
+.wheel-stage .wheel-result {
+  flex-shrink: 1;
+  max-height: 100%;
+}
+
+.wheel-css-surface {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wheel-stage > .wheel-css-surface {
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.wheel-enable-sound {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 8;
+  padding: .55em .9em;
+  border: 1px solid var(--wheel-accent, #a78bfa);
+  border-radius: 999px;
+  background: #171b24e6;
+  color: #fff;
+  font: 700 .78rem/1.2 Inter, 'Segoe UI', sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 8px 24px #0008;
+}
+
+/* ===== Rueda ===== */
+.wheel-board {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: var(--wheel-width, 520px);
+  max-width: 100%;
+  padding: 1em;
+  border: 2px solid var(--wheel-border, #a78bfa8c);
+  border-radius: var(--wheel-radius, 24px);
+  background: var(--wheel-background, #171b24);
+  color: var(--wheel-color, #fff);
+  font-family: Inter, 'Segoe UI', sans-serif;
+  font-size: var(--wheel-font-size, 24px);
+  line-height: 1.25;
+  text-align: center;
+  text-shadow: 0 2px 3px #000, 0 0 8px #0007;
+  box-shadow: 0 18px 48px #0008, inset 0 1px #ffffff24;
+  animation: wheel-pop .35s cubic-bezier(.2, 1.2, .3, 1) both;
+  --sb-fx-1: var(--wheel-text-effect-color, var(--wheel-color, #fff));
+  --sb-fx-2: var(--wheel-text-effect-color-2, var(--wheel-accent, #a78bfa));
+  --sb-fx-3: var(--wheel-text-effect-color-3, #7eeaff);
+  --sb-fx-4: var(--wheel-text-effect-color-4, #b7a3ff);
+  --sb-fx-5: var(--wheel-text-effect-color-5, #ffd166);
+}
+
+.wheel-board * { box-sizing: border-box; }
+
+.wheel-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  margin-bottom: .45em;
+}
+
+.wheel-head > svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: 0 0 auto;
+  color: var(--wheel-accent, #a78bfa);
+  filter: drop-shadow(0 2px 3px #0008);
+}
+
+.wheel-title {
+  font-size: .82em;
+  font-weight: 900;
+  letter-spacing: .08em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.wheel-area {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.wheel-disc {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  filter: drop-shadow(0 12px 22px #0006);
+}
+
+.wheel-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wheel-rim {
+  fill: #0000004d;
+  stroke: var(--wheel-accent, #a78bfa);
+  stroke-width: 1.2;
+}
+
+.wheel-segment {
+  stroke: #00000045;
+  stroke-width: .35;
+}
+
+.wheel-segment-text {
+  fill: var(--wheel-color, #fff);
+  font-weight: 800;
+  letter-spacing: .015em;
+  paint-order: stroke;
+  stroke: #00000066;
+  stroke-width: .14px;
+  stroke-linejoin: round;
+  user-select: none;
+}
+
+.wheel-hub-ring {
+  fill: var(--wheel-background, #171b24);
+  stroke: var(--wheel-accent, #a78bfa);
+  stroke-width: 1.4;
+}
+
+.wheel-hub {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  place-items: center;
+  width: 15%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--wheel-accent, #a78bfa);
+  border-radius: 50%;
+  background: var(--wheel-background, #171b24);
+  color: var(--wheel-accent, #a78bfa);
+  box-shadow: 0 0 18px #0009, inset 0 0 12px #ffffff1a;
+  z-index: 2;
+}
+
+.wheel-hub svg {
+  width: 50%;
+  height: 50%;
+  filter: drop-shadow(0 2px 2px #0008);
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  transform-origin: 50% 0;
+  border-left: .72em solid transparent;
+  border-right: .72em solid transparent;
+  border-top: 1.25em solid var(--wheel-accent, #a78bfa);
+  filter: drop-shadow(0 3px 4px #0009);
+}
+
+.wheel-status {
+  margin: .45em 0 0;
+  font-size: .58em;
+  font-weight: 700;
+  letter-spacing: .04em;
+  opacity: .86;
+}
+
+.wheel-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  min-height: 9em;
+  padding: 2em .75em;
+  opacity: .85;
+}
+
+.wheel-empty svg {
+  width: 2.6em;
+  height: 2.6em;
+  color: var(--wheel-accent, #a78bfa);
+}
+
+.wheel-empty p {
+  margin: 0;
+  font-size: .72em;
+}
+
+/* ===== Resultado ===== */
+.wheel-result {
+  box-sizing: border-box;
+  width: var(--wheel-width, 520px);
+  max-width: 100%;
+  padding: 1.15em;
+  border: 2px solid var(--wheel-border, #a78bfa8c);
+  border-radius: var(--wheel-radius, 24px);
+  background: var(--wheel-background, #171b24);
+  color: var(--wheel-color, #fff);
+  font-family: Inter, 'Segoe UI', sans-serif;
+  font-size: var(--wheel-font-size, 24px);
+  line-height: 1.25;
+  text-align: center;
+  text-shadow: 0 2px 3px #000, 0 0 8px #0007;
+  box-shadow: 0 18px 48px #0008, inset 0 1px #ffffff24;
+  animation: wheel-result-pop .42s cubic-bezier(.2, 1.25, .3, 1) both;
+  --sb-fx-1: var(--wheel-text-effect-color, var(--wheel-color, #fff));
+  --sb-fx-2: var(--wheel-text-effect-color-2, var(--wheel-accent, #a78bfa));
+  --sb-fx-3: var(--wheel-text-effect-color-3, #7eeaff);
+  --sb-fx-4: var(--wheel-text-effect-color-4, #b7a3ff);
+  --sb-fx-5: var(--wheel-text-effect-color-5, #ffd166);
+}
+
+.wheel-result-head {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+  margin-bottom: .55em;
+  text-align: left;
+}
+
+.wheel-result-head > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.wheel-result-head span {
+  font-size: .48em;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: .75;
+}
+
+.wheel-result-head strong {
+  font-size: .82em;
+  font-weight: 900;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.wheel-result-icon {
+  width: 1.5em;
+  height: 1.5em;
+  flex: 0 0 auto;
+  color: var(--wheel-accent, #a78bfa);
+  filter: drop-shadow(0 2px 3px #0008);
+}
+
+.wheel-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.1em;
+  height: 2.1em;
+  flex: 0 0 2.1em;
+  overflow: hidden;
+  border: 1px solid var(--wheel-border, #a78bfa8c);
+  border-radius: 50%;
+  background: #ffffff18;
+  color: var(--wheel-accent, #a78bfa);
+  font-weight: 800;
+}
+
+.wheel-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wheel-avatar > span {
+  font-size: .72em;
+}
+
+.wheel-result-text {
+  margin: .1em 0 .65em;
+  font-size: 1.18em;
+  font-weight: 900;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.wheel-result footer {
+  font-size: .48em;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: .62;
+}
+
+.wheel-flat {
+  background: transparent;
+  box-shadow: none;
+}
+
+@keyframes wheel-pop {
+  from { opacity: 0; transform: scale(.82) rotate(-5deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes wheel-result-pop {
+  from { opacity: 0; transform: translateY(14px) scale(.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-board,
+  .wheel-result {
+    animation: none;
+  }
+  .wheel-disc {
+    will-change: auto;
+  }
+}
