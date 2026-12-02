@@ -1,6 +1,6 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useState } from 'react';
-import { boardStyle } from '../lib/widget-css';
+import { boardStyle, resolveWidth } from '../lib/widget-css';
 import { WidgetCssEditor } from './css-reference';
 import { EditorTabs } from './editor-tabs';
 import { AutoFitPreview } from './auto-fit-preview';
@@ -13,7 +13,7 @@ import { EditorViewSwitch } from './editor-view-switch';
 import { ModuleHeader } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { Badge, Button, Card, Input, Select } from './ui';
-import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { Field, NumberSettings, OverlayColors, Toggle, WidthSetting } from './fields';
 import { TextEffectSettings } from './text-effects';
 import {
   defaultLikes,
@@ -106,6 +106,7 @@ export function RankingEditor({
   error,
   stats,
   preview,
+  previewWidth,
 }) {
   const outputOrigin = useOutputOrigin();
   const meta = variants[variant];
@@ -151,7 +152,10 @@ export function RankingEditor({
           </div>
           <div className="ranking-style-grid" role="group" aria-label="Estilo visual">
             {meta.styles.map(([value, label]) => <button type="button" key={value} className="ranking-style-option"
-              aria-pressed={config.style === value} onClick={() => setConfig(current => ({ ...current, ...meta.presets[value], style: value }))}>
+              aria-pressed={config.style === value} onClick={() => setConfig(current => {
+                const { width, fontSize, color, widthMode, widthPercent, ...preset } = meta.presets[value];
+                return { ...current, ...preset, style: value };
+              })}>
               <span className={`ranking-style-mini ranking-style-mini-${value}`} aria-hidden="true"><i/><i/><i/></span>
               <span>{label}</span>
             </button>)}
@@ -211,15 +215,17 @@ export function RankingEditor({
               label: 'Dimensiones',
               icon: Ruler,
               content: <div className="ranking-details-body">
+                <div className="form-row"><WidthSetting settings={config} update={update}/></div>
                 <NumberSettings fields={[
-                  ['width', 'Ancho · px', 280, 1600],
                   ['fontSize', 'Tamaño de texto · px', 16, 96],
                   ['opacity', 'Opacidad del fondo · %', 0, 100],
                   ['borderOpacity', 'Opacidad del borde · %', 0, 100],
                   ['radius', 'Bordes redondeados · px', 0, 80],
                 ]} settings={config} update={update}/>
+                <p className="help">Si no caben todas las filas, el texto se reduce automáticamente; el ancho se mantiene.</p>
                 <Button variant="outline" size="sm" onClick={() => setConfig(current => ({
                   ...current,
+                  widthMode: 'px',
                   fontSize: Math.max(30, Number(current.fontSize) || 30),
                   width: Math.max(400, Number(current.width) || 400),
                   color: '#ffffff',
@@ -244,8 +250,8 @@ export function RankingEditor({
               content: <div className={`ranking-details-body ranking-css-editor ${variant}-css-editor`}>
                 <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
                   enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
-                  selector={`.${variant}-board`} properties={boardStyle(variant, config)}
-                  selectors={['rank', 'portrait', 'avatar', 'crown', 'name', 'score', 'empty', variant === 'likes' ? 'heart' : 'gift'].map(name => `.${variant}-${name}`).concat([`.${variant}-board > header`, `.${variant}-board > ol > li`, `.${variant}-board > footer`])}
+                  selector={`.${variant}-board`} properties={boardStyle(variant, { ...config, width: resolveWidth(config) })}
+                  selectors={['rank', 'portrait', 'avatar', 'crown', 'name', 'score', variant === 'likes' ? 'heart' : 'gift'].map(name => `.${variant}-${name}`).concat([`.${variant}-board > header`, `.${variant}-board > ol > li`, `.${variant}-board > footer`])}
                   extraVariables={['share', 'name-motion'].map(name => `--${variant}-${name}`)}
                   widget={variant} style={config.style} appearance={widgetThemeAppearance(variant, config)} notice={notice}
                   onImportTheme={theme => setConfig(current => applySimpleWidgetTheme(variant, current, theme))}/>
@@ -267,7 +273,7 @@ export function RankingEditor({
             <Toggle name="previewInOutput" label="Ver ejemplo" settings={config} update={update}
               description="También se muestra en la salida hasta que llegue el primer dato real. Útil para colocar la fuente en TikTok LIVE Studio."/>
           </div>
-          <AutoFitPreview width={Number(config.width) || 420}
+          <AutoFitPreview width={Number(previewWidth) || Number(config.width) || 420}
             className={`${variant}-preview ${variant}-preview-${side} ranking-preview ranking-preview-${side}`}>
             {preview}
           </AutoFitPreview>

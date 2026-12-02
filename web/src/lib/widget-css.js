@@ -1,3 +1,11 @@
+export function resolveWidth(config, referenceWidth = 1920) {
+  if (config?.widthMode === 'percent') {
+    const percent = Math.max(1, Math.min(100, Number(config.widthPercent) || 50));
+    return Math.max(120, Math.round(referenceWidth * percent / 100));
+  }
+  return Math.max(1, Number(config?.width) || 420);
+}
+
 export function boardStyle(prefix, config) {
   const alpha = value => Math.round(value * 2.55).toString(16).padStart(2, '0');
   const color = (value, fallback) => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value) ? value : fallback;

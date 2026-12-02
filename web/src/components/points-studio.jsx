@@ -1,15 +1,17 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import boardCSS from './points.css?raw';
 import effectsCSS from './text-effects.css?raw';
-import {boardStyle} from '../lib/widget-css';
+import {boardStyle,resolveWidth} from '../lib/widget-css';
 import {validateThemeCSS} from '../../../shared/custom-themes';
 import {applyPointsWidgetTheme,widgetThemeAppearance} from '../../../shared/widget-themes';
 import {defaultPoints,validatePoints,safeAvatar,pointsOutputPath,pointsStyles,pointsPresets} from '../../../modules/points/config';
 import {Coins,Users,TrendingUp,TrendingDown,Plus,Minus,RotateCcw,Settings2,Crown} from 'lucide-react';
 import {useStudio} from '../hooks/use-studio';
+import {useOutputBoard} from '../hooks/use-output-board';
 import {useOutputOrigin} from '../hooks/use-output-origin';
 import {useNotificationSettings} from '../hooks/use-notification-settings';
+import {cycleSample} from '../lib/sample-rows';
 import {formatNumber,relativeTime} from '../lib/widget-status';
 import {downloadFile} from '../lib/download-file';
 import {ModuleHeader} from './module-header';
@@ -19,7 +21,7 @@ import {OutputLinks} from './output-controls';
 import {AutoFitPreview} from './auto-fit-preview';
 import {WidgetCssEditor} from './css-reference';
 import {TextEffectSettings} from './text-effects';
-import {Field,NumberSettings,OverlayColors,Toggle} from './fields';
+import {Field,NumberSettings,OverlayColors,Toggle,WidthSetting} from './fields';
 import {Badge,Button,Card,Input,Select} from './ui';
 import {DownloadButton} from './ui/download-button';
 import {useGiftersMotion} from './gifters-motion';
@@ -64,14 +66,16 @@ function PointsCSSSurface({css,children}){
   return <div className="points-css-surface" ref={host}>{root&&createPortal(<><style>{boardCSS}</style><style>{effectsCSS}</style><style>{css}</style>{children}</>,root)}</div>;
 }
 
-function PointsBoard({config,ranking=[],total=0,preview=false}){
-  const list=useGiftersMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.customCss,ranking.map(user=>[user.id,user.balance])]));
-  if(!config.enabled&&!preview)return null;
+function PointsBoard({config,ranking=[],total=0,preview=false,previewWidth}){
   const rows=ranking.slice(0,config.limit);
+  const visible=(config.enabled||preview)&&rows.length>0;
+  const list=useGiftersMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.customCss,ranking.map(user=>[user.id,user.balance])]));
+  const layout=useOutputBoard(config,{previewWidth,active:visible,signature:JSON.stringify([config.limit,ranking.map(user=>[user.id,user.name,user.balance])])});
+  if(!visible)return null;
   const peak=Math.max(1,...rows.map(user=>Number(user.balance)||0));
-  const board=<section className={'points-board points-style-'+config.style+(config.animateNames?' points-animated-names':'')+(config.pulsePoints?' points-pulse-gifts':'')+(Number(config.opacity)<=0?' points-flat':'')} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de puntos" style={boardStyle('points',config)}>
+  const board=<section ref={layout.ref} className={'points-board points-style-'+config.style+(config.animateNames?' points-animated-names':'')+(config.pulsePoints?' points-pulse-gifts':'')+(Number(config.opacity)<=0?' points-flat':'')} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de puntos" style={boardStyle('points',{...config,width:layout.width,fontSize:layout.fontSize})}>
     {config.showTitle&&<header><Coins aria-hidden="true"/><strong>{config.title}</strong></header>}
-    {rows.length?<ol ref={list}>{rows.map((user,index)=>{
+    <ol ref={list}>{rows.map((user,index)=>{
       const value=Number(user.balance)||0;
       const share=Math.max(4,Math.round(value/peak*100));
       return <li key={user.id} data-user-id={user.id} style={{'--points-share':share+'%'}}>
@@ -80,7 +84,7 @@ function PointsBoard({config,ranking=[],total=0,preview=false}){
         <span className="points-name sb-text-fx">{user.name}</span>
         <strong className="points-score"><span className="points-gift" role="img" aria-label="puntos">✦</span> <PointsCount value={value}/></strong>
       </li>;
-    })}</ol>:<p className="points-empty">Esperando los primeros puntos…</p>}
+    })}</ol>
     {config.showTotal&&<footer>{formatNumber(total)} puntos en circulación</footer>}
   </section>;
   let css='';try{if(config.cssEnabled)css=validateThemeCSS(config.customCss);}catch{}
@@ -100,8 +104,9 @@ export function PointsOutput(){
   const {state,online}=useStudio('points');const tool=state?.tools.points;
   useEffect(()=>{document.documentElement.classList.add('points-output');document.documentElement.style.colorScheme='normal';return()=>{document.documentElement.classList.remove('points-output');document.documentElement.style.removeProperty('color-scheme');};},[]);
   const preview=tool?.config?.previewInOutput&&!(tool?.ranking?.length);
-  const ranking=preview?pointsSample:tool?.ranking;
-  const total=preview?pointsSample.reduce((sum,user)=>sum+Number(user.balance||0),0):tool?.total;
+  const previewRows=preview?cycleSample(pointsSample,tool?.config?.limit??5,['balance','earned']):null;
+  const ranking=previewRows||tool?.ranking;
+  const total=previewRows?previewRows.reduce((sum,user)=>sum+Number(user.balance||0),0):tool?.total;
   const banner=preview?{kind:'checkin',user:'María',text:'+10 puntos',detail:'420 en total'}:tool?.banner;
   return <div className={'points-stage '+(tool?.config?.position||'top-right')}>{online&&tool&&<>
     <PointsBoard config={tool.config} ranking={ranking} total={total} preview={preview}/>
@@ -154,10 +159,12 @@ export function PointsStudio({tool,api,notice,online,connected}){
     try{const data=await api('points/export');if(!data)return;const result=await downloadFile('puntos-canal.json',JSON.stringify(data,null,2),'application/json');if(result.saved)notice('Puntos guardados.');}
     catch(e){notice(e?.message||'No se pudieron guardar los puntos.',{type:'error'});}
   }
-  const previewTotal=pointsSample.reduce((sum,user)=>sum+Number(user.balance||0),0);
-  const overlayRanking=overlay.previewInOutput?pointsSample:(tool.ranking||[]);
+  const previewRows=useMemo(()=>cycleSample(pointsSample,overlay.limit,['balance','earned']),[overlay.limit]);
+  const previewTotal=previewRows.reduce((sum,user)=>sum+Number(user.balance||0),0);
+  const overlayRanking=overlay.previewInOutput?previewRows:(tool.ranking||[]);
   const overlayTotal=overlay.previewInOutput?previewTotal:(tool.total||0);
   const overlayBanner=overlay.previewInOutput?{kind:'checkin',user:'María',text:'+10 puntos',detail:'420 en total'}:(tool.banner||null);
+  const previewWidth=overlay.widthMode==='percent'?1920:Number(overlay.width)||520;
   const saveStatus=error||(saving?'Guardando…':dirty?online?'Pendiente de autoguardado':'Pendiente de conexión':'Configuración guardada');
 
   return <div className="points-editor editor-workspace" style={{'--points-accent':overlay.accent}}>
@@ -295,15 +302,20 @@ export function PointsStudio({tool,api,notice,online,connected}){
         <div className="points-fields">
           <Field label="Título">{id=><Input id={id} value={overlay.title} maxLength={80} onChange={event=>updateOverlay('title',event.target.value)}/>}</Field>
           <Field label="Usuarios visibles">{id=><Input id={id} type="number" min={1} max={20} value={overlay.limit} onChange={event=>updateOverlay('limit',event.target.value===''?'':Number(event.target.value))}/>}</Field>
+          <WidthSetting settings={overlay} update={updateOverlay}/>
         </div>
         <div className="points-style-grid" role="group" aria-label="Estilo visual">
-          {pointsStyles.map(([value,label])=><button type="button" key={value} className="points-style-option" aria-pressed={overlay.style===value} onClick={()=>setConfig(current=>({...current,overlay:{...current.overlay,...pointsPresets[value],style:value}}))}><span className={'points-style-mini points-style-mini-'+value} aria-hidden="true"><i/><i/><i/></span><span>{label}</span></button>)}
+          {pointsStyles.map(([value,label])=><button type="button" key={value} className="points-style-option" aria-pressed={overlay.style===value} onClick={()=>setConfig(current=>{
+            const {width,fontSize,color,widthMode,widthPercent,...preset}=pointsPresets[value];
+            return {...current,overlay:{...current.overlay,...preset,style:value}};
+          })}><span className={'points-style-mini points-style-mini-'+value} aria-hidden="true"><i/><i/><i/></span><span>{label}</span></button>)}
         </div>
         <div className="points-position-grid" role="group" aria-label="Posición en pantalla">
           {positions.map(([value,label])=><button type="button" key={value} className="points-position-option" aria-pressed={overlay.position===value} aria-label={label} title={label} onClick={()=>updateOverlay('position',value)}><span className={'points-position-frame points-position-'+value} aria-hidden="true"><i/></span></button>)}
         </div>
         <OverlayColors settings={overlay} update={updateOverlay}/>
-        <NumberSettings fields={[['width','Ancho · px',280,1600],['fontSize','Texto · px',16,96],['opacity','Fondo · %',0,100],['borderOpacity','Borde · %',0,100],['radius','Bordes · px',0,80],['bannerDuration','Aviso · s',2,30]]} settings={overlay} update={updateOverlay}/>
+        <NumberSettings fields={[['fontSize','Texto · px',16,96],['opacity','Fondo · %',0,100],['borderOpacity','Borde · %',0,100],['radius','Bordes · px',0,80],['bannerDuration','Aviso · s',2,30]]} settings={overlay} update={updateOverlay}/>
+        <p className="help">Si no caben todas las filas, el texto se reduce automáticamente; el ancho se mantiene.</p>
         <div className="points-toggles">
           <Toggle name="showTitle" label="Mostrar título" settings={overlay} update={updateOverlay}/>
           <Toggle name="showTotal" label="Mostrar total en circulación" settings={overlay} update={updateOverlay}/>
@@ -313,8 +325,8 @@ export function PointsStudio({tool,api,notice,online,connected}){
         </div>
         <TextEffectSettings settings={overlay} update={updateOverlay} hint="Se aplica a los nombres del ranking."/>
         <WidgetCssEditor css={overlay.customCss} change={value=>updateOverlay('customCss',value)} enabled={overlay.cssEnabled} onEnabledChange={value=>updateOverlay('cssEnabled',value)}
-          selector=".points-board" properties={boardStyle('points',overlay)}
-          selectors={['rank','portrait','avatar','crown','name','score','empty','gift'].map(name=>'.points-'+name).concat(['.points-board > header','.points-board > ol > li','.points-board > footer'])}
+          selector=".points-board" properties={boardStyle('points',{...overlay,width:resolveWidth(overlay)})}
+          selectors={['rank','portrait','avatar','crown','name','score','gift'].map(name=>'.points-'+name).concat(['.points-board > header','.points-board > ol > li','.points-board > footer'])}
           extraVariables={['share','name-motion'].map(name=>'--points-'+name)}
           widget="points" style={overlay.style} appearance={widgetThemeAppearance('points',overlay)} notice={notice}
           onImportTheme={theme=>setConfig(current=>({...current,overlay:applyPointsWidgetTheme(current.overlay,theme)}))}/>
@@ -330,9 +342,9 @@ export function PointsStudio({tool,api,notice,online,connected}){
               description="También aparece en la salida hasta que llegue el primer punto real."/>
           </div>
         </div>
-        <AutoFitPreview width={Number(overlay.width)||520} className={'points-preview '+overlay.position}>
+        <AutoFitPreview width={previewWidth} className={'points-preview '+overlay.position}>
           <div className="points-preview-stage">
-            <PointsBoard config={{...overlay,enabled:true}} ranking={overlayRanking} total={overlayTotal} preview={overlay.previewInOutput}/>
+            <PointsBoard config={{...overlay,enabled:true}} previewWidth={previewWidth} ranking={overlayRanking} total={overlayTotal} preview={overlay.previewInOutput}/>
             {overlay.showBanner&&overlayBanner&&<PointsBanner banner={overlayBanner} preview/>}
           </div>
         </AutoFitPreview>

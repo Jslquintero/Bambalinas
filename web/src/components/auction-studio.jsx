@@ -1,5 +1,5 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
-import { boardStyle } from '../lib/widget-css';
+import { boardStyle, resolveWidth } from '../lib/widget-css';
 import { WidgetCssEditor } from './css-reference';
 import { EditorTabs } from './editor-tabs';
 import { downloadFile } from '../lib/download-file';
@@ -12,13 +12,15 @@ import boardCSS from './auction.css?raw';
 import effectsCSS from './text-effects.css?raw';
 import { validateThemeCSS } from '../../../shared/custom-themes';
 import { applySimpleWidgetTheme, widgetThemeAppearance } from '../../../shared/widget-themes';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Code2, Crown, Gavel, Play, RotateCcw, Ruler, SkipForward, Sparkles, Square, Timer, Trophy } from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from './ui';
-import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { Field, NumberSettings, OverlayColors, Toggle, WidthSetting } from './fields';
 import { TextEffectSettings } from './text-effects';
 import { useStudio } from '../hooks/use-studio';
+import { useOutputBoard } from '../hooks/use-output-board';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
+import { cycleSample } from '../lib/sample-rows';
 import { defaultAuction, validateAuction, auctionOutputPath, safeAvatar, auctionStyles, auctionPresets } from '../../../modules/auction/config';
 import './auction.css';
 import { EditorViewSwitch } from './editor-view-switch';
@@ -50,13 +52,14 @@ export function AuctionBoard(props) {
   return css ? <AuctionCSSSurface css={css}>{board}</AuctionCSSSurface> : board;
 }
 
-function AuctionBoardContent({ config, ranking = [], total = 0, participants = 0, leader, winner, status = 'idle', round = 0, itemTitle, endsAt, preview = false }) {
+function AuctionBoardContent({ config, ranking = [], total = 0, participants = 0, leader, winner, status = 'idle', round = 0, itemTitle, endsAt, preview = false, previewWidth }) {
   const clock = useAuctionClock(status, endsAt);
   const list = useAuctionMotion(JSON.stringify([config.enabled, config.limit, config.width, config.fontSize, config.style, status, round, ranking.map(user => [user.id, user.name, user.diamonds])]));
+  const layout = useOutputBoard(config, { previewWidth, active: config.enabled || preview, signature: JSON.stringify([config.limit, status, round, ranking.map(user => [user.id, user.name, user.diamonds])]) });
   if (!config.enabled && !preview) return null;
   const rows = ranking.slice(0, config.limit), top = leader || rows[0] || null;
-  return <section className={'auction-board auction-style-' + config.style + (config.pulseLeader ? ' auction-pulse-leader' : '')} data-text-effect={config.textEffect || 'solid'} aria-label="Subasta en directo"
-    style={boardStyle('auction', config)}>
+  return <section ref={layout.ref} className={'auction-board auction-style-' + config.style + (config.pulseLeader ? ' auction-pulse-leader' : '')} data-text-effect={config.textEffect || 'solid'} aria-label="Subasta en directo"
+    style={boardStyle('auction', { ...config, width: layout.width, fontSize: layout.fontSize })}>
     {config.showTitle && <header className="auction-head">
       <Gavel aria-hidden="true"/>
       <div><strong className="auction-title sb-text-fx">{config.title}</strong><span className="auction-round">{round > 0 ? 'Ronda ' + round : 'Subasta'}</span></div>
@@ -90,11 +93,12 @@ export function AuctionOutput() {
   const tool = state?.tools?.auction;
   useEffect(() => { document.documentElement.classList.add('auction-output'); document.documentElement.style.colorScheme = 'normal'; return () => { document.documentElement.classList.remove('auction-output'); document.documentElement.style.removeProperty('color-scheme'); }; }, []);
   const preview = tool?.config?.previewInOutput && tool.status === 'idle' && !(tool?.ranking?.length);
+  const previewRows = preview ? cycleSample(auctionSample, tool?.config?.limit ?? 5, ['diamonds', 'gifts']) : null;
   return <div className={'auction-stage ' + (tool?.config?.position || 'top-right')}>{online && tool && <AuctionBoard config={tool.config}
-    ranking={preview ? auctionSample : tool.ranking}
-    total={preview ? auctionSample.reduce((sum, user) => sum + Number(user.diamonds || 0), 0) : tool.total}
-    participants={preview ? auctionSample.length : tool.participants}
-    leader={preview ? auctionSample[0] : tool.leader}
+    ranking={previewRows || tool.ranking}
+    total={previewRows ? previewRows.reduce((sum, user) => sum + Number(user.diamonds || 0), 0) : tool.total}
+    participants={previewRows ? previewRows.length : tool.participants}
+    leader={previewRows ? previewRows[0] : tool.leader}
     winner={tool.winner} status={tool.status} round={tool.round} itemTitle={tool.itemTitle} endsAt={tool.endsAt}/>}</div>;
 }
 
@@ -103,7 +107,8 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
   const { config, setConfig, dirty, saving, error } = useNotificationSettings(tool.config, tool.revision, api, online, storage);
   const [reset, setReset] = useState(false), [mobileView, setMobileView] = useState('editor'), [designTab, setDesignTab] = useState('size');
   const demo = Boolean(config.previewInOutput);
-  const demoRows = useAuctionDemo(demo, auctionSample);
+  const demoSeed = useMemo(() => cycleSample(auctionSample, config.limit, ['diamonds', 'gifts']), [config.limit]);
+  const demoRows = useAuctionDemo(demo, demoSeed);
   const [previewEndsAt, setPreviewEndsAt] = useState(0);
   useEffect(() => {
     if (demo) setPreviewEndsAt(Number(config.duration) > 0 ? Date.now() + Number(config.duration) * 1000 : 0);
@@ -117,6 +122,7 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
   const leader = demo ? demoRows[0] : tool.leader;
   const total = demo ? demoTotal : tool.total || 0;
   const participants = demo ? demoRows.length : tool.participants || 0;
+  const previewWidth = config.widthMode === 'percent' ? 1920 : Number(config.width) || 560;
 
   return <div className="auction-editor editor-workspace">
     <ModuleHeader module="auction" guide="auction-header" title="Subasta"
@@ -132,7 +138,13 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
       <Card className="auction-settings editor-workspace-settings" data-guide="auction-design">
         <div className="auction-editor-heading"><h2>Diseño de la subasta</h2><Toggle name="enabled" label="Mostrar subasta en el directo" settings={config} update={update}/></div>
         <div className="auction-editor-fields">
-          <Field label="Estilo">{id => <Select id={id} value={config.style || 'classic'} onChange={event => { const style = event.target.value; setConfig(current => ({ ...current, ...auctionPresets[style], style })); }}>{auctionStyles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
+          <Field label="Estilo">{id => <Select id={id} value={config.style || 'classic'} onChange={event => {
+            const style = event.target.value;
+            setConfig(current => {
+              const { width, fontSize, color, widthMode, widthPercent, ...preset } = auctionPresets[style];
+              return { ...current, ...preset, style };
+            });
+          }}>{auctionStyles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
           <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{[['top-left', 'Arriba · izquierda'], ['top-center', 'Arriba · centro'], ['top-right', 'Arriba · derecha'], ['bottom-left', 'Abajo · izquierda'], ['bottom-center', 'Abajo · centro'], ['bottom-right', 'Abajo · derecha']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
           <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
           <Field label="Título del lote">{id => <Input id={id} value={config.itemTitle} maxLength={80} onChange={event => update('itemTitle', event.target.value)}/>}</Field>
@@ -158,8 +170,10 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
               label: 'Medidas',
               icon: Ruler,
               content: <div className="auction-tab-body">
-                <NumberSettings fields={[['width', 'Ancho · px', 280, 1600], ['fontSize', 'Tamaño de texto · px', 16, 96], ['opacity', 'Opacidad del fondo · %', 0, 100], ['borderOpacity', 'Opacidad del borde · %', 0, 100], ['radius', 'Bordes redondeados · px', 0, 80]]} settings={config} update={update}/>
-                <Button variant="outline" size="sm" onClick={() => setConfig(current => ({ ...current, fontSize: Math.max(30, Number(current.fontSize) || 30), width: Math.max(420, Number(current.width) || 420), color: '#ffffff' }))}>Mejorar lectura en móvil</Button>
+                <div className="form-row"><WidthSetting settings={config} update={update}/></div>
+                <NumberSettings fields={[['fontSize', 'Tamaño de texto · px', 16, 96], ['opacity', 'Opacidad del fondo · %', 0, 100], ['borderOpacity', 'Opacidad del borde · %', 0, 100], ['radius', 'Bordes redondeados · px', 0, 80]]} settings={config} update={update}/>
+                <p className="help">Si no caben todas las filas, el texto se reduce automáticamente; el ancho se mantiene.</p>
+                <Button variant="outline" size="sm" onClick={() => setConfig(current => ({ ...current, widthMode: 'px', fontSize: Math.max(30, Number(current.fontSize) || 30), width: Math.max(420, Number(current.width) || 420), color: '#ffffff' }))}>Mejorar lectura en móvil</Button>
               </div>,
             },
             {
@@ -178,7 +192,7 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
               content: <div className="auction-tab-body">
                 <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
                   enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
-                  selector=".auction-board" properties={boardStyle('auction', config)}
+                  selector=".auction-board" properties={boardStyle('auction', { ...config, width: resolveWidth(config) })}
                   selectors={['head', 'title', 'round', 'status', 'lot', 'lot-label', 'lot-name', 'current', 'current-crown', 'current-label', 'winner', 'value', 'empty', 'clock', 'sold', 'rank', 'avatar', 'name', 'bid', 'total'].map(name => '.auction-' + name).concat('.auction-board > ol > li')}
                   widget="auction" style={config.style} appearance={widgetThemeAppearance('auction', config)} notice={notice}
                   onImportTheme={theme => setConfig(current => applySimpleWidgetTheme('auction', current, theme))}/>
@@ -194,8 +208,8 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
             <Toggle name="previewInOutput" label="Ver ejemplo" settings={{ ...defaultAuction, ...config }} update={update}
               description="También se muestra en la salida solo con la ronda sin iniciar y sin pujas, hasta que llegue el primer dato real."/>
           </div>
-          <AutoFitPreview width={config.width} className={'auction-preview auction-preview-' + config.position.split('-')[1]}>
-            <AuctionBoard key={demo ? 'demo' : 'live'} config={config} ranking={ranking} total={total} participants={participants} leader={leader}
+          <AutoFitPreview width={previewWidth} className={'auction-preview auction-preview-' + config.position.split('-')[1]}>
+            <AuctionBoard key={demo ? 'demo' : 'live'} config={config} previewWidth={previewWidth} ranking={ranking} total={total} participants={participants} leader={leader}
               winner={demo ? demoRows[0] : tool.winner} status={demo ? 'live' : status} round={demo ? 1 : tool.round} itemTitle={demo ? config.itemTitle : tool.itemTitle} endsAt={demo ? previewEndsAt : tool.endsAt} preview/>
           </AutoFitPreview>
         </Card>

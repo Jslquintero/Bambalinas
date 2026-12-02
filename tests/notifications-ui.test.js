@@ -488,6 +488,52 @@ test('Top likes output updates ranks, escapes names and hides when disconnected 
   assert.equal(window.document.querySelectorAll('.likes-board li').length,1);
   disconnect();await until(()=>!window.document.querySelector('.likes-board'));
 });
+test('ranking examples repeat the existing demo users up to the configured limit',async t=>{
+  const {window,publish}=await mount(t,'/?likes-output=1');
+  const config={...structuredClone(defaultLikes),previewInOutput:true,limit:10};
+  publish({tools:{likes:{config,ranking:[],total:0}}});
+  await until(()=>window.document.querySelectorAll('.likes-board li').length===10);
+  const names=[...window.document.querySelectorAll('.likes-name')].map(name=>name.textContent);
+  assert.deepEqual(names,['María','Carlos','Ana','José','Sofía','María','Carlos','Ana','José','Sofía']);
+  const ids=[...window.document.querySelectorAll('.likes-board li')].map(item=>item.dataset.userId);
+  assert.equal(new Set(ids).size,10);
+});
+test('ranking outputs stay empty instead of showing a waiting placeholder',async t=>{
+  const {window,publish}=await mount(t,'/?likes-output=1');
+  const withPreview=config=>publish({tools:{likes:{config:{...structuredClone(defaultLikes),...config},ranking:[],total:0}}});
+  withPreview({previewInOutput:true});
+  await until(()=>window.document.querySelectorAll('.likes-board li').length===5);
+  withPreview({previewInOutput:false});
+  await until(()=>!window.document.querySelector('.likes-board'));
+  assert.doesNotMatch(window.document.body.textContent,/Esperando los primeros/);
+});
+test('ranking width mode and style presets keep the chosen width',async t=>{
+  const {window,publish,requests}=await mount(t,'/likes');
+  const config={...structuredClone(defaultLikes),width:900};
+  const state={token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},likes:{config,ranking:[],total:0,participants:0}}};
+  publish(state);await until(()=>window.document.querySelector('.likes-settings'));
+
+  const compact=Array.from(window.document.querySelectorAll('.ranking-style-option')).find(button=>button.textContent.includes('Compacto'));
+  assert.ok(compact);compact.click();
+  await until(()=>requests.some(request=>request.url==='/api/likes/save'&&request.body.style==='compact'));
+  const presetSave=requests.find(request=>request.url==='/api/likes/save'&&request.body.style==='compact');
+  assert.equal(presetSave.body.width,900,'Changing the style must keep the chosen width');
+  assert.equal(presetSave.body.fontSize,defaultLikes.fontSize);
+
+  const modeLabel=Array.from(window.document.querySelectorAll('.likes-settings label')).find(label=>label.textContent==='Medida del ancho');
+  assert.ok(modeLabel);
+  const mode=window.document.getElementById(modeLabel.htmlFor);
+  mode.value='percent';mode.dispatchEvent(new window.Event('change',{bubbles:true}));
+  await until(()=>requests.some(request=>request.url==='/api/likes/save'&&request.body.widthMode==='percent'));
+
+  const percentLabel=Array.from(window.document.querySelectorAll('.likes-settings label')).find(label=>label.textContent==='Ancho · %');
+  assert.ok(percentLabel);
+  const percent=window.document.getElementById(percentLabel.htmlFor);
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(percent,'80');
+  percent.dispatchEvent(new window.Event('input',{bubbles:true}));
+  await until(()=>requests.some(request=>request.url==='/api/likes/save'&&request.body.widthPercent===80));
+  assert.equal(requests.find(request=>request.url==='/api/likes/save'&&request.body.widthPercent===80).body.widthMode,'percent');
+});
 test('Top gifters output switches metrics, renders gifts and hides when disconnected',async t=>{
   const {window,publish,disconnect}=await mount(t,'/?gifters-output=1');
   const ranking=[{id:'1',name:'Ana',gifts:2,diamonds:50,avatar:'https://example.com/ana.jpg'},{id:'2',name:'Luis',gifts:9,diamonds:20}];

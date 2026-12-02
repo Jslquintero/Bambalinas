@@ -12,7 +12,7 @@ export const pointsPresets={
 };
 
 export const defaultPointsOverlay={
-  enabled:true,title:'TOP PUNTOS',limit:5,width:520,fontSize:30,background:'#171b24',color:'#ffffff',accent:'#a78bfa',
+  enabled:true,title:'TOP PUNTOS',limit:5,width:520,widthMode:'px',widthPercent:50,fontSize:30,background:'#171b24',color:'#ffffff',accent:'#a78bfa',
   opacity:90,borderOpacity:50,radius:20,position:'top-right',showTotal:true,style:'classic',showTitle:true,
   customCss:'',cssEnabled:true,textEffect:'solid',textEffectColor:'#ffffff',textEffectColor2:'#a78bfa',
   textEffectColor3:'#7eeaff',textEffectColor4:'#b7a3ff',textEffectColor5:'#ffd166',
@@ -105,9 +105,13 @@ export function validatePointsOverlay(input){
   }
   if(!pointsStyles.some(([id])=>id===value.style))throw new Error('Estilo inválido');
   result.style=value.style;
+  if(!['px','percent'].includes(value.widthMode))throw new Error('Unidad de ancho inválida');
+  result.widthMode=value.widthMode;
   result.customCss=validateThemeCSS(value.customCss);
   if(typeof value.title!=='string'||!value.title.trim()||value.title.length>80)throw new Error('Escribe un título de hasta 80 caracteres');
   result.title=value.title;
+  if(value.widthMode==='percent'&&(!Number.isInteger(value.widthPercent)||value.widthPercent<10||value.widthPercent>100))throw new Error('Valor inválido: widthPercent');
+  result.widthPercent=Number.isInteger(value.widthPercent)&&value.widthPercent>=10&&value.widthPercent<=100?value.widthPercent:50;
   for(const [key,min,max] of [['limit',1,20],['width',280,1600],['fontSize',16,96],['opacity',0,100],['borderOpacity',0,100],['radius',0,80],['bannerDuration',2,30]]){
     result[key]=integer(value[key],min,max,key);
   }

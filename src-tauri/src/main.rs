@@ -157,8 +157,8 @@ fn build_output_window(app: &AppHandle, url: &str) -> Result<(), String> {
     }
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(parsed))
         .title("Salida · Stream Buddy")
-        .inner_size(960.0, 600.0)
-        .min_inner_size(320.0, 240.0)
+        .inner_size(1280.0, 720.0)
+        .min_inner_size(480.0, 270.0)
         .always_on_top(true)
         .build()
         .map_err(|error| error.to_string())?;
@@ -343,7 +343,16 @@ fn main() {
             show_panel(app);
         }))
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init());
+        .plugin(tauri_plugin_opener::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::SIZE
+                        | tauri_plugin_window_state::StateFlags::POSITION,
+                )
+                .with_denylist(&["splash"])
+                .build(),
+        );
     let builder = if context.config().plugins.0.contains_key("updater") {
         builder.plugin(tauri_plugin_updater::Builder::new().build())
     } else {

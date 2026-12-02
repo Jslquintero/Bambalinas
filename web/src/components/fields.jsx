@@ -24,6 +24,21 @@ export function OverlayColors({ settings, update }) {
   )}</div>;
 }
 
+export function WidthSetting({ settings, update, min = 280, max = 1600 }) {
+  const mode = settings.widthMode === 'percent' ? 'percent' : 'px';
+  return <>
+    <Field label="Medida del ancho">
+      {id => <Select id={id} value={mode} onChange={event => update('widthMode', event.target.value)}>
+        <option value="px">Píxeles</option>
+        <option value="percent">% de la salida</option>
+      </Select>}
+    </Field>
+    {mode === 'percent'
+      ? <Field label="Ancho · %">{id => <Input id={id} type="number" min={10} max={100} value={settings.widthPercent ?? 50} onChange={event => update('widthPercent', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+      : <Field label="Ancho · px">{id => <Input id={id} type="number" min={min} max={max} value={settings.width ?? 420} onChange={event => update('width', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>}
+  </>;
+}
+
 export function NumberSettings({ fields, settings, update, required }) {
   return <div className="form-row">{fields.map(([key, label, min, max]) =>
     <Field key={key} label={label}>{id =>

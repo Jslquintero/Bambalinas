@@ -79,7 +79,7 @@ const specs = {
     styleLabels: styleLabels(likesStyles),
     styleKey: 'style',
     defaultStyle: 'classic',
-    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'animateNames', 'pulseHearts'],
+    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'animateNames', 'pulseHearts'],
     validate: validateLikes,
     validateAppearance: value => validateLikes({ ...defaultLikes, ...value }),
   },
@@ -91,7 +91,7 @@ const specs = {
     styleLabels: styleLabels(giftersStyles),
     styleKey: 'style',
     defaultStyle: 'classic',
-    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'animateNames', 'pulseGifts'],
+    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'animateNames', 'pulseGifts'],
     validate: validateGifters,
     validateAppearance: value => validateGifters({ ...defaultGifters, ...value }),
   },
@@ -103,7 +103,7 @@ const specs = {
     styleLabels: styleLabels(pointsStyles),
     styleKey: 'style',
     defaultStyle: 'classic',
-    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'showBanner', 'bannerDuration', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'animateNames', 'pulsePoints'],
+    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'showBanner', 'bannerDuration', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'animateNames', 'pulsePoints'],
     validate: validatePoints,
     validateAppearance: value => validatePointsOverlay({ ...defaultPoints.overlay, ...value }),
   },
@@ -115,7 +115,7 @@ const specs = {
     styleLabels: styleLabels(auctionStyles),
     styleKey: 'style',
     defaultStyle: 'classic',
-    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showItem', 'showTimer', 'showTotal', 'showRanking', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'pulseLeader'],
+    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showItem', 'showTimer', 'showTotal', 'showRanking', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'pulseLeader'],
     validate: validateAuction,
     validateAppearance: value => validateAuction({ ...defaultAuction, ...value }),
   },
@@ -298,6 +298,7 @@ export function widgetThemeFileName(theme) {
 
 export function applyPointsWidgetTheme(config, theme) {
   const patch = widgetThemeAppearancePatch('points', theme.appearance);
+  if (patch.width !== undefined && patch.widthMode === undefined) patch.widthMode = 'px';
   return validatePointsOverlay({
     ...config,
     ...patch,
@@ -311,6 +312,7 @@ export function applySimpleWidgetTheme(widget, config, theme) {
   const spec = widgetThemeSpec(widget);
   if (!['likes', 'gifters', 'auction', 'banners'].includes(spec.id)) throw new Error('Este widget necesita un aplicador específico.');
   const patch = widgetThemeAppearancePatch(spec.id, theme.appearance);
+  if (patch.width !== undefined && patch.widthMode === undefined) patch.widthMode = 'px';
   return spec.validate({
     ...config,
     ...patch,

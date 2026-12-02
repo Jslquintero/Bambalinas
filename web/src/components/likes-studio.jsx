@@ -3,10 +3,12 @@ import {createPortal} from 'react-dom';
 import boardCSS from './likes.css?raw';
 import effectsCSS from './text-effects.css?raw';
 import {validateThemeCSS} from '../../../shared/custom-themes';
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Heart,Crown,Users} from 'lucide-react';
 import {useStudio} from '../hooks/use-studio';
+import {useOutputBoard} from '../hooks/use-output-board';
 import {useNotificationSettings} from '../hooks/use-notification-settings';
+import {cycleSample} from '../lib/sample-rows';
 import {defaultLikes,validateLikes,safeAvatar} from '../../../modules/likes/config';
 import './likes.css';
 import {LikesCount,useLikesMotion,useLikesDemo,likesSample} from './likes-motion';
@@ -29,15 +31,16 @@ export function LikesBoard(props){
   const board=<LikesBoardContent {...props} config={config}/>;
   return css?<LikesCSSSurface css={css}>{board}</LikesCSSSurface>:board;
 }
-function LikesBoardContent({config,ranking=[],total=0,preview=false}){
-  const list=useLikesMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.customCss,ranking.map(user=>[user.id,user.name])]));
-  if(!config.enabled&&!preview)return null;
-  const alpha=value=>Math.round(value*2.55).toString(16).padStart(2,'0');
+function LikesBoardContent({config,ranking=[],total=0,preview=false,previewWidth}){
   const rows=ranking.slice(0,config.limit);
+  const visible=(config.enabled||preview)&&rows.length>0;
+  const list=useLikesMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.customCss,ranking.map(user=>[user.id,user.name])]));
+  const layout=useOutputBoard(config,{previewWidth,active:visible,signature:JSON.stringify([config.limit,ranking.map(user=>[user.id,user.name,user.likes])])});
+  if(!visible)return null;
   const peak=Math.max(1,...rows.map(user=>Number(user.likes)||0));
-  return <section className={"likes-board likes-style-"+config.style+(config.animateNames?" likes-animated-names":"")+(config.pulseHearts?" likes-pulse-hearts":"")+(Number(config.opacity)<=0?" likes-flat":"")} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de likes" style={boardStyle('likes', config)}>
+  return <section ref={layout.ref} className={"likes-board likes-style-"+config.style+(config.animateNames?" likes-animated-names":"")+(config.pulseHearts?" likes-pulse-hearts":"")+(Number(config.opacity)<=0?" likes-flat":"")} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de likes" style={boardStyle('likes', {...config,width:layout.width,fontSize:layout.fontSize})}>
     {config.showTitle&&<header><Heart aria-hidden="true"/><strong>{config.title}</strong></header>}
-    {rows.length?<ol ref={list}>{rows.map((user,index)=>{
+    <ol ref={list}>{rows.map((user,index)=>{
       const likes=Number(user.likes)||0;
       const share=Math.max(4,Math.round(likes/peak*100));
       return <li key={user.id} data-user-id={user.id} style={{'--likes-share':share+'%'}}>
@@ -46,7 +49,7 @@ function LikesBoardContent({config,ranking=[],total=0,preview=false}){
         <span className="likes-name sb-text-fx">{user.name}</span>
         <strong className="likes-score"><span className="likes-heart" aria-label="likes">♥</span> <LikesCount value={likes}/></strong>
       </li>;
-    })}</ol>:<p className="likes-empty">Esperando los primeros likes…</p>}
+    })}</ol>
     {config.showTotal&&<footer>{number(total)} likes recibidos</footer>}
   </section>;
 }
@@ -54,18 +57,22 @@ export function LikesOutput(){
   const {state,online}=useStudio('likes');const tool=state?.tools.likes;
   useEffect(()=>{document.documentElement.classList.add('likes-output');document.documentElement.style.colorScheme='normal';return()=>{document.documentElement.classList.remove('likes-output');document.documentElement.style.removeProperty('color-scheme');};},[]);
   const preview=tool?.config?.previewInOutput&&!(tool?.ranking?.length);
-  const ranking=preview?likesSample:tool?.ranking;
-  const total=preview?likesSample.reduce((sum,user)=>sum+(Number(user.likes)||0),0):tool?.total;
+  const previewRows=preview?cycleSample(likesSample,tool?.config?.limit??5,['likes']):null;
+  const ranking=previewRows||tool?.ranking;
+  const total=previewRows?previewRows.reduce((sum,user)=>sum+(Number(user.likes)||0),0):tool?.total;
   return <div className={'likes-stage '+(tool?.config?.position||'top-right')}>{online&&tool&&<LikesBoard config={tool.config} ranking={ranking} total={total}/>}</div>;
 }
 export function LikesStudio({tool,api,notice,online,connected}){
   const {config,setConfig,dirty,saving,error}=useNotificationSettings(tool.config,tool.revision,api,online,storage);
   const demo=Boolean(config.previewInOutput);
-  const demoRows=useLikesDemo(demo,likesSample);
+  const demoSeed=useMemo(()=>cycleSample(likesSample,config.limit,['likes']),[config.limit]);
+  const demoRows=useLikesDemo(demo,demoSeed);
   const total=demo?demoRows.reduce((sum,row)=>sum+row.likes,0):tool.total;
   const participants=demo?demoRows.length:tool.participants||0;
+  const previewWidth=config.widthMode==='percent'?1920:Number(config.width)||420;
   return <RankingEditor
     variant="likes"
+    previewWidth={previewWidth}
     tool={tool}
     api={api}
     notice={notice}
@@ -80,6 +87,6 @@ export function LikesStudio({tool,api,notice,online,connected}){
       {label:'Likes',value:total,icon:Heart},
       {label:'Usuarios',value:participants,icon:Users},
     ]}
-    preview={<LikesBoard key={demo?'demo':'live'} config={config} ranking={demo?demoRows:tool.ranking} total={total} preview/>}
+    preview={<LikesBoard key={demo?'demo':'live'} config={config} previewWidth={previewWidth} ranking={demo?demoRows:tool.ranking} total={total} preview/>}
   />;
 }

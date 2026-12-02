@@ -3,10 +3,12 @@ import {createPortal} from 'react-dom';
 import boardCSS from './gifters.css?raw';
 import effectsCSS from './text-effects.css?raw';
 import {validateThemeCSS} from '../../../shared/custom-themes';
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Gift,Gem,Crown,Users} from 'lucide-react';
 import {useStudio} from '../hooks/use-studio';
+import {useOutputBoard} from '../hooks/use-output-board';
 import {useNotificationSettings} from '../hooks/use-notification-settings';
+import {cycleSample} from '../lib/sample-rows';
 import {defaultGifters,validateGifters,safeAvatar} from '../../../modules/gifters/config';
 import './gifters.css';
 import {GiftersCount,useGiftersMotion,useGiftersDemo,giftersSample} from './gifters-motion';
@@ -31,16 +33,17 @@ export function GiftersBoard(props){
   const board=<GiftersBoardContent {...props} config={config}/>;
   return css?<GiftersCSSSurface css={css}>{board}</GiftersCSSSurface>:board;
 }
-function GiftersBoardContent({config,ranking=[],total=0,preview=false}){
-  const list=useGiftersMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.metric,config.customCss,ranking.map(user=>[user.id,user.name])]));
-  if(!config.enabled&&!preview)return null;
-  const alpha=value=>Math.round(value*2.55).toString(16).padStart(2,'0');
-  const unit=unitOf(config);
+function GiftersBoardContent({config,ranking=[],total=0,preview=false,previewWidth}){
   const rows=ranking.slice(0,config.limit);
+  const visible=(config.enabled||preview)&&rows.length>0;
+  const list=useGiftersMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.metric,config.customCss,ranking.map(user=>[user.id,user.name])]));
+  const layout=useOutputBoard(config,{previewWidth,active:visible,signature:JSON.stringify([config.limit,config.metric,ranking.map(user=>[user.id,user.name,user.gifts,user.diamonds])])});
+  if(!visible)return null;
+  const unit=unitOf(config);
   const peak=Math.max(1,...rows.map(user=>valueOf(config,user)));
-  return <section className={"gifters-board gifters-style-"+config.style+(config.animateNames?" gifters-animated-names":"")+(config.pulseGifts?" gifters-pulse-gifts":"")+(Number(config.opacity)<=0?" gifters-flat":"")} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de regalos" style={boardStyle('gifters', config)}>
+  return <section ref={layout.ref} className={"gifters-board gifters-style-"+config.style+(config.animateNames?" gifters-animated-names":"")+(config.pulseGifts?" gifters-pulse-gifts":"")+(Number(config.opacity)<=0?" gifters-flat":"")} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de regalos" style={boardStyle('gifters', {...config,width:layout.width,fontSize:layout.fontSize})}>
     {config.showTitle&&<header><Gift aria-hidden="true"/><strong>{config.title}</strong></header>}
-    {rows.length?<ol ref={list}>{rows.map((user,index)=>{
+    <ol ref={list}>{rows.map((user,index)=>{
       const value=valueOf(config,user);
       const share=Math.max(4,Math.round(value/peak*100));
       return <li key={user.id} data-user-id={user.id} style={{'--gifters-share':share+'%'}}>
@@ -49,7 +52,7 @@ function GiftersBoardContent({config,ranking=[],total=0,preview=false}){
         <span className="gifters-name sb-text-fx">{user.name}</span>
         <strong className="gifters-score"><span className="gifters-gift" role="img" aria-label={unit}>{config.metric==='diamonds'?'◆':'🎁'}</span> <GiftersCount value={value}/></strong>
       </li>;
-    })}</ol>:<p className="gifters-empty">Esperando los primeros regalos…</p>}
+    })}</ol>
     {config.showTotal&&<footer>{number(total)} {unit} recibidos</footer>}
   </section>;
 }
@@ -57,21 +60,25 @@ export function GiftersOutput(){
   const {state,online}=useStudio('gifters');const tool=state?.tools.gifters;
   useEffect(()=>{document.documentElement.classList.add('gifters-output');document.documentElement.style.colorScheme='normal';return()=>{document.documentElement.classList.remove('gifters-output');document.documentElement.style.removeProperty('color-scheme');};},[]);
   const preview=tool?.config?.previewInOutput&&!(tool?.ranking?.length);
-  const ranking=preview?giftersSample:tool?.ranking;
-  const total=preview?giftersSample.reduce((sum,user)=>sum+(tool?.config?.metric==='gifts'?Number(user.gifts)||0:Number(user.diamonds)||0),0):tool?.total;
+  const previewRows=preview?cycleSample(giftersSample,tool?.config?.limit??5,['gifts','diamonds']):null;
+  const ranking=previewRows||tool?.ranking;
+  const total=previewRows?previewRows.reduce((sum,user)=>sum+(tool?.config?.metric==='gifts'?Number(user.gifts)||0:Number(user.diamonds)||0),0):tool?.total;
   return <div className={'gifters-stage '+(tool?.config?.position||'top-right')}>{online&&tool&&<GiftersBoard config={tool.config} ranking={ranking} total={total}/>}</div>;
 }
 export function GiftersStudio({tool,api,notice,online,connected}){
   const {config,setConfig,dirty,saving,error}=useNotificationSettings(tool.config,tool.revision,api,online,storage);
   const demo=Boolean(config.previewInOutput);
-  const demoRows=useGiftersDemo(demo,giftersSample);
+  const demoSeed=useMemo(()=>cycleSample(giftersSample,config.limit,['gifts','diamonds']),[config.limit]);
+  const demoRows=useGiftersDemo(demo,demoSeed);
   const demoTotal=demoRows.reduce((sum,row)=>sum+valueOf(config,row),0);
   const total=demo?demoTotal:tool.total;
   const diamonds=demo?demoRows.reduce((sum,row)=>sum+Number(row.diamonds||0),0):(tool.totalDiamonds||0);
   const gifts=demo?demoRows.reduce((sum,row)=>sum+Number(row.gifts||0),0):(tool.totalGifts||0);
   const participants=demo?demoRows.length:tool.participants||0;
+  const previewWidth=config.widthMode==='percent'?1920:Number(config.width)||420;
   return <RankingEditor
     variant="gifters"
+    previewWidth={previewWidth}
     tool={tool}
     api={api}
     notice={notice}
@@ -87,6 +94,6 @@ export function GiftersStudio({tool,api,notice,online,connected}){
       {label:'Regalos',value:gifts,icon:Gift},
       {label:'Usuarios',value:participants,icon:Users},
     ]}
-    preview={<GiftersBoard key={demo?'demo':'live'} config={config} ranking={demo?demoRows:tool.ranking} total={total} preview/>}
+    preview={<GiftersBoard key={demo?'demo':'live'} config={config} previewWidth={previewWidth} ranking={demo?demoRows:tool.ranking} total={total} preview/>}
   />;
 }

@@ -97,3 +97,12 @@ test('gifters start from zero on a new live and keep the count when reconnecting
   assert.equal(reopened.beginStream('not-a-room'),false);
   assert.equal(reopened.beginStream(''),false);
 });
+test('gifters expose as many real ranking rows as the configured limit',t=>{
+  const dataDir=fs.mkdtempSync(path.resolve('tests/scratch-gifters-'));
+  const context={dataDir,changed(){},log(){}};const module=createGiftersModule(context);
+  t.after(()=>{module.close();for(const name of fs.readdirSync(dataDir))fs.unlinkSync(path.join(dataDir,name));fs.rmdirSync(dataDir);});
+  for(let index=1;index<=10;index++)module.receive({userId:String(index),user:'Viewer '+index,count:1,diamonds:index,gift:'Rosa'},'test');
+  module.save({...defaultGifters,limit:10});
+  assert.equal(module.state().ranking.length,10);
+  assert.equal(module.state().ranking[0].id,'10');
+});
