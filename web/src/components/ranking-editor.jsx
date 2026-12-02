@@ -296,6 +296,10 @@ export function RankingEditor({
           </div>
           <p className="ranking-live-line">{tool.channel && '@' + tool.channel + ' · '}{tool.updatedAt ? 'Último ' + meta.eventLabel + ' a las ' + new Date(tool.updatedAt).toLocaleTimeString('es') : 'Esperando ' + meta.eventPlural}</p>
           {tool.error && <p className="error">{tool.error}</p>}
+          <div className="ranking-toggles ranking-toggles-single">
+            <Toggle name="resetOnNewStream" label="Reiniciar en cada directo" settings={defaults} update={update}
+              description="El conteo empieza de cero al conectar un directo nuevo. El resultado anterior se conserva hasta entonces."/>
+          </div>
           <div className="actions ranking-actions">
             <DownloadButton disabled={!online} onClick={async () => {
               try {

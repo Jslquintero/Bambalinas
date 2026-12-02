@@ -34,8 +34,9 @@ export function filterText(text, s) {
 }
 
 export class TTSModule {
-  constructor({ root, dataDir, desktop, settings, processes, log, changed, onLiveEvent = () => {}, onComment = () => false }) {
+  constructor({ root, dataDir, desktop, settings, processes, log, changed, onLiveEvent = () => {}, onStreamStart = () => {}, onComment = () => false }) {
     this.onLiveEvent = onLiveEvent;
+    this.onStreamStart = onStreamStart;
     this.onComment = onComment;
     Object.assign(this, { root, dataDir, desktop, settings, processes, log, changed });
     this.queue = []; this.cooldowns = new Map(); this.timeouts = new Map(); this.paused = false;
@@ -147,7 +148,15 @@ export class TTSModule {
         if (event.kind === 'comment' && !this.onComment(event)) this.enqueue(String(event.user || 'usuario'), String(event.text || ''));
         else if (['follow', 'gift', 'share', 'superfan', 'like'].includes(event.kind)) this.onLiveEvent(event);
         else {
-          if (event.kind === 'status') this.connected = String(event.text).startsWith('Conectado al directo');
+          if (event.kind === 'status') {
+            const wasConnected = this.connected;
+            this.connected = String(event.text).startsWith('Conectado al directo');
+            if (this.connected && !wasConnected) {
+              const room = /\(sala (\d+)\)/.exec(String(event.text))?.[1] || '';
+              try { this.onStreamStart(room); }
+              catch (error) { this.log(error.message); }
+            }
+          }
           if (event.kind === 'error') this.lastError = String(event.text || 'Error del conector');
           this.log((event.text || '') + (event.detail ? ` — ${event.detail}` : ''));
         }

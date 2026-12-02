@@ -105,6 +105,54 @@ test('connector forwards chat to the queue and resets state after exit', async t
   assert.throws(() => module.connect(), /activa/);
   await module.disconnect(); assert.equal(module.connected, false); assert.equal(module.bridge, null);
 });
+test('connector announces each new live room without repeating the active one', t => {
+  const dataDir=scratch(t), settings=new SettingsStore(dataDir);
+  settings.save({ ...defaults, Username:'test' });
+  const processes=new FakeProcesses(), rooms=[];
+  const module=new TTSModule({ root, dataDir, settings, processes, log(){}, changed(){}, onStreamStart: room => rooms.push(room) });
+  t.after(()=>module.close());
+  module.connectorPython=()=> 'fake-python'; module.connect();
+  const child=processes.starts[0].child;
+  child.onLine(JSON.stringify({kind:'status',text:'Conectado al directo @test (sala 123)'}));
+  child.onLine(JSON.stringify({kind:'status',text:'Conectado al directo @test (sala 123)'}));
+  child.onLine(JSON.stringify({kind:'status',text:'Desconectado del directo'}));
+  child.onLine(JSON.stringify({kind:'status',text:'Conectado al directo @test (sala 123)'}));
+  assert.deepEqual(rooms,['123','123']);
+});
+test('a new live room clears rankings configured to restart each stream', async t => {
+  const dataDir=path.join(root,'tests',`scratch-${crypto.randomUUID()}`);fs.mkdirSync(dataDir);
+  const processes=new FakeProcesses();
+  const center=new Center({ root, dataDir, processes, legacyFile:path.join(dataDir,'absent') });
+  t.after(async()=>{
+    await center.close();
+    for(const name of fs.readdirSync(dataDir)){
+      const target=path.join(dataDir,name);
+      if(fs.statSync(target).isDirectory())fs.rmSync(target,{recursive:true});
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  center.settings.save({ ...center.settings.read(), Username:'test' });
+  center.tts.connectorPython=()=> 'fake-python';
+  center.likes.receive({userId:'1',user:'Ana',count:12},'test');
+  center.gifters.receive({userId:'1',user:'Ana',count:3,diamonds:30,gift:'Rosa'},'test');
+  center.tts.connect();
+  processes.starts[0].child.onLine(JSON.stringify({kind:'status',text:'Conectado al directo @test (sala 100)'}));
+  assert.equal(center.likes.state().total,0);
+  assert.equal(center.gifters.state().total,0);
+  center.tts.onLiveEvent({kind:'like',userId:'1',user:'Ana',count:4});
+  center.tts.onLiveEvent({kind:'gift',userId:'1',user:'Ana',count:1,diamonds:5,gift:'Rosa'});
+  await center.tts.disconnect();
+  center.tts.connect();
+  processes.starts[1].child.onLine(JSON.stringify({kind:'status',text:'Conectado al directo @test (sala 100)'}));
+  assert.equal(center.likes.state().total,4);
+  assert.equal(center.gifters.state().total,5);
+  await center.tts.disconnect();
+  center.tts.connect();
+  processes.starts[2].child.onLine(JSON.stringify({kind:'status',text:'Conectado al directo @test (sala 200)'}));
+  assert.equal(center.likes.state().total,0);
+  assert.equal(center.gifters.state().total,0);
+});
 test('tool reuses external instances and never takes ownership of them', async () => {
   const processes = new FakeProcesses();
   const tool = new LocalToolModule({ id: 'test', name: 'Test', url: 'http://127.0.0.1:1', requiredFile: root, processes, changed() {}, log() {} });

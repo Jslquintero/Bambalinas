@@ -32,7 +32,10 @@ export class Center extends EventEmitter {
     this.social = createSocialModule(context);
     this.banners = createBannersModule(context);
     this.commands = createCommandsModule({ ...context, reply: messages => this.tts.sendChat(messages) });
-    this.tts = new TTSModule({ ...context, onComment: event => this.commands.receive(event), onLiveEvent: event => {
+    this.tts = new TTSModule({ ...context, onComment: event => this.commands.receive(event), onStreamStart: room => {
+      this.likes.beginStream(room);
+      this.gifters.beginStream(room);
+    }, onLiveEvent: event => {
       const owner = this.settings.read().Username;
       if (event.kind === 'like') this.likes.receive(event, owner);
       else if (event.kind === 'gift') { this.gifters.receive(event, owner); this.auction.receive(event, owner); this.notifications.enqueue(event.kind, event); }

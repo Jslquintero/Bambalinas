@@ -18,6 +18,8 @@ test('likes migrate old designs and validate custom styles and CSS',()=>{
   assert.throws(()=>validateLikes({...custom,textEffectColor:'red'}));
   assert.throws(()=>validateLikes({...custom,previewInOutput:'true'}));
   assert.equal(validateLikes({...custom,previewInOutput:true}).previewInOutput,true);
+  assert.throws(()=>validateLikes({...custom,resetOnNewStream:'true'}));
+  assert.equal(validateLikes({...custom,resetOnNewStream:false}).resetOnNewStream,false);
 });
 test('likes update immediately, autosave the full scoreboard and restore avatar URLs after restart',t=>{
   t.mock.timers.enable({apis:['setTimeout','Date'],now:10000});
@@ -55,4 +57,25 @@ test('likes rank stable user identities, deduplicate events and persist settings
   assert.throws(()=>reopened.save({...defaultLikes,limit:200}));assert.equal(reopened.state().config.title,'Mis likes');
   reopened.receive({userId:'3',user:'Luis',count:3},'another');assert.equal(reopened.state().total,3);
   reopened.reset();assert.equal(reopened.state().total,0);assert.equal(reopened.state().config.title,'Mis likes');
+});
+test('likes start from zero on a new live and keep the count when reconnecting the same room',t=>{
+  const dataDir=fs.mkdtempSync(path.resolve('tests/scratch-likes-'));
+  const context={dataDir,changed(){},log(){}};const module=createLikesModule(context);
+  t.after(()=>{module.close();for(const name of fs.readdirSync(dataDir))fs.unlinkSync(path.join(dataDir,name));fs.rmdirSync(dataDir);});
+  module.receive({userId:'1',user:'Ana',count:5},'test');
+  assert.equal(module.beginStream('100'),true);
+  assert.equal(module.state().total,0,'The first detected live clears the legacy accumulated board');
+  module.receive({userId:'1',user:'Ana',count:7},'test');
+  assert.equal(module.beginStream('100'),true);
+  assert.equal(module.state().total,7,'Reconnecting to the same room keeps the count');
+  module.close();
+  const reopened=createLikesModule(context);t.after(()=>reopened.close());
+  assert.equal(reopened.beginStream('100'),true);assert.equal(reopened.state().total,7,'The room survives a restart');
+  assert.equal(reopened.beginStream('200'),true);assert.equal(reopened.state().total,0,'A different room starts at zero');
+  reopened.receive({userId:'2',user:'Luis',count:3},'test');
+  reopened.save({...defaultLikes,resetOnNewStream:false});
+  assert.equal(reopened.beginStream('300'),true);
+  assert.equal(reopened.state().total,3,'Disabling the option keeps the accumulated count');
+  assert.equal(reopened.beginStream('not-a-room'),false);
+  assert.equal(reopened.beginStream(''),false);
 });

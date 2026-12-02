@@ -19,6 +19,8 @@ test('gifters migrate old designs and validate custom styles, metrics and CSS',(
   assert.throws(()=>validateGifters({...custom,textEffectColor2:'red'}));
   assert.throws(()=>validateGifters({...custom,previewInOutput:'true'}));
   assert.equal(validateGifters({...custom,previewInOutput:true}).previewInOutput,true);
+  assert.throws(()=>validateGifters({...custom,resetOnNewStream:'true'}));
+  assert.equal(validateGifters({...custom,resetOnNewStream:false}).resetOnNewStream,false);
 });
 test('gifters update immediately, autosave the full scoreboard and restore avatar URLs after restart',t=>{
   t.mock.timers.enable({apis:['setTimeout','Date'],now:10000});
@@ -73,4 +75,25 @@ test('legacy gifters files migrate once to diamond ranking and keep later metric
   module.close();
   const reopened=createGiftersModule(context);t.after(()=>reopened.close());
   assert.equal(reopened.state().config.metric,'gifts');
+});
+test('gifters start from zero on a new live and keep the count when reconnecting the same room',t=>{
+  const dataDir=fs.mkdtempSync(path.resolve('tests/scratch-gifters-'));
+  const context={dataDir,changed(){},log(){}};const module=createGiftersModule(context);
+  t.after(()=>{module.close();for(const name of fs.readdirSync(dataDir))fs.unlinkSync(path.join(dataDir,name));fs.rmdirSync(dataDir);});
+  module.receive({userId:'1',user:'Ana',count:5,diamonds:10,gift:'Rosa'},'test');
+  assert.equal(module.beginStream('100'),true);
+  assert.equal(module.state().total,0,'The first detected live clears the legacy accumulated board');
+  module.receive({userId:'1',user:'Ana',count:7,diamonds:15,gift:'Rosa'},'test');
+  assert.equal(module.beginStream('100'),true);
+  assert.equal(module.state().total,15,'Reconnecting to the same room keeps the count');
+  module.close();
+  const reopened=createGiftersModule(context);t.after(()=>reopened.close());
+  assert.equal(reopened.beginStream('100'),true);assert.equal(reopened.state().total,15,'The room survives a restart');
+  assert.equal(reopened.beginStream('200'),true);assert.equal(reopened.state().total,0,'A different room starts at zero');
+  reopened.receive({userId:'2',user:'Luis',count:3,diamonds:4,gift:'León'},'test');
+  reopened.save({...defaultGifters,resetOnNewStream:false});
+  assert.equal(reopened.beginStream('300'),true);
+  assert.equal(reopened.state().total,4,'Disabling the option keeps the accumulated count');
+  assert.equal(reopened.beginStream('not-a-room'),false);
+  assert.equal(reopened.beginStream(''),false);
 });

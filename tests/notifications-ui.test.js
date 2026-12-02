@@ -387,6 +387,10 @@ test('Top likes route autosaves design without losing edits on live updates',asy
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(title,'Mi comunidad');title.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
   state.tools.likes.ranking=[{id:'1',name:'Ana',likes:14}];state.tools.likes.total=14;publish(state);await pause();assert.equal(title.value,'Mi comunidad');
   assert.match(window.document.querySelector('.likes-board').textContent,/Ana/);
+  const restartLabel=()=>Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Reiniciar en cada directo');
+  assert.ok(restartLabel());
+  window.document.getElementById(restartLabel().htmlFor).click();
+  await until(()=>requests.some(r=>r.url==='/api/likes/save'&&r.body.resetOnNewStream===false));
   const demoLabel=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Ver ejemplo');window.document.getElementById(demoLabel.htmlFor).click();await pause();
   assert.match(window.document.querySelector('.likes-board').textContent,/Carlos/);
   await until(()=>requests.some(r=>r.url==='/api/likes/save'&&r.body.previewInOutput===true));

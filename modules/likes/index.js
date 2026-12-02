@@ -3,12 +3,12 @@ import path from 'node:path';
 import {defaultLikes,validateLikes,likesOutputPath,safeAvatar} from './config.js';
 export function createLikesModule({dataDir,changed,log}){
   const file=path.join(dataDir,'likes.json');
-  let config={...defaultLikes},revision=Date.now(),channel='',users=new Map(),seen=new Set(),error='',timer=null,updatedAt=0,savedAt=0;
+  let config={...defaultLikes},revision=Date.now(),channel='',room='',users=new Map(),seen=new Set(),error='',timer=null,updatedAt=0,savedAt=0;
   function read(target){
     const data=JSON.parse(fs.readFileSync(target,'utf8').replace(/^\uFEFF/,''));
     const restored=validateLikes(data.config);
     if(!Array.isArray(data.users)||data.users.some(u=>!u||typeof u.id!=='string'||typeof u.name!=='string'||!Number.isSafeInteger(u.likes)||u.likes<1))throw new Error('Clasificación inválida');
-    config=restored;users=new Map(data.users.map(u=>[u.id,{...u,avatar:safeAvatar(u.avatar)}]));channel=String(data.channel||'');seen=new Set((data.seen||[]).filter(id=>typeof id==='string'));revision=data.revision||Date.now();updatedAt=data.updatedAt||0;savedAt=data.savedAt||0;
+    config=restored;users=new Map(data.users.map(u=>[u.id,{...u,avatar:safeAvatar(u.avatar)}]));channel=String(data.channel||'');room=typeof data.room==='string'&&/^\d{1,32}$/.test(data.room)?data.room:'';seen=new Set((data.seen||[]).filter(id=>typeof id==='string'));revision=data.revision||Date.now();updatedAt=data.updatedAt||0;savedAt=data.savedAt||0;
   }
   try{read(file);}catch(e){if(e.code!=='ENOENT'){try{read(file+'.bak');error='Clasificación recuperada de la copia local.';}catch{error='No se pudo cargar Top likes: '+e.message;}}}
   function persist(){
@@ -16,7 +16,7 @@ export function createLikesModule({dataDir,changed,log}){
     try{
       fs.mkdirSync(dataDir,{recursive:true});
       const writtenAt=Date.now();
-      fs.writeFileSync(file+'.tmp',JSON.stringify({config,revision,channel,updatedAt,savedAt:writtenAt,users:[...users.values()],seen:[...seen].slice(-2000)}));
+      fs.writeFileSync(file+'.tmp',JSON.stringify({config,revision,channel,room,updatedAt,savedAt:writtenAt,users:[...users.values()],seen:[...seen].slice(-2000)}));
       if(fs.existsSync(file)&&!error)fs.copyFileSync(file,file+'.bak');
       fs.renameSync(file+'.tmp',file);savedAt=writtenAt;error='';
     }catch(e){error='No se pudo guardar Top likes: '+e.message;log(error);}
@@ -27,6 +27,14 @@ export function createLikesModule({dataDir,changed,log}){
     scoreboard(){return {channel,updatedAt,users:[...users.values()].sort((a,b)=>b.likes-a.likes||a.id.localeCompare(b.id))};},
     health:async()=>{},start:async()=>changed(),
     save(value){config=validateLikes(value);revision=Math.max(Date.now(),revision+1);persist();if(error)throw new Error(error);changed();},
+    beginStream(value){
+      const next=typeof value==='string'&&/^\d{1,32}$/.test(value)?value:'';
+      if(!next)return false;
+      if(next===room)return true;
+      room=next;
+      if(config.resetOnNewStream){users.clear();seen.clear();updatedAt=0;log('Top likes reiniciado: nuevo directo detectado.');}
+      persist();if(error)throw new Error(error);changed();return true;
+    },
     receive(event,owner){
       if(typeof event.userId!=='string'||!event.userId||!Number.isSafeInteger(event.count)||event.count<1||event.count>1000000)return false;
       const nextChannel=String(owner||'').replace(/^@/,'').toLowerCase();
