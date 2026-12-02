@@ -139,7 +139,7 @@ test('voice reading filters charge TTS with points and reveal the cost field', a
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, '42');
   input.dispatchEvent(new window.Event('input', { bubbles: true }));
   await pause();
-  Array.from(doc.querySelectorAll('button')).find(button => button.textContent.includes('Guardar cambios')).click();
+  assert.ok(![...doc.querySelectorAll('button')].some(button => button.textContent.includes('Guardar cambios')));
   await until(() => requests.some(request => request.url === '/api/settings'));
   const saved = requests.find(request => request.url === '/api/settings').body;
   assert.equal(saved.ReadByPoints, true);

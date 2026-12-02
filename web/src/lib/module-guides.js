@@ -13,7 +13,7 @@ export const moduleGuides = {
         id: 'settings',
         selector: '[data-guide="tts-settings"]',
         title: 'Voz, lectura y biblioteca',
-        description: 'La pestaña «Voz y audio» elige el motor, la voz, la velocidad, el volumen y el dispositivo de salida. «Lectura y filtros» decide qué comentarios se leen y si el comando de voz cuesta puntos. «Biblioteca» exporta o importa tus ajustes.',
+        description: 'La pestaña «Voz y audio» elige el motor, la voz, la velocidad, el volumen y el dispositivo de salida. «Lectura y filtros» decide qué comentarios se leen y si el comando de voz cuesta puntos. «Biblioteca» exporta o importa tus ajustes. Los cambios se guardan automáticamente.',
       },
       {
         id: 'preview',

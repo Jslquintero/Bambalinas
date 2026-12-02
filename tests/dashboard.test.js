@@ -19,10 +19,14 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  const buttons=()=>Array.from(window.document.querySelectorAll('button'));const click=async text=>{const b=buttons().find(b=>b.textContent.trim()===text);assert.ok(b,'Botón '+text);b.click();await pause();};
  await click('Chat en voz alta');await until(()=>window.document.querySelector('input[type="number"]'));
  const input=window.document.querySelector('input[type="number"]');Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'1.4');input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
- state.tts.connected=true;stream.onmessage({data:JSON.stringify(state)});await pause();assert.equal(window.document.querySelector('input[type="number"]').value,'1.4');
+ state.tts.connected=true;state.settings.Username='actualizado';stream.onmessage({data:JSON.stringify(state)});await pause();assert.equal(window.document.querySelector('input[type="number"]').value,'1.4');
  await click('Probar estos ajustes');const preview=requests.find(r=>r.url==='/api/tts/preview');assert.ok(preview);assert.equal(JSON.parse(preview.body).settings.Speed,1.4);assert.equal(preview.headers['X-Studio'],'test-token');assert.equal(state.settings.Speed,1);
  await click('Pausar');assert.ok(requests.some(r=>r.url==='/api/pause'));
- await click('Guardar cambios');assert.equal(JSON.parse(requests.find(r=>r.url==='/api/settings').body).Speed,1.4);
+ assert.ok(!buttons().some(button=>button.textContent.trim()==='Guardar cambios'));
+ await until(()=>requests.some(r=>r.url==='/api/settings'));
+ const savedSettings=JSON.parse(requests.filter(r=>r.url==='/api/settings').at(-1).body);
+ assert.equal(savedSettings.Speed,1.4);
+ assert.equal(savedSettings.Username,'actualizado','Autosave must keep the latest username');
  state.tools.layout.document=structuredClone(defaultLayout);stream.onmessage({data:JSON.stringify(state)});await pause();
  await click('Editor de escenas');await until(()=>window.document.querySelector('.layout-inspector input'));
  assert.equal(window.location.pathname,'/layout');
@@ -293,8 +297,9 @@ test('direct module routes survive a fresh mount and TikTok connects from the na
   window.document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await pause();
   assert.equal(window.document.querySelector('#tiktok-panel'),null);
   assert.equal(window.document.activeElement,window.document.querySelector('.tiktok-trigger'));
-  state.settings.Username='actualizado';stream.onmessage({data:JSON.stringify(state)});await pause();
-  Array.from(window.document.querySelectorAll('button')).find(b=>b.textContent==='Guardar cambios').click();await pause();
-  assert.equal(requests.filter(r=>r.url==='/api/settings').at(-1).body.Username,'actualizado');
+  const settingsBefore=requests.filter(r=>r.url==='/api/settings').length;
+  state.settings.Username='actualizado';stream.onmessage({data:JSON.stringify(state)});await pause();await pause();
+  assert.equal(requests.filter(r=>r.url==='/api/settings').length,settingsBefore,'A remote username change must not trigger a save');
+  assert.ok(!Array.from(window.document.querySelectorAll('button')).some(b=>b.textContent==='Guardar cambios'));
  }
 });
