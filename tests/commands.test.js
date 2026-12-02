@@ -25,18 +25,18 @@ test('list accepts existing page numbers with the configured keyword', t => {
   module.receive({ kind: 'comment', text: '!ayuda' });
   assert.equal(module.state().list.page, null);
 });
-test('help displays enabled descriptions and preserves audio without sending chat messages', async t => {
+test('help displays enabled command costs and preserves audio without sending chat messages', async t => {
   const { module, replies } = fixture(t);
-  module.save({ enabled: true, commands: [row('a', { description: 'Mi sonido', audio: 'https://example.com/a.mp3' }), row('b', { enabled: false })] });
+  module.save({ enabled: true, commands: [row('a', { cost: 50, audio: 'https://example.com/a.mp3' }), row('b', { enabled: false })] });
   module.receive({ kind: 'comment', text: '!a' }); const audio = module.state().audio, visual = module.state().visual;
   assert.equal(module.receive({ kind: 'comment', text: ' !COMANDOS ' }), true);
-  assert.deepEqual(module.state().list.help, [{command:'!a',description:'Mi sonido'}]);
+  assert.deepEqual(module.state().list.help, [{command:'!a',cost:50},{command:'!escribir',cost:20}]);
   assert.equal(module.state().visual, visual); assert.equal(replies.length,0);
   assert.equal(module.state().audio, audio);
   const list = module.state().list;
   module.receive({ kind: 'comment', text: '!a' }); assert.equal(module.state().list, list);
   module.clear(); assert.equal(module.state().list, null);
-  module.save({ enabled: true, commands: [] }); await module.test('!comandos'); assert.deepEqual(module.state().list.help, []);
+  module.save({ enabled: true, commands: [] }); await module.test('!comandos'); assert.deepEqual(module.state().list.help, [{command:'!escribir',cost:20}]);
   module.save({ enabled: false, commands: [] }); assert.equal(module.receive({ kind: 'comment', text: '!comandos' }), false);
 });
 test('help cooldown is per user, lasts twenty seconds and does not extend on rejected attempts', t => {
@@ -104,10 +104,71 @@ test('video-only commands persist, replace visual and audio, and enforce short c
     assert.throws(() => validateCommands({ enabled: true, commands: [row('clip', { video, ...extra })] }));
   }
 });
-test('descriptions migrate old settings and reserve the built-in command', () => {
-  assert.equal(validateCommands({ enabled: true, commands: [row('a')] }).commands[0].description, '');
-  for (const extra of [{ command: '!Comandos' }, { description: 'x'.repeat(101) }, { description: 3 }]) assert.throws(() => validateCommands({ enabled: true, commands: [row('a', extra)] }));
+test('costs default to zero, legacy descriptions are ignored and the built-in command stays reserved', () => {
+  const migrated = validateCommands({ enabled: true, commands: [row('a', { description: 'Descripción antigua' })] });
+  assert.equal(migrated.commands[0].cost, 0);
+  assert.equal(migrated.commands[0].description, undefined);
+  for (const extra of [{ command: '!Comandos' }, { cost: -1 }, { cost: 1.5 }, { cost: '50' }, { cost: 1000001 }]) assert.throws(() => validateCommands({ enabled: true, commands: [row('a', extra)] }));
 });
+test('commands charge their point cost, expose matches and show dynamic screen text', t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-commands-cost-'));
+  const calls = [];
+  let allow = true;
+  const module = createCommandsModule({
+    dataDir, changed() {},
+    charge(event, cost, label) { calls.push({ cost, label, user: event.user }); return allow ? { ok: true } : { ok: false, message: 'Sin puntos' }; },
+  });
+  t.after(() => { module.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  module.save({ enabled: true, commands: [row('free'), row('paid', { cost: 50, text: 'paid' }), row('expensive', { cost: 500, text: 'expensive' })] });
+  const send = text => module.receive({ kind: 'comment', text, userId: '1', user: 'Ana' });
+  assert.equal(module.matches({ kind: 'comment', text: '!paid' }), true);
+  assert.equal(module.matches({ kind: 'comment', text: '!comandos' }), true);
+  assert.equal(module.matches({ kind: 'comment', text: 'hola' }), false);
+  assert.equal(send('!free'), true);
+  assert.equal(calls.length, 0, 'Free commands are not charged');
+  assert.equal(send('!paid'), true);
+  assert.deepEqual(calls[0], { cost: 50, label: '!paid', user: 'Ana' });
+  assert.equal(module.state().visual.text, 'paid');
+  allow = false;
+  assert.equal(send('!expensive'), true);
+  assert.equal(module.state().visual.text, 'paid', 'A denied command does not run');
+  assert.equal(send('!paid'), true);
+  assert.equal(module.state().visual.text, 'paid', 'A denied command does not replace the previous visual');
+  allow = true;
+  calls.length = 0;
+  assert.equal(module.matches({ kind: 'comment', text: '!escribir Hola mundo' }), true);
+  assert.equal(send('!escribir Hola mundo'), true);
+  assert.equal(module.state().visual.text, 'Hola mundo');
+  assert.equal(calls.at(-1).cost, 20, 'The built-in screen text charges its configured cost');
+  assert.equal(module.showText({ text: 'Hola pantalla', user: 'Ana', duration: 99, effect: { textEffect: 'neon', textEffectColor: '#00ffff' } }), true);
+  assert.equal(module.state().visual.text, 'Hola pantalla');
+  assert.equal(module.state().visual.textEffect, 'neon');
+  assert.equal(module.state().visual.textEffectColor, '#00ffff');
+  assert.ok(module.state().visual.expiresAt - module.state().visual.startedAt <= 30000);
+  assert.throws(() => module.showText({ text: '   ', user: 'Ana' }));
+});
+
+test('the screen text command is always present, editable, disableable and unique', () => {
+  const builtin = validateCommands({ enabled: true, commands: [] }).commands.find(row => row.builtin === 'texto-pantalla');
+  assert.ok(builtin);
+  assert.equal(builtin.command, '!escribir');
+  assert.equal(builtin.cost, 20);
+  assert.equal(builtin.duration, 10);
+  assert.equal(builtin.textEffect, 'solid');
+  assert.throws(() => validateCommands({ enabled: true, commands: [{ ...builtin }, { ...builtin }] }));
+  const disabled = validateCommands({ enabled: true, commands: [{ ...builtin, enabled: false, command: '!texto', cost: 5, text: '{usuario}: {texto}', textEffect: 'pop', textEffectColor: '#ff00ff' }] }).commands.find(row => row.builtin === 'texto-pantalla');
+  assert.equal(disabled.enabled, false);
+  assert.equal(disabled.command, '!texto');
+  assert.equal(disabled.cost, 5);
+  assert.equal(disabled.text, '{usuario}: {texto}');
+  assert.equal(disabled.textEffect, 'pop');
+  assert.equal(disabled.textEffectColor, '#ff00ff');
+  const migrated = validateCommands({ enabled: true, commands: [row('escribir')] }).commands;
+  assert.deepEqual(migrated.map(row => row.command), ['!escribir', '!escribir2']);
+  assert.equal(migrated[1].builtin, 'texto-pantalla');
+  assert.throws(() => validateCommands({ enabled: true, commands: [{ ...builtin, textEffect: 'unknown' }] }));
+});
+
 test('global cooldown blocks every viewer and keeps per-user cooldowns independent', t => {
   const { module } = fixture(t);
   let now = 100000;

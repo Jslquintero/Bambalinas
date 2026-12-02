@@ -15,6 +15,7 @@ import { validateCommands } from '../modules/commands/config.js';
 import { createSpotifyModule } from './modules/spotify.js';
 import { createSocialModule } from '../modules/social/index.js';
 import { createBannersModule } from '../modules/banners/index.js';
+import { createPointsModule } from '../modules/points/index.js';
 
 import { createRiotModule } from '../modules/riot/index.js';
 
@@ -31,18 +32,27 @@ export class Center extends EventEmitter {
     this.auction = createAuctionModule(context);
     this.social = createSocialModule(context);
     this.banners = createBannersModule(context);
-    this.commands = createCommandsModule({ ...context, reply: messages => this.tts.sendChat(messages) });
-    this.tts = new TTSModule({ ...context, onComment: event => this.commands.receive(event), onStreamStart: room => {
+    this.points = createPointsModule({ ...context, speak: (user, text) => this.tts.enqueue(user, text) });
+    this.commands = createCommandsModule({ ...context, reply: messages => this.tts.sendChat(messages), charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
+    this.tts = new TTSModule({ ...context, charge: (event, cost) => this.points.chargeTts(event, cost), onComment: event => {
+      const owner = this.settings.read().Username;
+      if (this.points.matchesCommand(event)) return this.points.receive(event, owner);
+      if (this.commands.matches(event)) return this.commands.receive(event, owner);
+      if (this.tts.isCommandText(event.text)) return false;
+      return this.points.receive(event, owner);
+    }, onStreamStart: room => {
       this.likes.beginStream(room);
       this.gifters.beginStream(room);
+      this.points.beginStream(room);
     }, onLiveEvent: event => {
       const owner = this.settings.read().Username;
+      this.points.receive(event, owner);
       if (event.kind === 'like') this.likes.receive(event, owner);
       else if (event.kind === 'gift') { this.gifters.receive(event, owner); this.auction.receive(event, owner); this.notifications.enqueue(event.kind, event); }
       else this.notifications.enqueue(event.kind, event);
     } });
     this.riot = createRiotModule(context);
-    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), notifications: this.notifications, likes:this.likes, gifters:this.gifters, auction:this.auction, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
+    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), notifications: this.notifications, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
   }
   log(text) {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
@@ -95,6 +105,11 @@ export class Center extends EventEmitter {
       case 'auction/next': this.auction.next();break;
       case 'auction/reset': this.auction.reset();break;
       case 'auction/export': return this.auction.results();
+      case 'points/save': this.points.save(body);return {notificationRevision:this.points.state().revision};
+      case 'points/export': return this.points.export();
+      case 'points/reset': this.points.reset();break;
+      case 'points/reset-user': this.points.resetUser(body.userId);break;
+      case 'points/adjust': return this.points.adjust(body);
       case 'social/save': this.social.save(body);return {notificationRevision:this.social.state().revision};
       case 'social/upload': return this.social.assets.upload(body);
       case 'banners/save': this.banners.save(body);return {notificationRevision:this.banners.state().revision};
@@ -150,6 +165,7 @@ export class Center extends EventEmitter {
     this.likes.close();
     this.gifters.close();
     this.auction.close();
+    this.points.close();
     this.social.close();
     this.banners.close();
     this.commands.close();

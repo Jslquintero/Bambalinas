@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { defaultCommands, validateCommands, commandsOutputPath, commandsListOutputPath } from './config.js';
+import { defaultCommands, validateCommands, commandsOutputPath, commandsListOutputPath, screenTextBuiltin } from './config.js';
 
-export function createCommandsModule({ dataDir, changed }) {
+export function createCommandsModule({ dataDir, changed, charge, deny }) {
   const file = path.join(dataDir, 'commands.json');
   let config = structuredClone(defaultCommands), visual = null, audio = null, list = null, error = '';
   const timers = {};
@@ -12,7 +12,7 @@ export function createCommandsModule({ dataDir, changed }) {
   catch (e) { if (e.code !== 'ENOENT') error = 'No se pudieron cargar los comandos: ' + e.message; }
   function clear() { clearTimeout(timers.list); list = null; clearTimeout(timers.visual); clearTimeout(timers.audio); visual = null; audio = null; changed(); }
   function showHelp(page = null) {
-    const help = config.commands.filter(row => row.enabled).map(row => ({ command: row.command, description: row.description || '' }));
+    const help = config.commands.filter(row => row.enabled).map(row => ({ command: row.command, cost: row.cost || 0 }));
     const startedAt = Date.now(), duration = config.listAlwaysVisible ? null : 12000;
     clearTimeout(timers.list);
     list = { id: randomUUID(), help, page, startedAt, expiresAt: duration ? startedAt + duration : null };
@@ -38,9 +38,42 @@ export function createCommandsModule({ dataDir, changed }) {
     }
     changed(); return true;
   }
+  function showText({ text, user = '', duration = 10, effect = {} } = {}) {
+    if (typeof text !== 'string' || !text.trim()) throw new Error('Escribe un texto');
+    const seconds = Math.max(1, Math.min(30, Number(duration) || 10));
+    const style = {};
+    for (const key of ['textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5']) {
+      if (typeof effect[key] === 'string') style[key] = effect[key];
+    }
+    clearTimeout(timers.visual);
+    visual = { id: randomUUID(), text: text.trim().slice(0, 300), user: String(user || '').slice(0, 80), startedAt: Date.now(), expiresAt: Date.now() + seconds * 1000, ...style };
+    timers.visual = setTimeout(() => { visual = null; changed(); }, seconds * 1000); timers.visual.unref();
+    changed(); return true;
+  }
+  function screenText(row, event, args) {
+    const viewer = args.join(' ').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const template = typeof row.text === 'string' && row.text.trim() ? row.text : '{texto}';
+    const text = template.replace(/\{texto\}/gi, viewer).replace(/\{usuario\}/gi, String(event.user || '')).replace(/\s+/g, ' ').trim();
+    if (!text) {
+      deny?.(event, `Escribe algo después de ${row.command}`);
+      return true;
+    }
+    return showText({ text, user: event.user || 'usuario', duration: row.duration, effect: row });
+  }
+  function matches(event) {
+    if (!config.enabled || !event || event.kind !== 'comment' || typeof event.text !== 'string') return false;
+    const tokens = event.text.trim().split(/\s+/);
+    const keyword = (tokens[0] || '').toLowerCase();
+    if (!keyword) return false;
+    if (keyword === config.listCommand.toLowerCase()) return true;
+    const screen = config.commands.find(row => row.builtin === screenTextBuiltin);
+    if (screen && keyword === screen.command.toLowerCase()) return true;
+    const name = event.text.trim().toLowerCase();
+    return config.commands.some(row => row.enabled && row.command.toLowerCase() === name);
+  }
   return {
     state: () => ({ available: true, running: true, config, visual, audio, list, error, url: commandsOutputPath, listUrl: commandsListOutputPath }),
-    health: async () => {}, start: async () => changed(), close: clear, clear,
+    health: async () => {}, start: async () => changed(), close: clear, clear, matches, showText,
     save(value) {
       const next = validateCommands(value);
       fs.mkdirSync(dataDir, { recursive: true });
@@ -49,13 +82,19 @@ export function createCommandsModule({ dataDir, changed }) {
     },
     receive(event) {
       if (!config.enabled || event.kind !== 'comment' || typeof event.text !== 'string') return false;
-      const name = event.text.trim().toLowerCase();
-      const [keyword, ...args] = name.split(/\s+/);
+      const text = event.text.trim();
+      const tokens = text.split(/\s+/);
+      const keyword = (tokens[0] || '').toLowerCase();
+      const args = tokens.slice(1);
+      const name = text.toLowerCase();
       const isList = keyword === config.listCommand.toLowerCase() && (args.length === 0 || (args.length === 1 && /^\d+$/.test(args[0])));
       const page = isList && args.length ? Number(args[0]) : null;
       if (isList && page !== null && (!Number.isSafeInteger(page) || page < 1 || page > Math.max(1, Math.ceil(config.commands.filter(row => row.enabled).length / 6)))) return true;
-      const row = config.commands.find(row => row.enabled && row.command.toLowerCase() === name);
-      if (!isList && !row) return false;
+      const screen = config.commands.find(row => row.builtin === screenTextBuiltin);
+      const isScreen = Boolean(screen && keyword === screen.command.toLowerCase());
+      const row = isScreen ? screen : config.commands.find(row => row.enabled && row.command.toLowerCase() === name);
+      if (!isList && !isScreen && !row) return false;
+      if (isScreen && !row.enabled) return true;
       const now = Date.now();
       for (const [key, expiresAt] of cooldowns) {
         if (expiresAt <= now) cooldowns.delete(key);
@@ -64,15 +103,20 @@ export function createCommandsModule({ dataDir, changed }) {
       const target = isList ? 'list' : row.id;
       const userKey = JSON.stringify(['user', user, target]), globalKey = JSON.stringify(['global', target]);
       if (cooldowns.has(userKey) || cooldowns.has(globalKey)) return true;
+      if (!isList && row.cost > 0 && typeof charge === 'function') {
+        const result = charge(event, row.cost, row.command);
+        if (!result?.ok) return true;
+      }
       const cooldown = isList ? config.listCooldown : row.cooldown;
       const globalCooldown = isList ? config.listGlobalCooldown : row.globalCooldown;
       if (cooldown > 0) cooldowns.set(userKey, now + cooldown * 1000);
       if (globalCooldown > 0) cooldowns.set(globalKey, now + globalCooldown * 1000);
-      return isList ? showHelp(page) : trigger(row, String(event.user || 'usuario').slice(0, 80));
+      return isList ? showHelp(page) : isScreen ? screenText(row, event, args) : trigger(row, String(event.user || 'usuario').slice(0, 80));
     },
     test(id) {
       if (id === '!comandos') return showHelp();
       const row = config.commands.find(row => row.id === id);
+      if (row?.builtin === screenTextBuiltin) return screenText(row, { user: 'Usuario de prueba' }, ['Soy el más mejor']);
       if (!row || (!row.image && !row.video && !row.audio && !row.text)) throw new Error('Configura y guarda un recurso antes de probar');
       trigger(row, 'Usuario de prueba');
     },

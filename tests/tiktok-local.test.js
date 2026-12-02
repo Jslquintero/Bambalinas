@@ -72,10 +72,10 @@ test('browser integration restricts automation and observed traffic to the selec
   assert.ok(isWebcastURL('wss://webcast-ws.tiktok.com/webcast/im/push/v2/'));
   assert.equal(isWebcastURL('https://eulerstream.com/webcast/im/push/'),false);
 });
-test('help splits long descriptions without truncating commands or unicode', () => {
-  const config={enabled:true,commands:Array.from({length:10},(_,i)=>({enabled:true,command:'!c'+i,description:'🎮'.repeat(60)}))};
+test('help splits long command lists without truncating commands or unicode', () => {
+  const config={enabled:true,commands:Array.from({length:10},(_,i)=>({enabled:true,command:'!c'+i,cost:50}))};
   const messages=commandHelpMessages(config);assert.ok(messages.every(text=>[...text].length<=150));
-  for(const row of config.commands)assert.ok(messages.some(text=>text.includes(row.command+': '+row.description)));
+  for(const row of config.commands)assert.ok(messages.some(text=>text.includes(row.command+' ('+row.cost+' pts)')));
   assert.throws(()=>commandHelpMessages({...config,enabled:false}));
 });
 test('passive client deduplicates frames and never replays old comments', async () => {

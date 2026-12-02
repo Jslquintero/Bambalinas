@@ -1,4 +1,4 @@
-const needsTikTok = new Set(['notifications', 'likes', 'gifters', 'auction', 'commands']);
+const needsTikTok = new Set(['notifications', 'likes', 'gifters', 'points', 'auction', 'commands']);
 const statusText = { idle: 'Sin iniciar', live: 'En vivo', ended: 'Cerrada' };
 
 export function formatNumber(value) {
@@ -74,6 +74,11 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     return formatNumber(tool.participants) + ' usuarios · ' + formatNumber(tool.totalGifts) + ' regalos · ' + formatNumber(tool.totalDiamonds) + ' ◆';
   }
 
+  if (id === 'points') {
+    if (!tool.updatedAt) return 'Esperando actividad.';
+    return formatNumber(tool.participants) + ' espectadores · ' + formatNumber(tool.totalPoints) + ' puntos en circulación';
+  }
+
   if (id === 'auction') {
     const round = tool.round > 0 ? ' · ronda ' + tool.round : '';
     const participants = Number(tool.participants) || 0;
@@ -122,5 +127,5 @@ export function visibleCount(widgets, tools) {
 }
 
 export function lastActivityAt(tools) {
-  return Math.max(0, ...['likes', 'gifters', 'auction'].map(id => Number(tools?.[id]?.updatedAt) || 0));
+  return Math.max(0, ...['likes', 'gifters', 'points', 'auction'].map(id => Number(tools?.[id]?.updatedAt) || 0));
 }

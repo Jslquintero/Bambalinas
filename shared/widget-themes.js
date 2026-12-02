@@ -3,6 +3,7 @@ import { defaultAuction, auctionStyles, validateAuction } from '../modules/aucti
 import { bannerStyles, defaultBanners, validateBanners } from '../modules/banners/config.js';
 import { defaultGifters, giftersStyles, validateGifters } from '../modules/gifters/config.js';
 import { defaultLikes, likesStyles, validateLikes } from '../modules/likes/config.js';
+import { defaultPoints, pointsStyles, validatePoints, validatePointsOverlay } from '../modules/points/config.js';
 import { defaultSocial, resolveSocialDesign, socialStyles, validateSocial } from '../modules/social/config.js';
 import { appearanceDefaults, playerStyles, validateSpotifyConfig } from './spotify.js';
 import { rankFormats, rankThemes, statLabels } from './riot-rank.js';
@@ -93,6 +94,18 @@ const specs = {
     appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'animateNames', 'pulseGifts'],
     validate: validateGifters,
     validateAppearance: value => validateGifters({ ...defaultGifters, ...value }),
+  },
+  points: {
+    id: 'points',
+    label: 'Puntos del canal',
+    cssMax: 20000,
+    styles: styleIds(pointsStyles),
+    styleLabels: styleLabels(pointsStyles),
+    styleKey: 'style',
+    defaultStyle: 'classic',
+    appearance: ['style', 'width', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showTotal', 'showBanner', 'bannerDuration', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'animateNames', 'pulsePoints'],
+    validate: validatePoints,
+    validateAppearance: value => validatePointsOverlay({ ...defaultPoints.overlay, ...value }),
   },
   auction: {
     id: 'auction',
@@ -281,6 +294,17 @@ export function parseWidgetTheme(text, { widget, style, name } = {}) {
 export function widgetThemeFileName(theme) {
   const spec = widgetThemeSpec(theme?.widget);
   return spec.id + '-' + slug(theme.style || spec.defaultStyle) + '-' + slug(theme.name) + '.sbtheme.json';
+}
+
+export function applyPointsWidgetTheme(config, theme) {
+  const patch = widgetThemeAppearancePatch('points', theme.appearance);
+  return validatePointsOverlay({
+    ...config,
+    ...patch,
+    style: theme.style || patch.style || config.style,
+    customCss: theme.css,
+    cssEnabled: true,
+  });
 }
 
 export function applySimpleWidgetTheme(widget, config, theme) {

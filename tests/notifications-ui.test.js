@@ -52,12 +52,12 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   await until(() => doc.querySelector('.home select'));
   const menuItems = id => [...doc.querySelectorAll(`#nav-${id}-items > .nav-item`)].map(button => button.textContent);
   assert.deepEqual(menuItems('general'), ['Vista general', 'Chat en voz alta']);
-  assert.deepEqual(menuItems('widgets'), ['Tarjeta de rango', 'Editor de escenas', 'Alertas del directo', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
-  assert.deepEqual(menuItems('rankings'), ['Quién da más «Me gusta»', 'Quién envía más regalos']);
+  assert.deepEqual(menuItems('widgets'), ['Tarjeta de rango', 'Editor de escenas', 'Alertas del directo', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
+  assert.deepEqual(menuItems('rankings'), ['Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos']);
   assert.deepEqual([...doc.querySelectorAll('#nav-publicidad-items > .nav-item')].map(button => button.textContent), ['Cola de anuncios', 'Anuncios rotativos']);
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-rankings"]'));
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-publicidad"]'));
-  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Tarjeta de rango', 'Editor de escenas', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
+  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Tarjeta de rango', 'Editor de escenas', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Canción actual']);
   const widgetsToggle = doc.querySelector('[aria-labelledby="nav-widgets"] .nav-category-toggle');
   widgetsToggle.click(); await pause();
   assert.equal(doc.querySelector('#nav-widgets-items').hidden, true);
@@ -240,22 +240,22 @@ test('Top likes applies custom CSS inside an isolated output and changes sides l
   await until(()=>window.document.querySelector('.likes-board'));
   assert.equal(window.document.querySelector('.likes-css-surface'),null);
 });
-test('command dashboard preserves the chosen view and saves descriptions', async t => {
+test('command dashboard preserves the chosen view and saves point costs', async t => {
   const {window,publish,requests}=await mount(t,'/commands');
   window.localStorage.setItem('studio.commands.view','list');
   publish({token:'test',settings:defaults,tts:{resources:{}},events:[],tools:{layout:{},ads:{},commands:{config:structuredClone(defaultCommands)}}});
   await until(()=>window.document.querySelector('.commands-view-list'));
   window.document.querySelector('.command-row-main').click();
   await until(()=>window.document.querySelector('.commands-dialog-editor'));
-  const label=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Descripción corta');
+  const label=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Coste en puntos');
   const input=window.document.getElementById(label.htmlFor);
-  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'Invoca a Aatrox'); input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'50'); input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
   Array.from(window.document.querySelectorAll('button')).find(el=>el.getAttribute('aria-label')==='Vista de cuadrícula').click();await until(()=>window.document.querySelector('.commands-view-grid'));
-  assert.equal(window.localStorage.getItem('studio.commands.view'),'grid');assert.equal(input.value,'Invoca a Aatrox');
+  assert.equal(window.localStorage.getItem('studio.commands.view'),'grid');assert.equal(input.value,'50');
   window.document.querySelector('[aria-label="Cerrar editor"]').click();await pause();
   Array.from(window.document.querySelectorAll('button')).find(el=>el.textContent==='Guardar comandos').click();
   await until(()=>requests.some(r=>r.url==='/api/commands/save'));
-  assert.equal(requests.find(r=>r.url==='/api/commands/save').body.commands[0].description,'Invoca a Aatrox');
+  assert.equal(requests.find(r=>r.url==='/api/commands/save').body.commands[0].cost,50);
   const opened=[];window.open=(...args)=>{opened.push(args);return {focus(){}};};
   await pause();
   Array.from(window.document.querySelectorAll('button')).find(el=>el.textContent==='Probar !comandos').click();
@@ -263,6 +263,37 @@ test('command dashboard preserves the chosen view and saves descriptions', async
   assert.match(opened[0][0],/\/commands\?commands-list-output=1#tiktok.studio$/);
   assert.equal(requests.find(r=>r.url==='/api/commands/test').body.id,'!comandos');
 });
+test('the built-in screen text command edits only its word, cost, text and effects', async t => {
+  const { window, publish, requests } = await mount(t, '/commands');
+  publish({ token: 'test', settings: defaults, tts: { resources: {} }, events: [],
+    tools: { layout: {}, ads: {}, commands: { config: structuredClone(defaultCommands) } } });
+  await until(() => [...window.document.querySelectorAll('.command-row')].some(row => row.textContent.includes('!escribir')));
+  const row = [...window.document.querySelectorAll('.command-row')].find(item => item.textContent.includes('!escribir'));
+  row.querySelector('.command-row-main').click();
+  await until(() => window.document.querySelector('.commands-dialog-editor'));
+  assert.equal([...window.document.querySelectorAll('.commands-dialog-footer button')].some(button => button.textContent.includes('Eliminar')), false);
+  assert.equal([...window.document.querySelectorAll('.commands-dialog-footer button')].some(button => button.textContent.includes('Duplicar')), false);
+  const labels = [...window.document.querySelectorAll('label')].map(label => label.textContent);
+  assert.ok(labels.includes('Palabra del comando'));
+  assert.ok(labels.includes('Coste en puntos'));
+  assert.ok(labels.includes('Texto a mostrar'));
+  assert.ok(labels.includes('Efecto de texto'));
+  const costLabel = [...window.document.querySelectorAll('label')].find(label => label.textContent === 'Coste en puntos');
+  const cost = window.document.getElementById(costLabel.htmlFor);
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(cost, '30');
+  cost.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const textLabel = [...window.document.querySelectorAll('label')].find(label => label.textContent === 'Texto a mostrar');
+  const text = window.document.getElementById(textLabel.htmlFor);
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(text, '{usuario}: {texto}');
+  text.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await pause();
+  Array.from(window.document.querySelectorAll('button')).find(button => button.textContent === 'Guardar comandos').click();
+  await until(() => requests.some(request => request.url === '/api/commands/save'));
+  const saved = requests.find(request => request.url === '/api/commands/save').body.commands.find(item => item.builtin === 'texto-pantalla');
+  assert.equal(saved.cost, 30);
+  assert.equal(saved.text, '{usuario}: {texto}');
+});
+
 test('dropping audio on a command uploads it through the audio field', async t => {
   const { window, publish, requests } = await mount(t, '/commands');
   publish({ token: 'test', settings: defaults, tts: { resources: {} }, events: [],
@@ -292,7 +323,7 @@ test('command dialogs add, duplicate and delete commands before saving', async t
   };
   Array.from(window.document.querySelectorAll('button')).find(button => button.textContent.includes('Nuevo comando')).click();
   await until(() => window.document.querySelector('.commands-dialog-editor'));
-  assert.equal(window.document.querySelectorAll('.command-row').length, 3);
+  assert.equal(window.document.querySelectorAll('.command-row').length, 4);
   const label = Array.from(window.document.querySelectorAll('label')).find(element => element.textContent === 'Palabra del comando');
   const input = window.document.getElementById(label.htmlFor);
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, '!Nuevo');
@@ -300,7 +331,7 @@ test('command dialogs add, duplicate and delete commands before saving', async t
   await pause();
   click('Duplicar');
   await pause();
-  assert.equal(window.document.querySelectorAll('.command-row').length, 4);
+  assert.equal(window.document.querySelectorAll('.command-row').length, 5);
   window.document.querySelector('[aria-label="Cerrar editor"]').click();
   await pause();
   const rows = window.document.querySelectorAll('.command-row');
@@ -308,32 +339,40 @@ test('command dialogs add, duplicate and delete commands before saving', async t
   await until(() => window.document.querySelector('.commands-dialog-confirm'));
   click('Eliminar comando');
   await pause();
-  assert.equal(window.document.querySelectorAll('.command-row').length, 3);
+  assert.equal(window.document.querySelectorAll('.command-row').length, 4);
   assert.match(window.document.querySelector('.commands-savebar').textContent, /Cambios sin guardar/);
   click('Guardar comandos');
   await until(() => requests.some(request => request.url === '/api/commands/save'));
   const saved = requests.find(request => request.url === '/api/commands/save').body;
-  assert.deepEqual(saved.commands.map(row => row.command), ['!Aatrox', '!Sion', '!Nuevo']);
+  assert.deepEqual(saved.commands.map(row => row.command), ['!Aatrox', '!Sion', '!escribir', '!Nuevo']);
 });
 test('command help lists only command names and paginates large lists', async t => {
   const {window,publish}=await mount(t,'/commands?commands-list-output');
   const names=['!score','!send [amount] [username]','!spin','!c3','!c4','!c5','!c6'];
-  const help=names.map(command=>({command,description:'Descripción oculta'}));
+  const help=names.map((command,index)=>({command,cost:index?10:0}));
   const visual={id:'help',help,startedAt:Date.now(),expiresAt:Date.now()+30000};
   publish({tools:{commands:{list:visual,visual:{id:'image',image:'https://example.com/a.gif',expiresAt:Date.now()+30000},audio:{id:'sound',src:'https://example.com/a.mp3',expiresAt:Date.now()+30000}}}});await until(()=>window.document.querySelector('.commands-help'));
   const list=window.document.querySelector('.commands-help');
   assert.equal(list.querySelector('h2').textContent,'Commands:');
-  assert.deepEqual(Array.from(list.querySelectorAll('li'), item=>item.textContent),names.slice(0,6));
+  assert.deepEqual(Array.from(list.querySelectorAll('li'), item=>item.textContent),names.slice(0,6).map((name,index)=>name+(index?' · 10 pts':'')));
   assert.doesNotMatch(list.textContent,/Descripción oculta/);
-  visual.startedAt=Date.now()-9000;publish({tools:{commands:{list:visual,visual:{id:'image',image:'https://example.com/a.gif',expiresAt:Date.now()+30000},audio:{id:'sound',src:'https://example.com/a.mp3',expiresAt:Date.now()+30000}}}});await until(()=>window.document.querySelector('.commands-help li')?.textContent==='!c6');
+  visual.startedAt=Date.now()-9000;publish({tools:{commands:{list:visual,visual:{id:'image',image:'https://example.com/a.gif',expiresAt:Date.now()+30000},audio:{id:'sound',src:'https://example.com/a.mp3',expiresAt:Date.now()+30000}}}});await until(()=>window.document.querySelector('.commands-help li')?.textContent.startsWith('!c6'));
   assert.equal(window.document.querySelectorAll('.commands-help li').length,1);
   assert.equal(window.document.querySelector('audio'),null);
   assert.equal(window.document.querySelector('.command-visual img'),null);
 });
+test('command output applies text effects to screen text',async t=>{
+  const {window,publish}=await mount(t,'/commands?commands-output');
+  publish({tools:{commands:{visual:{id:'effect',text:'Soy el más mejor',textEffect:'neon',textEffectColor:'#00ffff',textEffectColor2:'#ff00ff',expiresAt:Date.now()+10000}}}});
+  await until(()=>window.document.querySelector('.command-visual [data-text-effect="neon"] .sb-text-fx'));
+  const effect=window.document.querySelector('.command-visual [data-text-effect="neon"]');
+  assert.equal(effect.querySelector('.sb-text-fx').textContent,'Soy el más mejor');
+  assert.match(effect.getAttribute('style')||'',/--sb-fx-1:\s*#00ffff/i);
+});
 test('command output replaces media, interrupts old audio and clears on disconnect', async t => {
   const {window,publish,disconnect}=await mount(t,'/commands?commands-output');
   const state={tools:{commands:{visual:{id:'1',image:'https://example.com/a.gif',text:'Aatrox',expiresAt:Date.now()+10000},audio:{id:'1',src:'https://example.com/a.mp3',volume:35,expiresAt:Date.now()+10000}}}};
-  state.tools.commands.list={id:'list',help:[{command:'!a',description:'Example'}],startedAt:Date.now(),expiresAt:Date.now()+30000};
+  state.tools.commands.list={id:'list',help:[{command:'!a',cost:10}],startedAt:Date.now(),expiresAt:Date.now()+30000};
   publish(state);await until(()=>window.document.querySelector('audio')?.playCalls);
   assert.equal(window.document.querySelector('.commands-help'),null);
   const old=window.document.querySelector('audio');assert.equal(old.volume,.35);

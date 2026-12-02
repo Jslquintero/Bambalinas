@@ -54,7 +54,7 @@ test('filters preserve named command boundaries, symbols, blocked words and link
   assert.equal(filterText('hola', { ...s, ReadAll: true }), 'hola');
 });
 test('settings reject invalid ranges, unsupported engines and voices, booleans and noninteger cooldowns', () => {
-  for (const value of [{ Speed: NaN }, { Volume: 101 }, { Volume: true }, { Cooldown: .5 }, { ReadAll: 'true' }, { Engine: 'other' }, { PocketVoice: 'other' }, { Blocked: [1] }]) {
+  for (const value of [{ Speed: NaN }, { Volume: 101 }, { Volume: true }, { Cooldown: .5 }, { ReadAll: 'true' }, { ReadByPoints: 'true' }, { PointsCost: 0 }, { PointsCost: 1.5 }, { Engine: 'other' }, { PocketVoice: 'other' }, { Blocked: [1] }]) {
     assert.throws(() => validateSettings({ ...defaults, ...value }));
   }
 });
@@ -468,4 +468,50 @@ test('local profiles keep data separate and switch the active dashboard and live
   assert.equal(JSON.parse(fs.readFileSync(path.join(archive, 'tts.json'), 'utf8')).Username, 'segundo');
   assert.equal(fs.existsSync(path.join(app, 'data', 'profiles', id)), false);
   assert.equal((await post('profiles/activate', { id }, afterDelete.token)).status, 400);
+});
+test('points read every comment before the voice queue and consume their own commands', async t => {
+  const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
+  const processes = new FakeProcesses();
+  const center = new Center({ root, dataDir, processes, legacyFile: path.join(dataDir, 'absent') });
+  t.after(async () => {
+    await center.close();
+    for (const name of fs.readdirSync(dataDir)) {
+      const target = path.join(dataDir, name);
+      if (fs.statSync(target).isDirectory()) fs.rmSync(target, { recursive: true });
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  center.settings.save({ ...center.settings.read(), Username: 'test', ReadAll: true, Cooldown: 0 });
+  center.points.save({ ...center.points.state().config, announce: { checkin: false, balance: false } });
+  center.tts.paused = true;
+  center.tts.connectorPython = () => 'fake-python';
+  center.tts.connect();
+  const child = processes.starts[0].child;
+  child.onLine(JSON.stringify({ kind: 'status', text: 'Conectado al directo @test (sala 100)' }));
+  child.onLine(JSON.stringify({ kind: 'comment', userId: '1', user: 'Ana', text: '!puntos' }));
+  assert.equal(center.points.state().ranking[0].balance, 10);
+  assert.equal(center.tts.queue.length, 0, 'Point commands are not read aloud');
+  child.onLine(JSON.stringify({ kind: 'comment', userId: '1', user: 'Ana', text: 'hola' }));
+  assert.equal(center.points.state().ranking[0].balance, 11, 'Regular comments still earn a point');
+  assert.equal(center.tts.queue.length, 1, 'Regular comments still reach the voice queue');
+  child.onLine(JSON.stringify({ kind: 'gift', userId: '1', user: 'Ana', gift: 'Rosa', count: 1, diamonds: 100, messageId: 'gift-1' }));
+  assert.equal(center.points.state().ranking[0].balance, 111);
+  child.onLine(JSON.stringify({ kind: 'gift', userId: '1', user: 'Ana', gift: 'Rosa', count: 1, diamonds: 100, messageId: 'gift-2' }));
+  const command = { id: 'aatrox', command: '!aatrox', cost: 40, enabled: true, image: '', audio: '', audioStart: 0, audioEnd: 0, audioDuration: 0, video: '', videoStart: 0, videoEnd: 0, videoDuration: 0, text: 'Aatrox', duration: 5, volume: 80, cooldown: 0, globalCooldown: 0 };
+  center.commands.save({ ...center.commands.state().config, commands: [command, { ...command, id: 'caro', command: '!caro', cost: 500 }] });
+  child.onLine(JSON.stringify({ kind: 'comment', userId: '1', user: 'Ana', text: '!aatrox' }));
+  assert.equal(center.commands.state().visual.text, 'Aatrox');
+  assert.equal(center.points.state().ranking[0].balance, 171);
+  child.onLine(JSON.stringify({ kind: 'comment', userId: '1', user: 'Ana', text: '!caro' }));
+  assert.equal(center.points.state().ranking[0].balance, 171, 'A denied command does not spend points');
+  assert.equal(center.points.state().banner.kind, 'error');
+  center.settings.save({ ...center.settings.read(), ReadByPoints: true, PointsCost: 30 });
+  const queued = center.tts.queue.length;
+  child.onLine(JSON.stringify({ kind: 'comment', userId: '1', user: 'Ana', text: '!tts hola' }));
+  assert.equal(center.points.state().ranking[0].balance, 141, 'TTS charges only the configured cost');
+  assert.equal(center.tts.queue.length, queued + 1, 'The paid TTS message is queued');
+  child.onLine(JSON.stringify({ kind: 'comment', userId: '2', user: 'Luis', text: '!tts hola' }));
+  assert.equal(center.points.state().banner.kind, 'error', 'Unknown viewers cannot use paid TTS');
+  assert.equal(center.tts.queue.length, queued + 1);
 });

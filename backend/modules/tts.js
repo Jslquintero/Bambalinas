@@ -19,14 +19,14 @@ export function reviewMessage(text, s) {
   const command = s.Command;
   const match = command && text.toLowerCase().startsWith(command.toLowerCase()) &&
     (!/[\p{L}\p{N}]/u.test(command) || text.length === command.length || /\s/u.test(text[command.length]));
-  if (!s.ReadAll && !match) return { text: null, reason: 'command' };
+  if (!s.ReadAll && !match) return { text: null, reason: 'command', command: Boolean(match) };
   if (match) text = text.slice(command.length).trim();
-  if (!text) return { text: null, reason: 'empty' };
+  if (!text) return { text: null, reason: 'empty', command: Boolean(match) };
   const blocked = blockedPattern(s.Blocked);
-  if (blocked && blocked.test(blockedKey(text))) return { text: null, reason: 'blocked' };
-  if ([...text].length > s.MaxLength) return { text: null, reason: 'length' };
-  if (s.BlockLinks !== false && /https?:\/\/|www\./i.test(text)) return { text: null, reason: 'link' };
-  return { text, reason: null };
+  if (blocked && blocked.test(blockedKey(text))) return { text: null, reason: 'blocked', command: Boolean(match) };
+  if ([...text].length > s.MaxLength) return { text: null, reason: 'length', command: Boolean(match) };
+  if (s.BlockLinks !== false && /https?:\/\/|www\./i.test(text)) return { text: null, reason: 'link', command: Boolean(match) };
+  return { text, reason: null, command: Boolean(match) };
 }
 
 export function filterText(text, s) {
@@ -34,10 +34,11 @@ export function filterText(text, s) {
 }
 
 export class TTSModule {
-  constructor({ root, dataDir, desktop, settings, processes, log, changed, onLiveEvent = () => {}, onStreamStart = () => {}, onComment = () => false }) {
+  constructor({ root, dataDir, desktop, settings, processes, log, changed, onLiveEvent = () => {}, onStreamStart = () => {}, onComment = () => false, charge = null }) {
     this.onLiveEvent = onLiveEvent;
     this.onStreamStart = onStreamStart;
     this.onComment = onComment;
+    this.charge = charge;
     Object.assign(this, { root, dataDir, desktop, settings, processes, log, changed });
     this.queue = []; this.cooldowns = new Map(); this.timeouts = new Map(); this.paused = false;
     this.speaker = null; this.bridge = null; this.installing = false; this.connected = false; this.closing = false; this.stopping = false;
@@ -53,7 +54,10 @@ export class TTSModule {
     for (const [key, until] of this.timeouts) if (until <= now) this.timeouts.delete(key);
     return { connectorMode: 'euler', queued: this.queue.length, paused: this.paused, speaking: !!this.speaker, connected: this.connected, connecting: !!this.bridge && !this.connected, connector: !!(this.desktop?.connector || this.connectorPython()), installing: this.installing, timeouts: this.timeouts.size, items: this.queue.map(job => ({ id: job.id, user: job.user, text: job.Text, preview: !!job.preview })), current: this.current, lastError: this.lastError, metrics: { ...this.metrics }, resources: this.resources.state() };
   }
-  enqueue(user, raw) {
+  isCommandText(raw) {
+    return Boolean(reviewMessage(String(raw ?? ''), this.settings.read()).command);
+  }
+  enqueue(user, raw, context = null) {
     const s = this.settings.read();
     if (!s.Enabled) return 'TTS desactivado';
     const name = user.replace(/^@/, '');
@@ -74,6 +78,11 @@ export class TTSModule {
     for (const [key, time] of this.cooldowns) if (now - time >= 3600000) this.cooldowns.delete(key);
     if (now - (this.cooldowns.get(user) ?? -Infinity) < s.Cooldown * 1000) return 'Espera por usuario activa';
     if (this.queue.length >= s.MaxQueue) return `Cola llena (${s.MaxQueue} mensajes)`;
+    if (context && context.kind === 'comment' && reviewed.command && s.ReadByPoints && typeof this.charge === 'function') {
+      let result;
+      try { result = this.charge(context, s.PointsCost); } catch (error) { result = { ok: false, message: error.message }; }
+      if (result?.ok === false) { this.metrics.filtered++; this.changed(); return result.message || 'No se pudo cobrar los puntos'; }
+    }
     this.queue.push({ ...s, Text: text, id: randomUUID(), user }); this.metrics.accepted++; this.cooldowns.set(user, now); this.changed();
     queueMicrotask(() => this.pump());
     return 'Mensaje añadido a la cola';
@@ -145,7 +154,7 @@ export class TTSModule {
       if (this.bridge !== child) return;
       try {
         const event = JSON.parse(line);
-        if (event.kind === 'comment' && !this.onComment(event)) this.enqueue(String(event.user || 'usuario'), String(event.text || ''));
+        if (event.kind === 'comment' && !this.onComment(event)) this.enqueue(String(event.user || 'usuario'), String(event.text || ''), event);
         else if (['follow', 'gift', 'share', 'superfan', 'like'].includes(event.kind)) this.onLiveEvent(event);
         else {
           if (event.kind === 'status') {

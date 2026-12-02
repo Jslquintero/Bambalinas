@@ -28,8 +28,10 @@ import {
 } from 'lucide-react';
 import { Button, Card, Dialog, Input, Badge, Switch } from './ui';
 import { Field, Toggle } from './fields';
+import { TextEffectSettings } from './text-effects';
+import { textEffectColors } from '../../../shared/text-effects';
 import { useStudio } from '../hooks/use-studio';
-import { commandsOutputPath, commandsListOutputPath, validateCommands } from '../../../modules/commands/config';
+import { commandsOutputPath, commandsListOutputPath, validateCommands, screenTextBuiltin } from '../../../modules/commands/config';
 import { EditorViewSwitch } from './editor-view-switch';
 import './editor-workspace.css';
 import './commands.css';
@@ -104,6 +106,15 @@ function CommandPreview({ row }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [row?.image]);
   if (!row) return <div className="command-preview"><div className="command-preview-stage is-empty"><div className="command-preview-empty"><ImagePlus size={22}/><strong>Sin comando seleccionado</strong><span>Selecciona un comando para ver su vista previa.</span></div></div></div>;
+  if (row.builtin === screenTextBuiltin) {
+    const sample = String(row.text || '{texto}').replace(/\{texto\}/gi, 'Soy el más mejor').replace(/\{usuario\}/gi, 'Ana').replace(/\s+/g, ' ').trim() || 'Soy el más mejor';
+    const style = Object.fromEntries(textEffectColors(row).map((color, index) => ['--sb-fx-' + (index + 1), color]));
+    return <div className="command-preview">
+      <div className="command-preview-stage" data-filled="true"><p className="command-preview-text" data-text-effect={row.textEffect || 'solid'} style={style}><span className="sb-text-fx">{sample}</span></p></div>
+      <div className="command-preview-chips"><span className="command-chip"><Type size={11}/>Texto en pantalla</span><span className="command-chip">10 s</span></div>
+      <p className="help command-preview-hint">El viewer escribe {row.command} seguido de su texto. Se muestra 10 segundos.</p>
+    </div>;
+  }
   const chips = mediaChips(row);
   const hasMedia = row.image || row.video || row.audio;
   return <div className="command-preview">
@@ -270,6 +281,7 @@ function CommandVideoTrimmer({ row, onEdit }) {
 
 function CommandRow({ row, locked, onEdit, onToggle, onDuplicate, onDelete }) {
   const chips = mediaChips(row);
+  const builtin = row.builtin === screenTextBuiltin;
   return <article className="command-row" data-active={row.enabled ? 'true' : 'false'}>
     <button type="button" className="command-row-main" onClick={() => onEdit(row.id)} aria-label={'Editar ' + row.command}>
       <CommandThumb row={row}/>
@@ -277,18 +289,75 @@ function CommandRow({ row, locked, onEdit, onToggle, onDuplicate, onDelete }) {
         <span className="command-row-title">
           <strong>{row.command}</strong>
           <Badge className={row.enabled ? 'success' : ''}>{row.enabled ? 'Activo' : 'Inactivo'}</Badge>
+          {builtin && <Badge>Texto en pantalla</Badge>}
         </span>
-        <span className="command-row-description">{row.description || 'Sin descripción'}</span>
+        <span className="command-row-description">{row.cost > 0 ? Number(row.cost).toLocaleString('es') + ' puntos' : 'Gratis'}</span>
         {chips.length > 0 && <span className="command-row-chips">{chips.map(({ key, label, icon: Icon }) => <span className="command-chip" key={key}><Icon size={10}/>{label}</span>)}</span>}
       </span>
     </button>
     <div className="command-row-actions">
       <Switch checked={Boolean(row.enabled)} disabled={locked} aria-label={(row.enabled ? 'Desactivar ' : 'Activar ') + row.command} onCheckedChange={value => onToggle(row.id, value)}/>
       <Button variant="ghost" size="icon" onClick={() => onEdit(row.id)} aria-label={'Editar ' + row.command} title="Editar"><Pencil size={15}/></Button>
-      <Button variant="ghost" size="icon" disabled={locked} onClick={() => onDuplicate(row.id)} aria-label={'Duplicar ' + row.command} title="Duplicar"><Copy size={15}/></Button>
-      <Button variant="ghost" size="icon" disabled={locked} onClick={() => onDelete(row.id)} aria-label={'Eliminar ' + row.command} title="Eliminar"><Trash2 size={15}/></Button>
+      {!builtin && <Button variant="ghost" size="icon" disabled={locked} onClick={() => onDuplicate(row.id)} aria-label={'Duplicar ' + row.command} title="Duplicar"><Copy size={15}/></Button>}
+      {!builtin && <Button variant="ghost" size="icon" disabled={locked} onClick={() => onDelete(row.id)} aria-label={'Eliminar ' + row.command} title="Eliminar"><Trash2 size={15}/></Button>}
     </div>
   </article>;
+}
+
+function ScreenTextCommandDialog({ open, row, locked, busy, dirty, onClose, onEdit, onTest, onSave }) {
+  useDialogDismiss(open, onClose);
+  if (!row) return null;
+  return <Dialog open={open} onClose={onClose} className="commands-dialog commands-dialog-editor" backdropClassName="commands-dialog-backdrop" aria-labelledby="commands-text-title">
+    <header className="commands-dialog-header">
+      <div className="commands-dialog-heading">
+        <span className="commands-dialog-icon"><Type size={18}/></span>
+        <div>
+          <h2 id="commands-text-title">Texto en pantalla</h2>
+          <p className="help">Comando fijo del módulo. Puedes editarlo o desactivarlo, pero no borrarlo ni duplicarlo.</p>
+        </div>
+      </div>
+      <div className="commands-dialog-header-actions">
+        <Badge className={row.enabled ? 'success' : ''}>{row.enabled ? 'Activo' : 'Inactivo'}</Badge>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar editor"><X size={18}/></Button>
+      </div>
+    </header>
+    <div className="commands-dialog-body">
+      <fieldset className="commands-dialog-fieldset" disabled={locked}>
+        <div className="commands-dialog-form">
+          <section className="commands-dialog-section">
+            <div className="commands-dialog-section-heading">
+              <h3>Comando</h3>
+              <Toggle name="enabled" label={row.enabled ? 'Activo' : 'Inactivo'} settings={row} update={(_, value) => onEdit(row.id, 'enabled', value)} disabled={locked}/>
+            </div>
+            <div className="commands-dialog-fields">
+              <Field label="Palabra del comando" hint="Debe empezar por ! y no tener espacios.">{id => <Input id={id} value={row.command} maxLength={41} onChange={event => onEdit(row.id, 'command', event.target.value)}/>}</Field>
+              <Field label="Coste en puntos" hint="0 = gratis. Se descuenta al usar el comando.">{id => <Input id={id} type="number" min="0" max="1000000" value={row.cost ?? 0} onChange={event => onEdit(row.id, 'cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+            </div>
+            <Field label="Texto a mostrar" hint="Usa {texto} para lo que escriba el viewer y {usuario} para su nombre.">{id => <Input id={id} value={row.text ?? ''} maxLength={300} onChange={event => onEdit(row.id, 'text', event.target.value)}/>}</Field>
+            <p className="help">Duración fija: 10 segundos. Se muestra en la salida de Comandos de chat.</p>
+          </section>
+          <section className="commands-dialog-section">
+            <div className="commands-dialog-section-heading">
+              <div><h3>Efectos del texto</h3><p className="help">Se aplican al texto que aparece en pantalla.</p></div>
+            </div>
+            <TextEffectSettings settings={row} update={(key, value) => onEdit(row.id, key, value)}/>
+          </section>
+        </div>
+      </fieldset>
+      <aside className="commands-dialog-preview">
+        <div className="commands-dialog-section-heading"><h3>Vista previa</h3></div>
+        <CommandPreview row={row}/>
+        <Button variant="outline" size="sm" disabled={locked} onClick={() => onTest(row.id)}><Play size={15}/>Probar en salida</Button>
+        <p className="help">La prueba abre la ventana de salida y muestra el texto durante 10 segundos.</p>
+      </aside>
+    </div>
+    <footer className="commands-dialog-footer">
+      <div className="actions">
+        <Button variant="outline" onClick={onClose}>Listo</Button>
+        <Button onClick={onSave} disabled={locked || !dirty}>{busy ? 'Guardando…' : 'Guardar comandos'}</Button>
+      </div>
+    </footer>
+  </Dialog>;
 }
 
 function CommandEditorDialog({ open, row, locked, busy, dirty, onClose, onEdit, onMedia, onUpload, onDuplicate, onDelete, onTest, onSave }) {
@@ -302,6 +371,7 @@ function CommandEditorDialog({ open, row, locked, busy, dirty, onClose, onEdit, 
     return () => window.clearTimeout(timer);
   }, [open]);
   if (!row) return null;
+  if (row.builtin === screenTextBuiltin) return <ScreenTextCommandDialog open={open} row={row} locked={locked} busy={busy} dirty={dirty} onClose={onClose} onEdit={onEdit} onTest={onTest} onSave={onSave}/>;
   return <Dialog open={open} onClose={onClose} className="commands-dialog commands-dialog-editor" backdropClassName="commands-dialog-backdrop" aria-labelledby="commands-editor-title">
     <header className="commands-dialog-header">
       <div className="commands-dialog-heading">
@@ -326,7 +396,7 @@ function CommandEditorDialog({ open, row, locked, busy, dirty, onClose, onEdit, 
             </div>
             <div className="commands-dialog-fields">
               <Field label="Palabra del comando" hint="Debe empezar por ! y no tener espacios.">{id => <Input ref={first} id={id} value={row.command} maxLength={41} onChange={event => onEdit(row.id, 'command', event.target.value)}/>}</Field>
-              <Field label="Descripción corta" hint="Se muestra junto al comando en la lista.">{id => <Input id={id} value={row.description ?? ''} maxLength={100} placeholder="Ej.: Reproduce el sonido de la definitiva de Sion" onChange={event => onEdit(row.id, 'description', event.target.value)}/>}</Field>
+              <Field label="Coste en puntos" hint="0 = gratis. Se descuenta cuando el viewer usa el comando.">{id => <Input id={id} type="number" min="0" max="1000000" value={row.cost ?? 0} onChange={event => onEdit(row.id, 'cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
             </div>
           </section>
           <section className="commands-dialog-section">
@@ -487,7 +557,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
     if (filter === 'active' && !row.enabled) return false;
     if (filter === 'inactive' && row.enabled) return false;
     if (!normalizedQuery) return true;
-    return [row.command, row.description, row.text].some(value => String(value ?? '').toLowerCase().includes(normalizedQuery));
+    return [row.command, row.cost, row.text].some(value => String(value ?? '').toLowerCase().includes(normalizedQuery));
   });
   const filterCount = id => id === 'active' ? activeCount : id === 'inactive' ? commands.length - activeCount : commands.length;
 
@@ -495,13 +565,13 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
   function addCommand() {
     if (commands.length >= 100) { notice('Puedes guardar hasta 100 comandos.', { type: 'warning' }); return; }
     const id = crypto.randomUUID();
-    const next = { id, command: nextCommandName(commands), description: '', enabled: false, image: '', audio: '', audioStart: 0, audioEnd: 0, audioDuration: 0, video: '', videoStart: 0, videoEnd: 0, videoDuration: 0, text: '', duration: 5, volume: 80, cooldown: 0, globalCooldown: 0 };
+    const next = { id, command: nextCommandName(commands), cost: 0, enabled: false, image: '', audio: '', audioStart: 0, audioEnd: 0, audioDuration: 0, video: '', videoStart: 0, videoEnd: 0, videoDuration: 0, text: '', duration: 5, volume: 80, cooldown: 0, globalCooldown: 0 };
     update(old => ({ ...old, commands: [...old.commands, next] }));
     openEditor(id);
   }
   function duplicateCommand(id) {
     const source = commands.find(row => row.id === id);
-    if (!source) return;
+    if (!source || source.builtin === screenTextBuiltin) return;
     if (commands.length >= 100) { notice('Puedes guardar hasta 100 comandos.', { type: 'warning' }); return; }
     const copy = { ...source, id: crypto.randomUUID(), command: nextCommandName(commands), enabled: false };
     update(old => ({ ...old, commands: [...old.commands, copy] }));
@@ -510,6 +580,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
   }
   function confirmDelete() {
     if (!deleteId) return;
+    if (commands.find(row => row.id === deleteId)?.builtin === screenTextBuiltin) { setDeleteId(null); return; }
     update(old => ({ ...old, commands: old.commands.filter(row => row.id !== deleteId) }));
     setEditorId(null);
     setDeleteId(null);
@@ -652,7 +723,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
             ? <>
               <div className="commands-preview-command">
                 <strong>{selected.command}</strong>
-                <span>{selected.description || 'Sin descripción'}</span>
+                <span>{selected.cost > 0 ? Number(selected.cost).toLocaleString('es') + ' puntos' : 'Gratis'}</span>
               </div>
               <CommandPreview row={selected}/>
               <div className="commands-preview-actions">
@@ -755,13 +826,15 @@ export function CommandsOutput({ listOnly = false }) {
     {visual?.help && <section className="commands-help" lang="en">
       <h2>Commands:</h2>
       {visual.help.length ? <ul role="list">
-        {visual.help.slice(page * 6, page * 6 + 6).map(({ command }) => <li key={command}>{command}</li>)}
+        {visual.help.slice(page * 6, page * 6 + 6).map(({ command, cost }) => <li key={command}>{command}{cost > 0 ? ' · ' + Number(cost).toLocaleString('es') + ' pts' : ''}</li>)}
       </ul> : <p lang="es">No hay comandos activos.</p>}
     </section>}
     {visual && !visual.help && <div className="command-visual" key={'visual-' + visual.id}>
       {visual.video && <CommandVideo key={visual.id} event={visual} muted={!!tool?.audio?.src || tool?.audio?.id !== visual.id} onError={setError}/>}
       {!visual.video && visual.image && <img src={visual.image} alt="" onError={() => setError('No se pudo cargar la imagen del comando.')}/>}
-      {visual.text && <p>{visual.text}</p>}
+      {visual.text && (visual.textEffect
+        ? <p data-text-effect={visual.textEffect} style={Object.fromEntries(textEffectColors(visual).map((color, index) => ['--sb-fx-' + (index + 1), color]))}><span className="sb-text-fx">{visual.text}</span></p>
+        : <p>{visual.text}</p>)}
     </div>}
     {audio?.src && <CommandAudio key={'audio-' + audio.id} event={audio} onError={setError}/>}
     {error && <button className="command-output-error" onClick={() => location.reload()}>{error} Pulsa para reintentar.</button>}

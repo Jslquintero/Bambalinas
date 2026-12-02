@@ -3,12 +3,12 @@ import path from 'node:path';
 import { defaultPocketVoice, migratePocketVoice, migrateVoiceEngine, pocketVoices } from '../shared/pocket-voices.js';
 import { defaultBlocked } from '../shared/blocked-words.js';
 
-export const defaults = { Username: '', Command: '!', ReadAll: false, Engine: 'Windows', Voice: '', PocketVoice: defaultPocketVoice, Speed: 1, Volume: 80, Cooldown: 8, MaxLength: 200, Blocked: [...defaultBlocked], TimeoutOnBlocked: true, TimeoutMinutes: 10, Enabled: true, AudioDevice: '', MaxQueue: 50, BlockLinks: true, BlockedUsers: [] };
+export const defaults = { Username: '', Command: '!', ReadAll: false, ReadByPoints: false, PointsCost: 10, Engine: 'Windows', Voice: '', PocketVoice: defaultPocketVoice, Speed: 1, Volume: 80, Cooldown: 8, MaxLength: 200, Blocked: [...defaultBlocked], TimeoutOnBlocked: true, TimeoutMinutes: 10, Enabled: true, AudioDevice: '', MaxQueue: 50, BlockLinks: true, BlockedUsers: [] };
 export function validateSettings(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Configuración inválida');
   const s = { ...defaults, ...Object.fromEntries(Object.keys(defaults).filter(key => Object.hasOwn(input, key)).map(key => [key, input[key]])) };
   s.Engine = migrateVoiceEngine(s.Engine);
-  for (const [key, min, max] of [['Speed', .5, 2], ['Volume', 0, 100], ['Cooldown', 0, 3600], ['MaxLength', 1, 500], ['MaxQueue', 1, 200], ['TimeoutMinutes', 1, 1440]]) {
+  for (const [key, min, max] of [['Speed', .5, 2], ['Volume', 0, 100], ['Cooldown', 0, 3600], ['MaxLength', 1, 500], ['MaxQueue', 1, 200], ['TimeoutMinutes', 1, 1440], ['PointsCost', 1, 1000000]]) {
     const n = s[key];
     if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max || (key !== 'Speed' && !Number.isInteger(n))) throw new Error(`Valor inválido: ${key}`);
   }
@@ -17,7 +17,7 @@ export function validateSettings(input) {
   }
   if (!['Windows', 'PocketTTS'].includes(s.Engine) || typeof s.ReadAll !== 'boolean') throw new Error('Motor o modo inválido');
   if (!pocketVoices.some(voice => voice.id === s.PocketVoice)) throw new Error('Selecciona una voz válida de Pocket TTS');
-  if (typeof s.Enabled !== 'boolean' || typeof s.BlockLinks !== 'boolean' || typeof s.TimeoutOnBlocked !== 'boolean') throw new Error('Los interruptores deben ser booleanos');
+  if (typeof s.Enabled !== 'boolean' || typeof s.BlockLinks !== 'boolean' || typeof s.TimeoutOnBlocked !== 'boolean' || typeof s.ReadByPoints !== 'boolean') throw new Error('Los interruptores deben ser booleanos');
   s.Command = s.Command.trim();
   if (!s.ReadAll && (!s.Command || s.Command.length > 30 || /\s/u.test(s.Command))) throw new Error('El comando debe tener de 1 a 30 caracteres sin espacios');
   if (!Array.isArray(s.Blocked) || s.Blocked.length > 1000 || s.Blocked.some(w => typeof w !== 'string')) throw new Error('Palabras bloqueadas inválidas');

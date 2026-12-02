@@ -32,14 +32,14 @@ async def run_session(client, timeout=45):
 
 def comment_data(event):
     user = getattr(event, 'user', None)
-    identity = None
+    display = None
     if user is not None:
-        identity = (getattr(user, 'unique_id', None) or getattr(user, 'display_id', None)
-                    or getattr(user, 'id', None) or getattr(user, 'nickname', None))
+        display = (getattr(user, 'unique_id', None) or getattr(user, 'display_id', None)
+                   or getattr(user, 'id', None) or getattr(user, 'nickname', None))
     text = getattr(event, 'content', None) or getattr(event, 'comment', None)
     if not isinstance(text, str) or not text.strip():
         raise ValueError('TikTok envio un comentario sin texto legible.')
-    return dict(user=str(identity or 'usuario'), text=text)
+    return dict(userId=identity(user), user=str(display or 'usuario'), text=text, avatar=avatar_url(user))
 
 
 def avatar_url(user):
@@ -51,18 +51,44 @@ def avatar_url(user):
     return ''
 
 
-def alert_user(event):
+def identity(user):
+    if user is None:
+        return ''
+    for field in ('id', 'unique_id', 'display_id', 'nickname'):
+        value = getattr(user, field, None)
+        if value is not None and str(value).strip():
+            return str(value).strip()[:128]
+    return ''
+
+
+def alert_candidates(event):
     candidates = [getattr(event, 'user', None)]
     # Barrage-based SuperFan events carry the viewer in a formatted text piece.
     for content in (getattr(event, 'content', None), getattr(event, 'common_barrage_content', None)):
         for piece in getattr(content, 'pieces', None) or []:
             candidates.append(getattr(getattr(piece, 'user_value', None), 'user', None))
-    for user in candidates:
-        identity = (getattr(user, 'nickname', None) or getattr(user, 'unique_id', None)
-                    or getattr(user, 'display_id', None))
-        if identity:
-            return str(identity)[:80]
+    return candidates
+
+
+def alert_user(event):
+    for user in alert_candidates(event):
+        value = (getattr(user, 'nickname', None) or getattr(user, 'unique_id', None)
+                 or getattr(user, 'display_id', None) or getattr(user, 'id', None))
+        if value:
+            return str(value)[:80]
     return 'usuario'
+
+
+def alert_identity(event):
+    for user in alert_candidates(event):
+        value = identity(user)
+        if value:
+            return value
+    return ''
+
+
+def alert_data(event):
+    return dict(userId=alert_identity(event), user=alert_user(event), avatar=avatar_url(getattr(event, 'user', None)))
 
 
 class BridgeLogHandler(logging.Handler):
@@ -136,24 +162,24 @@ async def main():
         else:
             @client.on(SuperFanEvent)
             async def superfan(event):
-                emit('superfan', user=alert_user(event))
+                emit('superfan', **alert_data(event))
 
         @client.on(FollowEvent)
         async def followed(event):
-            emit('follow', user=alert_user(event))
+            emit('follow', **alert_data(event))
 
         @client.on(ShareEvent)
         async def shared(event):
-            emit('share', user=alert_user(event))
+            emit('share', **alert_data(event))
 
         @client.on(LikeEvent)
         async def liked(event):
             user = getattr(event, 'user', None)
-            identity = getattr(user, 'id', None) or getattr(user, 'unique_id', None)
+            user_id = identity(user)
             count = getattr(event, 'count', 0)
-            if identity and isinstance(count, int) and count > 0:
+            if user_id and isinstance(count, int) and count > 0:
                 message_id = getattr(getattr(event, 'common', None), 'msg_id', None)
-                emit('like', userId=str(identity), user=alert_user(event), count=count, avatar=avatar_url(user),
+                emit('like', userId=user_id, user=alert_user(event), count=count, avatar=avatar_url(user),
                      messageId=str(message_id) if message_id else '')
 
         @client.on(GiftEvent)
@@ -161,11 +187,11 @@ async def main():
             if getattr(event, 'streaking', False):
                 return
             user = getattr(event, 'user', None)
-            identity = getattr(user, 'id', None) or getattr(user, 'unique_id', None)
+            user_id = identity(user)
             gift = getattr(event, 'gift', None)
             count = max(1, int(getattr(event, 'repeat_count', 1) or 1))
             diamonds = max(0, int(getattr(gift, 'diamond_count', 0) or 0)) * count
-            emit('gift', userId=str(identity) if identity else '', user=alert_user(event),
+            emit('gift', userId=user_id, user=alert_user(event),
                  avatar=avatar_url(user), gift=str(getattr(gift, 'name', None) or 'Regalo')[:80],
                  count=count, diamonds=diamonds)
 

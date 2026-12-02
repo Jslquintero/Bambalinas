@@ -45,7 +45,7 @@ Cuando exportas un tema se descarga un archivo `.sbtheme.json`:
 | --- | --- |
 | `format` | Siempre `stream-buddy-widget-theme`. |
 | `version` | Versión del formato. Actualmente `1`. |
-| `widget` | Widget de destino: `likes`, `gifters`, `auction`, `banners`, `social`, `spotify` o `riot`. |
+| `widget` | Widget de destino: `likes`, `gifters`, `points`, `auction`, `banners`, `social`, `spotify` o `riot`. |
 | `name` | Nombre visible del tema, hasta 60 caracteres. |
 | `style` | Estilo base del widget. Se aplica al importar. |
 | `appearance` | Ajustes visuales. Solo se aceptan las claves permitidas por el widget. |
@@ -60,6 +60,7 @@ También se puede importar un archivo `.css` suelto. En ese caso se aplica al es
 | --- | --- | --- |
 | Top likes | 20 000 | Estilo, ancho, tipografía, colores, opacidad, bordes, posición y efectos. |
 | Top gifters | 20 000 | Estilo, ancho, tipografía, colores, opacidad, bordes, posición y efectos. |
+| Puntos del canal | 20 000 | Estilo, ancho, tipografía, colores, opacidad, bordes, posición, avisos y efectos. |
 | Subasta | 20 000 | Estilo, ancho, tipografía, colores, opacidad, bordes, posición y bloques visibles. |
 | Anuncios rotativos | 4 000 | Formato, estilo, encuadre, tamaño, colores, bordes, posición y animaciones. |
 | Redes sociales | 12 000 | Diseño, estilo, tipografía, colores, bordes, QR, imagen y animaciones de la tarjeta. |
@@ -95,6 +96,7 @@ Los selectores disponibles aparecen dentro de cada editor, en **Selectores y var
 | --- | --- |
 | Top likes | `.likes-board`, `.likes-name`, `.likes-score`, `.likes-avatar`, `.likes-rank`, `.likes-board > header`, `.likes-board > ol > li`, `.likes-board > footer` |
 | Top gifters | `.gifters-board`, `.gifters-name`, `.gifters-score`, `.gifters-avatar`, `.gifters-rank`, `.gifters-board > header`, `.gifters-board > ol > li`, `.gifters-board > footer` |
+| Puntos del canal | `.points-board`, `.points-name`, `.points-score`, `.points-avatar`, `.points-rank`, `.points-banner`, `.points-board > header`, `.points-board > ol > li`, `.points-board > footer` |
 | Subasta | `.auction-board`, `.auction-title`, `.auction-winner`, `.auction-value`, `.auction-clock`, `.auction-rank`, `.auction-avatar`, `.auction-name`, `.auction-bid`, `.auction-total` |
 | Anuncios rotativos | `.bn-card`, `.bn-media`, `.bn-image`, `.bn-tag`, `.bn-caption`, `.bn-progress` |
 | Redes sociales | `.social-stage`, `.social-card`, `.social-icon`, `.social-heading`, `.social-label`, `.social-handle`, `.social-media`, `.social-qr`, `.social-progress` |

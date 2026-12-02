@@ -51,8 +51,8 @@ class NotificationBridgeTest(unittest.TestCase):
         alerts = [record for record in records if record['kind'] in ('follow', 'share', 'gift', 'superfan')]
         self.assertEqual([record for record in records if record['kind']=='like'],[dict(kind='like',userId='ana',user='Ana',count=7,messageId='123',avatar='https://example.com/ana.jpg')])
         self.assertEqual([record['kind'] for record in alerts], ['follow', 'share', 'superfan', 'superfan', 'gift', 'gift'])
-        self.assertEqual(alerts[2], dict(kind='superfan', user='Ana'))
-        self.assertEqual(alerts[3], dict(kind='superfan', user='Ana'))
+        self.assertEqual(alerts[2], dict(kind='superfan', userId='ana', user='Ana', avatar=''))
+        self.assertEqual(alerts[3], dict(kind='superfan', userId='ana', user='Ana', avatar=''))
         self.assertEqual(alerts[4], dict(kind='gift', userId='ana', user='Ana', avatar='https://example.com/ana.jpg', gift='Rosa', count=3, diamonds=15))
         self.assertEqual(alerts[5], dict(kind='gift', userId='ana', user='Ana', avatar='https://example.com/ana.jpg', gift='Corazón', count=1, diamonds=0))
 

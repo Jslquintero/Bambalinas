@@ -1,7 +1,7 @@
 export function commandHelpMessages(config) {
   if (!config.enabled) throw new Error('Activa los comandos antes de enviar la lista');
   const entries = config.commands.filter(row => row.enabled).map(row => {
-    return row.command + (row.description ? ': ' + row.description : '');
+    return row.command + (row.cost > 0 ? ' (' + row.cost + ' pts)' : '');
   });
   if (!entries.length) return ['No hay comandos activos por ahora.'];
   const messages = []; let current = 'Comandos: ';

@@ -1,7 +1,7 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, Clapperboard, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, Clapperboard, Coins, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
 import { Badge, Button, Card } from './components/ui';
 import { useRoute } from './hooks/use-route';
 import { useExternalLinks } from './hooks/use-external-links';
@@ -13,6 +13,7 @@ import { NotificationsStudio } from './components/notifications-studio';
 import { CommandsStudio } from './components/commands-studio';
 import { LikesStudio } from './components/likes-studio';
 import { GiftersStudio } from './components/gifters-studio';
+import { PointsStudio } from './components/points-studio';
 import { AuctionStudio } from './components/auction-studio';
 import { RiotStudio } from './components/riot-studio';
 import { SocialStudio } from './components/social-studio';
@@ -33,15 +34,17 @@ const widgets = [
   { id: 'notifications', title: 'Alertas del directo', description: 'Alertas de seguidores, regalos y más.', icon: Bell, color: 'mint', action: 'Configurar alertas' },
   { id: 'likes', title: 'Quién da más «Me gusta»', description: 'Clasificación de likes en directo.', icon: Heart, color: 'orange', action: 'Configurar Top likes' },
   { id: 'gifters', title: 'Quién envía más regalos', description: 'Clasificación de regalos en directo.', icon: Gift, color: 'mint', action: 'Configurar Top gifters' },
+  { id: 'points', title: 'Puntos del canal', description: 'Premia a tu audiencia por participar y canjear recompensas.', icon: Coins, color: 'violet', action: 'Configurar puntos' },
   { id: 'auction', title: 'Subasta con regalos', description: 'Host live auctions where viewers bid with gifts to reach the top.', icon: Gavel, color: 'orange', action: 'Configurar subasta' },
   { id: 'social', title: 'Mostrar redes sociales', description: 'Highlight your social channels with eye-catching pop-up rotations.', icon: Share2, color: 'violet', action: 'Configurar redes' },
   { id: 'commands', title: 'Comandos de chat', description: 'GIF, sonidos y lista de comandos.', icon: Sparkles, color: 'violet', action: 'Configurar comandos' },
   { id: 'spotify', title: 'Canción actual', description: 'Canción actual, artista y carátula.', icon: Music2, color: 'mint', action: 'Configurar música' },
 ];
 const adWidgets = widgets.filter(({ id }) => id === 'ads' || id === 'banners');
-const rankingWidgets = widgets.filter(({ id }) => id === 'likes' || id === 'gifters');
-const widgetItems = widgets.filter(({ id }) => id !== 'ads' && id !== 'banners' && id !== 'likes' && id !== 'gifters');
-widgetItems.splice(widgetItems.findIndex(({ id }) => id === 'auction'), 0, {
+const rankingWidgets = widgets.filter(({ id }) => id === 'likes' || id === 'gifters' || id === 'points' || id === 'auction');
+const widgetItems = widgets.filter(({ id }) => id !== 'ads' && id !== 'banners' && id !== 'likes' && id !== 'gifters' && id !== 'points' && id !== 'auction');
+const rankingsIndex = widgetItems.findIndex(({ id }) => id === 'social');
+widgetItems.splice(rankingsIndex < 0 ? widgetItems.length : rankingsIndex, 0, {
   id: 'rankings', title: 'Clasificaciones', icon: Trophy, items: rankingWidgets,
 });
 widgetItems.splice(widgetItems.findIndex(({ id }) => id === 'notifications'), 0, {
@@ -81,7 +84,7 @@ export default function App(){
  <SidebarNavigation view={view} go={go}/><div className="sidebar-bottom"><UpdateCard notice={notice}/><span className="sidebar-foot"><CircleHelp size={16}/> Stream Buddy <small>v{__APP_VERSION__}</small></span></div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
  <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><TikTokConnection key={profileId} state={state} online={online} api={api}/></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
- <OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'spotify' && view !== 'notifications' && view !== 'likes' && view !== 'gifters' && view !== 'auction' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
+ <OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'spotify' && view !== 'notifications' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
  {view==='home'&&<Home api={api} widgets={widgets} state={state} online={online} open={open} notice={notice}/>}
  <div hidden={view!=='tts'}>{state?<VoiceStudio state={state} api={api} notice={notice}/>:<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='layout'}>{state&&<LayoutStudio tool={state.tools.layout} api={api} notice={notice} open={go}/>}</div>
@@ -91,6 +94,7 @@ export default function App(){
  <div hidden={view!=='notifications'}>{state?.tools.notifications?<NotificationsStudio tool={state.tools.notifications} api={api} notice={notice} connected={online&&t?.connected} online={online}/>:view==='notifications'&&<Card className="loading">{state?'Reinicia Stream Buddy para cargar el módulo de notificaciones.':'Conectando con tu estudio…'}</Card>}</div>
  <div hidden={view!=='likes'}>{state?.tools.likes?<LikesStudio tool={state.tools.likes} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='likes'&&<Card>Reinicia Stream Buddy para cargar Top likes.</Card>}</div>
  <div hidden={view!=='gifters'}>{state?.tools.gifters?<GiftersStudio tool={state.tools.gifters} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='gifters'&&<Card>Reinicia Stream Buddy para cargar Top gifters.</Card>}</div>
+  <div hidden={view!=='points'}>{state?.tools.points?<PointsStudio tool={state.tools.points} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='points'&&<Card>Reinicia Stream Buddy para cargar Puntos del canal.</Card>}</div>
  <div hidden={view!=='auction'}>{state?.tools.auction?<AuctionStudio tool={state.tools.auction} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='auction'&&<Card>Reinicia Stream Buddy para cargar Subasta.</Card>}</div>
  <div hidden={view!=='social'}>{state?.tools.social?<SocialStudio tool={state.tools.social} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online}/>:view==='social'&&<Card>Reinicia Stream Buddy para cargar Social Media Rotator.</Card>}</div>
  <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Stream Buddy para cargar Ad Banner Rotator.</Card>}</div>

@@ -15,6 +15,10 @@ Si ya usabas Stream Buddy, puedes importar tus perfiles y escenas al abrirlo por
 1. Pulsa **Conectar TikTok**, escribe tu nombre de usuario y pulsa **Conectar** cuando estés en directo.
 2. En **Voz y chat**, escribe un texto de prueba y pulsa **Probar estos ajustes** para escucharlo. La voz española Lola viene incluida. La primera vez que uses otra voz de Pocket TTS, necesitarás Internet para descargarla.
 3. Elige qué quieres mostrar, por ejemplo **Notificaciones**, **Top likes** o una escena con marcos para tu cámara y tu juego.
+4. Con **Puntos del canal**, tu audiencia escribe `!puntos`, acumula saldo por participar y lo gasta en acciones del directo:
+   - **Comandos con coste**: cada comando de **Comandos de chat** tiene un campo **Coste en puntos**. Si el viewer no tiene saldo, el comando no se ejecuta.
+   - **TTS con puntos**: en **Chat en voz alta → Lectura y filtros** activa **Leer por puntos** y define el coste. Solo se cobra cuando usan el comando de voz.
+   - **Texto en pantalla**: en **Comandos de chat** hay un comando fijo `!escribir` (editable y desactivable). El viewer escribe `!escribir tu texto` y aparece 10 segundos en la salida de Comandos, con el coste y los efectos que configures.
 
 ## Muestra un overlay en tu directo
 

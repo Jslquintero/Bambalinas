@@ -11,7 +11,7 @@ import { defaultBlocked } from '../shared/blocked-words.js';
 import { TTSResources } from '../backend/modules/tts-resources.js';
 
 const testsDir = path.dirname(fileURLToPath(import.meta.url));
-function fixture(t) {
+function fixture(t, extra = {}) {
   const root = path.join(testsDir, 'scratch-' + randomUUID());
   fs.mkdirSync(path.join(root, 'modules', 'tts'), { recursive: true });
   t.after(() => {
@@ -26,7 +26,7 @@ function fixture(t) {
     stop: async child => { child?.emit('close', 0); }
   };
   const context = { root, dataDir: path.join(root, 'data'), settings, processes, log() {}, changed() {} };
-  return { ...context, calls, resources: new TTSResources(context), module: new TTSModule(context) };
+  return { ...context, calls, resources: new TTSResources(context), module: new TTSModule({ ...context, ...extra }) };
 }
 
 test('legacy settings gain new TTS defaults without changing existing values', () => {
@@ -40,6 +40,34 @@ test('legacy settings gain new TTS defaults without changing existing values', (
   assert.throws(() => validateSettings({ ...defaults, TimeoutMinutes: 1.5 }));
   assert.throws(() => validateSettings({ ...defaults, TimeoutOnBlocked: 'true' }));
 });
+test('TTS charges points only when the paid command is used', t => {
+  const charged = [];
+  let result = { ok: true };
+  const { module, settings } = fixture(t, { charge: (event, cost) => { charged.push({ event, cost }); return result; } });
+  module.paused = true;
+  settings.save({ ...defaults, Command: '!tts', ReadAll: false, ReadByPoints: true, PointsCost: 25, Cooldown: 0, MaxQueue: 50 });
+  const context = { kind: 'comment', userId: '1', user: 'Ana' };
+  assert.match(module.enqueue('Ana', '!tts hola', context), /añadido/);
+  assert.equal(charged.length, 1);
+  assert.equal(charged[0].cost, 25);
+  result = { ok: false, message: 'Te faltan 25 puntos' };
+  assert.equal(module.enqueue('Ana', '!tts otra', context), 'Te faltan 25 puntos');
+  assert.equal(module.queue.length, 1, 'A denied TTS is not queued');
+  settings.save({ ...settings.read(), ReadAll: true });
+  charged.length = 0;
+  assert.match(module.enqueue('Ana', 'comentario normal', context), /añadido/);
+  assert.equal(charged.length, 0, 'ReadAll comments are free');
+  assert.equal(module.queue.length, 2);
+  settings.save({ ...settings.read(), ReadAll: false, ReadByPoints: false });
+  charged.length = 0;
+  assert.match(module.enqueue('Ana', '!tts gratis', context), /añadido/);
+  assert.equal(charged.length, 0, 'Disabling point reading makes the command free');
+  assert.equal(module.queue.length, 3);
+  assert.throws(() => validateSettings({ ...defaults, ReadByPoints: 'true' }));
+  assert.throws(() => validateSettings({ ...defaults, PointsCost: 0 }));
+  assert.throws(() => validateSettings({ ...defaults, PointsCost: 1.5 }));
+});
+
 test('blocked words trigger a configurable per-user timeout', t => {
   const { module, settings } = fixture(t); module.paused = true;
   settings.save({ ...defaults, Cooldown: 0, TimeoutOnBlocked: true, TimeoutMinutes: 10 });

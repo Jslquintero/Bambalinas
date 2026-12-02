@@ -13,7 +13,7 @@ export const moduleGuides = {
         id: 'settings',
         selector: '[data-guide="tts-settings"]',
         title: 'Voz, lectura y biblioteca',
-        description: 'La pestaña «Voz y audio» elige el motor, la voz, la velocidad, el volumen y el dispositivo de salida. «Lectura y filtros» decide qué comentarios se leen. «Biblioteca» exporta o importa tus ajustes.',
+        description: 'La pestaña «Voz y audio» elige el motor, la voz, la velocidad, el volumen y el dispositivo de salida. «Lectura y filtros» decide qué comentarios se leen y si el comando de voz cuesta puntos. «Biblioteca» exporta o importa tus ajustes.',
       },
       {
         id: 'preview',
@@ -307,6 +307,37 @@ export const moduleGuides = {
     ],
   },
 
+  points: {
+    title: 'Puntos del canal',
+    root: '.points-editor',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="points-header"]',
+        title: 'Cabecera y salida',
+        description: 'El título del módulo y el enlace del overlay. El estado de TikTok indica si la actividad del directo está llegando.',
+      },
+      {
+        id: 'earn',
+        selector: '[data-guide="points-earn"]',
+        title: 'Cómo se ganan los puntos',
+        description: 'Activa los puntos y define los puntos por presencia, los comentarios, los likes, los regalos y las bonificaciones. Los cambios se guardan solos.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="points-preview"]',
+        title: 'Vista previa',
+        description: 'Así se verá el ranking en el directo. Activa «Ver ejemplo» para colocar la fuente en TikTok LIVE Studio antes del primer punto real.',
+      },
+      {
+        id: 'tabs',
+        selector: '[data-guide="points-tabs"]',
+        title: 'Espectadores y diseño',
+        description: 'Las pestañas de arriba abren cómo se gana, los saldos de cada espectador y el diseño del overlay. Los comandos con coste y el texto en pantalla se configuran en Comandos de chat; el TTS, en Chat en voz alta.',
+      },
+    ],
+  },
+
   auction: {
     title: 'Subasta',
     root: '.auction-editor',
@@ -395,7 +426,7 @@ export const moduleGuides = {
         id: 'toolbar',
         selector: '[data-guide="commands-toolbar"]',
         title: 'Buscar, filtrar y crear',
-        description: 'Busca por palabra o descripción, filtra activos/inactivos, cambia entre lista y cuadrícula y crea un comando con «Nuevo comando».',
+        description: 'Busca por palabra, coste o texto, filtra activos/inactivos, cambia entre lista y cuadrícula y crea un comando con «Nuevo comando». El comando de texto en pantalla es fijo: se edita y desactiva, pero no se borra ni se duplica.',
       },
       {
         id: 'save',
