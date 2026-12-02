@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { defaults, SettingsStore, validateSettings } from '../backend/settings.js';
-import { TTSModule, filterText } from '../backend/modules/tts.js';
+import { TTSModule, filterText, speechText } from '../backend/modules/tts.js';
 import { defaultBlocked } from '../shared/blocked-words.js';
 import { TTSResources } from '../backend/modules/tts-resources.js';
 
@@ -135,6 +135,30 @@ test('voices removed from the catalog fall back to the default on load', t => {
   assert.equal(reloaded.read().PocketVoice, 'lola');
   assert.equal(JSON.parse(fs.readFileSync(settings.file, 'utf8')).PocketVoice, 'lola');
   assert.throws(() => validateSettings({ ...defaults, PocketVoice: 'alba' }), /voz válida/);
+});
+
+test('speech text drops reply mentions, unpronounceable scripts and normalizes laughter', () => {
+  assert.equal(speechText('@悪 Mori hola'), 'Mori hola');
+  assert.equal(speechText('@Ana, mira esto'), 'mira esto');
+  assert.equal(speechText('gracias @Ana por todo'), 'gracias Ana por todo');
+  assert.equal(speechText('HAHAHAHA'), 'jajaja');
+  assert.equal(speechText('hahahahahahaha'), 'jajaja');
+  assert.equal(speechText('jejeje'), 'jejeje');
+  assert.equal(speechText('Holaaaa 😀'), 'Holaa');
+  assert.equal(speechText('悪'), '');
+  assert.equal(speechText('😀😀'), '');
+});
+
+test('enqueue and preview synthesize the cleaned text only', t => {
+  const { module, settings } = fixture(t); module.paused = true;
+  settings.save({ ...defaults, Cooldown: 0, ReadAll: true });
+  assert.match(module.enqueue('Ana', '@悪 Mori HAHAHAHA 😀'), /añadido/);
+  assert.equal(module.queue[0].Text, 'Mori jajaja');
+  assert.match(module.enqueue('Luis', '@悪'), /Ignorado/);
+  assert.equal(module.queue.length, 1);
+  module.preview('@悪 Mori HAHAHAHA', defaults);
+  assert.equal(module.queue[1].Text, 'Mori jajaja');
+  assert.throws(() => module.preview('😀😀', defaults), /pronunciar/);
 });
 
 test('speech jobs send the selected Pocket voice and managed executable', t => {

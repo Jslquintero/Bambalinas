@@ -7,6 +7,23 @@ import { TTSResources } from './tts-resources.js';
 const blockedKey = value => String(value).toLowerCase().replace(/ñ/g, '\u0000').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// Texto que el motor de voz puede pronunciar en español: fuera menciones, emojis y alfabetos sin fonemas.
+const leadingMentions = /^(?:\s*@[\p{L}\p{N}_.-]+)+\s*/u;
+const mentionSign = /@(?=[\p{L}\p{N}_.-])/gu;
+const unpronounceable = /[^\p{Script=Latin}\p{M}0-9\s.,;:!?¡¿"'()\-–—…«»%°]/gu;
+const laughter = /\b([hj])([aeiou])(?:\1\2){1,}\b/gi;
+const stretched = /(\p{L})\1{2,}/gu;
+
+export function speechText(value) {
+  let text = String(value ?? '').trim();
+  text = text.replace(leadingMentions, '');
+  text = text.replace(mentionSign, '');
+  text = text.replace(unpronounceable, ' ');
+  text = text.replace(laughter, (_match, _h, vowel) => (`j${vowel}`).repeat(3).toLowerCase());
+  text = text.replace(stretched, '$1$1');
+  return text.replace(/\s+/g, ' ').replace(/^[,;:]+/, '').replace(/\s+([,.;:!?])/g, '$1').trim();
+}
+
 export function blockedPattern(blocked) {
   const words = [...new Set((blocked || []).map(word => blockedKey(String(word).trim())).filter(Boolean))];
   if (!words.length) return null;
@@ -74,7 +91,8 @@ export class TTSModule {
       }
       this.metrics.filtered++; this.changed(); return 'Ignorado por comando o filtros';
     }
-    const text = reviewed.text;
+    const text = speechText(reviewed.text);
+    if (!text) { this.metrics.filtered++; this.changed(); return 'Ignorado por comando o filtros'; }
     for (const [key, time] of this.cooldowns) if (now - time >= 3600000) this.cooldowns.delete(key);
     if (now - (this.cooldowns.get(user) ?? -Infinity) < s.Cooldown * 1000) return 'Espera por usuario activa';
     if (this.queue.length >= s.MaxQueue) return `Cola llena (${s.MaxQueue} mensajes)`;
@@ -89,9 +107,11 @@ export class TTSModule {
   }
   preview(text, input) {
     if (typeof text !== 'string' || !text.trim() || text.length > 500) throw new Error('Escribe de 1 a 500 caracteres para probar');
+    const spoken = speechText(text);
+    if (!spoken) throw new Error('Escribe algo que el motor de voz pueda pronunciar');
     const s = validateSettings(input);
     if (this.queue.length >= s.MaxQueue) throw new Error('La cola está llena');
-    this.queue.push({ ...s, Text: text.trim(), id: randomUUID(), user: 'Prueba de voz', preview: true });
+    this.queue.push({ ...s, Text: spoken, id: randomUUID(), user: 'Prueba de voz', preview: true });
     this.changed(); this.pump();
   }
   remove(id) {
