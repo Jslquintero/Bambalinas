@@ -1,15 +1,20 @@
-// Voice embeddings published by Kyutai for the Pocket TTS Spanish model.
+// Voices published by Kyutai for Pocket TTS Spanish that are licensed as CC0.
+// Voices under CC BY or non-commercial datasets are intentionally not offered.
 export const pocketVoices = [
-  'lola', 'alba', 'anna', 'azelma', 'bill_boerst', 'caro_davy', 'charles',
-  'cosette', 'daan', 'eponine', 'estelle', 'eve', 'fantine', 'george',
-  'giovanni', 'jane', 'javert', 'jean', 'juergen', 'marius', 'mary',
-  'michael', 'paul', 'peter_yearsley', 'rafael', 'stuart_bell', 'vera',
+  'lola', 'bill_boerst', 'caro_davy', 'estelle', 'giovanni',
+  'javert', 'marius', 'peter_yearsley', 'stuart_bell',
 ].map(id => ({
   id,
   name: id.split('_').map(word => word[0].toUpperCase() + word.slice(1)).join(' '),
 }));
 
 export const defaultPocketVoice = pocketVoices[0].id;
+
+const pocketVoiceIds = new Set(pocketVoices.map(voice => voice.id));
+
+export function migratePocketVoice(id) {
+  return pocketVoiceIds.has(id) ? id : defaultPocketVoice;
+}
 
 export function migrateVoiceEngine(engine) {
   return engine === 'Piper' ? 'PocketTTS' : engine;

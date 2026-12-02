@@ -100,15 +100,24 @@ test('legacy Piper settings migrate without requiring an old executable or model
   assert.ok(!Object.hasOwn(migrated, 'PiperExe'));
 });
 
+test('voices removed from the catalog fall back to the default on load', t => {
+  const { root, settings } = fixture(t);
+  fs.writeFileSync(settings.file, JSON.stringify({ ...defaults, PocketVoice: 'alba' }), 'utf8');
+  const reloaded = new SettingsStore(path.join(root, 'data'));
+  assert.equal(reloaded.read().PocketVoice, 'lola');
+  assert.equal(JSON.parse(fs.readFileSync(settings.file, 'utf8')).PocketVoice, 'lola');
+  assert.throws(() => validateSettings({ ...defaults, PocketVoice: 'alba' }), /voz válida/);
+});
+
 test('speech jobs send the selected Pocket voice and managed executable', t => {
   const { root, module, resources, calls } = fixture(t);
   const executable = path.join(resources.pocketDirectory, 'pocket-tts.exe');
   fs.mkdirSync(resources.pocketDirectory, { recursive: true });
   fs.writeFileSync(executable, 'fixture');
-  module.preview('Hola', { ...defaults, Engine: 'PocketTTS', PocketVoice: 'alba' });
+  module.preview('Hola', { ...defaults, Engine: 'PocketTTS', PocketVoice: 'estelle' });
   assert.equal(calls.length, 1);
   const job = JSON.parse(fs.readFileSync(path.join(root, 'data', 'speech.json'), 'utf8'));
-  assert.equal(job.PocketVoice, 'alba');
+  assert.equal(job.PocketVoice, 'estelle');
   assert.equal(job.PocketExe, executable);
 });
 
@@ -134,11 +143,11 @@ test('resource task failure is reported and releases busy state for retry', asyn
 
 test('Pocket preparation activates the engine after verifying the selected voice', async t => {
   const { resources, settings, processes } = fixture(t);
-  settings.save({ ...settings.read(), PocketVoice: 'alba', Volume: 63 });
+  settings.save({ ...settings.read(), PocketVoice: 'estelle', Volume: 63 });
   let runs = 0;
   processes.run = async (_command, args, line) => {
     assert.equal(path.basename(args[args.indexOf('-File') + 1]), 'install-pocket.ps1');
-    assert.equal(args[args.indexOf('-Voice') + 1], 'alba');
+    assert.equal(args[args.indexOf('-Voice') + 1], 'estelle');
     const staging = args[args.indexOf('-Staging') + 1];
     if (++runs === 1) {
       line('download');
@@ -151,7 +160,7 @@ test('Pocket preparation activates the engine after verifying the selected voice
   assert.equal(resources.error, null);
   assert.equal(resources.state().pocketInstalled, true);
   assert.equal(settings.read().Engine, 'PocketTTS');
-  assert.equal(settings.read().PocketVoice, 'alba');
+  assert.equal(settings.read().PocketVoice, 'estelle');
   assert.equal(settings.read().Volume, 63);
   assert.equal(resources.configured.Engine, 'PocketTTS');
   await resources.installPocket();

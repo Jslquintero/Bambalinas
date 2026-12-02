@@ -261,7 +261,7 @@ test('direct module routes survive a fresh mount and TikTok connects from the na
    state.tts.resources.configured={id:1,Engine:'PocketTTS',PocketVoice:'lola'};
    stream.onmessage({data:JSON.stringify(state)});
    await until(()=>Array.from(window.document.querySelectorAll('select')).some(select=>select.value==='PocketTTS'));
-   const voice=Array.from(window.document.querySelectorAll('select')).find(select=>Array.from(select.options).some(option=>option.value==='alba'));
+   const voice=Array.from(window.document.querySelectorAll('select')).find(select=>Array.from(select.options).some(option=>option.value==='estelle'));
    assert.equal(voice.value,'lola');
    assert.ok(!Array.from(window.document.querySelectorAll('option')).some(option=>option.value==='Piper'));
   }

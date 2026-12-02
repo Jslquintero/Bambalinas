@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AudioLines, Library, ListFilter, Mic, Pause, Play, RefreshCw, Save, SkipForward, Square, Trash2, Volume2 } from 'lucide-react';
-import { migrateVoiceEngine, pocketVoices } from '../../../shared/pocket-voices.js';
+import { migratePocketVoice, migrateVoiceEngine, pocketVoices } from '../../../shared/pocket-voices.js';
 import { defaultBlocked } from '../../../shared/blocked-words.js';
 import { downloadFile } from '../lib/download-file';
 import { DownloadButton } from './ui/download-button';
@@ -38,6 +38,7 @@ export function VoiceStudio({ state, api, notice }) {
    if(!data||typeof data!=='object'||Array.isArray(data)) throw new Error('El archivo debe contener una configuración válida.');
    const next={...state.settings,...Object.fromEntries(Object.keys(state.settings).filter(key=>Object.hasOwn(data,key)).map(key=>[key,data[key]]))};
    next.Engine=migrateVoiceEngine(next.Engine);
+   next.PocketVoice=migratePocketVoice(next.PocketVoice);
    if(await api('settings',next)){setSettings(next);setDirty(false);notice('Configuración importada y guardada.');}
   } catch(error){notice(error.message,{type:'error'});}
  };

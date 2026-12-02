@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { defaultPocketVoice, migrateVoiceEngine, pocketVoices } from '../shared/pocket-voices.js';
+import { defaultPocketVoice, migratePocketVoice, migrateVoiceEngine, pocketVoices } from '../shared/pocket-voices.js';
 import { defaultBlocked } from '../shared/blocked-words.js';
 
 export const defaults = { Username: '', Command: '!', ReadAll: false, Engine: 'Windows', Voice: '', PocketVoice: defaultPocketVoice, Speed: 1, Volume: 80, Cooldown: 8, MaxLength: 200, Blocked: [...defaultBlocked], TimeoutOnBlocked: true, TimeoutMinutes: 10, Enabled: true, AudioDevice: '', MaxQueue: 50, BlockLinks: true, BlockedUsers: [] };
@@ -35,7 +35,12 @@ export class SettingsStore {
       if (legacyFile && fs.existsSync(legacyFile)) fs.copyFileSync(legacyFile, this.file);
       else this.save({ ...defaults, Engine: engine });
     }
-    this.current = validateSettings(JSON.parse(fs.readFileSync(this.file, 'utf8').replace(/^\uFEFF/, '')));
+    const saved = JSON.parse(fs.readFileSync(this.file, 'utf8').replace(/^\uFEFF/, ''));
+    const migrated = saved && typeof saved === 'object' && !Array.isArray(saved)
+      ? { ...saved, PocketVoice: migratePocketVoice(saved.PocketVoice) }
+      : saved;
+    this.current = validateSettings(migrated);
+    if (migrated?.PocketVoice !== saved?.PocketVoice) this.save(this.current);
   }
   read() { return structuredClone(this.current); }
   save(input) {
