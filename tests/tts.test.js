@@ -9,6 +9,7 @@ import { defaults, SettingsStore, validateSettings } from '../backend/settings.j
 import { TTSModule, filterText, speechText } from '../backend/modules/tts.js';
 import { defaultBlocked } from '../shared/blocked-words.js';
 import { TTSResources } from '../backend/modules/tts-resources.js';
+import { groupVoicesByGender, pocketVoices, voiceGender } from '../shared/pocket-voices.js';
 
 const testsDir = path.dirname(fileURLToPath(import.meta.url));
 function fixture(t, extra = {}) {
@@ -128,6 +129,17 @@ test('legacy Piper settings migrate without requiring an old executable or model
   assert.ok(!Object.hasOwn(migrated, 'PiperExe'));
 });
 
+test('voices carry gender metadata and are grouped for the picker', () => {
+  assert.ok(pocketVoices.every(voice => voice.gender === 'female' || voice.gender === 'male'));
+  const groups = groupVoicesByGender(pocketVoices);
+  assert.deepEqual(groups.map(group => group.label), ['Femeninas', 'Masculinas', 'Otras voces']);
+  assert.deepEqual(groups[0].voices.map(voice => voice.id), ['lola', 'caro_davy', 'estelle']);
+  assert.deepEqual(groups[1].voices.map(voice => voice.id), ['bill_boerst', 'giovanni', 'javert', 'marius', 'peter_yearsley', 'stuart_bell']);
+  assert.deepEqual(groups[2].voices, []);
+  assert.equal(voiceGender({ gender: 'Female' }), 'female');
+  assert.equal(voiceGender({ gender: 'neutral' }), 'other');
+  assert.equal(voiceGender({}), 'other');
+});
 test('voices removed from the catalog fall back to the default on load', t => {
   const { root, settings } = fixture(t);
   fs.writeFileSync(settings.file, JSON.stringify({ ...defaults, PocketVoice: 'alba' }), 'utf8');
