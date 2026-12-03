@@ -7,7 +7,6 @@ import {
   Check,
   Code2,
   Copy,
-  Image,
   LayoutTemplate,
   Paintbrush,
   Pencil,
@@ -48,13 +47,13 @@ import {
 import { socialCardProperties, socialCustomCss } from '../../../modules/social/css';
 import { applySocialWidgetTheme } from '../../../shared/widget-themes';
 import { SocialCssEditor } from './social-css-editor';
-import { SocialFormatSettings, SocialIconSettings, SocialImageSettings, SocialQrSettings, SocialStyleSettings, SocialTextSettings, socialPhotoCovers, socialPhotoLayouts } from './social-channel-design';
+import { SocialFormatSettings, SocialIconSettings, SocialQrSettings, SocialStyleSettings, SocialTextSettings } from './social-channel-design';
 import { SocialPlatformIcon, streamBuddyBars } from './social-icons';
 import './editor-workspace.css';
 import './social-editor.css';
 
 const storage = { key: 'live-studio.social.pending.v1', validate: validateSocial, migrate: migrateSocial, action: 'social/save' };
-const layoutLabel = id => socialLayouts.find(([value]) => value === id)?.[1] ?? 'Tarjeta · completa';
+const layoutLabel = id => socialLayouts.find(([value]) => value === id)?.[1] ?? 'Tarjeta · editorial';
 
 function safeColor(value, fallback) {
   return typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value) ? value : fallback;
@@ -67,10 +66,10 @@ function randomStep(previous, length) {
   return next;
 }
 
-const maxSocialImageBytes = 10 * 1024 * 1024;
+const maxSocialIconBytes = 10 * 1024 * 1024;
 const maxSocialSvgBytes = 3 * 1024 * 1024;
 
-function imageMime(file) {
+function iconMime(file) {
   if (/^image\/(png|jpe?g|webp|gif|svg\+xml)$/i.test(file.type)) return file.type;
   const extension = /\.(png|jpe?g|webp|gif|svg)$/i.exec(file.name)?.[1].toLowerCase();
   if (!extension) return '';
@@ -249,21 +248,17 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
   const settings = resolveSocialDesign(config, channel);
   const layout = settings.layout;
   const flat = Math.max(0, Number(settings.opacity) || 0) <= 0;
-  const imageCover = socialPhotoCovers.includes(layout);
-  const image = socialPhotoLayouts.includes(layout) && (channel.image || settings.image);
   const label = channel.label?.trim();
   const isBuddy = channel.platform === 'streambuddy';
   const qr = channel.platform === 'qr' || isBuddy ? qrUrl(channel) : '';
   const style = Object.fromEntries(Object.entries(socialCardProperties(settings, channel))
     .map(([name, value]) => [name.replace('--social-', '--social-config-'), value]));
-  return <article className={'social-card social-platform-' + (channel.platform || 'custom') + (channel.id === streamBuddyChannelId ? ' social-support-banner' : '') + ' social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
+  return <article className={'social-card social-platform-' + (channel.platform || 'custom') + (channel.id === streamBuddyChannelId ? ' social-support-banner' : '') + ' social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
     aria-label={[label, channel.handle].filter(Boolean).join(', ') || undefined} data-cycle={cycle} data-border-style={settings.borderStyle} data-text-effect={settings.textEffect || 'solid'}>
     <NotificationFontResource family={settings.fontFamily}/>
-    {image && <span className={'social-media' + (imageCover ? ' social-media-background' : '')} aria-hidden="true">
-      <img className={imageCover ? 'social-media-cover' : undefined} src={image} alt="" loading="eager"/>
-      {imageCover && <span className="social-media-scrim"/>}
-    </span>}
     <span className="social-glow" aria-hidden="true"/>
+    <span className="social-sheen" aria-hidden="true"/>
+    <span className="social-rail" aria-hidden="true"><i/></span>
     {qr && <SocialQr url={qr} palette={settings.qrPalette} shape={settings.qrShape} preferredSize={settings.qrSize} buddy={isBuddy}/>}
     {settings.showIcon && (!qr || channel.icon) && <span className="social-icon" data-shape={settings.iconShape}
       data-backdrop={settings.showIconBackdrop ? settings.iconBackdropStyle : 'none'}>
@@ -389,7 +384,7 @@ function ChannelRow({ channel, format, index, count, active, online, locked, onP
 }
 
 function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fonts, api, notice, online,
-  saving, dirty, error, uploading, onClose, onEdit, onDuplicate, onUpload, updateShared, updateDesign, onThemeImport }) {
+  saving, dirty, error, uploading, onClose, onEdit, onDuplicate, onUpload, updateDesign, onThemeImport }) {
   useDialogDismiss(open, onClose);
   const first = useRef(null);
   const [tab, setTab] = useState('network');
@@ -431,7 +426,7 @@ function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fo
       <Tabs value={tab} onValueChange={setTab} className="social-dialog-tabs" data-qr={isQr || undefined}>
         <TabsList aria-label="Ajustes de la red">
           {[
-            ['network', 'Red', Share2], ...(isQr ? [['qr', 'QR', QrCode]] : []), ['format', 'Formato', LayoutTemplate], ['image', 'Imagen', Image],
+            ['network', 'Red', Share2], ...(isQr ? [['qr', 'QR', QrCode]] : []), ['format', 'Formato', LayoutTemplate],
             ['text', 'Texto', Type], ['style', 'Estilo', Paintbrush], ['css', 'CSS', Code2],
           ].map(([value, name, Icon]) => <TabsTrigger key={value} value={value}><Icon size={14} aria-hidden="true"/><span>{name}</span></TabsTrigger>)}
         </TabsList>
@@ -468,11 +463,7 @@ function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fo
           <SocialQrSettings design={design} update={update}/>
         </TabsContent>}
         <TabsContent value="format">
-          <SocialFormatSettings design={design} update={update} openImage={() => setTab('image')}/>
-        </TabsContent>
-        <TabsContent value="image">
-          <SocialImageSettings design={design} channel={channel} label={label} update={update} editChannel={onEdit}
-            updateShared={updateShared} uploading={uploading} onUpload={onUpload} online={online} chooseFormat={() => setTab('format')}/>
+          <SocialFormatSettings design={design} update={update}/>
         </TabsContent>
         <TabsContent value="text">
           <SocialTextSettings design={design} update={update} fonts={fonts} api={api} online={online}/>
@@ -728,29 +719,28 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
     setMobileView('monitor');
   }
 
-  async function uploadImage(file, id = null, field = 'image') {
+  async function uploadIcon(file, id) {
     if (!online || !file || uploadInFlight.current) return;
-    const mime = imageMime(file);
+    const mime = iconMime(file);
     if (!mime) {
       notice('Elige una imagen PNG, JPG, WebP, GIF o SVG.', { type: 'warning' });
       return;
     }
     const isSvg = mime === 'image/svg+xml';
-    if (file.size > (isSvg ? maxSocialSvgBytes : maxSocialImageBytes)) {
+    if (file.size > (isSvg ? maxSocialSvgBytes : maxSocialIconBytes)) {
       notice(file.name + ' supera ' + (isSvg ? '3 MB.' : '10 MB.'), { type: 'warning' });
       return;
     }
     uploadInFlight.current = true;
-    setUploading({ id, field });
+    setUploading({ id, field: 'icon' });
     try {
       const data = await readAsDataUrl(file.slice(0, file.size, mime));
       const result = await api('social/upload', { data }, { throwOnError: true });
       if (!result?.image) throw new Error('No se pudo guardar la imagen');
-      if (id === null) update('image', result.image);
-      else editChannel(id, { [field]: result.image });
-      notice(field === 'icon' ? 'Icono añadido a la red.' : id === null ? 'Imagen compartida cargada.' : 'Foto añadida a la red.');
+      editChannel(id, { icon: result.image });
+      notice('Icono añadido a la red.');
     } catch (error) {
-      notice(error.message || 'No se pudo subir la imagen.', { type: 'error' });
+      notice(error.message || 'No se pudo subir el icono.', { type: 'error' });
     } finally {
       uploadInFlight.current = false;
       setUploading(null);
@@ -858,12 +848,12 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
 
       <ChannelEditorDialog key={editingId} open={Boolean(editing)} channel={editing} config={config}
         count={config.channels.length} cycle={rotation.cycle} progress={rotation.count > 1} fonts={fonts} api={api} notice={notice} online={online}
-        saving={saving} dirty={dirty} error={error} uploading={uploading} updateShared={update} updateDesign={updateDesign}
+        saving={saving} dirty={dirty} error={error} uploading={uploading} updateDesign={updateDesign}
         onThemeImport={theme => { if (editing) setConfig(previous => applySocialWidgetTheme(previous, editing.id, theme)); }}
         onClose={closeChannelEditor}
         onEdit={(id, patch) => patch.platform ? changePlatform(config.channels.find(channel => channel.id === id), patch.platform) : editChannel(id, patch)}
         onDuplicate={duplicateChannel}
-        onUpload={uploadImage}/>
+        onUpload={uploadIcon}/>
       <DeleteChannelDialog channel={removing} count={config.channels.length} locked={!online}
         onCancel={() => setRemovingId(null)} onConfirm={() => removing && removeChannel(removing.id)}/>
       <NetworkPickerDialog open={pickerOpen} available={availablePlatforms} selection={selection} query={pickerQuery} remaining={20 - config.channels.length} locked={!online}

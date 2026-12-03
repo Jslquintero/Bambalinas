@@ -893,106 +893,6 @@
   display: none;
 }
 
-.social-mini-photo-left,
-.social-mini-photo-right {
-  height: 48px;
-  padding: 4px;
-  gap: 4px;
-}
-
-.social-mini-photo-left {
-  flex-direction: row;
-}
-
-.social-mini-photo-right {
-  flex-direction: row-reverse;
-}
-
-.social-mini-photo-left i,
-.social-mini-photo-right i {
-  width: 25px;
-  height: 34px;
-  border-radius: 3px;
-  background: linear-gradient(135deg, #c9c9c2, #a6a6a0);
-}
-
-.social-mini-photo-left b,
-.social-mini-photo-right b {
-  width: 25px;
-  box-shadow: 0 6px #dcdcd6;
-}
-
-.social-mini-photo-left em,
-.social-mini-photo-right em {
-  display: none;
-}
-
-.social-mini-photo-cover {
-  background: linear-gradient(135deg, #aaa9a1, #deded8);
-}
-
-.social-mini-photo-cover i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #ffffff;
-}
-
-.social-mini-photo-cover b {
-  width: 36px;
-  height: 4px;
-  background: #ffffff;
-  box-shadow: 0 6px #ffffff99;
-}
-
-.social-mini-photo-cover em {
-  display: none;
-}
-
-.social-mini-photo-top {
-  flex-wrap: wrap;
-  justify-content: center;
-  align-content: center;
-  gap: 4px;
-}
-
-.social-mini-photo-top i {
-  width: 74%;
-  height: 14px;
-  border-radius: 3px;
-  background: linear-gradient(135deg, #acaba4, #d9d9d1);
-}
-
-.social-mini-photo-top b { width: 46%; }
-.social-mini-photo-top em { display: none; }
-
-.social-mini-photo-caption {
-  align-items: end;
-  background: linear-gradient(165deg, #d9d9d1 22%, #85857d 70%, #54544f);
-}
-
-.social-mini-photo-caption i { width: 9px; height: 9px; background: #fff; }
-.social-mini-photo-caption b { width: 26px; margin-bottom: 2px; background: #fff; }
-.social-mini-photo-caption em { display: none; }
-
-.social-mini-custom {
-  border-style: dashed;
-  justify-content: flex-end;
-}
-
-.social-mini-custom i {
-  position: absolute;
-  left: 8px;
-  bottom: 5px;
-  width: 35%;
-  height: 18px;
-  border-radius: 8px 2px 8px 2px;
-  background: linear-gradient(135deg, #aaa9a1, #deded8);
-}
-
-.social-mini-custom b { position: relative; width: 42%; }
-.social-mini-custom em { display: none; }
-
 .social-range {
   display: flex;
   align-items: center;
@@ -1013,40 +913,7 @@
 
 .social-editor .notification-font-installer .button { justify-self: start; }
 
-/* Foto en el editor de la red */
-.social-channel-media {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px;
-  border: 1px dashed var(--s-border-strong);
-  border-radius: 10px;
-  background: var(--s-surface-2);
-}
-
-.social-channel-media-preview {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 92px;
-  height: 92px;
-  overflow: hidden;
-  border-radius: 10px;
-  background: #10141b;
-  color: #8b94a3;
-}
-
-.social-channel-media-preview.has-image {
-  background: #0b0e13;
-}
-
-.social-channel-media-preview img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
+/* Acciones del icono en el editor de la red */
 .social-channel-media-actions {
   display: grid;
   justify-items: start;
@@ -1667,12 +1534,6 @@
   gap: 9px 10px;
 }
 
-.social-image-format-hint {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-}
-
 .social-settings-subheading {
   padding-top: 10px;
   border-top: 1px solid var(--s-border);
@@ -1775,8 +1636,7 @@
   background: var(--s-surface-2);
 }
 
-.social-dialog-preview-actions,
-.social-format-actions {
+.social-dialog-preview-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -2189,4 +2049,59 @@
   .social-color-field {
     flex-wrap: wrap;
   }
+}
+
+/* =========================================================
+   Miniaturas de formato · reflejan la estética del overlay
+   ========================================================= */
+
+.social-mini {
+  height: 44px;
+  max-width: 84px;
+  border-color: #2b313a;
+  border-radius: 8px;
+  background: linear-gradient(160deg, #1a2028, #0d1116);
+  box-shadow: inset 0 1px 0 #ffffff10;
+}
+
+.social-editor .social-choices button[aria-pressed="true"] .social-mini {
+  border-color: var(--s-text);
+  background: linear-gradient(160deg, #202730, #11151b);
+  box-shadow: inset 0 0 0 1px #ffffff16;
+}
+
+.social-mini i {
+  background: linear-gradient(145deg, #4b5563, #252c35);
+  border: 1px solid #4b5563;
+  box-shadow: 0 0 8px #0006;
+}
+
+.social-mini b { background: #e8eaed; }
+.social-mini em { background: #8d97a5; }
+
+.social-mini-card b,
+.social-mini-slim b,
+.social-mini-banner b,
+.social-mini-ribbon b { box-shadow: 0 6px #8d97a5; }
+
+.social-mini-card em { background: linear-gradient(90deg, #b9f678 60%, #3a4350 60%); }
+
+.social-mini-badge i,
+.social-mini-pill i,
+.social-mini-hero i,
+.social-mini-stacked i {
+  background: linear-gradient(145deg, #596675, #2b333d);
+  border-color: #596675;
+}
+
+.social-mini-announcement i { background: linear-gradient(90deg, #b9f678, #6b4bad); border-color: transparent; }
+.social-mini-announcement b { background: #fff; }
+.social-mini-announcement em { background: #8d97a5; }
+
+.social-mini-banner::before {
+  background: linear-gradient(180deg, #b9f678, #6b4bad);
+}
+
+.social-mini-ribbon::before {
+  background: linear-gradient(180deg, #6b4bad, #b9f678);
 }

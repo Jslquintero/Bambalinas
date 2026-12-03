@@ -25,8 +25,6 @@ export function socialCardProperties(settings, channel) {
   const background = color(settings.background, '#0f1218');
   const accent = color(settings.accent, '#b9f678');
   const shadowColor = color(settings.shadowColor, '#000000');
-  const cover = ['photo-cover', 'photo-caption'].includes(settings.layout);
-  const defaultTextShadow = cover && (channel?.image || settings.image) ? '0 2px 12px #000e, 0 0 3px #000b' : 'none';
   return {
     '--social-width': (Number(settings.width) || 460) + 'px',
     '--social-bg': alpha(background, (Number(settings.opacity) || 0) / 100),
@@ -41,7 +39,7 @@ export function socialCardProperties(settings, channel) {
     '--social-text-effect-color-5': color(settings.textEffectColor5, '#ffd166'),
     '--social-font-family': googleFontStack(settings.fontFamily),
     '--social-text-duration': settings.textAnimationDuration + 'ms',
-    '--social-text-shadow': settings.textShadow ? `0 0.1em 0.4em ${alpha(shadowColor, 0.65)}` : defaultTextShadow,
+    '--social-text-shadow': settings.textShadow ? `0 0.1em 0.4em ${alpha(shadowColor, 0.65)}` : 'none',
     '--social-accent': accent,
     '--social-channel': channelColor,
     '--social-channel-bg': alpha(channelColor, 0.16),
@@ -54,20 +52,6 @@ export function socialCardProperties(settings, channel) {
     '--social-card-bl': (Number(settings.radiusBL) || 0) + 'px',
     '--social-interval': (Number(settings.interval) || 6) + 's',
     '--social-icon-size': (Number(settings.iconSize) || 56) + 'px',
-    '--social-image-width': (Number(settings.imageWidth) || 230) + 'px',
-    '--social-image-height': (Number(settings.imageHeight) || 250) + 'px',
-    '--social-image-gap': (Number(settings.imageGap) || 0) + 'px',
-    '--social-custom-height': (Number(settings.customHeight) || 250) + 'px',
-    '--social-image-x': settings.imagePositionX + '%',
-    '--social-image-y': settings.imagePositionY + '%',
-    '--social-image-fit': settings.imageFit || 'cover',
-    '--social-image-position': `calc(50% + ${Number(settings.imageOffsetX) || 0}%) calc(50% + ${Number(settings.imageOffsetY) || 0}%)`,
-    '--social-image-zoom': (Number(settings.imageZoom) || 100) / 100,
-    '--social-image-radius': (Number(settings.imageRadius) || 0) + 'px',
-    '--social-image-tl': (Number(settings.imageRadiusTL) || 0) + 'px',
-    '--social-image-tr': (Number(settings.imageRadiusTR) || 0) + 'px',
-    '--social-image-br': (Number(settings.imageRadiusBR) || 0) + 'px',
-    '--social-image-bl': (Number(settings.imageRadiusBL) || 0) + 'px',
   };
 }
 
@@ -75,8 +59,8 @@ export function socialCardCss(config = defaultSocial, selectedChannel, includeCu
   const channels = Array.isArray(config.channels) ? config.channels : [];
   const channel = selectedChannel ?? channels.find(item => item.enabled) ?? channels[0] ?? defaultSocial.channels[0];
   const settings = resolveSocialDesign(config, channel);
-  const style = styleNames[settings.style] ?? 'Limpio';
-  const layout = layoutNames[settings.layout] ?? 'Tarjeta · completa';
+  const style = styleNames[settings.style] ?? 'Editorial';
+  const layout = layoutNames[settings.layout] ?? 'Tarjeta · editorial';
   const css = settings.cssEnabled === false ? '/* CSS personalizado desactivado */' : socialCustomCss(settings).trim();
   return [
     `/* Tema visual «${style}» · ${layout} */`,

@@ -24,8 +24,8 @@ test('social validates channel rotations, platforms and safe links', () => {
     position: 'bottom-right',
     random: true,
     channels: [
-      { id: 'ig', platform: 'instagram', label: 'Mi Instagram', handle: '@yo', url: 'https://instagram.com/yo', color: '#e1306c', enabled: true, image: '' },
-      { id: 'tw', platform: 'twitch', label: 'Twitch', handle: 'micanal', url: '', color: '#9146ff', enabled: false, image: '' },
+      { id: 'ig', platform: 'instagram', label: 'Mi Instagram', handle: '@yo', url: 'https://instagram.com/yo', color: '#e1306c', enabled: true },
+      { id: 'tw', platform: 'twitch', label: 'Twitch', handle: 'micanal', url: '', color: '#9146ff', enabled: false },
     ],
   };
   assert.deepEqual(validateSocial(custom), custom);
@@ -116,9 +116,9 @@ test('social accepts new platforms, icon sizes and custom CSS', () => {
     cssEnabled: true,
     cssTemplates: [{ id: 'mi-tema', name: 'Mi tema', css: '.social-card { border-radius: 44px; }' }],
     channels: [
-      { id: 'linkedin', platform: 'linkedin', label: 'LinkedIn', handle: '/yo', url: 'https://linkedin.com/in/yo', color: '#0a66c2', enabled: true, image: '/social-assets/' + 'a'.repeat(64) + '.png' },
-      { id: 'bluesky', platform: 'bluesky', label: 'Bluesky', handle: '@yo', url: '', color: '#1185fe', enabled: false, image: '' },
-      { id: 'dribbble', platform: 'dribbble', label: 'Dribbble', handle: '', url: '', color: '#ea4c89', enabled: true, image: '' },
+      { id: 'linkedin', platform: 'linkedin', label: 'LinkedIn', handle: '/yo', url: 'https://linkedin.com/in/yo', color: '#0a66c2', enabled: true },
+      { id: 'bluesky', platform: 'bluesky', label: 'Bluesky', handle: '@yo', url: '', color: '#1185fe', enabled: false },
+      { id: 'dribbble', platform: 'dribbble', label: 'Dribbble', handle: '', url: '', color: '#ea4c89', enabled: true },
     ],
   };
   assert.deepEqual(validateSocial(personalized), personalized);
@@ -148,15 +148,22 @@ test('social accepts new platforms, icon sizes and custom CSS', () => {
   assert.throws(() => validateSocial({ ...personalized, borderEffect: 'rainbow' }));
   assert.throws(() => validateSocial({ ...personalized, borderOpacity: 101 }));
   assert.throws(() => validateSocial({ ...personalized, borderWidth: 9 }));
-  assert.throws(() => validateSocial({ ...personalized, imageWidth: 79 }));
-  assert.throws(() => validateSocial({ ...personalized, imageHeight: 901 }));
-  assert.throws(() => validateSocial({ ...personalized, imageFit: 'stretch' }));
-  assert.throws(() => validateSocial({ ...personalized, imageCorners: 'diagonal' }));
-  assert.throws(() => validateSocial({ ...personalized, imageOffsetX: 51 }));
-  assert.throws(() => validateSocial({ ...personalized, imageZoom: 99 }));
-  assert.throws(() => validateSocial({ ...personalized, channels: [{ ...personalized.channels[0], image: 'https://example.com/foto.png' }] }));
-  assert.equal(validateSocial({ ...personalized, layout: 'photo-left' }).layout, 'photo-left');
-  assert.equal(validateSocial({ ...personalized, imageCorners: 'custom', imageRadiusTL: 80 }).imageRadiusTL, 80);
+  assert.throws(() => validateSocial({ ...personalized, layout: 'photo-left' }));
+  assert.throws(() => validateSocial({ ...personalized, layout: 'custom' }));
+  const legacy = migrateSocial({
+    ...personalized,
+    layout: 'custom',
+    image: '/social-assets/' + 'b'.repeat(64) + '.png',
+    channels: personalized.channels.map(channel => ({
+      ...channel,
+      image: '/social-assets/' + 'c'.repeat(64) + '.png',
+      design: { imageWidth: 300, imageShadow: true },
+    })),
+  });
+  assert.equal(legacy.layout, 'card');
+  assert.equal(legacy.image, undefined);
+  assert.equal(legacy.channels.find(channel => channel.id === 'linkedin').image, undefined);
+  assert.deepEqual(legacy.channels.find(channel => channel.id === 'linkedin').design, {});
   assert.throws(() => validateSocial({ ...personalized, textShadow: 'yes' }));
   assert.throws(() => validateSocial({ ...personalized, textEffect: 'hologram' }));
   assert.throws(() => validateSocial({ ...personalized, textEffectColor2: 'red' }));
@@ -186,8 +193,8 @@ test('social card CSS reflects the current design and keeps one snippet per visu
   assert.doesNotMatch(socialCardCss(config, channel, false), /outline: 2px solid red/);
 });
 
-test('social stores uploaded photos and rejects external image references', t => {
-  const dataDir = fs.mkdtempSync(path.resolve('tests/scratch-social-photo-'));
+test('social stores uploaded icons and migrates legacy photo layouts', t => {
+  const dataDir = fs.mkdtempSync(path.resolve('tests/scratch-social-icon-'));
   const module = createSocialModule({ dataDir, changed() {}, log() {} });
   t.after(() => { module.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=';
@@ -195,23 +202,19 @@ test('social stores uploaded photos and rejects external image references', t =>
   assert.match(upload.image, /^\/social-assets\/[a-f0-9]{64}\.png$/);
   assert.equal(module.assets.read(upload.image.split('/').pop()).mime, 'image/png');
   const config = module.state().config;
-  const channels = config.channels.map((channel, index) => index === 1 ? { ...channel, image: upload.image } : channel);
-  module.save({ ...config, channels, layout: 'photo-left' });
-  assert.equal(module.state().config.channels[1].image, upload.image);
-  assert.throws(() => module.save({ ...config, channels: [{ ...channels[1], image: 'https://example.com/foto.png' }] }), /Foto de red inválida/);
-  assert.throws(() => module.save({ ...config, channels: [{ ...channels[1], image: '/social-assets/no-existe.png' }] }), /Foto de red inválida/);
-  const customChannel = { ...config.channels[1], platform: 'custom', icon: upload.image };
-  const custom = { ...config, channels: [customChannel], layout: 'custom', image: upload.image, imagePositionY: 100, cornerStyle: 'custom', radiusTR: 0 };
-  module.save(custom);
+  const channels = config.channels.map((channel, index) => index === 1 ? { ...channel, icon: upload.image } : channel);
+  module.save({ ...config, channels, layout: 'photo-left', image: upload.image, imagePositionY: 90 });
+  assert.equal(module.state().config.channels[1].icon, upload.image);
+  assert.equal(module.state().config.layout, 'card');
+  assert.equal(module.state().config.image, undefined);
+  assert.equal(module.state().config.imagePositionY, undefined);
+  assert.throws(() => module.save({ ...config, channels: [{ ...channels[1], icon: 'https://example.com/icono.png' }] }), /Icono de red inválido/);
+  assert.throws(() => module.save({ ...config, channels: [{ ...channels[1], icon: '/social-assets/no-existe.png' }] }), /Icono de red inválido/);
   const reopened = createSocialModule({ dataDir });
   t.after(() => reopened.close());
-  assert.equal(reopened.state().config.image, upload.image);
   assert.equal(reopened.state().config.channels[1].icon, upload.image);
-  assert.equal(reopened.state().config.imagePositionY, 100);
-  assert.equal(reopened.state().config.radiusTR, 0);
-  assert.throws(() => module.save({ ...custom, image: 'https://example.com/foto.png' }), /Foto de red inválida/);
-  assert.throws(() => module.save({ ...custom, channels: [{ ...customChannel, icon: 'https://example.com/icono.png' }] }), /Icono de red inválido/);
-  assert.throws(() => module.save({ ...custom, imagePositionY: 101 }), /imagePositionY/);
+  assert.equal(reopened.state().config.channels.length, 4);
+  assert.equal(reopened.state().error, '');
 });
 
 test('social saves rotations atomically and restores them after restart', t => {
@@ -242,7 +245,7 @@ test('social saves rotations atomically and restores them after restart', t => {
     channels: defaultSocial.channels.map((channel, index) => ({
       ...channel,
       handle: '@canal' + index,
-      ...(index === 1 ? { layout: 'photo-right', design: { width: 620, imageFit: 'contain', customCss: {} } } : {}),
+      ...(index === 1 ? { layout: 'pill', design: { width: 620, customCss: {} } } : {}),
     })),
   };
   const before = module.state().revision;
@@ -268,7 +271,7 @@ test('social saves rotations atomically and restores them after restart', t => {
   assert.equal(reopened.state().config.fontFamily, design.fontFamily);
   assert.equal(reopened.state().config.position, 'top-right');
   assert.equal(reopened.state().config.layoutMode, undefined);
-  assert.equal(resolveSocialLayout(reopened.state().config, reopened.state().config.channels[1]), 'photo-right');
+  assert.equal(resolveSocialLayout(reopened.state().config, reopened.state().config.channels[1]), 'pill');
   assert.equal(resolveSocialDesign(reopened.state().config, reopened.state().config.channels[1]).width, 620);
   assert.equal(resolveSocialDesign(reopened.state().config, reopened.state().config.channels[0]).width, defaultSocial.width);
   assert.equal(reopened.state().config.channels.length, 4);

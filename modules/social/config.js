@@ -16,7 +16,6 @@ export function streamBuddyChannel(enabled = true) {
     url: streamBuddyUrl,
     color: '#171716',
     enabled: enabled !== false,
-    image: '',
     layout: 'card',
     design: {
       heading: 'APOYA EL PROYECTO',
@@ -43,7 +42,6 @@ export function streamBuddyChannel(enabled = true) {
       showHandle: true,
       showUrl: false,
       textShadow: false,
-      imageShadow: false,
     },
   };
 }
@@ -149,56 +147,43 @@ export const socialBorderEffects = [
   ['glow', 'RGB con brillo'],
 ];
 
-export const socialImageFits = [
-  ['cover', 'Rellenar y recortar'],
-  ['contain', 'Mostrar completa'],
-];
-
-export const socialImageCorners = [
-  ['all', 'Todas'],
-  ['none', 'Ninguna'],
-  ['top', 'Superiores'],
-  ['bottom', 'Inferiores'],
-  ['left', 'Izquierdas'],
-  ['right', 'Derechas'],
-  ['custom', 'Personalizadas'],
-];
-
 export const socialStyles = [
-  ['clean', 'Limpio'],
+  ['clean', 'Editorial'],
   ['neon', 'Neón'],
   ['glass', 'Cristal'],
-  ['soft', 'Suave'],
+  ['soft', 'Seda'],
   ['retro', 'Retro'],
   ['aurora', 'Aurora'],
   ['holo', 'Holográfico'],
   ['noir', 'Noir'],
   ['outline', 'Contorno'],
   ['candy', 'Pastel'],
-  ['matrix', 'Matrix'],
+  ['matrix', 'Terminal'],
 ];
 
 export const socialLayouts = [
-  ['card', 'Tarjeta · completa'],
-  ['hero', 'Destacada'],
-  ['minimal', 'Mínima'],
-  ['slim', 'Compacta'],
+  ['card', 'Tarjeta · editorial'],
+  ['hero', 'Nombre grande'],
+  ['minimal', 'Línea limpia'],
+  ['slim', 'Compacta · barra'],
   ['pill', 'Píldora'],
-  ['badge', 'Insignia'],
-  ['photo-left', 'Lower third · foto izquierda'],
-  ['photo-right', 'Lower third · foto derecha'],
-  ['photo-cover', 'Lower third · foto completa'],
-  ['photo-top', 'Lower third · foto superior'],
-  ['photo-caption', 'Lower third · pie sobre foto'],
-  ['custom', 'Tarjeta personalizada'],
-  ['stacked', 'Vertical'],
-  ['banner', 'Franja'],
-  ['announcement', 'Anuncio'],
-  ['ticker', 'Ticker'],
-  ['ribbon', 'Cinta'],
+  ['badge', 'Insignia · sello'],
+  ['stacked', 'Vertical · sello'],
+  ['banner', 'Franja · acento'],
+  ['announcement', 'Titular · subrayado'],
+  ['ticker', 'Ticker · directo'],
+  ['ribbon', 'Cinta · diagonal'],
 ];
 
 const socialLayoutIds = new Set(socialLayouts.map(([id]) => id));
+
+// Formatos antiguos con foto: se convierten a la tarjeta de iconos al migrar.
+const removedSocialLayouts = new Set(['photo-left', 'photo-right', 'photo-cover', 'photo-top', 'photo-caption', 'custom']);
+const removedSocialImageKeys = [
+  'image', 'customHeight', 'imagePositionX', 'imagePositionY', 'imageWidth', 'imageHeight',
+  'imageGap', 'imageFit', 'imageOffsetX', 'imageOffsetY', 'imageZoom', 'imageRadius',
+  'imageCorners', 'imageRadiusTL', 'imageRadiusTR', 'imageRadiusBR', 'imageRadiusBL', 'imageShadow',
+];
 
 export function resolveSocialLayout(config, channel) {
   return channel?.layout ?? config?.layout ?? defaultSocial.layout;
@@ -218,9 +203,9 @@ export function socialPlatform(id) {
 
 const socialAssetPath = /^\/social-assets\/[a-f0-9]{64}\.(png|gif|jpg|webp|svg)$/;
 
-function validateSocialImage(image, error = 'Foto de red inválida') {
-  if (typeof image !== 'string' || (image && !socialAssetPath.test(image))) throw new Error(error);
-  return image;
+function validateSocialIcon(icon, error = 'Icono de red inválido') {
+  if (typeof icon !== 'string' || (icon && !socialAssetPath.test(icon))) throw new Error(error);
+  return icon;
 }
 
 export const defaultSocial = {
@@ -228,9 +213,9 @@ export const defaultSocial = {
   heading: 'SÍGUEME EN',
   channels: [
     streamBuddyChannel(),
-    { id: 'instagram', platform: 'instagram', label: 'Instagram', handle: '@tuusuario', url: '', color: '#e1306c', enabled: true, image: '' },
-    { id: 'tiktok', platform: 'tiktok', label: 'TikTok', handle: '@tuusuario', url: '', color: '#25f4ee', enabled: true, image: '' },
-    { id: 'youtube', platform: 'youtube', label: 'YouTube', handle: '@tucanal', url: '', color: '#ff0033', enabled: true, image: '' },
+    { id: 'instagram', platform: 'instagram', label: 'Instagram', handle: '@tuusuario', url: '', color: '#e1306c', enabled: true },
+    { id: 'tiktok', platform: 'tiktok', label: 'TikTok', handle: '@tuusuario', url: '', color: '#25f4ee', enabled: true },
+    { id: 'youtube', platform: 'youtube', label: 'YouTube', handle: '@tucanal', url: '', color: '#ff0033', enabled: true },
   ],
   interval: 6,
   autoHide: false,
@@ -271,24 +256,6 @@ export const defaultSocial = {
   qrSize: 160,
   qrPalette: 'classic',
   qrShape: 'square',
-  image: '',
-  customHeight: 250,
-  imagePositionX: 50,
-  imagePositionY: 50,
-  imageWidth: 230,
-  imageHeight: 250,
-  imageGap: 18,
-  imageFit: 'cover',
-  imageOffsetX: 0,
-  imageOffsetY: 0,
-  imageZoom: 100,
-  imageRadius: 20,
-  imageCorners: 'all',
-  imageRadiusTL: 20,
-  imageRadiusTR: 20,
-  imageRadiusBR: 20,
-  imageRadiusBL: 20,
-  imageShadow: true,
   textShadow: false,
   textEffect: 'solid',
   textEffectColor: '#ffffff',
@@ -306,6 +273,8 @@ export function migrateSocial(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
   const next = { ...input };
   delete next.layoutMode;
+  for (const key of removedSocialImageKeys) delete next[key];
+  if (removedSocialLayouts.has(next.layout)) next.layout = defaultSocial.layout;
   if (typeof next.iconSize === 'number' && (next.iconSize < 24 || next.iconSize > 96)) next.iconSize = defaultSocial.iconSize;
   if (typeof next.customCss === 'string') {
     const style = socialStyles.some(([id]) => id === next.style) ? next.style : 'clean';
@@ -314,7 +283,20 @@ export function migrateSocial(input) {
   if (next.cssEnabled === undefined) next.cssEnabled = true;
   if (Array.isArray(next.channels)) {
     const previous = next.channels.find(channel => channel && typeof channel === 'object' && channel.id === streamBuddyChannelId);
-    const rest = next.channels.filter(channel => !(channel && typeof channel === 'object' && channel.id === streamBuddyChannelId));
+    const rest = next.channels
+      .filter(channel => !(channel && typeof channel === 'object' && channel.id === streamBuddyChannelId))
+      .map(channel => {
+        if (!channel || typeof channel !== 'object' || Array.isArray(channel)) return channel;
+        const migrated = { ...channel };
+        delete migrated.image;
+        if (removedSocialLayouts.has(migrated.layout)) delete migrated.layout;
+        if (migrated.design && typeof migrated.design === 'object' && !Array.isArray(migrated.design)) {
+          const design = { ...migrated.design };
+          for (const key of removedSocialImageKeys) delete design[key];
+          migrated.design = design;
+        }
+        return migrated;
+      });
     // El banner de apoyo siempre existe y va primero; solo se conserva su estado de activación.
     if (rest.length < 20) next.channels = [streamBuddyChannel(previous?.enabled !== false), ...rest];
   }
@@ -352,7 +334,7 @@ function validateSocialDesign(value) {
   }
   result.qrPalette = value.qrPalette;
   result.qrShape = value.qrShape;
-  for (const key of ['showIcon', 'showIconBackdrop', 'showLabel', 'showHandle', 'showUrl', 'textShadow', 'imageShadow']) {
+  for (const key of ['showIcon', 'showIconBackdrop', 'showLabel', 'showHandle', 'showUrl', 'textShadow']) {
     if (typeof value[key] !== 'boolean') throw new Error('Estado inválido');
     result[key] = value[key];
   }
@@ -379,10 +361,6 @@ function validateSocialDesign(value) {
   result.cornerStyle = value.cornerStyle;
   if (!socialBorderEffects.some(([id]) => id === value.borderEffect)) throw new Error('Efecto de borde inválido');
   result.borderEffect = value.borderEffect;
-  if (!socialImageFits.some(([id]) => id === value.imageFit)) throw new Error('Encuadre de foto inválido');
-  result.imageFit = value.imageFit;
-  if (!socialImageCorners.some(([id]) => id === value.imageCorners)) throw new Error('Esquinas de foto inválidas');
-  result.imageCorners = value.imageCorners;
   if (typeof value.heading !== 'string' || value.heading.length > 40 || /[\r\n]/.test(value.heading)) throw new Error('El texto superior debe tener hasta 40 caracteres en una línea');
   result.heading = value.heading.trim();
   for (const [key, min, max] of [
@@ -390,11 +368,6 @@ function validateSocialDesign(value) {
     ['textAnimationDuration', 100, 2000],
     ['borderOpacity', 0, 100], ['borderWidth', 0, 8], ['radius', 0, 80],
     ['radiusTL', 0, 80], ['radiusTR', 0, 80], ['radiusBR', 0, 80], ['radiusBL', 0, 80],
-    ['customHeight', 80, 900], ['imagePositionX', 0, 100], ['imagePositionY', 0, 100],
-    ['imageWidth', 80, 900], ['imageHeight', 80, 900], ['imageGap', 0, 64],
-    ['imageOffsetX', -50, 50], ['imageOffsetY', -50, 50], ['imageZoom', 100, 200],
-    ['imageRadius', 0, 120], ['imageRadiusTL', 0, 120], ['imageRadiusTR', 0, 120],
-    ['imageRadiusBR', 0, 120], ['imageRadiusBL', 0, 120],
   ]) {
     if (!Number.isInteger(value[key]) || value[key] < min || value[key] > max) throw new Error('Valor inválido: ' + key);
     result[key] = value[key];
@@ -421,7 +394,6 @@ export function validateSocial(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Configuración inválida');
   const value = { ...defaultSocial, ...input };
   const result = validateSocialDesign(value);
-  result.image = validateSocialImage(value.image);
   for (const key of ['enabled', 'showProgress', 'random', 'autoHide']) {
     if (typeof value[key] !== 'boolean') throw new Error('Estado inválido');
     result[key] = value[key];
@@ -459,8 +431,7 @@ export function validateSocial(input) {
     if (typeof handle !== 'string' || handle.trim().length > 80 || /[\r\n]/.test(handle)) throw new Error('El usuario debe tener hasta 80 caracteres');
     const color = channel.color === undefined || channel.color === null ? platform.color : channel.color;
     if (typeof color !== 'string' || !/^#[a-f0-9]{6}$/i.test(color)) throw new Error('Color de red inválido');
-    const image = validateSocialImage(channel.image ?? '');
-    const icon = validateSocialImage(channel.icon ?? '', 'Icono de red inválido');
+    const icon = validateSocialIcon(channel.icon ?? '');
     if (channel.layout !== undefined && !socialLayoutIds.has(channel.layout)) throw new Error('Formato de red inválido');
     let design;
     if (channel.design !== undefined) {
@@ -476,7 +447,6 @@ export function validateSocial(input) {
       url: validateUrl(channel.url),
       color,
       enabled: channel.enabled === undefined ? true : channel.enabled,
-      image,
       ...(icon ? { icon } : {}),
       ...(channel.layout === undefined ? {} : { layout: channel.layout }),
       ...(design && Object.keys(design).length ? { design } : {}),

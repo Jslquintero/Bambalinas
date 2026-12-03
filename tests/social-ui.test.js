@@ -237,7 +237,7 @@ test('Social Media Rotator leaves the card title empty when the visible name is 
 test('Social Media Rotator preserves per-network formats and shows the same card in both previews', async t => {
   const { window, requests, publish } = await mount(t, '/social');
   const css = '.social-stage { justify-content: center; } .social-card { outline: 2px solid red; }';
-  const config = { ...defaultSocial, layout: 'slim', interval: 2, position: 'top-right', image: uploadedSvg, customCss: { clean: css } };
+  const config = { ...defaultSocial, layout: 'slim', interval: 2, position: 'top-right', customCss: { clean: css } };
   publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
     tools: { layout: {}, ads: {}, social: { config, revision: 10 } },
@@ -255,11 +255,11 @@ test('Social Media Rotator preserves per-network formats and shows the same card
   disableAutoplay.click();
   const editor = await openEditor(doc, 'Formato', 'TikTok');
   assert.equal(field(editor, 'Aplicar diseño a'), undefined);
-  const choice = [...editor.querySelectorAll('.social-choices button')].find(button => button.textContent.includes('pie sobre foto'));
+  const choice = [...editor.querySelectorAll('.social-choices button')].find(button => button.textContent.includes('Insignia'));
   choice.click();
   change(field(editor, 'Posición en pantalla'), 'bottom-center');
   const modalPreview = dialog().querySelector('.social-preview');
-  await until(() => monitor().querySelector('.social-stage.bottom-center .social-layout-photo-caption'));
+  await until(() => monitor().querySelector('.social-stage.bottom-center .social-layout-badge'));
   const previewCard = preview => preview.querySelector('.social-card');
   assert.equal(previewCard(modalPreview).outerHTML, previewCard(monitor()).outerHTML);
   for (const preview of [monitor(), modalPreview]) {
@@ -268,14 +268,14 @@ test('Social Media Rotator preserves per-network formats and shows the same card
     assert.ok(preview.querySelector('style').textContent.includes(css));
   }
   await selectEditorTab(editor, 'CSS');
-  assert.match(doc.querySelector('.social-css-current').textContent, /pie sobre foto/);
+  assert.match(doc.querySelector('.social-css-current').textContent, /Insignia · sello/);
   const individualCss = '.social-card { outline: 3px solid blue; }';
   const cssField = editor.querySelector('.social-css-input');
   Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(cssField, individualCss);
   cssField.dispatchEvent(new window.Event('input', { bubbles: true }));
   const saves = () => requests.filter(request => request.url === '/api/social/save');
   await until(() => saves().at(-1)?.body.channels[2].design.customCss?.clean === individualCss);
-  assert.equal(saves().at(-1).body.channels[2].layout, 'photo-caption');
+  assert.equal(saves().at(-1).body.channels[2].layout, 'badge');
   assert.equal(saves().at(-1).body.channels[1].layout, undefined);
   assert.deepEqual(saves().at(-1).body.channels[2].design, { position: 'bottom-center', customCss: { clean: individualCss } });
   assert.ok(monitor().querySelector('style').textContent.includes(individualCss));
@@ -291,7 +291,7 @@ test('Social Media Rotator preserves per-network formats and shows the same card
   await until(() => outputDoc.querySelector('.social-layout-slim'));
   assert.ok(outputDoc.querySelector('.social-stage.top-right'));
   assert.match(outputDoc.querySelector('.social-card').textContent, /Instagram/);
-  await until(() => outputDoc.querySelector('.social-layout-photo-caption .social-media-cover'));
+  await until(() => outputDoc.querySelector('.social-layout-badge'));
   assert.ok(outputDoc.querySelector('.social-stage.bottom-center'));
   assert.ok([...outputDoc.querySelectorAll('style')].some(style => style.textContent === individualCss));
   assert.match(outputDoc.querySelector('.social-card').getAttribute('aria-label'), /TikTok/);
@@ -383,71 +383,32 @@ test('Social Media Rotator keeps the channel editor open on a backdrop click aft
   const doc = window.document;
   const dialog = await openEditor(doc, 'Formato');
   assert.ok(![...dialog.querySelectorAll('[role="tab"]')].some(tab => tab.textContent === 'QR'));
-  await selectEditorTab(dialog, 'Imagen');
+  await selectEditorTab(dialog, 'Estilo');
   dialog.parentElement.click();
   await pause();
   assert.equal(doc.querySelector('.social-dialog-editor'), dialog);
-  assert.equal(dialog.querySelector('[role="tab"][aria-selected="true"]').textContent, 'Imagen');
+  assert.equal(dialog.querySelector('[role="tab"][aria-selected="true"]').textContent, 'Estilo');
 
   window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await until(() => !doc.querySelector('.social-dialog-editor'));
 });
 
-test('Social Media Rotator uploads SVG artwork for the custom card and applies the layout in the output', async t => {
-  const { window, requests, publish } = await mount(t, '/social');
+test('Social Media Rotator only offers icon formats and keeps icon uploads', async t => {
+  const { window, publish } = await mount(t, '/social');
   publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
     tools: { layout: {}, ads: {}, social: { config: structuredClone(defaultSocial), revision: 10 } },
   });
   const doc = window.document;
+  assert.equal(socialLayouts.some(([id]) => id.startsWith('photo-') || id === 'custom'), false);
   const dialog = await openEditor(doc, 'Formato');
-  const choose = label => [...doc.querySelectorAll('.social-choices button')].find(button => button.textContent.includes(label));
-  choose('Tarjeta personalizada').click();
-  await until(() => dialog.querySelector('.social-format-actions button'));
-  dialog.querySelector('.social-format-actions button').click();
-  const imageScope = () => [...dialog.querySelectorAll('label')].find(label => label.textContent === 'Archivo de imagen para')?.control;
-  await until(imageScope);
-  imageScope().value = 'shared';
-  imageScope().dispatchEvent(new window.Event('change', { bubbles: true }));
-  await until(() => doc.querySelector('[aria-label="Seleccionar imagen compartida o SVG"]'));
-  const upload = doc.querySelector('[aria-label="Seleccionar imagen compartida o SVG"]');
-  const svg = new window.File(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"/>'], 'diseño.svg');
-  Object.defineProperty(upload, 'files', { value: [svg] });
-  upload.dispatchEvent(new window.Event('change', { bubbles: true }));
-  await until(() => doc.querySelector('.social-preview .social-media img')?.getAttribute('src') === uploadedSvg);
-  assert.match(requests.find(request => request.url === '/api/social/upload').body.data, /^data:image\/svg\+xml;base64,/);
-
-  const setNumber = (input, value) => {
-    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, value);
-    input.dispatchEvent(new window.Event('input', { bubbles: true }));
-  };
-  setNumber(doc.querySelector('.social-range input'), '83');
-  await selectEditorTab(dialog, 'Estilo');
-  choose('Por esquina').click();
-  await until(() => doc.querySelector('.social-preview .social-corners-custom'));
-  const corner = [...doc.querySelectorAll('.field')].find(field => field.querySelector('label')?.textContent === 'Superior izquierda · px');
-  setNumber(corner.querySelector('input'), '38');
-  await until(() => requests.some(({ url, body }) => url === '/api/social/save'
-    && body.image === uploadedSvg && body.channels[1].design?.imagePositionX === 83 && body.channels[1].design.radiusTL === 38));
-
-  const saved = requests.filter(({ url }) => url === '/api/social/save').at(-1).body;
-  const output = await mount(t, '/?social-output=1');
-  const card = () => output.window.document.querySelector('.social-card');
-  const state = { tools: { social: { config: saved } } };
-  output.publish(state);
-  await until(() => card()?.classList.contains('social-layout-custom'));
-  assert.equal(configuredValue(card(), 'image-x'), '83%');
-  assert.equal(configuredValue(card(), 'card-tl'), '38px');
-  assert.equal(card().querySelector('.social-media img').getAttribute('src'), uploadedSvg);
-
-  state.tools.social.config = {
-    ...saved,
-    channels: saved.channels.map((channel, index) => index === 1 ? { ...channel, layout: 'photo-caption', design: { ...channel.design, imageCorners: 'custom', imageRadiusBR: 64 } } : channel),
-  };
-  output.publish(state);
-  await until(() => card()?.classList.contains('social-layout-photo-caption'));
-  assert.equal(configuredValue(card(), 'image-br'), '64px');
-  assert.equal(card().querySelector('.social-media-background .social-media-cover').getAttribute('src'), uploadedSvg);
+  assert.equal([...dialog.querySelectorAll('[role="tab"]')].some(tab => tab.textContent === 'Imagen'), false);
+  assert.equal(dialog.querySelector('.social-mini-photo-left'), null);
+  assert.equal(dialog.querySelectorAll('.social-mini').length, socialLayouts.length);
+  assert.equal(doc.querySelector('.social-preview .social-media'), null);
+  assert.equal(doc.querySelector('[aria-label="Seleccionar imagen para el icono"]'), null);
+  await selectEditorTab(dialog, 'Red');
+  assert.ok(dialog.querySelector('[aria-label="Seleccionar imagen para el icono"]'));
 });
 
 test('Social Media Rotator applies the layout selection and text shadow to the card', async t => {
@@ -739,7 +700,7 @@ test('Social Media Rotator uses a website favicon unless a custom icon is upload
     await until(saved);
     const config = saved().body;
     const channel = config.channels.find(item => item.platform === platform);
-    assert.equal(channel.image, '');
+    assert.equal(channel.icon, uploadedSvg);
     const publishOutput = channel => output.publish({ tools: { social: { config: { ...config, channels: [channel] } } } });
     publishOutput(channel);
     await until(() => outputCard()?.textContent.includes(name));

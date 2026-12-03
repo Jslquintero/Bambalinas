@@ -139,7 +139,7 @@ const specs = {
     styleLabels: styleLabels(socialStyles),
     styleKey: 'style',
     defaultStyle: 'clean',
-    appearance: ['layout', 'style', 'animation', 'textAnimation', 'textAnimationDuration', 'fontFamily', 'width', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'borderStyle', 'borderWidth', 'borderEffect', 'cornerStyle', 'radius', 'radiusTL', 'radiusTR', 'radiusBR', 'radiusBL', 'showIcon', 'showIconBackdrop', 'iconShape', 'iconBackdropStyle', 'showLabel', 'showHandle', 'showUrl', 'iconSize', 'qrSize', 'qrPalette', 'qrShape', 'customHeight', 'imagePositionX', 'imagePositionY', 'imageWidth', 'imageHeight', 'imageGap', 'imageFit', 'imageOffsetX', 'imageOffsetY', 'imageZoom', 'imageRadius', 'imageCorners', 'imageRadiusTL', 'imageRadiusTR', 'imageRadiusBR', 'imageRadiusBL', 'imageShadow', 'textShadow', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'shadowColor'],
+    appearance: ['layout', 'style', 'animation', 'textAnimation', 'textAnimationDuration', 'fontFamily', 'width', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'borderStyle', 'borderWidth', 'borderEffect', 'cornerStyle', 'radius', 'radiusTL', 'radiusTR', 'radiusBR', 'radiusBL', 'showIcon', 'showIconBackdrop', 'iconShape', 'iconBackdropStyle', 'showLabel', 'showHandle', 'showUrl', 'iconSize', 'qrSize', 'qrPalette', 'qrShape', 'textShadow', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'shadowColor'],
     validate: validateSocial,
     validateAppearance: value => validateSocial({ ...defaultSocial, ...value }),
   },

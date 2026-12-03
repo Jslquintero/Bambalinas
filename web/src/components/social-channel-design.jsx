@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { ImagePlus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button, Input, Select } from './ui';
 import { FilePicker } from './ui/file-picker';
 import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
@@ -7,13 +6,11 @@ import { TextEffectSettings } from './text-effects';
 import { googleFontOptions, NotificationFonts } from './notification-fonts';
 import {
   socialAnimations, socialTextAnimations, socialPositions, socialLayouts, socialStyles,
-  socialBorderStyles, socialCornerStyles, socialBorderEffects, socialImageFits, socialImageCorners, socialQrPalettes, socialQrShapes,
+  socialBorderStyles, socialCornerStyles, socialBorderEffects, socialQrPalettes, socialQrShapes,
   socialIconShapes, socialIconBackdropStyles,
 } from '../../../modules/social/config';
 
-const socialImageAccept = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg';
-export const socialPhotoCovers = ['photo-cover', 'photo-caption'];
-export const socialPhotoLayouts = ['photo-left', 'photo-right', 'photo-top', 'custom', ...socialPhotoCovers];
+const socialIconAccept = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg';
 
 const qrPaletteOptions = socialQrPalettes.map(({ id, name }) => [id, name]);
 
@@ -43,7 +40,7 @@ function CornerSettings({ prefix, max, design, update }) {
     settings={design} update={update}/>;
 }
 
-export function SocialFormatSettings({ design, update, openImage }) {
+export function SocialFormatSettings({ design, update }) {
   return <>
     <fieldset className="social-choices">
       <legend>Formato de la tarjeta</legend>
@@ -56,11 +53,6 @@ export function SocialFormatSettings({ design, update, openImage }) {
         ))}
       </div>
     </fieldset>
-    {socialPhotoLayouts.includes(design.layout) && <div className="social-format-actions">
-      <Button type="button" variant="outline" size="sm" onClick={openImage}>
-        <ImagePlus size={15}/>Configurar imagen
-      </Button>
-    </div>}
     <div className="social-fields">
       <DesignSelect name="position" label="Posición en pantalla" options={socialPositions} design={design} update={update}/>
       <DesignSelect name="animation" label="Animación de entrada de la tarjeta" options={socialAnimations} design={design} update={update}/>
@@ -91,75 +83,12 @@ export function SocialIconSettings({ channel, uploading, onUpload, onRemove }) {
   return <section className="social-channel-media-actions">
     <h3 className="social-settings-subheading">Icono de la red</h3>
     <FilePicker label={isUploading ? 'Subiendo…' : channel.icon ? 'Cambiar icono' : 'Subir icono'} inputLabel="Seleccionar imagen para el icono"
-      accept={socialImageAccept} disabled={Boolean(uploading)} onFile={file => onUpload(file, channel.id, 'icon')}/>
+      accept={socialIconAccept} disabled={Boolean(uploading)} onFile={file => onUpload(file, channel.id)}/>
     {channel.icon && <Button type="button" variant="ghost" size="sm" disabled={isUploading} onClick={onRemove}>
       <Trash2 size={14}/>Quitar icono
     </Button>}
     <p className="help">PNG, JPG, WebP, GIF o SVG · hasta 10 MB (SVG 3 MB).</p>
   </section>;
-}
-
-export function SocialImageSettings({ design, channel, label, update, editChannel, updateShared, uploading, onUpload, online, chooseFormat }) {
-  const [source, setSource] = useState('channel');
-  const shared = source === 'shared';
-  const image = shared ? design.image : channel.image;
-  const isUploading = uploading?.field === 'image' && uploading.id === (shared ? null : channel.id);
-  const photoLayout = socialPhotoLayouts.includes(design.layout);
-  const cover = socialPhotoCovers.includes(design.layout);
-  const custom = design.layout === 'custom';
-  return <>
-    <Field label="Archivo de imagen para" hint={shared ? 'Se usa como respaldo en las redes sin imagen propia.' : undefined}>{id => (
-      <Select id={id} value={source} onChange={event => setSource(event.target.value)}>
-        <option value="channel">Esta red</option>
-        <option value="shared">Todas las redes · imagen de respaldo</option>
-      </Select>
-    )}</Field>
-    <div className="social-channel-media">
-      <span className={'social-channel-media-preview' + (image ? ' has-image' : '')}>
-        {image ? <img src={image} alt={shared ? 'Imagen de respaldo' : 'Imagen de ' + label}/> : <ImagePlus size={22} aria-hidden="true"/>}
-      </span>
-      <div className="social-channel-media-actions">
-        <FilePicker label={isUploading ? 'Subiendo…' : image ? 'Cambiar imagen' : 'Subir imagen o SVG'}
-          inputLabel={shared ? 'Seleccionar imagen compartida o SVG' : 'Seleccionar foto o SVG de ' + label}
-          accept={socialImageAccept} disabled={!online || Boolean(uploading)} onFile={file => onUpload(file, shared ? null : channel.id)}/>
-        {image && <Button type="button" variant="ghost" size="sm" disabled={isUploading}
-          onClick={() => shared ? updateShared('image', '') : editChannel(channel.id, { image: '' })}>
-          <Trash2 size={14}/>Quitar imagen
-        </Button>}
-        <p className="help">PNG, JPG, WebP, GIF o SVG · hasta 10 MB (SVG 3 MB).</p>
-        {!shared && !image && design.image && <p className="help">Esta red usa la imagen de respaldo.</p>}
-      </div>
-    </div>
-    {photoLayout ? <>
-      <h3 className="social-settings-subheading">Encuadre y esquinas</h3>
-      {custom && <>
-        <NumberSettings fields={[[ 'customHeight', 'Alto de la tarjeta · px', 80, 900 ]]} settings={design} update={update}/>
-        <div className="social-fields">
-          <RangeSetting name="imagePositionX" label="Posición horizontal en la tarjeta" min={0} max={100} unit="%" design={design} update={update}/>
-          <RangeSetting name="imagePositionY" label="Posición vertical en la tarjeta" min={0} max={100} unit="%" design={design} update={update}/>
-        </div>
-      </>}
-      <NumberSettings fields={[
-        ...(cover ? [] : [['imageWidth', 'Ancho de la foto · px', 80, 900]]),
-        ['imageHeight', cover ? 'Alto de la tarjeta · px' : 'Alto de la foto · px', 80, 900],
-        ...(cover || custom ? [] : [['imageGap', 'Separación foto-texto · px', 0, 64]]),
-        ['imageOffsetX', 'Encuadre horizontal · %', -50, 50],
-        ['imageOffsetY', 'Encuadre vertical · %', -50, 50],
-        ['imageZoom', 'Zoom de la foto · %', 100, 200],
-      ]} settings={design} update={update}/>
-      <div className="social-fields">
-        <DesignSelect name="imageFit" label="Encuadre de la foto" options={socialImageFits} design={design} update={update}/>
-        <DesignSelect name="imageCorners" label="Esquinas de la foto" options={socialImageCorners} design={design} update={update}/>
-      </div>
-      {design.imageCorners === 'custom'
-        ? <CornerSettings prefix="imageRadius" max={120} design={design} update={update}/>
-        : design.imageCorners !== 'none' && <NumberSettings fields={[[ 'imageRadius', 'Radio de la foto · px', 0, 120 ]]} settings={design} update={update}/>}
-      <Toggle name="imageShadow" label="Sombra de la foto" settings={design} update={update}/>
-    </> : <div className="social-image-format-hint">
-      <p className="help">Elige un lower third con foto o la tarjeta personalizada para mostrar la imagen.</p>
-      <Button type="button" variant="outline" size="sm" onClick={chooseFormat}>Elegir formato</Button>
-    </div>}
-  </>;
 }
 
 export function SocialTextSettings({ design, update, fonts, api, online }) {
