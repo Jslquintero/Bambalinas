@@ -8,6 +8,7 @@ import {
   defaultIntroOutro,
   introOutroKinds,
   maxIntroOutroCompositions,
+  upgradeXpFlagTheme,
   validateIntroOutroSettings,
 } from '../../shared/intro-outro.js';
 
@@ -44,7 +45,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
 
   const normalizeScene = (kind, scene, now = Date.now()) => {
     if (!scene || typeof scene !== 'object' || Array.isArray(scene)) throw new Error('Escena inválida');
-    const document = validateLayout(scene.document);
+    const document = validateLayout(upgradeXpFlagTheme(scene.document));
     const sceneRevision = Number.isFinite(scene.revision) ? scene.revision : now;
     const ids = new Set();
     const compositions = (Array.isArray(scene.compositions) ? scene.compositions : []).slice(0, maxIntroOutroCompositions).map(item => {
@@ -55,7 +56,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
       return {
         id: item.id,
         name: nameOf(item.name),
-        document: validateLayout(item.document),
+        document: validateLayout(upgradeXpFlagTheme(item.document)),
         revision: Number.isFinite(item.revision) ? item.revision : sceneRevision,
       };
     });
@@ -135,7 +136,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
     },
     saveDocument(input) {
       const scene = sceneOf(input.kind);
-      const next = { ...scene, document: validateLayout(input.document), revision: Math.max(Date.now(), scene.revision + 1) };
+      const next = { ...scene, document: validateLayout(upgradeXpFlagTheme(input.document)), revision: Math.max(Date.now(), scene.revision + 1) };
       persist({ ...saved, [input.kind]: next });
       return { layoutRevision: next.revision };
     },
@@ -143,7 +144,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
       const scene = sceneOf(input.kind);
       const item = scene.compositions.find(entry => entry.id === input.id);
       if (!item) throw new Error('Escena no encontrada');
-      const next = { ...item, document: validateLayout(input.document), revision: Math.max(Date.now(), item.revision + 1) };
+      const next = { ...item, document: validateLayout(upgradeXpFlagTheme(input.document)), revision: Math.max(Date.now(), item.revision + 1) };
       persist({
         ...saved,
         [input.kind]: { ...scene, compositions: scene.compositions.map(entry => entry.id === next.id ? next : entry) },
@@ -156,7 +157,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
       const item = {
         id: randomUUID(),
         name: nameOf(input.name),
-        document: validateLayout(input.document),
+        document: validateLayout(upgradeXpFlagTheme(input.document)),
         revision: Date.now(),
       };
       persist({ ...saved, [input.kind]: { ...scene, compositions: [...scene.compositions, item] } });

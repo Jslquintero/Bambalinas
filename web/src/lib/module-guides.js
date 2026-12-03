@@ -81,7 +81,7 @@ export const moduleGuides = {
         id: 'controls',
         selector: '[data-guide="intro-outro-controls"]',
         title: 'Cuenta regresiva y audio',
-        description: 'Define cuántos minutos faltan, inicia, pausa o reinicia el contador y añade música opcional. Al llegar a 00:00, la capa de Intro se desvanece y la salida queda transparente.',
+        description: 'Define cuántos minutos faltan, inicia, pausa o reinicia el contador y añade música opcional. También puedes cargar un sonido de bienvenida (o usar el de Windows XP) que suena justo al llegar a 00:00. Al llegar a 00:00, la capa de Intro se desvanece y la salida queda transparente.',
       },
       {
         id: 'preview',

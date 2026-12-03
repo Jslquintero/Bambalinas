@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Clapperboard, EyeOff, Music2, Pause, Play, Radio, RotateCcw, Timer, Trash2 } from 'lucide-react';
+import { Bell, Clapperboard, EyeOff, Music2, Pause, Play, Radio, RotateCcw, Timer, Trash2 } from 'lucide-react';
 import { Badge, Button, Select } from './ui';
 import { FilePicker } from './ui/file-picker';
 import { LayoutCanvas, LayoutStudio } from './layout-studio';
@@ -9,7 +9,14 @@ import { useOutputOrigin } from '../hooks/use-output-origin';
 import { readMediaData } from '../lib/layout-image';
 import { bookendTemplates, createBookendLayout, formatCountdown, remainingFor, welcomeRemainingFor } from '../../../shared/intro-outro';
 import { introOutroOutputURL } from '../../../shared/intro-outro-url';
+import xpNotificationSound from '../assets/windows-xp-notification.mp3';
 import './intro-outro.css';
+
+const welcomeSoundSources = { 'preset:xp-notification': xpNotificationSound };
+const welcomeSoundURL = settings => {
+  const url = settings?.url ?? '';
+  return welcomeSoundSources[url] ?? url;
+};
 
 function useNow(interval = 1000) {
   const [now, setNow] = useState(Date.now());
@@ -34,6 +41,8 @@ function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode 
   const [uploading, setUploading] = useState(false);
   const saveStatus = settingsStatus({ dirty, saving, error });
   const audio = settings.audio ?? { url: '', name: '', volume: 80, loop: true, playAt: 'start' };
+  const welcomeAudio = settings.welcomeAudio ?? { url: '', name: '', volume: 80, loop: false };
+  const welcomeAudioUrl = welcomeSoundURL(welcomeAudio);
   const durationMs = settings.countdown?.durationMs ?? 10 * 60 * 1000;
   const welcomeMs = settings.countdown?.welcomeMs ?? 0;
   const minutes = Math.floor(durationMs / 60000);
@@ -48,7 +57,7 @@ function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode 
     update('countdown', { ...settings.countdown, durationMs: total });
   };
 
-  const uploadAudio = async file => {
+  const uploadAudioTrack = async (file, key, label) => {
     if (uploading) return;
     if (file.size > 5 * 1024 * 1024) { notice('El audio supera 5 MB.', { type: 'error' }); return; }
     setUploading(true);
@@ -56,14 +65,18 @@ function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode 
       const data = await readMediaData(file);
       const result = await api('notifications/upload', { kind: 'audio', data }, { throwOnError: true });
       if (!result?.audio) throw new Error('No se pudo guardar el audio.');
-      update('audio', { ...audio, url: result.audio, name: file.name.slice(0, 80) });
-      notice('Audio cargado. Se guardará con esta escena.', { type: 'info' });
+      update(key, { ...(settings[key] ?? {}), url: result.audio, name: file.name.slice(0, 80) });
+      notice(label + ' cargado. Se guardará con esta escena.', { type: 'info' });
     } catch (cause) {
       notice(cause?.message || 'No se pudo subir el audio.', { type: 'error' });
     } finally {
       setUploading(false);
     }
   };
+
+  const uploadAudio = file => uploadAudioTrack(file, 'audio', 'Audio');
+  const uploadWelcomeAudio = file => uploadAudioTrack(file, 'welcomeAudio', 'Sonido de bienvenida');
+  const useXpWelcomeSound = () => update('welcomeAudio', { ...welcomeAudio, url: 'preset:xp-notification', name: 'windows-xp-notification.mp3' });
 
   const control = async action => {
     if (dirty && !(await save())) return;
@@ -133,7 +146,7 @@ function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode 
       </div>
       <p className="layout-note"><Clapperboard size={13}/>Actívalo al terminar el directo: la despedida entra con un fundido al 100%.</p>
     </>}
-    <div className="layout-block-head intro-outro-audio-head"><h3><Music2 size={14}/>Audio opcional</h3><span className="layout-block-meta">{audio.url ? 'Cargado' : 'Sin audio'}</span></div>
+    <div className="layout-block-head intro-outro-audio-head"><h3><Music2 size={14}/>{kind === 'intro' ? 'Música del Intro' : 'Música del Outro'}</h3><span className="layout-block-meta">{audio.url ? 'Cargado' : 'Sin audio'}</span></div>
     <div className="intro-outro-audio">
       <div className="intro-outro-audio-actions">
         <FilePicker label={uploading ? 'Subiendo…' : audio.url ? 'Cambiar audio' : 'Subir audio'} inputLabel="Seleccionar archivo de audio" icon={Music2} title="MP3, WAV u OGG · hasta 5 MB"
@@ -156,6 +169,25 @@ function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode 
     </label>
     <label className="layout-check"><input type="checkbox" checked={audio.loop} disabled={!online} onChange={event => update('audio', { ...audio, loop: event.target.checked })}/> Repetir en bucle</label>
     <p className="layout-note"><Radio size={13}/>El audio suena mientras la escena está visible y se detiene al ocultarla. Si el navegador bloquea el autoplay, la salida muestra «Activar audio».</p>
+    {kind === 'intro' && <>
+      <div className="layout-block-head intro-outro-audio-head"><h3><Bell size={14}/>Sonido de bienvenida</h3><span className="layout-block-meta">{welcomeAudioUrl ? 'Listo' : 'Sin sonido'}</span></div>
+      <div className="intro-outro-audio">
+        <div className="intro-outro-audio-actions">
+          <FilePicker label={uploading ? 'Subiendo…' : welcomeAudioUrl ? 'Cambiar sonido' : 'Subir sonido'} inputLabel="Seleccionar sonido de bienvenida" icon={Bell} title="MP3, WAV u OGG · hasta 5 MB"
+            accept="audio/mpeg,audio/wav,audio/ogg,.mp3,.wav,.ogg" disabled={!online || uploading} onFile={uploadWelcomeAudio}/>
+          <Button size="sm" variant={welcomeAudio.url === 'preset:xp-notification' ? 'ghost' : 'outline'} disabled={!online || uploading} onClick={useXpWelcomeSound}><Bell size={14}/>Usar sonido de Windows XP</Button>
+          {welcomeAudioUrl && <Button size="sm" variant="ghost" disabled={!online} onClick={() => update('welcomeAudio', { ...welcomeAudio, url: '', name: '' })}><Trash2 size={14}/>Quitar</Button>}
+        </div>
+        {welcomeAudioUrl
+          ? <audio className="intro-outro-audio-player" src={welcomeAudioUrl} controls preload="metadata" aria-label={welcomeAudio.name || 'Sonido de bienvenida'}/>
+          : <p className="help intro-outro-audio-empty">Suena una sola vez justo al llegar a 00:00. Configura al menos 1 segundo de bienvenida para escucharlo.</p>}
+        {welcomeAudioUrl && <small className="intro-outro-audio-name" title={welcomeAudio.name}>{welcomeAudio.name || 'Sonido de Windows XP'}</small>}
+      </div>
+      <label className="intro-outro-volume">Volumen del aviso <span>{welcomeAudio.volume}%</span>
+        <input type="range" min="0" max="100" value={welcomeAudio.volume} disabled={!online} onChange={event => update('welcomeAudio', { ...welcomeAudio, volume: Number(event.target.value) })}/>
+      </label>
+      <label className="layout-check"><input type="checkbox" checked={welcomeAudio.loop} disabled={!online} onChange={event => update('welcomeAudio', { ...welcomeAudio, loop: event.target.checked })}/> Repetir mientras dure la bienvenida</label>
+    </>}
     <span className={'layout-status intro-outro-save is-' + saveStatus.state} role="status"><span className="layout-status-dot"/>{saveStatus.label}</span>
   </section>;
 }
@@ -283,6 +315,7 @@ export function IntroOutroOutput() {
   const [blocked, setBlocked] = useState(false);
   const [introAudio, setIntroAudio] = useState(null);
   const [outroAudio, setOutroAudio] = useState(null);
+  const [welcomeAudio, setWelcomeAudio] = useState(null);
 
   useEffect(() => {
     document.documentElement.classList.add('layout-output', 'intro-outro-output');
@@ -305,6 +338,10 @@ export function IntroOutroOutput() {
   const introShouldPlay = introVisible && (introPlayAt === 'start' || introPhase === 'welcome');
   const introRunKey = String(introRuntime?.endsAt || '');
   const introAudioRun = useRef('');
+  const welcomeSettings = intro?.settings?.welcomeAudio ?? { url: '', name: '', volume: 80, loop: false };
+  const welcomeUrl = welcomeSoundURL(welcomeSettings);
+  const welcomeShouldPlay = introVisible && introPhase === 'welcome' && Boolean(welcomeUrl);
+  const welcomeAudioRun = useRef('');
 
   const playVisibleAudio = useCallback(async () => {
     let wasBlocked = false;
@@ -323,6 +360,16 @@ export function IntroOutroOutput() {
     setBlocked(wasBlocked);
   }, [introShouldPlay, outroVisible, introAudio, outroAudio, intro, outro]);
 
+  const unlockAudio = useCallback(async () => {
+    await playVisibleAudio();
+    if (!welcomeShouldPlay || !welcomeAudio) return;
+    welcomeAudio.volume = welcomeSettings.volume / 100;
+    welcomeAudio.loop = welcomeSettings.loop;
+    welcomeAudio.currentTime = 0;
+    try { await welcomeAudio.play(); setBlocked(false); }
+    catch (cause) { if (cause.name === 'NotAllowedError') setBlocked(true); }
+  }, [playVisibleAudio, welcomeShouldPlay, welcomeAudio, welcomeSettings.volume, welcomeSettings.loop]);
+
   useEffect(() => {
     if (!introShouldPlay) introAudio?.pause();
     if (!outroVisible) outroAudio?.pause();
@@ -334,17 +381,29 @@ export function IntroOutroOutput() {
     else setBlocked(false);
   }, [introShouldPlay, outroVisible, introUrl, outroUrl, introRunKey, introAudio, outroAudio, playVisibleAudio]);
 
+  useEffect(() => {
+    if (!welcomeAudio) return;
+    welcomeAudio.volume = welcomeSettings.volume / 100;
+    welcomeAudio.loop = welcomeSettings.loop;
+    if (!welcomeShouldPlay) { welcomeAudio.pause(); return; }
+    if (welcomeAudioRun.current === introRunKey) return;
+    welcomeAudioRun.current = introRunKey;
+    welcomeAudio.currentTime = 0;
+    welcomeAudio.play().catch(cause => { if (cause.name === 'NotAllowedError') setBlocked(true); });
+  }, [welcomeShouldPlay, welcomeUrl, introRunKey, welcomeAudio, welcomeSettings.volume, welcomeSettings.loop]);
+
   if (!intro?.document && !outro?.document) return null;
 
   return <div className="intro-outro-output" data-mode={mode}>
     <div className={'intro-outro-layer intro' + (introVisible ? ' is-visible' : '')} aria-hidden={!introVisible}>
       {intro?.document && <LayoutCanvas document={intro.document} phase={introPhase} countdown={{ remainingMs: introRemaining, durationMs: introDuration, status: intro.runtime?.status }}/>}
       {introUrl && <audio ref={setIntroAudio} src={introUrl} preload="auto" loop={intro.settings.audio.loop} aria-hidden="true"/>}
+      {welcomeUrl && <audio ref={setWelcomeAudio} src={welcomeUrl} preload="auto" loop={welcomeSettings.loop} aria-hidden="true"/>}
     </div>
     <div className={'intro-outro-layer outro' + (outroVisible ? ' is-visible' : '')} aria-hidden={!outroVisible}>
       {outro?.document && <LayoutCanvas document={outro.document}/>}
       {outroUrl && <audio ref={setOutroAudio} src={outroUrl} preload="auto" loop={outro.settings.audio.loop} aria-hidden="true"/>}
     </div>
-    {blocked && (introVisible || outroVisible) && <button type="button" className="intro-outro-audio-unlock" onClick={() => void playVisibleAudio()}>Activar audio</button>}
+    {blocked && (introVisible || outroVisible) && <button type="button" className="intro-outro-audio-unlock" onClick={() => void unlockAudio()}>Activar audio</button>}
   </div>;
 }

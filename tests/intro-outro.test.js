@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createIntroOutroModule } from '../backend/modules/intro-outro.js';
-import { bookendTemplates, createBookendLayout, defaultIntroOutro, formatCountdown, welcomeRemainingFor } from '../shared/intro-outro.js';
+import { bookendTemplates, createBookendLayout, defaultIntroOutro, formatCountdown, upgradeXpFlagTheme, welcomeRemainingFor } from '../shared/intro-outro.js';
 import { introOutroOutputMatch, introOutroOutputURL } from '../shared/intro-outro-url.js';
 import { defaultLayout, validateLayout } from '../shared/layout.js';
 
@@ -20,6 +20,7 @@ test('intro and outro start with editable scenes, a countdown and sensible defau
   const state = module.state();
   assert.equal(state.mode, 'hidden');
   assert.equal(state.intro.settings.countdown.durationMs, 600000);
+  assert.deepEqual(state.intro.settings.welcomeAudio, { url: '', name: '', volume: 80, loop: false });
   assert.ok(state.intro.document.elements.some(element => element.kind === 'countdown'));
   assert.ok(!state.outro.document.elements.some(element => element.kind === 'countdown'));
   assert.equal(state.intro.compositions.length, 0);
@@ -58,12 +59,17 @@ test('settings reject unsafe audio, invalid volume and impossible durations', t 
   assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '', playAt: 'later' } } }), /audio/i);
   assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, countdown: { durationMs: 0 } } }), /cuenta regresiva/i);
   assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, countdown: { durationMs: 1000, welcomeMs: 120001 } } }), /bienvenida/i);
+  assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, welcomeAudio: { url: 'https://example.com/a.mp3' } } }), /bienvenida/i);
+  assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, welcomeAudio: { url: '', volume: 101 } } }), /volumen/i);
+  assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, welcomeAudio: { url: '', loop: 'yes' } } }), /bucle/i);
   assert.throws(() => module.saveDocument({ kind: 'intro', document: { ...document, elements: [{ ...document.elements[0], kind: 'unknown' }] } }), /Elemento inválido/);
-  module.saveSettings({ kind: 'intro', settings: { audio: { url: '', name: '', volume: 65, loop: false, playAt: 'countdownEnd' }, countdown: { durationMs: 120000, welcomeMs: 4000 } } });
+  module.saveSettings({ kind: 'intro', settings: { audio: { url: '', name: '', volume: 65, loop: false, playAt: 'countdownEnd' }, welcomeAudio: { url: 'preset:xp-notification', name: 'windows-xp-notification.mp3', volume: 70, loop: false }, countdown: { durationMs: 120000, welcomeMs: 4000 } } });
   const state = module.state();
   assert.equal(state.intro.settings.audio.volume, 65);
   assert.equal(state.intro.settings.audio.loop, false);
   assert.equal(state.intro.settings.audio.playAt, 'countdownEnd');
+  assert.equal(state.intro.settings.welcomeAudio.url, 'preset:xp-notification');
+  assert.equal(state.intro.settings.welcomeAudio.volume, 70);
   assert.equal(state.intro.settings.countdown.durationMs, 120000);
   assert.equal(state.intro.settings.countdown.welcomeMs, 4000);
   assert.equal(state.intro.runtime.remainingMs, 120000);
@@ -152,9 +158,30 @@ test('the welcome window and the Windows XP template are ready', () => {
   const xp = createBookendLayout('intro', 'xp');
   assert.equal(xp.theme, 'custom-xp-intro');
   assert.ok(xp.customThemes?.some(theme => theme.id === 'custom-xp-intro'));
+  assert.match(xp.customThemes[0].css, /data:image\/png;base64,/);
   assert.ok(xp.elements.some(element => element.kind === 'countdown' && element.variant === 'bar'));
   assert.ok(xp.elements.some(element => element.kind === 'fill' && element.phase === 'welcome'));
   assert.doesNotThrow(() => validateLayout(xp));
+  const xpOutro = createBookendLayout('outro', 'xp');
+  assert.equal(xpOutro.theme, 'custom-xp-intro');
+  assert.ok(xpOutro.customThemes?.some(theme => theme.id === 'custom-xp-intro'));
+  assert.ok(xpOutro.elements.some(element => element.kind === 'fill' && element.preset === 'xp-welcome'));
+  assert.ok(xpOutro.elements.some(element => element.kind === 'text' && element.text === 'Apagando directo'));
+  assert.doesNotThrow(() => validateLayout(xpOutro));
+});
+
+test('legacy Windows XP themes swap the drawn flag for the PNG logo', () => {
+  const xp = createBookendLayout('intro', 'xp');
+  const theme = xp.customThemes.find(item => item.id === 'custom-xp-intro');
+  const legacy = {
+    ...xp,
+    customThemes: [{ ...theme, css: theme.css.replace(/data:image\/png;base64,[^"]+/, 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=') }],
+  };
+  const upgraded = upgradeXpFlagTheme(legacy);
+  assert.match(upgraded.customThemes[0].css, /data:image\/png;base64,/);
+  assert.ok(!upgraded.customThemes[0].css.includes('svg+xml'));
+  assert.doesNotThrow(() => validateLayout(upgraded));
+  assert.equal(upgradeXpFlagTheme(xp), xp);
 });
 
 test('the default templates are valid layouts', () => {

@@ -92,6 +92,13 @@ test('Intro y Outro mounts with tabs, countdown, themes, library and output cont
   studio.querySelectorAll('.intro-outro-tab-list button')[1].click();
   await until(() => studio.querySelector('.intro-outro-controls')?.textContent.includes('Activar Outro'));
   assert.ok([...studio.querySelectorAll('button')].some(button => button.textContent.trim() === 'Activar Outro'));
+  const outroTemplates = [...studio.querySelectorAll('button')].find(button => button.textContent.trim() === 'Plantillas');
+  outroTemplates.click();
+  await until(() => studio.querySelector('.layout-template-card'));
+  const xpOutro = [...studio.querySelectorAll('.layout-template-card')].find(button => button.textContent.includes('Windows XP'));
+  assert.ok(xpOutro, 'Falta la plantilla Windows XP del Outro');
+  xpOutro.click();
+  await until(() => studio.querySelector('.layout-canvas.theme-custom') && customRoot()?.textContent.includes('Apagando directo'));
 });
 
 test('the Intro y Outro output renders the intro layer and its live countdown', async t => {
