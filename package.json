@@ -14,7 +14,7 @@
     "build": "vite build",
     "desktop:prepare": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-desktop.ps1",
     "desktop:build": "npm run desktop:prepare && powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/desktop-build.ps1",
-    "test": "npm run build && node --test --test-isolation=none tests/*.test.js",
+    "test": "npm run build && node --test --test-concurrency=2 tests/*.test.js",
     "check": "npm run build && node --check server.js && node --check backend/http.js"
   },
   "dependencies": {
