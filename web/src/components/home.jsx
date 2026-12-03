@@ -128,7 +128,7 @@ function WidgetRow({ module, tool, online, open, state, now, onCopied }) {
     </div>
     <div className="home-widget-controls">
       {output && <WidgetLinks output={output} listOutput={listOutput} title={composition?.name ?? title} onCopied={onCopied}>
-        {id === 'layout' && compositions.length > 0 && <select aria-label={`Composición de ${title}`}
+        {id === 'layout' && compositions.length > 0 && <select aria-label={`Escena de ${title}`}
           value={composition?.id ?? ''} onChange={event => setCompositionId(event.target.value)}>
           <option value="">Layout principal</option>
           {compositions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}

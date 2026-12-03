@@ -14,13 +14,13 @@ test('layout JSON export and import create a portable copy without replacing the
   let blob,filename;
   f.window.URL.createObjectURL=value=>{blob=value;return 'blob:test';};f.window.URL.revokeObjectURL=()=>{};
   f.window.HTMLAnchorElement.prototype.click=function(){filename=this.download;};
-  await f.input('.library-save input','Compartida');
-  await f.click('Exportar layout');
-  assert.equal(filename,'Compartida.json');
+  await f.click('Exportar escena');
+  assert.equal(filename,'Escena-principal.json');
   const text=await new Promise(resolve=>{const reader=new f.window.FileReader();reader.onload=()=>resolve(reader.result);reader.readAsText(blob);});
-  const exported=JSON.parse(text);assert.equal(exported.name,'Compartida');assert.deepEqual(exported.document,defaultLayout);
+  const exported=JSON.parse(text);assert.equal(exported.name,'Escena principal');assert.deepEqual(exported.document,defaultLayout);
+  const importText=serializeLayoutFile('Compartida',defaultLayout);
   const input=f.window.document.querySelector('.layout-library input[type="file"]');
-  Object.defineProperty(input,'files',{configurable:true,value:[new f.window.File([text],'Compartida.json',{type:'application/json'})]});
+  Object.defineProperty(input,'files',{configurable:true,value:[new f.window.File([importText],'Compartida.json',{type:'application/json'})]});
   input.dispatchEvent(new f.window.Event('change',{bubbles:true}));
   await until(()=>requests.length===1);
   assert.equal(requests[0].url,'/api/layout/create');assert.equal(requests[0].body.name,'Compartida');
@@ -34,14 +34,16 @@ test('layout JSON export and import create a portable copy without replacing the
 test('compositions open from the library and retain separate drafts and outputs',async t=>{
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push({url,body:JSON.parse(options.body)});return {ok:true,json:async()=>({ok:true,compositionId:'scene-a',layoutRevision:200+requests.length})};});
-  await f.input('.library-save input','Gaming');
-  await f.click('Guardar composición actual');
+  await f.click('Nueva escena');
+  await f.input('.layout-scene-form input','Gaming');
+  await f.click('Crear escena');
   assert.equal(requests[0].url,'/api/layout/create');
   assert.equal(requests[0].body.name,'Gaming');
   f.state.tools.layout.compositions=[{id:'scene-a',name:'Gaming',document:structuredClone(defaultLayout),revision:100},{id:'scene-b',name:'Charla',document:structuredClone(defaultLayout),revision:100}];
   f.send();await pause(30);
-  assert.equal(f.window.document.querySelectorAll('.library-grid .library-thumbnail .layout-canvas').length,3);
-  assert.equal(f.window.document.querySelectorAll('.library-thumbnail .editable, .library-thumbnail button').length,0,'Previews are read-only');
+  const visibleEditor = () => f.window.document.querySelector('div:not([hidden]) > .layout-studio');
+  assert.equal(visibleEditor().querySelectorAll('.library-grid .library-thumbnail .layout-canvas').length,3);
+  assert.equal(visibleEditor().querySelectorAll('.library-thumbnail .editable, .library-thumbnail button').length,0,'Previews are read-only');
   const sidebar = f.window.document.querySelector('.sidebar nav');
   assert.doesNotMatch(sidebar.textContent, /Gaming|Charla/);
   const activeEditor = () => f.window.document.querySelector('div:not([hidden]) > .layout-studio');
@@ -117,10 +119,10 @@ test('composition cards rename and delete saved layouts without opening them fir
     await pause(25);
   };
   await until(() => visible('button[aria-label="Renombrar Gaming"]'));
-  assert.equal(visible('button[aria-label="Eliminar Layout principal"]'), null);
+  assert.equal(visible('button[aria-label="Eliminar Escena principal"]'), null);
   await click('Renombrar Gaming');
-  assert.equal(visible('.library-composition-form input').value, 'Gaming');
-  await f.input('.library-composition-form input', '  Gaming nuevo  ');
+  assert.equal(visible('.layout-dialog-scene .layout-scene-form input').value, 'Gaming');
+  await f.input('.layout-dialog-scene .layout-scene-form input', '  Gaming nuevo  ');
   await f.click('Guardar nombre');
   await until(() => visible('button[aria-label="Editar Gaming nuevo"]'));
   assert.equal(f.window.location.pathname, '/layout');
@@ -133,7 +135,7 @@ test('composition cards rename and delete saved layouts without opening them fir
   await click('Editar Gaming nuevo');
   assert.equal(f.window.location.pathname, '/layout/scene-a');
   await click('Eliminar Gaming nuevo');
-  visible('.library-composition-form button[type="submit"]').click();
+  await f.click('Confirmar eliminación');
   await until(() => f.window.location.pathname === '/layout');
   assert.deepEqual(requests, [
     { url: '/api/layout/rename', body: { id: 'scene-a', name: 'Gaming nuevo' } },
@@ -141,6 +143,53 @@ test('composition cards rename and delete saved layouts without opening them fir
     { url: '/api/layout/delete', body: { id: 'scene-a' } },
   ]);
   assert.equal(visible('.library-grid').children.length, 1);
+});
+
+test('new scenes can start blank and duplicate from the header', async t => {
+  const requests = [];
+  let created = 0;
+  const f = await fixture(t, async (url, options) => {
+    const body = JSON.parse(options.body);
+    requests.push({ url, body });
+    if (url === '/api/layout/create') {
+      const id = 'scene-' + created++;
+      const item = { id, name: body.name, document: body.document, revision: 200 + created };
+      f.state.tools.layout.compositions = [...(f.state.tools.layout.compositions ?? []), item];
+      f.send();
+      return { ok: true, json: async () => ({ ok: true, compositionId: id }) };
+    }
+    return { ok: true, json: async () => ({ ok: true }) };
+  });
+  const activeEditor = () => f.window.document.querySelector('div:not([hidden]) > .layout-studio');
+  const clickIn = async (scope, label) => {
+    const button = [...scope.querySelectorAll('button')].find(button => button.textContent.trim() === label);
+    assert.ok(button, label);
+    button.click();
+    await pause(30);
+  };
+  await clickIn(activeEditor(), 'Nueva escena');
+  const dialog = activeEditor().querySelector('.layout-dialog-scene');
+  const nameInput = dialog.querySelector('.layout-scene-form input');
+  Object.getOwnPropertyDescriptor(f.window.HTMLInputElement.prototype, 'value').set.call(nameInput, 'Vacía 1');
+  nameInput.dispatchEvent(new f.window.Event('input', { bubbles: true }));
+  await pause(25);
+  dialog.querySelector('.layout-scene-modes input[value="blank"]').click();
+  await pause(25);
+  await clickIn(dialog, 'Crear escena');
+  await until(() => requests.length === 1);
+  assert.equal(requests[0].url, '/api/layout/create');
+  assert.equal(requests[0].body.name, 'Vacía 1');
+  assert.deepEqual(requests[0].body.document.elements, []);
+  assert.equal(requests[0].body.document.theme, defaultLayout.theme);
+  await until(() => f.window.location.pathname === '/layout/scene-0');
+  await clickIn(activeEditor(), 'Escena');
+  const duplicate = [...activeEditor().querySelectorAll('.layout-scene-menu-panel button')].find(button => button.textContent.includes('Duplicar escena'));
+  assert.ok(duplicate);
+  duplicate.click();
+  await until(() => requests.length === 2);
+  assert.equal(requests[1].body.name, 'Vacía 1 (copia)');
+  assert.deepEqual(requests[1].body.document.elements, []);
+  await until(() => f.window.location.pathname === '/layout/scene-1');
 });
 
 test('XP control size autosaves and survives position changes and dragging',async t=>{

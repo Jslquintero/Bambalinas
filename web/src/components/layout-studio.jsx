@@ -13,6 +13,7 @@ import { CustomThemeEditor, ThemeSurface } from './custom-theme';
 import { useLayoutAutosave } from '../hooks/use-layout-autosave';
 import { useLayoutHistory } from '../hooks/use-layout-history';
 import { LayoutNumberField } from './layout-number-field';
+import { copiedSceneName, sceneNameTaken } from '../lib/layout-scenes';
 import { gridTransform } from '../lib/layout-grid';
 import { transformBackground } from '../lib/background-transform';
 import { XpControls } from './xp-controls';
@@ -21,7 +22,7 @@ import { prepareBackground, prepareImageElement } from '../lib/layout-image';
 import { useStudio } from '../hooks/use-studio';
 import { layoutOutputURL } from '../../../shared/layout-url';
 import { EditorViewSwitch } from './editor-view-switch';
-import { AlertTriangle, AppWindow, Camera, ChevronDown, ChevronUp, Copy, Eye, EyeOff, FolderOpen, Frame, Gamepad2, Image as ImageIcon, Layers, LayoutTemplate, MousePointer2, Palette, PanelBottom, Plus, Redo2, Save, SlidersHorizontal, Square, Trash2, Type, Undo2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, AppWindow, Camera, ChevronDown, ChevronUp, Copy, Eye, EyeOff, FolderOpen, Frame, Gamepad2, Image as ImageIcon, Layers, LayoutTemplate, MousePointer2, Palette, PanelBottom, Pencil, Plus, Redo2, Save, SlidersHorizontal, Square, Trash2, Type, Undo2, Wand2, X } from 'lucide-react';
 import './layout.css';
 
 function ThemedTaskbar({element}) {
@@ -196,8 +197,14 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
   const [loadingImage,setLoadingImage]=useState(false);
   const [selectedIcon,setSelectedIcon]=useState(null),[iconImageTasks,setIconImageTasks]=useState(0),[imageTasks,setImageTasks]=useState(0);
   const [libraryOpen,setLibraryOpen]=useState(false);
+  const [createRequest,setCreateRequest]=useState(0);
   const [templatesOpen,setTemplatesOpen]=useState(false);
   const [themeOpen,setThemeOpen]=useState(false);
+  const [sceneMenuOpen,setSceneMenuOpen]=useState(false);
+  const [renameOpen,setRenameOpen]=useState(false),[renameName,setRenameName]=useState(''),[renameError,setRenameError]=useState('');
+  const [deleteOpen,setDeleteOpen]=useState(false);
+  const [sceneWorking,setSceneWorking]=useState(false),[pendingOpen,setPendingOpen]=useState('');
+  const sceneMenuRef=useRef(null);
   const [mobileView,setMobileView]=useState('editor');
   const output=layoutOutputURL(outputOrigin,compositionId);
   const composition=tool?.compositions?.find(item=>item.id===compositionId);
@@ -211,6 +218,26 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
     document.addEventListener('keydown',close);
     return ()=>document.removeEventListener('keydown',close);
   },[libraryOpen,templatesOpen,themeOpen]);
+  useEffect(()=>{
+    if(!sceneMenuOpen)return;
+    const close=event=>{if(event.type==='keydown'?event.key==='Escape':!sceneMenuRef.current?.contains(event.target))setSceneMenuOpen(false);};
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('keydown',close);
+    return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',close);};
+  },[sceneMenuOpen]);
+  useEffect(()=>{setSceneMenuOpen(false);setRenameOpen(false);setRenameError('');setDeleteOpen(false);},[compositionId]);
+  useEffect(()=>{
+    if(!renameOpen&&!deleteOpen)return;
+    const close=event=>{if(event.key==='Escape'&&!sceneWorking){setRenameOpen(false);setDeleteOpen(false);}};
+    document.addEventListener('keydown',close);
+    return ()=>document.removeEventListener('keydown',close);
+  },[renameOpen,deleteOpen,sceneWorking]);
+  useEffect(()=>{
+    if(!pendingOpen)return;
+    if(!tool.compositions?.some(item=>item.id===pendingOpen))return;
+    setPendingOpen('');
+    open?.(`layout:${pendingOpen}`);
+  },[pendingOpen,tool.compositions,open]);
   if(!draft)return <Card className="loading">Cargando editor…</Card>;
   const commitEdit = (updater,key='') => {
     if(templateUndo)setTemplateUndo('');
@@ -301,6 +328,57 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
     if(undo()){setSelected(null);notice?.('Plantilla deshecha.',{type:'info'});}
   };
   const openComposition = view => {setLibraryOpen(false);open?.(view);};
+  const sceneLimitReached = (tool.compositions?.length ?? 0) >= 20;
+  const activeSceneName = composition?.name ?? 'Escena principal';
+  const openCreateScene = () => { setSceneMenuOpen(false); setLibraryOpen(true); setCreateRequest(count => count + 1); };
+  const openCreatedScene = id => { if (id) { setLibraryOpen(false); setPendingOpen(id); } };
+  const duplicateScene = async () => {
+    if (sceneWorking) return;
+    if (sceneLimitReached) { notice?.('Puedes guardar hasta 20 escenas. Elimina una para duplicar.', { type: 'warning' }); return; }
+    const name = copiedSceneName(activeSceneName, tool.compositions ?? []);
+    setSceneWorking(true);
+    try {
+      const result = await api('layout/create', { name, document: draft });
+      if (result?.compositionId) {
+        setSceneMenuOpen(false);
+        notice?.(`Escena «${name}» creada.`);
+        openCreatedScene(result.compositionId);
+      }
+    } finally { setSceneWorking(false); }
+  };
+  const startRename = () => {
+    if (!composition) { notice?.('La escena principal no se puede renombrar.', { type: 'warning' }); return; }
+    setSceneMenuOpen(false); setRenameName(composition.name); setRenameError(''); setRenameOpen(true);
+  };
+  const renameScene = async event => {
+    event.preventDefault();
+    if (!composition || sceneWorking) return;
+    const name = renameName.trim();
+    if (!name) { setRenameError('Escribe un nombre para la escena.'); return; }
+    if (sceneNameTaken(tool.compositions ?? [], name, composition.id)) { setRenameError('Ya existe una escena con ese nombre.'); return; }
+    setSceneWorking(true); setRenameError('');
+    try {
+      const result = await api('layout/rename', { id: composition.id, name });
+      if (result) { setRenameOpen(false); notice?.('Nombre de la escena actualizado.'); }
+    } finally { setSceneWorking(false); }
+  };
+  const startDelete = () => {
+    if (!composition) { notice?.('La escena principal no se puede eliminar.', { type: 'warning' }); return; }
+    setSceneMenuOpen(false); setDeleteOpen(true);
+  };
+  const deleteScene = async event => {
+    event.preventDefault();
+    if (!composition || sceneWorking) return;
+    setSceneWorking(true);
+    try {
+      const result = await api('layout/delete', { id: composition.id });
+      if (result) {
+        setDeleteOpen(false);
+        notice?.('Escena eliminada.');
+        open?.('layout');
+      }
+    } finally { setSceneWorking(false); }
+  };
   const addMessengerCamera = () => {
     const id=crypto.randomUUID();
     const dimensions=messengerCameraDimensions(Math.min(width,height)*.4,width,height);
@@ -408,14 +486,24 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
 
   return <div className="layout-studio layout-editor" onKeyDown={deleteKey}>
     <ModuleHeader module="layout" guide="layout-header" className="layout-header" eyebrow="ESCENAS DEL DIRECTO"
-      title={composition?.name ?? 'Escena principal'}
-      subtitle={(composition ? 'Composición guardada · ' : '') + 'Diseña el fondo y las ventanas que verá tu audiencia. La salida se actualiza sola.'}
+      title={<span className="layout-scene-title">{activeSceneName}{composition && <Button className="layout-scene-rename" variant="ghost" size="icon" aria-label="Renombrar escena" title="Renombrar escena" disabled={sceneWorking} onClick={startRename}><Pencil size={13}/></Button>}</span>}
+      subtitle={(composition ? 'Escena guardada · ' : '') + 'Diseña el fondo y las ventanas que verá tu audiencia. La salida se actualiza sola.'}
       actions={<>
         <span className={'layout-status is-'+saveState} role="status"><span className="layout-status-dot"/>{saveLabel}</span>
         <ModuleTourButton module="layout"/>
         <Button size="icon" variant="ghost" disabled={!canUndo} onClick={undoChange} aria-label="Deshacer" title="Deshacer · Ctrl+Z"><Undo2 size={16}/></Button>
         <Button size="icon" variant="ghost" disabled={!canRedo} onClick={redoChange} aria-label="Rehacer" title="Rehacer · Ctrl+Shift+Z"><Redo2 size={16}/></Button>
-        <Button size="sm" disabled={!dirty||saving||loadingImage||iconImageTasks>0} onClick={save}><Save size={14}/>{saving?'Guardando…':saveError?'Reintentar':'Guardar layout'}</Button>
+        <div className="layout-scene-menu" ref={sceneMenuRef}>
+          <Button variant="outline" size="sm" aria-haspopup="menu" aria-expanded={sceneMenuOpen} disabled={sceneWorking} onClick={()=>setSceneMenuOpen(open=>!open)}><Layers size={14}/>Escena<ChevronDown size={13}/></Button>
+          {sceneMenuOpen&&<div className="layout-scene-menu-panel" role="menu" aria-label="Acciones de la escena">
+            <button type="button" role="menuitem" onClick={openCreateScene}><Plus size={15}/><span>Nueva escena<small>Crear desde cero o copiando esta</small></span></button>
+            <button type="button" role="menuitem" disabled={sceneWorking||sceneLimitReached} onClick={duplicateScene}><Copy size={15}/><span>Duplicar escena<small>{sceneLimitReached?'Máximo 20 escenas':'Crear una copia de esta escena'}</small></span></button>
+            <button type="button" role="menuitem" disabled={!composition||sceneWorking} onClick={startRename}><Pencil size={15}/><span>Renombrar escena<small>{composition?'Cambiar solo el nombre':'La escena principal no se puede renombrar'}</small></span></button>
+            <button type="button" role="menuitem" disabled={!composition||sceneWorking} onClick={startDelete}><Trash2 size={15}/><span>Eliminar escena<small>{composition?'Quitar esta escena y su enlace':'La escena principal no se puede eliminar'}</small></span></button>
+            <button type="button" role="menuitem" onClick={()=>{setSceneMenuOpen(false);setLibraryOpen(true);}}><FolderOpen size={15}/><span>Mis escenas<small>Ver, abrir y gestionar la biblioteca</small></span></button>
+          </div>}
+        </div>
+        <Button size="sm" disabled={!dirty||saving||loadingImage||iconImageTasks>0} onClick={save} title="Guardar los cambios ahora"><Save size={14}/>{saving?'Guardando…':saveError?'Reintentar':'Guardar ahora'}</Button>
       </>}/>
     {tool.error&&<p className="layout-alert error" role="alert">{tool.error}</p>}
     {saveError&&<p className="layout-alert error" role="alert">{saveError} Tus cambios siguen en el editor.</p>}
@@ -428,18 +516,18 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
       </div>
       <div className="layout-toolbar-actions">
         <ModuleTourButton module="layout"/>
-        <Button variant="outline" size="sm" onClick={()=>setLibraryOpen(true)}><FolderOpen size={15}/>Mis composiciones<span className="layout-toolbar-count">{1+(tool.compositions?.length||0)}</span></Button>
+        <Button variant="outline" size="sm" onClick={()=>setLibraryOpen(true)}><FolderOpen size={15}/>Mis escenas<span className="layout-toolbar-count">{1+(tool.compositions?.length||0)}</span></Button>
         <Button variant="outline" size="sm" onClick={()=>setTemplatesOpen(true)}><LayoutTemplate size={15}/>Plantillas</Button>
-        <OutputLinks notice={notice} url={output} message={`Enlace de ${composition?.name ?? 'Layout principal'} copiado.`} fallback="Salida" openLabel="Ver salida" size="sm" iconSize={14}/>
+        <OutputLinks notice={notice} url={output} message={`Enlace de ${activeSceneName} copiado.`} fallback="Salida" openLabel="Ver salida" size="sm" iconSize={14}/>
       </div>
     </div>
     {templateUndo&&<div className="layout-undo-bar" role="status"><Wand2 size={15}/><span>Plantilla <strong>{templateUndo}</strong> aplicada.</span><Button variant="ghost" size="sm" onClick={undoTemplate}><Undo2 size={14}/>Deshacer plantilla</Button></div>}
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Ajustes" monitorLabel="Lienzo"/>
     <div className="layout-editor-grid" data-view={mobileView}>
       <Card className="layout-options layout-panel layout-panel-setup" data-guide="layout-setup">
-        <div className="layout-panel-head"><div><h2>Escena</h2><p className="help">Estilo, lienzo y fondo del overlay.</p></div></div>
+        <div className="layout-panel-head"><div><h2>Lienzo y tema</h2><p className="help">Tema, formato y fondo de esta escena.</p></div></div>
         <div className="layout-panel-block">
-          <div className="layout-block-head"><h3><Palette size={14}/>Estilo</h3><span className="layout-block-meta">{themeLabel}</span></div>
+          <div className="layout-block-head"><h3><Palette size={14}/>Tema de la escena</h3><span className="layout-block-meta">{themeLabel}</span></div>
           <div className="layout-theme-grid">
             {Object.entries(themes).map(([id,name])=><button key={id} type="button" data-theme={id} className="layout-theme-card" aria-pressed={draft.theme===id} onClick={()=>change({theme:id})}>
               <span className="layout-theme-preview" aria-hidden="true" style={themePreviewStyle(id)}/><span className="layout-theme-name">{name}</span>
@@ -450,6 +538,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
               <small>{activeCustomTheme ? 'En uso · gestionar' : 'Crear o importar'}</small>
             </button>
           </div>
+          <p className="layout-note"><Palette size={13}/>El tema cambia solo la apariencia. Se guarda dentro de esta escena; no crea una escena nueva.</p>
           {palette&&<div className="layout-theme-colors">
             <div className="layout-block-head"><h3><Palette size={14}/>Colores del tema</h3><span className="layout-block-meta">{themeLabel}</span></div>
             <div className="layout-field-grid">
@@ -618,10 +707,44 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
       </Card>
     </div>
 
-    <Dialog open={libraryOpen} keepMounted onClose={()=>setLibraryOpen(false)} className="layout-dialog layout-dialog-library" backdropClassName="layout-dialog-backdrop" aria-label="Mis composiciones">
+    <Dialog open={libraryOpen} keepMounted onClose={()=>setLibraryOpen(false)} className="layout-dialog layout-dialog-library" backdropClassName="layout-dialog-backdrop" aria-label="Mis escenas">
       <Button className="layout-dialog-close" variant="ghost" size="icon" aria-label="Cerrar biblioteca" onClick={()=>setLibraryOpen(false)}><X size={18}/></Button>
       <div className="layout-dialog-body">
-        <LayoutLibrary document={draft} tool={tool} api={api} notice={notice} open={openComposition} compositionId={compositionId} busy={loadingImage||iconImageTasks>0} preview={layout=><LayoutCanvas document={layout}/>}/>
+        <LayoutLibrary document={draft} tool={tool} api={api} notice={notice} open={openComposition} compositionId={compositionId} busy={loadingImage||iconImageTasks>0} preview={layout=><LayoutCanvas document={layout}/>} onClose={()=>setLibraryOpen(false)} onCreated={openCreatedScene} createRequest={createRequest}/>
+      </div>
+    </Dialog>
+
+    <Dialog open={renameOpen} onClose={()=>!sceneWorking&&setRenameOpen(false)} className="layout-dialog layout-dialog-scene" backdropClassName="layout-dialog-backdrop" aria-labelledby="layout-rename-scene-title">
+      <Button className="layout-dialog-close" variant="ghost" size="icon" aria-label="Cerrar renombrado" onClick={()=>!sceneWorking&&setRenameOpen(false)}><X size={18}/></Button>
+      <div className="layout-dialog-body">
+        <header className="layout-dialog-heading">
+          <span className="layout-dialog-icon"><Pencil size={18}/></span>
+          <div><p className="eyebrow">RENOMBRAR</p><h2 id="layout-rename-scene-title">Cambiar el nombre</h2><p className="help">Solo cambia el nombre de esta escena. No crea ni duplica nada.</p></div>
+        </header>
+        <form className="layout-scene-form" onSubmit={renameScene}>
+          <label>Nombre de la escena<Input autoFocus maxLength={80} value={renameName} onChange={event=>{setRenameName(event.target.value);setRenameError('');}}/></label>
+          {renameError&&<p className="error" role="alert">{renameError}</p>}
+          <div className="layout-scene-form-actions">
+            <Button type="submit" disabled={sceneWorking||!renameName.trim()}>{sceneWorking?'Guardando…':'Guardar nombre'}</Button>
+            <Button type="button" variant="outline" disabled={sceneWorking} onClick={()=>setRenameOpen(false)}>Cancelar</Button>
+          </div>
+        </form>
+      </div>
+    </Dialog>
+
+    <Dialog open={deleteOpen} onClose={()=>!sceneWorking&&setDeleteOpen(false)} className="layout-dialog layout-dialog-scene" backdropClassName="layout-dialog-backdrop" aria-labelledby="layout-delete-scene-title">
+      <Button className="layout-dialog-close" variant="ghost" size="icon" aria-label="Cerrar eliminación" onClick={()=>!sceneWorking&&setDeleteOpen(false)}><X size={18}/></Button>
+      <div className="layout-dialog-body">
+        <header className="layout-dialog-heading">
+          <span className="layout-dialog-icon"><Trash2 size={18}/></span>
+          <div><p className="eyebrow">ELIMINAR ESCENA</p><h2 id="layout-delete-scene-title">¿Eliminar «{activeSceneName}»?</h2><p className="help">Su enlace de salida dejará de funcionar. Esta acción no se puede deshacer.</p></div>
+        </header>
+        <form className="layout-scene-form" onSubmit={deleteScene}>
+          <div className="layout-scene-form-actions">
+            <Button type="submit" variant="destructive" disabled={sceneWorking}>{sceneWorking?'Eliminando…':'Confirmar eliminación'}</Button>
+            <Button type="button" variant="outline" disabled={sceneWorking} onClick={()=>setDeleteOpen(false)}>Cancelar</Button>
+          </div>
+        </form>
       </div>
     </Dialog>
 
@@ -630,7 +753,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
       <div className="layout-dialog-body">
         <header className="layout-dialog-heading">
           <span className="layout-dialog-icon"><LayoutTemplate size={18}/></span>
-          <div><p className="eyebrow">PENSADO PARA TIKTOK LIVE</p><h2 id="layout-templates-title">Plantillas de escena</h2><p className="help">Empieza con una composición vertical 9:16 y personaliza cada ventana. Aplicar una plantilla reemplaza el borrador actual.</p></div>
+          <div><p className="eyebrow">PENSADO PARA TIKTOK LIVE</p><h2 id="layout-templates-title">Plantillas de escena</h2><p className="help">Empieza con una escena vertical 9:16 y personaliza cada ventana. Aplicar una plantilla reemplaza el borrador actual.</p></div>
         </header>
         {templateUndo&&<div className="layout-undo-bar"><Wand2 size={15}/><span>Plantilla <strong>{templateUndo}</strong> aplicada.</span><Button variant="ghost" size="sm" onClick={undoTemplate}><Undo2 size={14}/>Deshacer</Button></div>}
         <div className="layout-template-grid">
@@ -650,7 +773,7 @@ export function LayoutStudio({ tool, api, notice, compositionId, open }) {
       </div>
     </Dialog>
 
-    <Dialog open={themeOpen} keepMounted onClose={()=>setThemeOpen(false)} className="layout-dialog layout-dialog-theme" backdropClassName="layout-dialog-backdrop" aria-label="Temas con CSS">
+    <Dialog open={themeOpen} keepMounted onClose={()=>setThemeOpen(false)} className="layout-dialog layout-dialog-theme" backdropClassName="layout-dialog-backdrop" aria-label="Temas CSS de esta escena">
       <Button className="layout-dialog-close" variant="ghost" size="icon" aria-label="Cerrar temas CSS" onClick={()=>setThemeOpen(false)}><X size={18}/></Button>
       <div className="layout-dialog-body">
         <CustomThemeEditor document={draft} change={change} preview={<LayoutCanvas document={draft}/>}/>

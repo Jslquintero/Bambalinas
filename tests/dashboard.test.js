@@ -45,7 +45,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(title,'Mi escena editada');title.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
  await click('Neón');stream.onmessage({data:JSON.stringify(state)});await pause();
  assert.equal(title.value,'Mi escena editada');
- await click('Guardar layout');const layoutRequest=requests.find(r=>r.url==='/api/layout/save');assert.ok(layoutRequest);
+ await click('Guardar ahora');const layoutRequest=requests.find(r=>r.url==='/api/layout/save');assert.ok(layoutRequest);
  assert.equal(JSON.parse(layoutRequest.body).theme,'neon');assert.equal(JSON.parse(layoutRequest.body).elements[0].title,'Mi escena editada');
  await click('Eliminar');assert.equal(window.document.querySelectorAll('.layout-layer-select').length,2);
  await click('Windows XP');
@@ -60,7 +60,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  assert.equal(window.document.querySelectorAll('.layout-layer-select').length,1,'SSE must not restore deleted layers');
  window.document.querySelector('.layout-layer-row [aria-label="Eliminar elemento: Sígueme"]').click();await pause();
  assert.equal(window.document.querySelectorAll('.layout-layer-select').length,0);
- await click('Guardar layout');
+ await click('Guardar ahora');
  assert.deepEqual(JSON.parse(requests.filter(r=>r.url==='/api/layout/save').at(-1).body).elements,[]);
  await click('+ Cámara MSN Messenger');
  assert.equal(window.document.querySelector('.layout-stage .messenger-camera .xp-title'),null);
@@ -86,7 +86,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  const format=window.document.querySelector('.layout-options select');
  format.value='portrait';
  format.dispatchEvent(new window.Event('change',{bubbles:true}));await pause();
- await click('Guardar layout');
+ await click('Guardar ahora');
  const cameraLayout=validateLayout(JSON.parse(requests.filter(r=>r.url==='/api/layout/save').at(-1).body));
  assert.equal(cameraLayout.format,'portrait');
  assert.equal(cameraLayout.elements[0].kind,messengerCameraKind);
@@ -101,7 +101,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  assert.equal(rimColor(),'#b8e2f6');
  animateFrame.click();await pause();
  assert.equal(window.document.querySelector('.layout-stage .messenger-camera animate'),null);
- await click('Guardar layout');
+ await click('Guardar ahora');
  const resetCamera=JSON.parse(requests.filter(r=>r.url==='/api/layout/save').at(-1).body).elements[0];
  assert.equal(resetCamera.frameColor,undefined);
  assert.equal(resetCamera.frameAnimated,false);
@@ -120,7 +120,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  assert.equal(windows.find(e=>e.querySelector('.title-text').textContent==='Cámara.exe').querySelector('.xp-content').style.backgroundColor,'transparent');
  assert.equal(windows.find(e=>e.querySelector('.title-text').textContent==='Juego.exe').querySelector('.xp-content').style.backgroundColor,'transparent');
  assert.equal(windows.filter(e=>e.querySelector('.xp-content.clear')).length,4);
- await click('Guardar layout');
+ await click('Guardar ahora');
  const vertical=JSON.parse(requests.filter(r=>r.url==='/api/layout/save').at(-1).body);
  assert.equal(vertical.format,'portrait');assert.equal(vertical.theme,'xp');
  assert.equal(vertical.elements.find(e=>e.id==='game').h,37);
@@ -138,7 +138,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  Object.defineProperty(fileInput,'files',{configurable:true,value:[new window.File(['test'],'background.bmp',{type:'image/bmp'})]});
  fileInput.dispatchEvent(new window.Event('change',{bubbles:true}));await pause();
  assert.equal(window.document.querySelector('.layout-background image').getAttribute('href'),sampleImage);
- await click('Guardar layout');
+ await click('Guardar ahora');
  const savedBackground=JSON.parse(requests.filter(r=>r.url==='/api/layout/save').at(-1).body);
  assert.equal(savedBackground.backgroundMode,'image');assert.equal(savedBackground.backgroundImage,sampleImage);
  await click('Quitar imagen');assert.equal(window.document.querySelector('.layout-background image'),null);
@@ -155,7 +155,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
    input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
    assert.equal(video.parentElement.getAttribute(key),String(geometry[key]));
  }
- await click('Guardar layout');
+ await click('Guardar ahora');
  const videoLayout=validateLayout(JSON.parse(requests.filter(r=>r.url==='/api/layout/save').at(-1).body));
  assert.equal(videoLayout.backgroundVideo,videoURL);
  assert.deepEqual(videoLayout.backgroundBounds,geometry);
@@ -176,7 +176,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  assert.equal(firstIcon.querySelector('img').getAttribute('src'),sampleImage);
  assert.equal(firstIcon.style.flexDirection,'column-reverse');assert.equal(firstIcon.querySelector('.row-icon-picture').style.width,'96px');assert.ok(firstIcon.querySelector('.row-shortcut-arrow'));
  stream.onmessage({data:JSON.stringify(state)});await pause();assert.equal(window.document.querySelector('.row-icon-name').textContent,'Mi juego');
- await click('Guardar layout');
+ await click('Guardar ahora');
  const savedRow=JSON.parse(requests.filter(r=>r.url==='/api/layout/save').at(-1).body).elements.find(e=>e.kind==='icons');
  assert.equal(savedRow.icons[0].name,'Mi juego');assert.equal(savedRow.icons[0].image,sampleImage);assert.equal(savedRow.icons[0].labelPosition,'top');assert.equal(savedRow.icons[0].size,96);
  window.document.querySelector('[aria-label="Mover icono a la derecha"]').click();await pause();assert.equal(window.document.querySelectorAll('.layout-stage .row-icon-name')[1].textContent,'Mi juego');

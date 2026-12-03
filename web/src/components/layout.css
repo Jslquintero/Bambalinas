@@ -1490,6 +1490,166 @@
   font-size: 10px;
 }
 
+.app-shell .layout-library-limit {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #f0dfc4;
+  border-radius: 10px;
+  background: #fdf4e8;
+  color: #8a5a16;
+}
+
+/* ---------- Menú de escena en la cabecera ---------- */
+.app-shell .layout-scene-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-shell .layout-scene-rename {
+  width: 26px;
+  height: 26px;
+  opacity: .5;
+}
+
+.app-shell .layout-scene-title:hover .layout-scene-rename,
+.app-shell .layout-scene-rename:focus-visible {
+  opacity: 1;
+}
+
+.app-shell .layout-scene-menu {
+  position: relative;
+}
+
+.app-shell .layout-scene-menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 70;
+  display: grid;
+  width: 288px;
+  padding: 6px;
+  border: 1px solid var(--studio-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 45px #17171626;
+}
+
+.app-shell .layout-scene-menu-panel button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--studio-text);
+  text-align: left;
+}
+
+.app-shell .layout-scene-menu-panel button:hover:not(:disabled) {
+  background: var(--studio-surface-2);
+}
+
+.app-shell .layout-scene-menu-panel button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.app-shell .layout-scene-menu-panel svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: var(--studio-muted);
+}
+
+.app-shell .layout-scene-menu-panel span {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-shell .layout-scene-menu-panel small {
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--studio-muted);
+}
+
+/* ---------- Diálogos de escena ---------- */
+.app-shell .layout-dialog-scene {
+  width: min(480px, calc(100vw - 36px));
+}
+
+.app-shell .layout-scene-form {
+  display: grid;
+  gap: 14px;
+}
+
+.app-shell .layout-scene-form > label {
+  display: grid;
+  gap: 6px;
+  font-size: 11px;
+  color: #55554f;
+}
+
+.app-shell .layout-scene-modes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-shell .layout-scene-modes legend {
+  margin-bottom: 7px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #55554f;
+}
+
+.app-shell .layout-scene-modes label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--studio-border);
+  border-radius: 10px;
+  background: var(--studio-surface-2);
+  cursor: pointer;
+}
+
+.app-shell .layout-scene-modes label.is-selected {
+  border-color: var(--studio-text);
+  background: #fff;
+}
+
+.app-shell .layout-scene-modes input {
+  margin-top: 2px;
+}
+
+.app-shell .layout-scene-modes span {
+  display: grid;
+  gap: 3px;
+}
+
+.app-shell .layout-scene-modes strong {
+  font-size: 12px;
+}
+
+.app-shell .layout-scene-modes small {
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--studio-muted);
+}
+
+.app-shell .layout-scene-form-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* ---------- Editor de iconos dentro del inspector ---------- */
 .app-shell .layout-editor .icon-row-editor {
   margin: 0;

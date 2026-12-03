@@ -38,18 +38,18 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="layout-header"]',
         title: 'Cabecera y guardado',
-        description: 'Aquí están el nombre de la escena, el estado de guardado y los botones Deshacer, Rehacer y Guardar layout.',
+        description: 'Aquí están el nombre de la escena, el estado de autoguardado y los botones Deshacer, Rehacer y Guardar ahora. El menú Escena permite crear, duplicar o renombrar escenas.',
       },
       {
         id: 'toolbar',
         selector: '[data-guide="layout-toolbar"]',
-        title: 'Composiciones, plantillas y salida',
+        title: 'Escenas, plantillas y salida',
         description: 'Desde esta barra abres tus escenas guardadas, aplicas una plantilla o copias el enlace que se añade al directo. También muestra el formato, el tamaño y el número de elementos.',
       },
       {
         id: 'setup',
         selector: '[data-guide="layout-setup"]',
-        title: 'Escena, lienzo y fondo',
+        title: 'Lienzo y tema',
         description: 'Elige el tema visual, el tamaño del lienzo y el fondo: transparente, color, imagen o video. Cada bloque se puede plegar para dejar espacio.',
       },
       {

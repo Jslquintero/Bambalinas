@@ -61,7 +61,7 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
 
   if (id === 'layout') {
     const count = tool.compositions?.length || 0;
-    return count + (count === 1 ? ' composición guardada' : ' composiciones guardadas') + (tool.running ? ' · salida abierta' : '');
+    return count + (count === 1 ? ' escena guardada' : ' escenas guardadas') + (tool.running ? ' · salida abierta' : '');
   }
 
   if (id === 'ads') return tool.current?.name || (tool.videos?.length || 0) + ' videos en cola';
