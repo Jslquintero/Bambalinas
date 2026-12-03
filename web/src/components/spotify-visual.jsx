@@ -1,10 +1,51 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Music2 } from 'lucide-react';
 import { appearanceDefaults } from '../../../shared/spotify';
 import { spotifyLabels } from './spotify-labels';
 import { spotifyPlayerTheme } from './spotify-style';
 
 export const demoPlayback = { title:'Tu próxima canción', artist:'Vista previa del widget', duration:210000, progress:72000, playing:true, image:'https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=512&h=512&q=80' };
+
+const marqueeGap = 56;
+
+function SongTitle({ playback, local, motion = 'none' }) {
+  const viewport = useRef(null), track = useRef(null);
+  const scrolling = motion === 'right-to-left' || motion === 'left-to-right';
+  const [marquee, setMarquee] = useState({ moving:false, duration:12 });
+  useEffect(() => {
+    if (!scrolling) { setMarquee(previous => previous.moving ? { moving:false, duration:previous.duration } : previous); return; }
+    const view = viewport.current, row = track.current;
+    if (!view || !row) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const title = row.firstElementChild?.firstElementChild;
+        if (!title) return;
+        const width = title.getBoundingClientRect().width;
+        const moving = width > view.clientWidth + 1;
+        const duration = Math.max(7, Math.round((width + marqueeGap) / 50));
+        setMarquee(previous => previous.moving === moving && previous.duration === duration ? previous : { moving, duration });
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(view); observer.observe(row);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [scrolling, motion, playback.title]);
+  const href = local ? null : playback.url || 'https://open.spotify.com';
+  const title = duplicate => duplicate || !href
+    ? <span className="music-title">{playback.title}</span>
+    : <a className="music-title" href={href} target="_blank" rel="noopener noreferrer">{playback.title}</a>;
+  const direction = motion === 'left-to-right' ? 'marquee-ltr' : 'marquee-rtl';
+  const moving = scrolling && marquee.moving;
+  return <span ref={viewport} className={'music-title-marquee' + (scrolling ? ' is-marquee ' + direction : '') + (moving ? ' is-moving' : '')}>
+    <span ref={track} className="music-title-track" style={{ '--music-marquee-duration': `${marquee.duration}s` }}>
+      <span className="music-title-item">{title(false)}</span>
+      {moving && <span className="music-title-item" aria-hidden="true">{title(true)}</span>}
+    </span>
+  </span>;
+}
 export function SpotifyVisual({ playback, config = {}, theme }) {
   const c = { ...appearanceDefaults, theme:'dark', ...config, ...(theme ? {theme} : {}) };
   const [now,setNow] = useState(Date.now()), [color,setColor] = useState(null), [failedVideo,setFailedVideo] = useState('');
@@ -17,9 +58,6 @@ export function SpotifyVisual({ playback, config = {}, theme }) {
   },[c.magicColors,playback?.image]);
   if (!playback) return null;
   const localTitle = ['aimp', 'windows'].includes(playback.source);
-  const title = localTitle
-    ? <span className="music-title">{playback.title}</span>
-    : <a className="music-title" href={playback.url || 'https://open.spotify.com'} target="_blank" rel="noopener noreferrer">{playback.title}</a>;
   const progress = Math.min(playback.duration, playback.progress + (playback.playing ? Math.max(0,now-playback.updatedAt) : 0));
   const time = value => `${Math.floor(value / 60000)}:${String(Math.floor(value / 1000) % 60).padStart(2,'0')}`;
   const artwork = c.coverStyle === 'canvas' && c.canvasUrl && failedVideo !== c.canvasUrl ? <video key={c.canvasUrl} className="music-cover" src={c.canvasUrl} poster={playback.image || undefined} autoPlay muted loop playsInline onError={() => setFailedVideo(c.canvasUrl)}/> : playback.image ? <img className="music-cover" src={playback.image} alt="Carátula del álbum"/> : <div className="music-cover music-placeholder"><Music2 size={38}/></div>;
@@ -30,7 +68,7 @@ export function SpotifyVisual({ playback, config = {}, theme }) {
     return <article className={`music-now music-${playerTheme} player-shell music-terminal player-${c.playerStyle}`} style={{'--music-accent':color || c.tintColor}}>
       <header className="music-terminal-header"><span>root@streambuddy</span><span className="music-terminal-controls" aria-hidden="true">− ▫ <b>×</b></span></header>
       <div className="music-terminal-body"><div className="music-terminal-command"><span>root@streambuddy&gt;</span> ./music <span>--nowPlaying</span></div>
-        <div className="music-terminal-line"><strong>Title:</strong> {title}</div>
+        <div className="music-terminal-line"><strong>Title:</strong> <SongTitle playback={playback} local={localTitle} motion={c.titleMotion}/></div>
         <div className="music-terminal-line"><strong>Artist:</strong> <span className="music-artist">{playback.artist}</span></div>
         <div className="music-progress music-terminal-progress" role="progressbar" aria-label="Progreso de la canción" aria-valuemin={0} aria-valuemax={playback.duration} aria-valuenow={progress}>[<span>{'#'.repeat(filled)}</span>{'-'.repeat(32-filled)}]</div>
         <div className="music-time">{time(progress)} - {time(playback.duration)}</div>
@@ -47,7 +85,7 @@ export function SpotifyVisual({ playback, config = {}, theme }) {
     <div className="music-track">
       <span className="music-brand"><span>{playback.idle ? 'SIN REPRODUCCIÓN' : playback.playing ? 'ESCUCHANDO AHORA' : 'EN PAUSA'}</span><span className="music-equalizer" aria-hidden="true"><i/><i/><i/></span></span>
       <div className="music-info">
-        {cdPlayer && <span className="music-cd-label">Pista</span>}{title}
+        {cdPlayer && <span className="music-cd-label">Pista</span>}<SongTitle playback={playback} local={localTitle} motion={c.titleMotion}/>
         {cdPlayer && <span className="music-cd-label">Artista</span>}<p className="music-artist">{playback.artist}</p>
       </div>
       <div className="music-progress" role="progressbar" aria-label="Progreso de la canción" aria-valuemin={0} aria-valuemax={playback.duration} aria-valuenow={progress}><span style={{width:`${playback.duration ? progress / playback.duration * 100 : 0}%`}}/></div>

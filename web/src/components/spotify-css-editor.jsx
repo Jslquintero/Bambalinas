@@ -32,7 +32,7 @@ export function SpotifyCssEditor({ config, update, onThemeImport, notice }) {
       </div>
       {onThemeImport && <WidgetThemeTools widget="spotify" style={style} css={css} appearance={widgetThemeAppearance('spotify', config)}
         onImport={onThemeImport} notice={notice}/>}
-      <CssReference selectors={['.music-widget', '.music-now', '.music-art', '.music-cover', '.music-track', '.music-info', '.music-title', '.music-artist', '.music-brand', '.music-progress', '.music-progress > span', '.music-time', '.music-equalizer', '.music-waveform', '.music-terminal-header', '.music-terminal-body', '.player-caption']}
+      <CssReference selectors={['.music-widget', '.music-now', '.music-art', '.music-cover', '.music-track', '.music-info', '.music-title', '.music-title-marquee', '.music-title-track', '.music-artist', '.music-brand', '.music-progress', '.music-progress > span', '.music-time', '.music-equalizer', '.music-waveform', '.music-terminal-header', '.music-terminal-body', '.player-caption']}
         variables={['--card-background', '--card-text', '--card-muted', '--card-border', '--card-radius', '--music-accent', '--cd-bevel', '--cd-caption', '--cd-caption-text', '--cd-display', '--cd-raised', '--motion']}>
         <p className="help">Los selectores de carátula y ventana dependen del diseño. Usa <code>!important</code> para personalizar el acento.</p>
       </CssReference>

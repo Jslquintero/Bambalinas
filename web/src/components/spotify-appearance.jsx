@@ -27,6 +27,17 @@ export function SpotifyDesignSettings({ config, update }) {
   return <div className="spotify-form">
     <StyleChoices title="Formato del reproductor" field="playerStyle" values={playerStyles} config={config} update={update}/>
     <div className="spotify-form spotify-divider">
+      <h3>Nombre de la canción</h3>
+      <label>Movimiento del título
+        <Select value={config.titleMotion || 'none'} onChange={event => update('titleMotion', event.target.value)}>
+          <option value="none">Sin movimiento</option>
+          <option value="right-to-left">Marquesina de derecha a izquierda</option>
+          <option value="left-to-right">Marquesina de izquierda a derecha</option>
+        </Select>
+      </label>
+      <p className="help">Cuando el nombre no cabe completo, se desplaza en bucle en el sentido elegido. Si cabe, se queda quieto.</p>
+    </div>
+    <div className="spotify-form spotify-divider">
       <h3>Colores</h3>
       <label>Tema
         <Select value={config.theme || 'dark'} onChange={event => update('theme', event.target.value)}>

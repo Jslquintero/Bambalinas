@@ -240,6 +240,27 @@ test('Spotify autosaves output design, cover, effects, theme and animations with
   assert.equal(button('Guardar ajustes de Spotify'),undefined);
 });
 
+test('Spotify title marquee is configurable in both directions', async t => {
+  const f = await setup(t, '/music'), doc = f.window.document;
+  await activateTab(f.window, 'Diseño');
+  const select = [...doc.querySelectorAll('.spotify-settings select')].find(item => item.labels[0].firstChild.textContent === 'Movimiento del título');
+  assert.ok(select);
+  select.value = 'right-to-left';
+  select.dispatchEvent(new f.window.Event('change', { bubbles: true }));
+  await until(() => f.requests.some(request => request.url === '/api/spotify/save' && JSON.parse(request.body).titleMotion === 'right-to-left'));
+  assert.ok(widget(doc).querySelector('.music-title-marquee.is-marquee.marquee-rtl'));
+  select.value = 'left-to-right';
+  select.dispatchEvent(new f.window.Event('change', { bubbles: true }));
+  await until(() => f.requests.some(request => request.url === '/api/spotify/save' && JSON.parse(request.body).titleMotion === 'left-to-right'));
+  assert.ok(widget(doc).querySelector('.music-title-marquee.is-marquee.marquee-ltr'));
+
+  const output = await setup(t, '/output/music');
+  output.spotify.config = { ...output.spotify.config, titleMotion: 'right-to-left' };
+  await output.publish();
+  await until(() => widget(output.window.document)?.querySelector('.music-title-marquee.is-marquee.marquee-rtl'));
+  assert.equal(widget(output.window.document).querySelectorAll('.music-title').length, 1);
+});
+
 test('Spotify preview tests both transitions without changing the broadcast settings', async t => {
   const { window, spotify, publish, requests } = await setup(t, '/music');
   const doc = window.document;

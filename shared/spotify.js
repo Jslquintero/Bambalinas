@@ -20,13 +20,14 @@ export const playerStyles = ['compact', 'boxy', 'gallery', 'vertical', 'minimal'
 export const coverStyles = ['square', 'canvas', 'vinyl', 'none', ...Object.keys(coverFinishes)];
 export const spotifyThemes = ['dark', 'light', 'tinted', 'gradient', 'transparent', 'cd-retro', 'xp', 'wmp', 'winamp', 'ipod', 'vaporwave', 'neon', 'radio', 'cassette', 'marquee', 'amber', 'glass', 'editorial', 'lagoon', 'plum', 'orbital', 'polaroid', 'holographic', 'frame', 'mosaic'];
 export const animationStyles = ['original', 'fade', 'slide-left', 'slide-right', 'slide-top', 'slide-bottom', 'grow', 'shrink', 'swing-left', 'swing-right', 'tilt-right', 'tilt-left'];
-export const appearanceDefaults = { playerStyle: 'compact', coverStyle: 'square', coverGlow: false, coverBlur: false, magicColors: false, tintColor: '#1ed760', idleCover: '', canvasUrl: '', revealAnimation: 'original', exitAnimation: 'original', customCss: {}, cssEnabled: true, outputWidth: 0, outputHeight: 0, hideDelay:0, songChangeOnly:false, visibleDuration:5, hideVisualizer:false };
+export const titleMotionStyles = ['none', 'right-to-left', 'left-to-right'];
+export const appearanceDefaults = { playerStyle: 'compact', coverStyle: 'square', coverGlow: false, coverBlur: false, magicColors: false, tintColor: '#1ed760', idleCover: '', canvasUrl: '', revealAnimation: 'original', exitAnimation: 'original', titleMotion: 'none', customCss: {}, cssEnabled: true, outputWidth: 0, outputHeight: 0, hideDelay:0, songChangeOnly:false, visibleDuration:5, hideVisualizer:false };
 export function validateAppearance(value) {
   const c = { ...appearanceDefaults, ...value };
   if (!c.customCss || typeof c.customCss !== 'object' || Array.isArray(c.customCss) || Object.keys(c.customCss).some(key => !playerStyles.includes(key)) || Object.values(c.customCss).some(css => typeof css !== 'string' || css.length > 12000)) throw new Error('CSS inválido: máximo 12 000 caracteres por diseño.');
   if (typeof c.cssEnabled !== 'boolean') throw new Error('Estado del CSS inválido.');
   for (const key of ['outputWidth', 'outputHeight']) if (!Number.isInteger(c[key]) || (c[key] !== 0 && (c[key] < 80 || c[key] > 2560))) throw new Error('Las dimensiones deben estar entre 80 y 2560 px, o 0 para automático.');
-  for (const [key, options] of [['playerStyle', playerStyles], ['coverStyle', coverStyles], ['revealAnimation', animationStyles], ['exitAnimation', animationStyles]]) {
+  for (const [key, options] of [['playerStyle', playerStyles], ['coverStyle', coverStyles], ['revealAnimation', animationStyles], ['exitAnimation', animationStyles], ['titleMotion', titleMotionStyles]]) {
     if (!options.includes(c[key])) throw new Error('Opción de apariencia de Spotify inválida: ' + key);
   }
   for (const key of ['coverGlow', 'coverBlur', 'magicColors', 'songChangeOnly', 'hideVisualizer']) if (typeof c[key] !== 'boolean') throw new Error('Ajuste de Spotify inválido: ' + key);
