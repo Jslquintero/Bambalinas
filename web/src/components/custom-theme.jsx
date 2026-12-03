@@ -40,7 +40,7 @@ function ThemeCodeEditor({ theme, update }) {
     <label>CSS del overlay<textarea className="input css-source" spellCheck={false} value={code} maxLength={20000} onChange={e=>setCode(e.target.value)} rows={22}/></label>
     {error?<p className="error" role="alert">{error} El CSS con errores no se aplica ni se guarda.</p>:<p className="help">El CSS válido se guarda automáticamente.</p>}
     <div className="actions"><DownloadButton onClick={async()=>{try{await downloadThemeCSS({name:theme.name,css:code});}catch(e){setError(e.message);}}}>Exportar CSS</DownloadButton><Button size="sm" variant="outline" onClick={()=>setCode(baseThemeCSS)}>Restablecer plantilla CSS</Button></div>
-    <CssReference selectors={[':host', '.overlay-root', '.layout-background', '.layout-item', '.layout-element', '.layout-image-item', '.layout-image', '.layout-title', '.layout-content', '.frame', '.taskbar', '.layout-icon-row', '.row-shortcut', '.row-icon-picture', '.row-icon-name']}
+    <CssReference selectors={[':host', '.overlay-root', '.layout-background', '.layout-item', '.layout-element', '.layout-image-item', '.layout-image', '.layout-title', '.layout-content', '.layout-countdown', '.frame', '.taskbar', '.layout-icon-row', '.row-shortcut', '.row-icon-picture', '.row-icon-name']}
       variables={['--accent', '--text', '--title-background']}>
       <p className="help">Puedes usar <code>@media</code>, <code>@supports</code> y <code>@keyframes</code>.</p>
     </CssReference>

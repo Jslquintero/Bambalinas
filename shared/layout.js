@@ -110,7 +110,7 @@ export function validateLayout(input) {
   const ids = new Set();
   let imageLength=0;
   const elements = input.elements.map(e => {
-    if (!e || typeof e.id !== 'string' || e.id.length > 80 || !e.id || ids.has(e.id) || typeof e.title !== 'string' || e.title.length > 80 || typeof e.text !== 'string' || e.text.length > 300 || !['text', 'frame', 'taskbar', 'icons', 'image', messengerCameraKind].includes(e.kind) || typeof e.hidden !== 'boolean') throw new Error('Elemento inválido');
+    if (!e || typeof e.id !== 'string' || e.id.length > 80 || !e.id || ids.has(e.id) || typeof e.title !== 'string' || e.title.length > 80 || typeof e.text !== 'string' || e.text.length > 300 || !['text', 'frame', 'taskbar', 'icons', 'image', 'countdown', 'fill', messengerCameraKind].includes(e.kind) || typeof e.hidden !== 'boolean') throw new Error('Elemento inválido');
     ids.add(e.id);
     const messenger=e.kind===messengerCameraKind;
     for (const [key, min, max] of [['x',0,99],['y',0,99],['w',messenger?cameraMin.w:5,100],['h',messenger?cameraMin.h:e.kind==='taskbar'?1:5,100],['fontSize',10,maxLayoutFontSize]]) if (!Number.isFinite(e[key]) || e[key] < min || e[key] > max) throw new Error('Dimensiones inválidas');
@@ -150,6 +150,24 @@ export function validateLayout(input) {
         if(!['contain','cover','stretch'].includes(e.fit))throw new Error('Ajuste de imagen inválido');
         result.fit=e.fit;
       }
+    }
+    if(e.kind==='countdown'&&e.variant!==undefined){
+      if(!['text','bar'].includes(e.variant))throw new Error('Estilo de cuenta regresiva inválido');
+      result.variant=e.variant;
+    }
+    if(e.kind==='fill'){
+      if(e.preset!==undefined){
+        if(typeof e.preset!=='string'||!/^[a-z0-9-]{1,40}$/.test(e.preset))throw new Error('Estilo de fondo inválido');
+        result.preset=e.preset;
+      }
+      if(e.color!==undefined){
+        if(typeof e.color!=='string'||!/^#[0-9a-f]{6}$/i.test(e.color))throw new Error('Color de fondo inválido');
+        result.color=e.color.toLowerCase();
+      }
+    }
+    if(e.phase!==undefined){
+      if(!['both','countdown','welcome'].includes(e.phase))throw new Error('Fase del elemento inválida');
+      result.phase=e.phase;
     }
     return result;
   });

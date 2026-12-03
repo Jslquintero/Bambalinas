@@ -15,7 +15,7 @@ import { copiedSceneName, nextSceneName, sceneNameTaken } from '../lib/layout-sc
 const themeName = layout => themes[layout.theme] || layout.customThemes?.find(theme => theme.id === layout.theme)?.name || 'Tema personalizado';
 const maxScenes = 20;
 
-export function LayoutLibrary({ document, tool, api, notice, open, compositionId, busy, preview, onClose, onCreated, createRequest = 0 }) {
+export function LayoutLibrary({ document, tool, api, notice, open, compositionId, busy, preview, onClose, onCreated, createRequest = 0, title = 'Mis escenas', description, footnote, outputLinks = true, activeSceneId = null, onActivate = null }) {
   const outputOrigin = useOutputOrigin();
   const compositions = tool.compositions ?? [];
   const [working, setWorking] = useState(false), [progress, setProgress] = useState('');
@@ -25,6 +25,7 @@ export function LayoutLibrary({ document, tool, api, notice, open, compositionId
   const current = compositions.find(item => item.id === compositionId);
   const currentName = current?.name ?? 'Escena principal';
   const atLimit = compositions.length >= maxScenes;
+  const showActivation = Boolean(onActivate);
 
   useEffect(() => {
     if (!creating && !renaming && !deleting) return;
@@ -174,8 +175,8 @@ export function LayoutLibrary({ document, tool, api, notice, open, compositionId
     <header className="layout-library-head">
       <div>
         <p className="eyebrow">TU BIBLIOTECA</p>
-        <h2 id="layout-library-title">Mis escenas</h2>
-        <p className="help">Elige la escena que quieres editar. Cada escena guarda su propio tema, fondo y enlace de salida.</p>
+        <h2 id="layout-library-title">{title}</h2>
+        <p className="help">{description ?? 'Elige la escena que quieres editar. Cada escena guarda su propio tema, fondo y enlace de salida.'}</p>
       </div>
       <div className="layout-library-tools">
         <Button size="sm" disabled={busy || working || atLimit} title={atLimit ? `Máximo ${maxScenes} escenas` : undefined} onClick={startCreate}><Plus size={14}/>Nueva escena</Button>
@@ -187,21 +188,23 @@ export function LayoutLibrary({ document, tool, api, notice, open, compositionId
     {atLimit && <p className="help layout-library-limit" role="status">Has llegado al máximo de {maxScenes} escenas. Elimina una para crear o duplicar otra.</p>}
     <div className="library-grid layout-library-grid">{entries.map(item => {
       const active = (item.id || undefined) === compositionId, layout = active ? document : item.document;
+      const inOutput = showActivation && (item.id ?? null) === (activeSceneId ?? null);
       const { width, height } = canvasSize(layout);
       const url = layoutOutputURL(outputOrigin, item.id);
-      return <article className={'library-composition layout-composition' + (active ? ' is-active' : '')} key={item.id || 'principal'}>
+      return <article className={'library-composition layout-composition' + (active ? ' is-active' : '') + (inOutput ? ' is-output' : '')} key={item.id || 'principal'}>
         <button type="button" className="layout-composition-open" aria-label={'Editar ' + item.name} aria-current={active ? 'true' : undefined} onClick={() => { onClose?.(); open?.(item.id ? 'layout:' + item.id : 'layout'); }}>
           <span className={'library-thumbnail layout-composition-thumb ' + (height > width ? 'is-portrait' : 'is-landscape')} aria-hidden="true">{preview?.(layout)}</span>
           <span className="layout-composition-info">
-            <span className="layout-composition-status">{active ? 'EN EDICIÓN' : item.id ? 'GUARDADA' : 'PRINCIPAL'}</span>
+            <span className="layout-composition-status">{inOutput ? 'EN LA SALIDA' : active ? 'EN EDICIÓN' : item.id ? 'GUARDADA' : 'PRINCIPAL'}</span>
             <strong>{item.name}</strong>
             <small>{width} × {height} · Tema: {themeName(layout)}</small>
             <span className="layout-composition-meta">{layout.elements?.length ?? 0} {(layout.elements?.length ?? 0) === 1 ? 'elemento' : 'elementos'}</span>
-            <b>{active ? 'Estás editando esta escena' : 'Abrir escena →'}</b>
+            <b>{inOutput ? 'Esta escena se muestra en la salida' : active ? 'Estás editando esta escena' : 'Abrir escena →'}</b>
           </span>
         </button>
         <div className="layout-composition-actions">
-          <OutputLinks notice={notice} url={url} message={'Enlace de ' + item.name + ' copiado.'} fallback="Salida" openLabel="Ver salida" iconSize={13} size="sm" variant="ghost"/>
+          {outputLinks && <OutputLinks notice={notice} url={url} message={'Enlace de ' + item.name + ' copiado.'} fallback="Salida" openLabel="Ver salida" iconSize={13} size="sm" variant="ghost"/>}
+          {showActivation && <Button size="sm" variant={inOutput ? 'outline' : 'ghost'} disabled={working || busy || inOutput} title={inOutput ? 'Esta escena ya está en la salida' : 'Mostrar esta escena en la salida'} aria-label={(inOutput ? 'En la salida: ' : 'Usar en la salida: ') + item.name} onClick={() => onActivate?.(item.id ?? null)}>{inOutput ? 'En la salida' : 'Usar en la salida'}</Button>}
           <Button size="sm" variant="outline" disabled={working || busy || atLimit} title={atLimit ? `Máximo ${maxScenes} escenas` : 'Crear una copia de esta escena'} aria-label={'Duplicar ' + item.name} onClick={() => duplicate(item)}><Copy size={13}/>Duplicar</Button>
           {item.id && <>
             <Button size="icon" variant="ghost" title="Renombrar escena" aria-label={'Renombrar ' + item.name} disabled={working} onClick={() => startRename(item)}><Pencil size={13}/></Button>
@@ -210,7 +213,7 @@ export function LayoutLibrary({ document, tool, api, notice, open, compositionId
         </div>
       </article>;
     })}</div>
-    <p className="help layout-library-foot">Hasta {maxScenes} escenas. Los archivos exportados incluyen imágenes, GIF y temas (hasta 100 MB). En TikTok LIVE Studio, crea una fuente de enlace nueva por escena y pega la salida de su escena.</p>
+    <p className="help layout-library-foot">{footnote ?? `Hasta ${maxScenes} escenas. Los archivos exportados incluyen imágenes, GIF y temas (hasta 100 MB). En TikTok LIVE Studio, crea una fuente de enlace nueva por escena y pega la salida de su escena.`}</p>
 
     <Dialog open={creating} onClose={() => !working && setCreating(false)} className="layout-dialog layout-dialog-scene" backdropClassName="layout-dialog-backdrop" aria-labelledby="layout-create-title">
       <Button className="layout-dialog-close" variant="ghost" size="icon" aria-label="Cerrar creación de escena" onClick={() => !working && setCreating(false)}><X size={18}/></Button>

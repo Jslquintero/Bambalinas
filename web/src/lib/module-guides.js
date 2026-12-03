@@ -67,6 +67,43 @@ export const moduleGuides = {
     ],
   },
 
+  introOutro: {
+    title: 'Intro y Outro',
+    root: '.layout-studio',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="layout-header"]',
+        title: 'Cabecera, escena y guardado',
+        description: 'Aquí ves la escena de Intro u Outro que estás editando, el estado de autoguardado y los botones para deshacer o rehacer. El menú Escena crea, duplica, renombra o elimina variantes.',
+      },
+      {
+        id: 'controls',
+        selector: '[data-guide="intro-outro-controls"]',
+        title: 'Cuenta regresiva y audio',
+        description: 'Define cuántos minutos faltan, inicia, pausa o reinicia el contador y añade música opcional. Al llegar a 00:00, la capa de Intro se desvanece y la salida queda transparente.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="layout-preview"]',
+        title: 'Vista previa del widget',
+        description: 'Así se verá la escena en la salida. Arrastra textos, imágenes y el contador para colocarlos. La barra de añadir crea textos, cuenta regresiva y GIF o imágenes.',
+      },
+      {
+        id: 'toolbar',
+        selector: '[data-guide="layout-toolbar"]',
+        title: 'Biblioteca, plantillas y salida',
+        description: 'Abre Mis escenas para guardar variantes, aplica una plantilla de Intro u Outro o copia el único enlace de salida que se coloca sobre la escena de TikTok.',
+      },
+      {
+        id: 'inspector',
+        selector: '[data-guide="layout-inspector"]',
+        title: 'Propiedades y capas',
+        description: 'Ajusta el contenido, la etiqueta y el tamaño del contador, la posición, la visibilidad y el orden de las capas. Los temas y el fondo se configuran en el panel izquierdo.',
+      },
+    ],
+  },
+
   riot: {
     title: 'Tarjeta de rango',
     root: '.spotify-studio',

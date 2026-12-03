@@ -4,7 +4,7 @@ export const maxCustomThemes=20;
 export const baseThemeCSS=`/* Plantilla editable. Solo afecta a este overlay.
    Las posiciones y tamaños se editan en el lienzo.
    Selectores: .layout-element, .layout-title, .layout-content,
-   .row-icon-picture, .row-icon-name y .taskbar. */
+   .layout-countdown, .row-icon-picture, .row-icon-name y .taskbar. */
 :host {
   --accent: #7dd3fc;
   --title-background: #142b43;
@@ -29,6 +29,10 @@ export const baseThemeCSS=`/* Plantilla editable. Solo afecta a este overlay.
   color: var(--text);
   /* El interior permanece transparente. */
   background: transparent;
+}
+
+.layout-countdown {
+  color: var(--text);
 }
 
 .row-icon-picture {

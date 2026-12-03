@@ -7,6 +7,9 @@ test('widget status distinguishes disconnected sources, hidden outputs and stopp
   assert.equal(widgetStatus({ id: 'likes', tool: { config: { enabled: true } }, state, online: true }).label, 'Sin conectar');
   assert.equal(widgetStatus({ id: 'likes', tool: { config: { enabled: false } }, state, online: true }).label, 'Oculto');
   assert.equal(widgetStatus({ id: 'layout', tool: { running: false }, state, online: true }).label, 'Detenido');
+  assert.equal(widgetStatus({ id: 'introOutro', tool: { mode: 'intro' }, state, online: true }).label, 'Intro en pantalla');
+  assert.equal(widgetStatus({ id: 'introOutro', tool: { mode: 'outro' }, state, online: true }).label, 'Outro en pantalla');
+  assert.equal(widgetStatus({ id: 'introOutro', tool: { mode: 'hidden' }, state, online: true }).label, 'Oculto');
   assert.equal(widgetStatus({ id: 'social', tool: { config: { enabled: true } }, state, online: true }).label, 'En pantalla');
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: true, ads: [] } }, state, online: true }).label, 'Sin anuncios');
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: false, ads: [] } }, state, online: true }).label, 'Oculto');
@@ -48,4 +51,5 @@ test('widget summaries read counters and relative activity without inventing dat
   assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [], cost: 0 }, phase: 'idle' }, state: {}, now }), '0 desafíos · giro gratis');
   assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [{}] }, phase: 'spinning' }, state: {}, now }), 'Girando la rueda…');
   assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [{}] }, phase: 'result', chosenText: 'Baila' }, state: {}, now }), 'Desafío: Baila');
+  assert.equal(widgetSummary({ id: 'introOutro', tool: { mode: 'hidden', intro: { settings: { countdown: { durationMs: 600000 } } } }, state: {}, now }), 'Cuenta regresiva de 10 min · Salida oculta');
 });

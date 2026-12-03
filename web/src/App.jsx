@@ -1,7 +1,7 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
 import { Badge, Button, Card } from './components/ui';
 import { useRoute } from './hooks/use-route';
 import { useExternalLinks } from './hooks/use-external-links';
@@ -9,6 +9,7 @@ import { TikTokConnection } from './components/tiktok-connection';
 import { useStudio } from './hooks/use-studio';
 import { VoiceStudio } from './components/voice-studio';
 import { LayoutStudio } from './components/layout-studio';
+import { IntroOutroStudio } from './components/intro-outro-studio';
 import { NotificationsStudio } from './components/notifications-studio';
 import { CommandsStudio } from './components/commands-studio';
 import { LikesStudio } from './components/likes-studio';
@@ -33,6 +34,7 @@ const RIOT_RANK_VISIBLE = false;
 const allWidgets = [
   { id: 'riot', title: 'Tarjeta de rango', description: 'Rango actual de LoL o TFT.', icon: Trophy, color: 'mint', action: 'Configurar rango' },
   { id: 'layout', title: 'Editor de escenas', description: 'Escenas, temas y salidas del directo.', icon: Monitor, color: 'violet', action: 'Abrir editor' },
+  { id: 'introOutro', title: 'Intro y Outro', description: 'Starting Soon con contador, transición y audio opcional.', icon: CirclePlay, color: 'violet', action: 'Abrir editor' },
   { id: 'ads', title: 'Cola de anuncios', description: 'Cola de videos para anuncios.', icon: Clapperboard, color: 'orange', action: 'Gestionar anuncios' },
   { id: 'banners', title: 'Anuncios rotativos', description: 'Espacio publicitario con imágenes y SVG animados.', icon: GalleryHorizontal, color: 'violet', action: 'Configurar banners' },
   { id: 'notifications', title: 'Alertas del directo', description: 'Alertas de seguidores, regalos y más.', icon: Bell, color: 'mint', action: 'Configurar alertas' },
@@ -48,7 +50,8 @@ const allWidgets = [
 const widgets = allWidgets.filter(({ id }) => RIOT_RANK_VISIBLE || id !== 'riot');
 const adWidgets = widgets.filter(({ id }) => id === 'ads' || id === 'banners');
 const rankingWidgets = widgets.filter(({ id }) => id === 'likes' || id === 'gifters' || id === 'points' || id === 'auction');
-const widgetItems = widgets.filter(({ id }) => id !== 'ads' && id !== 'banners' && id !== 'likes' && id !== 'gifters' && id !== 'points' && id !== 'auction');
+const sceneWidgets = widgets.filter(({ id }) => id === 'layout' || id === 'introOutro');
+const widgetItems = widgets.filter(({ id }) => !['ads','banners','likes','gifters','points','auction','layout','introOutro'].includes(id));
 const rankingsIndex = widgetItems.findIndex(({ id }) => id === 'social');
 widgetItems.splice(rankingsIndex < 0 ? widgetItems.length : rankingsIndex, 0, {
   id: 'rankings', title: 'Clasificaciones', icon: Trophy, items: rankingWidgets,
@@ -61,6 +64,7 @@ const navigationGroups = [
     { id: 'home', title: 'Vista general', icon: LayoutDashboard },
     { id: 'tts', title: 'Chat en voz alta', icon: AudioLines },
   ] },
+  { id: 'scenes', title: 'Escenas', items: sceneWidgets },
   { id: 'widgets', title: 'Herramientas del directo', items: widgetItems },
 ];
 const navigationItems = navigationGroups.flatMap(group => group.items.flatMap(item => item.items ?? [item]));
@@ -90,10 +94,11 @@ export default function App(){
  <SidebarNavigation view={view} go={go}/><div className="sidebar-bottom"><UpdateCard notice={notice}/><span className="sidebar-foot"><CircleHelp size={16}/> Stream Buddy <small>v{__APP_VERSION__}</small></span></div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
  <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><TikTokConnection key={profileId} state={state} online={online} api={api}/></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
- <OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'spotify' && view !== 'notifications' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
+ <OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'spotify' && view !== 'notifications' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
  {view==='home'&&<Home api={api} widgets={widgets} state={state} online={online} open={open} notice={notice}/>}
  <div hidden={view!=='tts'}>{state?<VoiceStudio state={state} api={api} notice={notice} online={online}/>:<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='layout'}>{state&&<LayoutStudio tool={state.tools.layout} api={api} notice={notice} open={go}/>}</div>
+  <div hidden={view!=='introOutro'}>{state?.tools.introOutro?<IntroOutroStudio tool={state.tools.introOutro} api={api} notice={notice} online={online}/>:view==='introOutro'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar Intro y Outro.':'Conectando con tu estudio…'}</Card>}</div>
  {state?.tools.layout.compositions?.map(composition=><div key={composition.id} hidden={view!=='layout:'+composition.id}><CompositionEditor active={view==='layout:'+composition.id} tool={state.tools.layout} compositionId={composition.id} api={api} notice={notice} open={go}/></div>)}
  {view==='riot' && state?.tools.riot && <RiotStudio tool={state.tools.riot} fonts={state.tools.notifications?.fonts} online={online} api={api} notice={notice}/>}
  {view==='ads'&&state?.tools.ads?.config && <AdsStudio outputConnected={state.adsOutputConnected} tool={state.tools.ads} token={state.token} api={api} notice={notice}/>}

@@ -1,10 +1,11 @@
-import { AudioLines, Bell, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, Monitor, Music2, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, Monitor, Music2, Share2, Sparkles, Trophy } from 'lucide-react';
 import { Badge } from './ui';
 import './module-header.css';
 
 const moduleMeta = {
   tts: { icon: AudioLines, tone: 'mint', title: 'Estudio de voz' },
   layout: { icon: Monitor, tone: 'violet', title: 'Escena principal' },
+  introOutro: { icon: CirclePlay, tone: 'violet', title: 'Intro y Outro' },
   riot: { icon: Trophy, tone: 'mint', title: 'Tarjeta de rango' },
   ads: { icon: Clapperboard, tone: 'orange', title: 'Cola de anuncios' },
   banners: { icon: GalleryHorizontal, tone: 'violet', title: 'Ad Banner Rotator' },

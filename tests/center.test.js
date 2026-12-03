@@ -205,13 +205,28 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   const base = `http://127.0.0.1:${dashboard.server.address().port}`;
   assert.match(await (await fetch(base)).text(), /Stream Buddy · Centro de control/);
   const html = await (await fetch(base)).text();
-  for (const route of ['/tts', '/layout', '/layout/', '/output/layout', '/ads', '/notifications', '/likes', '/gifters', '/auction', '/wheel', '/banners']) {
+  for (const route of ['/tts', '/layout', '/layout/', '/output/layout', '/intro-outro', '/output/intro-outro', '/ads', '/notifications', '/likes', '/gifters', '/auction', '/wheel', '/banners']) {
     const page = await fetch(base + route);
     assert.equal(page.status, 200);
     assert.equal(await page.text(), html);
     assert.equal(page.headers.get('cache-control'), 'no-store');
   }
   for (const route of ['/unknown', '/api/missing', '/package.json']) assert.equal((await fetch(base + route)).status, 404);
+  const dashboardState = await (await fetch(base + '/api/state')).json();
+  const introOutroOutput = await fetch(base + '/api/output?tool=introOutro');
+  assert.equal(introOutroOutput.status, 200);
+  const introOutroPayload = await introOutroOutput.json();
+  assert.ok(introOutroPayload.tools.introOutro.intro.document, 'Intro output is available');
+  assert.ok(introOutroPayload.tools.introOutro.outro.document, 'Outro output is available');
+  const startCountdown = await fetch(base + '/api/introOutro/countdown', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Studio': dashboardState.token },
+    body: JSON.stringify({ action: 'start' }),
+  });
+  assert.equal(startCountdown.status, 200);
+  const started = await (await fetch(base + '/api/output?tool=introOutro')).json();
+  assert.equal(started.tools.introOutro.mode, 'intro');
+  assert.equal(started.tools.introOutro.intro.runtime.status, 'running');
   const script = html.match(/src="([^"]+\.js)"/)[1];
   const asset = await fetch(base + script);
   assert.equal(asset.status, 200);

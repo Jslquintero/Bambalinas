@@ -31,6 +31,13 @@ export function widgetStatus({ id, tool, state, online }) {
     return { label: 'En pantalla', tone: 'live' };
   }
 
+  if (id === 'introOutro') {
+    if (tool.available === false) return { label: 'No disponible', tone: 'muted' };
+    if (tool.mode === 'intro') return { label: 'Intro en pantalla', tone: 'live' };
+    if (tool.mode === 'outro') return { label: 'Outro en pantalla', tone: 'live' };
+    return { label: 'Oculto', tone: 'muted' };
+  }
+
   if (tool.config?.enabled === false) return { label: 'Oculto', tone: 'muted' };
 
   if (id === 'banners' && !tool.config?.ads?.length) return { label: 'Sin anuncios', tone: 'warn' };
@@ -62,6 +69,13 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
   if (id === 'layout') {
     const count = tool.compositions?.length || 0;
     return count + (count === 1 ? ' escena guardada' : ' escenas guardadas') + (tool.running ? ' · salida abierta' : '');
+  }
+
+  if (id === 'introOutro') {
+    const minutes = Math.round((Number(tool.intro?.settings?.countdown?.durationMs) || 0) / 60000);
+    const duration = minutes > 0 ? 'Cuenta regresiva de ' + minutes + ' min' : 'Sin cuenta regresiva';
+    const mode = tool.mode === 'intro' ? 'Intro en pantalla' : tool.mode === 'outro' ? 'Outro en pantalla' : 'Salida oculta';
+    return duration + ' · ' + mode;
   }
 
   if (id === 'ads') return tool.current?.name || (tool.videos?.length || 0) + ' videos en cola';
@@ -137,6 +151,7 @@ export function visibleCount(widgets, tools) {
     const tool = tools?.[id];
     if (!tool) return false;
     if (id === 'layout' || id === 'ads') return !!tool.running;
+    if (id === 'introOutro') return tool.mode === 'intro' || tool.mode === 'outro';
     return tool.config?.enabled !== false;
   }).length;
 }

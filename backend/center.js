@@ -4,6 +4,7 @@ import { SettingsStore } from './settings.js';
 import { ProcessManager } from './processes.js';
 import { TTSModule } from './modules/tts.js';
 import { createLayoutModule } from './modules/layout.js';
+import { createIntroOutroModule } from './modules/intro-outro.js';
 import { createAdsModule } from './modules/ads.js';
 import { createNotificationsModule } from '../modules/notifications/index.js';
 import { createLikesModule } from '../modules/likes/index.js';
@@ -55,7 +56,8 @@ export class Center extends EventEmitter {
       else this.notifications.enqueue(event.kind, event);
     } });
     this.riot = createRiotModule(context);
-    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), notifications: this.notifications, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
+    this.introOutro = createIntroOutroModule(context);
+    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
   }
   log(text) {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
@@ -133,6 +135,15 @@ export class Center extends EventEmitter {
       case 'layout/save-composition': return this.tools.layout.saveComposition(body);
       case 'layout/rename': return this.tools.layout.rename(body);
       case 'layout/delete': this.tools.layout.deleteComposition(body); break;
+      case 'introOutro/save': return this.introOutro.saveDocument(body);
+      case 'introOutro/create': return this.introOutro.create(body);
+      case 'introOutro/save-composition': return this.introOutro.saveComposition(body);
+      case 'introOutro/rename': return this.introOutro.rename(body);
+      case 'introOutro/delete': this.introOutro.deleteComposition(body); break;
+      case 'introOutro/activate': return this.introOutro.activate(body);
+      case 'introOutro/save-settings': return this.introOutro.saveSettings(body);
+      case 'introOutro/countdown': return this.introOutro.countdown(body);
+      case 'introOutro/mode': return this.introOutro.setMode(body);
       case 'settings': this.settings.save(body); this.log('Configuración de voz guardada'); break;
       case 'tts/preview': this.tts.preview(body.text, body.settings); break;
       case 'tts/remove': this.tts.remove(body.id); break;
@@ -168,6 +179,7 @@ export class Center extends EventEmitter {
     this.riot.close();
     this.spotify.close();
     this.notifications.close();
+    this.introOutro.close();
     this.likes.close();
     this.gifters.close();
     this.auction.close();

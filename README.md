@@ -33,6 +33,12 @@ Las salidas usan consultas ligeras en vez de conexiones permanentes, así que pu
 
 Si solo quieres preparar el diseño, puedes editar tus escenas y probar la voz sin conectarte a TikTok.
 
+## Pantalla de espera y despedida
+
+En **Escenas → Intro y Outro** puedes diseñar la pantalla de **Starting Soon** y la despedida. Define cuántos minutos faltan y pulsa **Iniciar cuenta regresiva**. Al llegar a `00:00`, la capa de Intro se desvanece y la fuente de TikTok queda transparente sin cambiar de escena. Al terminar el directo, pulsa **Activar Outro** para que la despedida entre con un fundido.
+
+La salida es una sola: `/output/intro-outro`. Puedes personalizar el fondo, los textos, el contador, los temas, la biblioteca de escenas y las plantillas, además de añadir música opcional para la espera y la despedida.
+
 ## Perfiles y actualizaciones
 
 Usa **Perfil local** si quieres guardar voces, escenas y ajustes distintos para cada canal o tipo de directo.

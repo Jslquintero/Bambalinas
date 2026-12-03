@@ -1,0 +1,350 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Clapperboard, EyeOff, Music2, Pause, Play, Radio, RotateCcw, Timer, Trash2 } from 'lucide-react';
+import { Badge, Button, Select } from './ui';
+import { FilePicker } from './ui/file-picker';
+import { LayoutCanvas, LayoutStudio } from './layout-studio';
+import { useSettingsAutosave } from '../hooks/use-settings-autosave';
+import { useStudio } from '../hooks/use-studio';
+import { useOutputOrigin } from '../hooks/use-output-origin';
+import { readMediaData } from '../lib/layout-image';
+import { bookendTemplates, createBookendLayout, formatCountdown, remainingFor, welcomeRemainingFor } from '../../../shared/intro-outro';
+import { introOutroOutputURL } from '../../../shared/intro-outro-url';
+import './intro-outro.css';
+
+function useNow(interval = 1000) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), interval);
+    return () => clearInterval(timer);
+  }, [interval]);
+  return now;
+}
+
+function settingsStatus({ dirty, saving, error }) {
+  if (error) return { state: 'error', label: 'Error al guardar los ajustes' };
+  if (saving) return { state: 'saving', label: 'Guardando ajustes…' };
+  if (dirty) return { state: 'dirty', label: 'Cambios pendientes…' };
+  return { state: 'saved', label: 'Ajustes sincronizados' };
+}
+
+function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode = 'hidden', phase = 'countdown', onPhaseChange, welcomeRemaining = 0 }) {
+  const saveApi = useCallback((action, body, options) => api(action, { kind, settings: body }, options), [api, kind]);
+  const { settings, update, dirty, saving, error, save } = useSettingsAutosave(scene.settings, saveApi, online, { action: 'introOutro/save-settings' });
+  const [uploading, setUploading] = useState(false);
+  const saveStatus = settingsStatus({ dirty, saving, error });
+  const audio = settings.audio ?? { url: '', name: '', volume: 80, loop: true, playAt: 'start' };
+  const durationMs = settings.countdown?.durationMs ?? 10 * 60 * 1000;
+  const welcomeMs = settings.countdown?.welcomeMs ?? 0;
+  const minutes = Math.floor(durationMs / 60000);
+  const seconds = Math.floor((durationMs % 60000) / 1000);
+  const welcomeSeconds = Math.round(welcomeMs / 1000);
+  const runtime = scene.runtime ?? { status: 'idle', endsAt: 0, remainingMs: durationMs };
+  const status = runtime.status === 'running' && remaining <= 0 ? 'done' : runtime.status;
+  const displayStatus = status === 'done' && welcomeRemaining > 0 ? 'welcome' : status;
+
+  const setDuration = (nextMinutes, nextSeconds) => {
+    const total = Math.min(86400, Math.max(1, Math.round(nextMinutes) * 60 + Math.round(nextSeconds))) * 1000;
+    update('countdown', { ...settings.countdown, durationMs: total });
+  };
+
+  const uploadAudio = async file => {
+    if (uploading) return;
+    if (file.size > 5 * 1024 * 1024) { notice('El audio supera 5 MB.', { type: 'error' }); return; }
+    setUploading(true);
+    try {
+      const data = await readMediaData(file);
+      const result = await api('notifications/upload', { kind: 'audio', data }, { throwOnError: true });
+      if (!result?.audio) throw new Error('No se pudo guardar el audio.');
+      update('audio', { ...audio, url: result.audio, name: file.name.slice(0, 80) });
+      notice('Audio cargado. Se guardará con esta escena.', { type: 'info' });
+    } catch (cause) {
+      notice(cause?.message || 'No se pudo subir el audio.', { type: 'error' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const control = async action => {
+    if (dirty && !(await save())) return;
+    if (await api('introOutro/countdown', { action })) {
+      notice(action === 'start' ? 'Cuenta regresiva iniciada.' : action === 'pause' ? 'Cuenta regresiva pausada.' : 'Cuenta regresiva reiniciada.', { type: 'info' });
+    }
+  };
+
+  const showOutro = async () => {
+    if (dirty && !(await save())) return;
+    if (await api('introOutro/mode', { mode: 'outro' })) notice('Outro activado en la salida.', { type: 'success' });
+  };
+  const hide = async () => {
+    if (await api('introOutro/mode', { mode: 'hidden' })) notice('Salida oculta.', { type: 'info' });
+  };
+
+  return <section className="intro-outro-controls" data-guide="intro-outro-controls" aria-label="Cuenta regresiva y audio">
+    <div className="layout-block-head"><h3><Timer size={14}/>{kind === 'intro' ? 'Cuenta regresiva' : 'Salida manual'}</h3><span className="layout-block-meta">{kind === 'intro' ? formatCountdown(remaining) : 'Sin contador'}</span></div>
+    {kind === 'intro' ? <>
+      {onPhaseChange&&<div className="intro-outro-phase" role="group" aria-label="Fase de vista previa">
+        <button type="button" aria-pressed={phase === 'countdown'} onClick={() => onPhaseChange('countdown')}>Cuenta regresiva</button>
+        <button type="button" aria-pressed={phase === 'welcome'} onClick={() => onPhaseChange('welcome')}>Bienvenida</button>
+      </div>}
+      <label>El directo empieza en
+        <span className="intro-outro-inline">
+          <input type="number" min="0" max="1440" value={minutes} aria-label="Minutos de la cuenta regresiva" onChange={event => {
+            const next = Number(event.target.value);
+            if (Number.isFinite(next)) setDuration(next, seconds);
+          }}/>
+          <span>min</span>
+          <input type="number" min="0" max="59" value={seconds} aria-label="Segundos de la cuenta regresiva" onChange={event => {
+            const next = Number(event.target.value);
+            if (Number.isFinite(next)) setDuration(minutes, next);
+          }}/>
+          <span>s</span>
+        </span>
+      </label>
+      <label>Mostrar la bienvenida durante
+        <span className="intro-outro-inline">
+          <input type="number" min="0" max="120" value={welcomeSeconds} aria-label="Segundos de la pantalla de bienvenida" onChange={event => {
+            const next = Number(event.target.value);
+            if (Number.isFinite(next)) update('countdown', { ...settings.countdown, welcomeMs: Math.min(120, Math.max(0, Math.round(next))) * 1000 });
+          }}/>
+          <span>segundos tras el contador</span>
+        </span>
+      </label>
+      <p className={'intro-outro-status is-' + displayStatus} role="status">
+        {displayStatus === 'running' ? 'Contando · ' + formatCountdown(remaining)
+          : displayStatus === 'paused' ? 'En pausa · ' + formatCountdown(remaining)
+            : displayStatus === 'welcome' ? 'Bienvenida visible · ' + Math.ceil(welcomeRemaining / 1000) + ' s'
+              : displayStatus === 'done' ? 'Finalizado · la salida ya es transparente'
+                : 'En espera'}
+      </p>
+      <div className="intro-outro-control-actions">
+        <Button size="sm" disabled={!online || status === 'running'} onClick={() => control('start')}><Play size={14}/>{status === 'paused' ? 'Reanudar' : 'Iniciar cuenta regresiva'}</Button>
+        <Button size="sm" variant="outline" disabled={!online || status !== 'running'} onClick={() => control('pause')}><Pause size={14}/>Pausar</Button>
+        <Button size="sm" variant="ghost" disabled={!online} onClick={() => control('reset')}><RotateCcw size={14}/>Reiniciar</Button>
+      </div>
+      <p className="layout-note"><Timer size={13}/>Al llegar a 00:00, el widget cambia a la bienvenida y después se desvanece. La salida queda transparente sin cambiar de escena.</p>
+    </> : <>
+      <p className={'intro-outro-status is-' + (mode === 'outro' ? 'running' : 'idle')} role="status">
+        {mode === 'outro' ? 'El Outro está visible en la salida.' : 'El Outro está oculto.'}
+      </p>
+      <div className="intro-outro-control-actions">
+        <Button size="sm" disabled={!online} onClick={showOutro}><Clapperboard size={14}/>Activar Outro</Button>
+        <Button size="sm" variant="ghost" disabled={!online} onClick={hide}><EyeOff size={14}/>Ocultar salida</Button>
+      </div>
+      <p className="layout-note"><Clapperboard size={13}/>Actívalo al terminar el directo: la despedida entra con un fundido al 100%.</p>
+    </>}
+    <div className="layout-block-head intro-outro-audio-head"><h3><Music2 size={14}/>Audio opcional</h3><span className="layout-block-meta">{audio.url ? 'Cargado' : 'Sin audio'}</span></div>
+    <div className="intro-outro-audio">
+      <div className="intro-outro-audio-actions">
+        <FilePicker label={uploading ? 'Subiendo…' : audio.url ? 'Cambiar audio' : 'Subir audio'} inputLabel="Seleccionar archivo de audio" icon={Music2} title="MP3, WAV u OGG · hasta 5 MB"
+          accept="audio/mpeg,audio/wav,audio/ogg,.mp3,.wav,.ogg" disabled={!online || uploading} onFile={uploadAudio}/>
+        {audio.url && <Button size="sm" variant="ghost" disabled={!online} onClick={() => update('audio', { ...audio, url: '', name: '' })}><Trash2 size={14}/>Quitar</Button>}
+      </div>
+      {audio.url
+        ? <audio className="intro-outro-audio-player" src={audio.url} controls preload="metadata" aria-label={audio.name || 'Audio de la escena'}/>
+        : <p className="help intro-outro-audio-empty">Puedes añadir música de espera para el Intro y una despedida musical para el Outro.</p>}
+      {audio.url && <small className="intro-outro-audio-name" title={audio.name}>{audio.name}</small>}
+    </div>
+    <label>Reproducir audio
+      <Select value={audio.playAt || 'start'} disabled={!online} onChange={event => update('audio', { ...audio, playAt: event.target.value })}>
+        <option value="start">Al iniciar la Intro</option>
+        <option value="countdownEnd">Al llegar a 00:00 (bienvenida)</option>
+      </Select>
+    </label>
+    <label className="intro-outro-volume">Volumen <span>{audio.volume}%</span>
+      <input type="range" min="0" max="100" value={audio.volume} disabled={!online} onChange={event => update('audio', { ...audio, volume: Number(event.target.value) })}/>
+    </label>
+    <label className="layout-check"><input type="checkbox" checked={audio.loop} disabled={!online} onChange={event => update('audio', { ...audio, loop: event.target.checked })}/> Repetir en bucle</label>
+    <p className="layout-note"><Radio size={13}/>El audio suena mientras la escena está visible y se detiene al ocultarla. Si el navegador bloquea el autoplay, la salida muestra «Activar audio».</p>
+    <span className={'layout-status intro-outro-save is-' + saveStatus.state} role="status"><span className="layout-status-dot"/>{saveStatus.label}</span>
+  </section>;
+}
+
+export function IntroOutroStudio({ tool, api, notice, online }) {
+  const [kind, setKind] = useState('intro');
+  const [selected, setSelected] = useState({ intro: null, outro: null });
+  const [previewPhase, setPreviewPhase] = useState('countdown');
+  const initialized = useRef(false);
+  const outputOrigin = useOutputOrigin();
+  const scene = tool?.[kind];
+  const now = useNow(tool?.intro?.runtime?.status === 'running' ? 250 : 1000);
+  const introRemaining = remainingFor(tool?.intro, now);
+  const welcomeRemaining = welcomeRemainingFor(tool?.intro, now);
+  const remaining = kind === 'intro' ? introRemaining : 0;
+
+  useEffect(() => {
+    if (initialized.current || !tool?.intro || !tool?.outro) return;
+    initialized.current = true;
+    setSelected({ intro: tool.intro.activeId ?? null, outro: tool.outro.activeId ?? null });
+  }, [tool]);
+
+  useEffect(() => {
+    if (!scene) return;
+    setSelected(previous => {
+      const current = previous[kind];
+      if (!current || scene.compositions?.some(item => item.id === current)) return previous;
+      return { ...previous, [kind]: null };
+    });
+  }, [scene, kind]);
+
+  const wrappedApi = useCallback((action, body, options) => {
+    if (action === 'layout/save') return api('introOutro/save', { kind, document: body }, options);
+    if (action === 'layout/create') return api('introOutro/create', { kind, name: body.name, document: body.document }, options);
+    if (action === 'layout/save-composition') return api('introOutro/save-composition', { kind, id: body.id, document: body.document }, options);
+    if (action === 'layout/rename') return api('introOutro/rename', { kind, id: body.id, name: body.name }, options);
+    if (action === 'layout/delete') return api('introOutro/delete', { kind, id: body.id }, options);
+    return api(action, body, options);
+  }, [api, kind]);
+
+  const openScene = useCallback(view => {
+    setSelected(previous => ({ ...previous, [kind]: view?.startsWith('layout:') ? view.slice(7) : null }));
+  }, [kind]);
+
+  const activate = useCallback(async id => {
+    if (await api('introOutro/activate', { kind, id })) notice('Escena fijada en la salida.', { type: 'info' });
+  }, [api, kind, notice]);
+
+  const controlMode = async mode => {
+    if (await api('introOutro/mode', { mode })) notice(mode === 'outro' ? 'Outro activado en la salida.' : 'Salida oculta.', { type: 'info' });
+  };
+
+  if (!tool?.intro || !tool?.outro || !scene) return <div className="intro-outro-loading" role="status">Cargando Intro y Outro…</div>;
+
+  const compositionId = selected[kind] ?? null;
+  const shapedTool = {
+    ...tool,
+    document: scene.document,
+    compositions: scene.compositions,
+    revision: scene.revision,
+    error: tool.error,
+    running: tool.running,
+  };
+  const countdown = kind === 'intro'
+    ? { remainingMs: remaining, durationMs: scene.settings.countdown.durationMs, status: scene.runtime.status }
+    : null;
+  const output = introOutroOutputURL(outputOrigin);
+  const mode = tool.mode ?? 'hidden';
+  const modeLabel = mode === 'hidden' ? 'Salida oculta'
+    : mode === 'outro' ? 'Outro en pantalla'
+      : welcomeRemaining > 0 ? 'Bienvenida en pantalla'
+        : introRemaining > 0 ? 'Intro en pantalla' : 'Intro finalizada · transparente';
+  const modeTone = mode === 'outro' || (mode === 'intro' && (introRemaining > 0 || welcomeRemaining > 0)) ? 'success' : undefined;
+  const phase = kind === 'intro' ? previewPhase : 'both';
+
+  return <div className="intro-outro-studio">
+    <div className="intro-outro-tabs">
+      <div className="intro-outro-tab-list" role="tablist" aria-label="Escena de entrada o salida">
+        <button type="button" role="tab" aria-selected={kind === 'intro'} className={kind === 'intro' ? 'is-active' : ''} onClick={() => setKind('intro')}><Radio size={16}/>Intro</button>
+        <button type="button" role="tab" aria-selected={kind === 'outro'} className={kind === 'outro' ? 'is-active' : ''} onClick={() => setKind('outro')}><Clapperboard size={16}/>Outro</button>
+      </div>
+      <div className="intro-outro-global">
+        <Badge className={modeTone}>{modeLabel}</Badge>
+        <Button size="sm" variant="outline" disabled={!online} onClick={() => controlMode('outro')}><Clapperboard size={14}/>Activar Outro</Button>
+        <Button size="sm" variant="ghost" disabled={!online || mode === 'hidden'} onClick={() => controlMode('hidden')}><EyeOff size={14}/>Ocultar todo</Button>
+      </div>
+    </div>
+    <LayoutStudio
+      key={kind}
+      tool={shapedTool}
+      api={wrappedApi}
+      notice={notice}
+      compositionId={compositionId}
+      open={openScene}
+      module="introOutro"
+      eyebrow={kind === 'intro' ? 'ENTRADA DEL DIRECTO' : 'SALIDA DEL DIRECTO'}
+      subtitle={kind === 'intro' ? 'Diseña la pantalla de espera. El contador se desvanece al llegar a 00:00.' : 'Diseña la despedida. Se activa manualmente al terminar el directo.'}
+      templates={bookendTemplates[kind]}
+      createTemplate={(template, theme) => createBookendLayout(kind, template, theme)}
+      templateNote="Las plantillas aplican el tema recomendado y un lienzo vertical. Después puedes cambiar el tema, el fondo o cualquier elemento."
+      allowCountdown={kind === 'intro'}
+      showSceneElements={false}
+      showInterfaceGuides={false}
+      setupExtra={<IntroOutroControls key={kind} kind={kind} scene={scene} api={api} notice={notice} online={online} remaining={remaining} mode={mode} phase={phase} onPhaseChange={kind === 'intro' ? setPreviewPhase : undefined} welcomeRemaining={welcomeRemaining}/>}
+      setupTitle="Escena y contador"
+      setupDescription={kind === 'intro' ? 'Cuenta regresiva, bienvenida, música, tema y fondo de la entrada.' : 'Música, tema y fondo de la despedida.'}
+      countdown={countdown}
+      phase={phase}
+      showPhases={kind === 'intro'}
+      outputUrl={output}
+      libraryTitle={kind === 'intro' ? 'Mis escenas de Intro' : 'Mis escenas de Outro'}
+      libraryDescription={kind === 'intro' ? 'Elige la escena de espera que quieres editar. La marcada como «En la salida» es la que se muestra en el widget.' : 'Elige la escena de despedida que quieres editar. La marcada como «En la salida» es la que se muestra en el widget.'}
+      libraryFootnote="Hasta 20 escenas. La escena marcada como «En la salida» es la que se muestra en el widget. La salida es una sola fuente transparente para TikTok LIVE Studio."
+      libraryOutputLinks={false}
+      activeSceneId={scene.activeId ?? null}
+      onActivateScene={activate}
+    />
+  </div>;
+}
+
+export function IntroOutroOutput() {
+  const { state } = useStudio('introOutro');
+  const tool = state?.tools.introOutro;
+  const now = useNow(250);
+  const [blocked, setBlocked] = useState(false);
+  const [introAudio, setIntroAudio] = useState(null);
+  const [outroAudio, setOutroAudio] = useState(null);
+
+  useEffect(() => {
+    document.documentElement.classList.add('layout-output', 'intro-outro-output');
+    return () => document.documentElement.classList.remove('layout-output', 'intro-outro-output');
+  }, []);
+
+  const intro = tool?.intro;
+  const outro = tool?.outro;
+  const mode = tool?.mode ?? 'hidden';
+  const introRuntime = intro?.runtime;
+  const introRemaining = remainingFor(intro, now);
+  const welcomeRemaining = welcomeRemainingFor(intro, now);
+  const introPhase = welcomeRemaining > 0 ? 'welcome' : 'countdown';
+  const introVisible = mode === 'intro' && (introRemaining > 0 || welcomeRemaining > 0);
+  const outroVisible = mode === 'outro';
+  const introUrl = intro?.settings?.audio?.url ?? '';
+  const outroUrl = outro?.settings?.audio?.url ?? '';
+  const introDuration = intro?.settings?.countdown?.durationMs ?? 0;
+  const introPlayAt = intro?.settings?.audio?.playAt ?? 'start';
+  const introShouldPlay = introVisible && (introPlayAt === 'start' || introPhase === 'welcome');
+  const introRunKey = String(introRuntime?.endsAt || '');
+  const introAudioRun = useRef('');
+
+  const playVisibleAudio = useCallback(async () => {
+    let wasBlocked = false;
+    if (introShouldPlay && introAudio) {
+      introAudio.volume = (intro.settings.audio.volume ?? 80) / 100;
+      introAudio.loop = intro.settings.audio.loop ?? true;
+      try { await introAudio.play(); }
+      catch (cause) { if (cause.name === 'NotAllowedError') wasBlocked = true; }
+    }
+    if (outroVisible && outroAudio) {
+      outroAudio.volume = (outro.settings.audio.volume ?? 80) / 100;
+      outroAudio.loop = outro.settings.audio.loop ?? true;
+      try { await outroAudio.play(); }
+      catch (cause) { if (cause.name === 'NotAllowedError') wasBlocked = true; }
+    }
+    setBlocked(wasBlocked);
+  }, [introShouldPlay, outroVisible, introAudio, outroAudio, intro, outro]);
+
+  useEffect(() => {
+    if (!introShouldPlay) introAudio?.pause();
+    if (!outroVisible) outroAudio?.pause();
+    if (introShouldPlay && introAudio && introAudioRun.current !== introRunKey) {
+      introAudio.currentTime = 0;
+      introAudioRun.current = introRunKey;
+    }
+    if (introShouldPlay || outroVisible) void playVisibleAudio();
+    else setBlocked(false);
+  }, [introShouldPlay, outroVisible, introUrl, outroUrl, introRunKey, introAudio, outroAudio, playVisibleAudio]);
+
+  if (!intro?.document && !outro?.document) return null;
+
+  return <div className="intro-outro-output" data-mode={mode}>
+    <div className={'intro-outro-layer intro' + (introVisible ? ' is-visible' : '')} aria-hidden={!introVisible}>
+      {intro?.document && <LayoutCanvas document={intro.document} phase={introPhase} countdown={{ remainingMs: introRemaining, durationMs: introDuration, status: intro.runtime?.status }}/>}
+      {introUrl && <audio ref={setIntroAudio} src={introUrl} preload="auto" loop={intro.settings.audio.loop} aria-hidden="true"/>}
+    </div>
+    <div className={'intro-outro-layer outro' + (outroVisible ? ' is-visible' : '')} aria-hidden={!outroVisible}>
+      {outro?.document && <LayoutCanvas document={outro.document}/>}
+      {outroUrl && <audio ref={setOutroAudio} src={outroUrl} preload="auto" loop={outro.settings.audio.loop} aria-hidden="true"/>}
+    </div>
+    {blocked && (introVisible || outroVisible) && <button type="button" className="intro-outro-audio-unlock" onClick={() => void playVisibleAudio()}>Activar audio</button>}
+  </div>;
+}
