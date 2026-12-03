@@ -20,6 +20,7 @@ import {
   Play,
   Plus,
   Search,
+  Send,
   Settings2,
   Sparkles,
   Trash2,
@@ -304,7 +305,7 @@ function CommandRow({ row, locked, onEdit, onToggle, onDuplicate, onDelete }) {
   </article>;
 }
 
-function ScreenTextCommandDialog({ open, row, locked, busy, dirty, onClose, onEdit, onTest, onSave }) {
+function ScreenTextCommandDialog({ open, row, locked, busy, dirty, onClose, onEdit, onTest, onSend, onSave }) {
   useDialogDismiss(open, onClose);
   if (!row) return null;
   return <Dialog open={open} onClose={onClose} className="commands-dialog commands-dialog-editor" backdropClassName="commands-dialog-backdrop" aria-labelledby="commands-text-title">
@@ -347,8 +348,11 @@ function ScreenTextCommandDialog({ open, row, locked, busy, dirty, onClose, onEd
       <aside className="commands-dialog-preview">
         <div className="commands-dialog-section-heading"><h3>Vista previa</h3></div>
         <CommandPreview row={row}/>
-        <Button variant="outline" size="sm" disabled={locked} onClick={() => onTest(row.id)}><Play size={15}/>Probar en salida</Button>
-        <p className="help">La prueba abre la ventana de salida y muestra el texto durante 10 segundos.</p>
+        <div className="commands-preview-actions">
+          <Button size="sm" disabled={locked} onClick={() => onSend(row.id)}><Send size={15}/>Enviar al directo</Button>
+          <Button variant="outline" size="sm" disabled={locked} onClick={() => onTest(row.id)}><Play size={15}/>Probar en salida</Button>
+        </div>
+        <p className="help">«Enviar al directo» muestra el texto 10 segundos en las salidas abiertas, sin abrir ninguna ventana. «Probar en salida» abre la ventana de salida y lo envía.</p>
       </aside>
     </div>
     <footer className="commands-dialog-footer">
@@ -360,7 +364,7 @@ function ScreenTextCommandDialog({ open, row, locked, busy, dirty, onClose, onEd
   </Dialog>;
 }
 
-function CommandEditorDialog({ open, row, locked, busy, dirty, onClose, onEdit, onMedia, onUpload, onDuplicate, onDelete, onTest, onSave }) {
+function CommandEditorDialog({ open, row, locked, busy, dirty, onClose, onEdit, onMedia, onUpload, onDuplicate, onDelete, onTest, onSend, onSave }) {
   useDialogDismiss(open, onClose);
   const first = useRef(null);
   useEffect(() => {
@@ -371,7 +375,7 @@ function CommandEditorDialog({ open, row, locked, busy, dirty, onClose, onEdit, 
     return () => window.clearTimeout(timer);
   }, [open]);
   if (!row) return null;
-  if (row.builtin === screenTextBuiltin) return <ScreenTextCommandDialog open={open} row={row} locked={locked} busy={busy} dirty={dirty} onClose={onClose} onEdit={onEdit} onTest={onTest} onSave={onSave}/>;
+  if (row.builtin === screenTextBuiltin) return <ScreenTextCommandDialog open={open} row={row} locked={locked} busy={busy} dirty={dirty} onClose={onClose} onEdit={onEdit} onTest={onTest} onSend={onSend} onSave={onSave}/>;
   return <Dialog open={open} onClose={onClose} className="commands-dialog commands-dialog-editor" backdropClassName="commands-dialog-backdrop" aria-labelledby="commands-editor-title">
     <header className="commands-dialog-header">
       <div className="commands-dialog-heading">
@@ -441,8 +445,11 @@ function CommandEditorDialog({ open, row, locked, busy, dirty, onClose, onEdit, 
       <aside className="commands-dialog-preview">
         <div className="commands-dialog-section-heading"><h3>Vista previa</h3></div>
         <CommandPreview row={row}/>
-        <Button variant="outline" size="sm" disabled={locked} onClick={() => onTest(row.id)}><Play size={15}/>Probar en salida</Button>
-        <p className="help">La prueba abre la ventana de salida y envía el comando.</p>
+        <div className="commands-preview-actions">
+          <Button size="sm" disabled={locked} onClick={() => onSend(row.id)}><Send size={15}/>Enviar al directo</Button>
+          <Button variant="outline" size="sm" disabled={locked} onClick={() => onTest(row.id)}><Play size={15}/>Probar en salida</Button>
+        </div>
+        <p className="help">«Enviar al directo» envía el comando a las salidas abiertas sin abrir ninguna ventana. «Probar en salida» abre la ventana de salida y lo envía.</p>
       </aside>
     </div>
     <footer className="commands-dialog-footer">
@@ -592,6 +599,10 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
     setSelectedId(saved.commands[0]?.id ?? null);
     notice('Cambios descartados.', { type: 'info' });
   }
+  async function sendToLive(id) {
+    if (dirty && !await save()) return;
+    if (await api('commands/test', { id })) notice('Comando enviado a las salidas abiertas.');
+  }
   async function testOutput(id) {
     const target = id === '!comandos' ? listUrl : url;
     if (isDesktopApp()) {
@@ -727,6 +738,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
               </div>
               <CommandPreview row={selected}/>
               <div className="commands-preview-actions">
+                <Button size="sm" disabled={locked} onClick={() => sendToLive(selected.id)}><Send size={14}/>Enviar al directo</Button>
                 <Button size="sm" variant="outline" disabled={locked} onClick={() => testOutput(selected.id)}><Play size={14}/>Probar en salida</Button>
                 <Button size="sm" variant="ghost" onClick={() => openEditor(selected.id)}><Pencil size={14}/>Editar</Button>
               </div>
@@ -772,7 +784,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
       onClose={() => setEditorId(null)} onEdit={edit} onMedia={editMedia} onUpload={upload}
       onDuplicate={duplicateCommand}
       onDelete={id => { setEditorId(null); setDeleteId(id); }}
-      onTest={testOutput} onSave={save}/>
+      onTest={testOutput} onSend={sendToLive} onSave={save}/>
     <DeleteCommandDialog row={deleteRow} locked={busy} onCancel={() => setDeleteId(null)} onConfirm={confirmDelete}/>
     <ListSettingsDialog open={listOpen} onClose={() => setListOpen(false)} config={config} update={update} locked={locked} busy={busy} dirty={dirty} listCommand={listCommand} activeCount={activeCount} onSave={save}/>
   </div>;

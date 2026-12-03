@@ -267,6 +267,19 @@ test('command dashboard preserves the chosen view and saves point costs', async 
   assert.match(opened[0][0],/\/commands\?commands-list-output=1#tiktok.studio$/);
   assert.equal(requests.find(r=>r.url==='/api/commands/test').body.id,'!comandos');
 });
+test('the command preview sends tests to the open outputs without opening a window', async t => {
+  const { window, publish, requests } = await mount(t, '/commands');
+  publish({ token: 'test', settings: defaults, tts: { resources: {} }, events: [],
+    tools: { layout: {}, ads: {}, commands: { config: structuredClone(defaultCommands) } } });
+  await until(() => window.document.querySelector('.commands-preview-actions'));
+  const opened = []; window.open = (...args) => { opened.push(args); return { focus() {} }; };
+  const button = [...window.document.querySelectorAll('.commands-preview-actions button')].find(el => el.textContent === 'Enviar al directo');
+  assert.ok(button);
+  button.click();
+  await until(() => requests.some(r => r.url === '/api/commands/test'));
+  assert.equal(requests.find(r => r.url === '/api/commands/test').body.id, defaultCommands.commands[0].id);
+  assert.deepEqual(opened, []);
+});
 test('the built-in screen text command edits only its word, cost, text and effects', async t => {
   const { window, publish, requests } = await mount(t, '/commands');
   publish({ token: 'test', settings: defaults, tts: { resources: {} }, events: [],
