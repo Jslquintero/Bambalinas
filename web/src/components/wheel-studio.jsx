@@ -216,8 +216,10 @@ function WheelBoard({ config, items = [], chosenIndex = 0, user = '', phase = 'i
     }
     const segment = 360 / count;
     const target = 6 * 360 - (chosenIndex + .5) * segment;
-    const decoyOffset = Math.min(segment, 45);
+    // Solo a veces la rueda amaga con parar en otro desafío, y el lado es aleatorio.
+    const decoyOffset = Math.random() < .5 ? Math.min(segment, 45) * (Math.random() < .5 ? -1 : 1) : 0;
     const decoyTarget = target - decoyOffset;
+    const leanDirection = Math.random() < .5 ? -1 : 1;
     const landingStart = .8;
     const total = Math.max(1, endsAt - startedAt);
     let frame = 0;
@@ -243,7 +245,7 @@ function WheelBoard({ config, items = [], chosenIndex = 0, user = '', phase = 'i
         const amplitude = 3 + 11 * (1 - Math.min(1, speed / .9));
         const landingProgress = progress > landingStart ? (progress - landingStart) / (1 - landingStart) : 0;
         const landing = landingProgress ? Math.sin(landingProgress * Math.PI * 4) * 12 * (1 - landingProgress) : 0;
-        const pointerAngle = Math.max(-18, Math.min(18, -pulse * amplitude + landing));
+        const pointerAngle = Math.max(-18, Math.min(18, leanDirection * pulse * amplitude + landing));
         mark.style.transform = 'translateX(-50%) rotate(' + pointerAngle.toFixed(2) + 'deg)';
       }
       previousAngle = angle;
