@@ -162,23 +162,34 @@ export const socialStyles = [
 ];
 
 export const socialLayouts = [
-  ['card', 'Tarjeta · editorial'],
-  ['hero', 'Nombre grande'],
-  ['minimal', 'Línea limpia'],
-  ['slim', 'Compacta · barra'],
-  ['pill', 'Píldora'],
-  ['badge', 'Insignia · sello'],
-  ['stacked', 'Vertical · sello'],
-  ['banner', 'Franja · acento'],
-  ['announcement', 'Titular · subrayado'],
-  ['ticker', 'Ticker · directo'],
-  ['ribbon', 'Cinta · diagonal'],
+  ['card', 'Editorial · placa'],
+  ['slim', 'Broadcast · bloque'],
+  ['minimal', 'Sticker · pegatina'],
+  ['ticket', 'Ticket · boleto'],
+  ['stacked', 'Columna · lateral'],
+  ['satellite', 'Satélite · doble'],
+  ['marquee', 'Marquee · luminoso'],
+  ['ticker', 'Ticker · noticias'],
+  ['hero', 'Titular · grande'],
 ];
 
-const socialLayoutIds = new Set(socialLayouts.map(([id]) => id));
+export const socialLayoutIds = new Set(socialLayouts.map(([id]) => id));
 
-// Formatos antiguos con foto: se convierten a la tarjeta de iconos al migrar.
-const removedSocialLayouts = new Set(['photo-left', 'photo-right', 'photo-cover', 'photo-top', 'photo-caption', 'custom']);
+// Formatos retirados: se convierten al arquetipo más cercano al migrar.
+export const legacySocialLayouts = {
+  'photo-left': 'card',
+  'photo-right': 'card',
+  'photo-cover': 'card',
+  'photo-top': 'card',
+  'photo-caption': 'card',
+  custom: 'card',
+  pill: 'minimal',
+  badge: 'minimal',
+  banner: 'slim',
+  announcement: 'hero',
+  ribbon: 'ticket',
+};
+
 const removedSocialImageKeys = [
   'image', 'customHeight', 'imagePositionX', 'imagePositionY', 'imageWidth', 'imageHeight',
   'imageGap', 'imageFit', 'imageOffsetX', 'imageOffsetY', 'imageZoom', 'imageRadius',
@@ -274,7 +285,7 @@ export function migrateSocial(input) {
   const next = { ...input };
   delete next.layoutMode;
   for (const key of removedSocialImageKeys) delete next[key];
-  if (removedSocialLayouts.has(next.layout)) next.layout = defaultSocial.layout;
+  if (legacySocialLayouts[next.layout]) next.layout = legacySocialLayouts[next.layout];
   if (typeof next.iconSize === 'number' && (next.iconSize < 24 || next.iconSize > 96)) next.iconSize = defaultSocial.iconSize;
   if (typeof next.customCss === 'string') {
     const style = socialStyles.some(([id]) => id === next.style) ? next.style : 'clean';
@@ -289,7 +300,7 @@ export function migrateSocial(input) {
         if (!channel || typeof channel !== 'object' || Array.isArray(channel)) return channel;
         const migrated = { ...channel };
         delete migrated.image;
-        if (removedSocialLayouts.has(migrated.layout)) delete migrated.layout;
+        if (legacySocialLayouts[migrated.layout]) migrated.layout = legacySocialLayouts[migrated.layout];
         if (migrated.design && typeof migrated.design === 'object' && !Array.isArray(migrated.design)) {
           const design = { ...migrated.design };
           for (const key of removedSocialImageKeys) delete design[key];

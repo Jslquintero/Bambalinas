@@ -60,7 +60,7 @@ export function socialCardCss(config = defaultSocial, selectedChannel, includeCu
   const channel = selectedChannel ?? channels.find(item => item.enabled) ?? channels[0] ?? defaultSocial.channels[0];
   const settings = resolveSocialDesign(config, channel);
   const style = styleNames[settings.style] ?? 'Editorial';
-  const layout = layoutNames[settings.layout] ?? 'Tarjeta · editorial';
+  const layout = layoutNames[settings.layout] ?? 'Editorial · placa';
   const css = settings.cssEnabled === false ? '/* CSS personalizado desactivado */' : socialCustomCss(settings).trim();
   return [
     `/* Tema visual «${style}» · ${layout} */`,

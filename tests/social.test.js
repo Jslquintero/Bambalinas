@@ -123,7 +123,7 @@ test('social accepts new platforms, icon sizes and custom CSS', () => {
   };
   assert.deepEqual(validateSocial(personalized), personalized);
   assert.equal(personalized.channels.length, 3);
-  for (const layout of ['pill', 'stacked', 'banner', 'announcement', 'ticker', 'ribbon']) {
+  for (const layout of ['card', 'slim', 'minimal', 'ticket', 'stacked', 'satellite', 'marquee', 'ticker', 'hero']) {
     assert.equal(validateSocial({ ...personalized, layout }).layout, layout);
   }
   assert.equal(migrateSocial({ ...defaultSocial, iconSize: 380 }).iconSize, 56);
@@ -164,6 +164,11 @@ test('social accepts new platforms, icon sizes and custom CSS', () => {
   assert.equal(legacy.image, undefined);
   assert.equal(legacy.channels.find(channel => channel.id === 'linkedin').image, undefined);
   assert.deepEqual(legacy.channels.find(channel => channel.id === 'linkedin').design, {});
+  assert.equal(migrateSocial({ ...defaultSocial, layout: 'pill' }).layout, 'minimal');
+  assert.equal(migrateSocial({ ...defaultSocial, layout: 'badge' }).layout, 'minimal');
+  assert.equal(migrateSocial({ ...defaultSocial, layout: 'banner' }).layout, 'slim');
+  assert.equal(migrateSocial({ ...defaultSocial, layout: 'announcement' }).layout, 'hero');
+  assert.equal(migrateSocial({ ...defaultSocial, layout: 'ribbon' }).layout, 'ticket');
   assert.throws(() => validateSocial({ ...personalized, textShadow: 'yes' }));
   assert.throws(() => validateSocial({ ...personalized, textEffect: 'hologram' }));
   assert.throws(() => validateSocial({ ...personalized, textEffectColor2: 'red' }));
@@ -174,7 +179,7 @@ test('social card CSS reflects the current design and keeps one snippet per visu
   const config = validateSocial({
     ...defaultSocial,
     style: 'aurora',
-    layout: 'pill',
+    layout: 'satellite',
     width: 519,
     radius: 38,
     customCss: { aurora: '.social-card { outline: 2px solid red; }', noir: '.social-card { color: white; }' },
@@ -245,7 +250,7 @@ test('social saves rotations atomically and restores them after restart', t => {
     channels: defaultSocial.channels.map((channel, index) => ({
       ...channel,
       handle: '@canal' + index,
-      ...(index === 1 ? { layout: 'pill', design: { width: 620, customCss: {} } } : {}),
+      ...(index === 1 ? { layout: 'satellite', design: { width: 620, customCss: {} } } : {}),
     })),
   };
   const before = module.state().revision;
@@ -271,7 +276,7 @@ test('social saves rotations atomically and restores them after restart', t => {
   assert.equal(reopened.state().config.fontFamily, design.fontFamily);
   assert.equal(reopened.state().config.position, 'top-right');
   assert.equal(reopened.state().config.layoutMode, undefined);
-  assert.equal(resolveSocialLayout(reopened.state().config, reopened.state().config.channels[1]), 'pill');
+  assert.equal(resolveSocialLayout(reopened.state().config, reopened.state().config.channels[1]), 'satellite');
   assert.equal(resolveSocialDesign(reopened.state().config, reopened.state().config.channels[1]).width, 620);
   assert.equal(resolveSocialDesign(reopened.state().config, reopened.state().config.channels[0]).width, defaultSocial.width);
   assert.equal(reopened.state().config.channels.length, 4);

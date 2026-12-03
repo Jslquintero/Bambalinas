@@ -4,7 +4,7 @@ import { bannerStyles, defaultBanners, validateBanners } from '../modules/banner
 import { defaultGifters, giftersStyles, validateGifters } from '../modules/gifters/config.js';
 import { defaultLikes, likesStyles, validateLikes } from '../modules/likes/config.js';
 import { defaultPoints, pointsStyles, validatePoints, validatePointsOverlay } from '../modules/points/config.js';
-import { defaultSocial, resolveSocialDesign, socialStyles, validateSocial } from '../modules/social/config.js';
+import { defaultSocial, legacySocialLayouts, resolveSocialDesign, socialStyles, validateSocial } from '../modules/social/config.js';
 import { appearanceDefaults, playerStyles, validateSpotifyConfig } from './spotify.js';
 import { rankFormats, rankThemes, statLabels } from './riot-rank.js';
 
@@ -141,7 +141,11 @@ const specs = {
     defaultStyle: 'clean',
     appearance: ['layout', 'style', 'animation', 'textAnimation', 'textAnimationDuration', 'fontFamily', 'width', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'borderStyle', 'borderWidth', 'borderEffect', 'cornerStyle', 'radius', 'radiusTL', 'radiusTR', 'radiusBR', 'radiusBL', 'showIcon', 'showIconBackdrop', 'iconShape', 'iconBackdropStyle', 'showLabel', 'showHandle', 'showUrl', 'iconSize', 'qrSize', 'qrPalette', 'qrShape', 'textShadow', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'shadowColor'],
     validate: validateSocial,
-    validateAppearance: value => validateSocial({ ...defaultSocial, ...value }),
+    validateAppearance: value => {
+      const next = { ...value };
+      if (legacySocialLayouts[next.layout]) next.layout = legacySocialLayouts[next.layout];
+      return validateSocial({ ...defaultSocial, ...next });
+    },
   },
   spotify: {
     id: 'spotify',
@@ -340,7 +344,8 @@ export function applySocialWidgetTheme(config, channelId, theme) {
   const resolved = resolveSocialDesign(config, channel);
   const patch = widgetThemeAppearancePatch('social', theme.appearance);
   const style = theme.style || patch.style || resolved.style;
-  const layout = patch.layout || channel.layout || config.layout;
+  const requestedLayout = patch.layout || channel.layout || config.layout;
+  const layout = legacySocialLayouts[requestedLayout] || requestedLayout;
   delete patch.layout;
   delete patch.style;
   const design = {

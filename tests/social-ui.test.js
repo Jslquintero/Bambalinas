@@ -255,11 +255,11 @@ test('Social Media Rotator preserves per-network formats and shows the same card
   disableAutoplay.click();
   const editor = await openEditor(doc, 'Formato', 'TikTok');
   assert.equal(field(editor, 'Aplicar diseño a'), undefined);
-  const choice = [...editor.querySelectorAll('.social-choices button')].find(button => button.textContent.includes('Insignia'));
+  const choice = [...editor.querySelectorAll('.social-choices button')].find(button => button.textContent.includes('Ticket'));
   choice.click();
   change(field(editor, 'Posición en pantalla'), 'bottom-center');
   const modalPreview = dialog().querySelector('.social-preview');
-  await until(() => monitor().querySelector('.social-stage.bottom-center .social-layout-badge'));
+  await until(() => monitor().querySelector('.social-stage.bottom-center .social-layout-ticket'));
   const previewCard = preview => preview.querySelector('.social-card');
   assert.equal(previewCard(modalPreview).outerHTML, previewCard(monitor()).outerHTML);
   for (const preview of [monitor(), modalPreview]) {
@@ -268,14 +268,14 @@ test('Social Media Rotator preserves per-network formats and shows the same card
     assert.ok(preview.querySelector('style').textContent.includes(css));
   }
   await selectEditorTab(editor, 'CSS');
-  assert.match(doc.querySelector('.social-css-current').textContent, /Insignia · sello/);
+  assert.match(doc.querySelector('.social-css-current').textContent, /Ticket · boleto/);
   const individualCss = '.social-card { outline: 3px solid blue; }';
   const cssField = editor.querySelector('.social-css-input');
   Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(cssField, individualCss);
   cssField.dispatchEvent(new window.Event('input', { bubbles: true }));
   const saves = () => requests.filter(request => request.url === '/api/social/save');
   await until(() => saves().at(-1)?.body.channels[2].design.customCss?.clean === individualCss);
-  assert.equal(saves().at(-1).body.channels[2].layout, 'badge');
+  assert.equal(saves().at(-1).body.channels[2].layout, 'ticket');
   assert.equal(saves().at(-1).body.channels[1].layout, undefined);
   assert.deepEqual(saves().at(-1).body.channels[2].design, { position: 'bottom-center', customCss: { clean: individualCss } });
   assert.ok(monitor().querySelector('style').textContent.includes(individualCss));
@@ -291,7 +291,7 @@ test('Social Media Rotator preserves per-network formats and shows the same card
   await until(() => outputDoc.querySelector('.social-layout-slim'));
   assert.ok(outputDoc.querySelector('.social-stage.top-right'));
   assert.match(outputDoc.querySelector('.social-card').textContent, /Instagram/);
-  await until(() => outputDoc.querySelector('.social-layout-badge'));
+  await until(() => outputDoc.querySelector('.social-layout-ticket'));
   assert.ok(outputDoc.querySelector('.social-stage.bottom-center'));
   assert.ok([...outputDoc.querySelectorAll('style')].some(style => style.textContent === individualCss));
   assert.match(outputDoc.querySelector('.social-card').getAttribute('aria-label'), /TikTok/);
@@ -325,6 +325,26 @@ test('Social Media Rotator keeps CSS per visual theme and previews the current c
   [...doc.querySelectorAll('.social-style-choices button')].find(button => button.textContent.includes('Aurora')).click();
   await selectEditorTab(dialog, 'CSS');
   await until(() => textarea().value === css);
+});
+
+test('Social Media Rotator applies curated palettes in one click', async t => {
+  const { window, requests, publish } = await mount(t, '/social');
+  publish({
+    token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
+    tools: { layout: {}, ads: {}, social: { config: structuredClone(defaultSocial), revision: 10 } },
+  });
+  const doc = window.document;
+  const dialog = await openEditor(doc, 'Estilo');
+  const card = () => doc.querySelector('.social-preview .social-card');
+  const palettes = [...dialog.querySelectorAll('.social-palette-choices button')];
+  assert.equal(palettes.length, 5);
+  palettes.find(button => button.textContent.includes('Claro')).click();
+  await until(() => {
+    const saved = requests.filter(request => request.url === '/api/social/save').at(-1)?.body;
+    const design = saved?.channels.find(channel => channel.platform === 'instagram')?.design;
+    return design?.background === '#fbfbf9' && design?.color === '#171716' && design?.accent === '#171716';
+  });
+  assert.match(configuredValue(card(), 'bg'), /^#fbfbf9/);
 });
 
 test('Social Media Rotator saves, applies and deletes reusable CSS templates', async t => {
@@ -419,10 +439,10 @@ test('Social Media Rotator applies the layout selection and text shadow to the c
   });
   const doc = window.document;
   const dialog = await openEditor(doc, 'Formato');
-  assert.match(dialog.querySelector('.social-choices button[aria-pressed="true"]').textContent, /Tarjeta/);
+  assert.match(dialog.querySelector('.social-choices button[aria-pressed="true"]').textContent, /Editorial/);
   assert.equal(doc.querySelectorAll('.social-mini').length, socialLayouts.length);
   const card = () => doc.querySelector('.social-preview .social-card');
-  [...doc.querySelectorAll('.social-choices button')].find(button => button.textContent.includes('Compacta')).click();
+  [...doc.querySelectorAll('.social-choices button')].find(button => button.textContent.includes('Broadcast')).click();
   await until(() => card().className.includes('social-layout-slim'));
   await selectEditorTab(dialog, 'Estilo');
   [...doc.querySelectorAll('.social-style-choices button')].find(button => button.textContent.includes('Retro')).click();
@@ -520,8 +540,8 @@ test('Social Media Rotator forces corners and RGB borders on every layout', asyn
   [...doc.querySelectorAll('.social-corner-choices button')].find(button => button.textContent.includes('Rectas')).click();
   await until(() => card().classList.contains('social-corners-square'));
   await selectEditorTab(dialog, 'Formato');
-  [...doc.querySelectorAll('.social-choices button')].find(button => button.textContent.includes('Píldora')).click();
-  await until(() => card().classList.contains('social-layout-pill'));
+  [...doc.querySelectorAll('.social-choices button')].find(button => button.textContent.includes('Sticker')).click();
+  await until(() => card().classList.contains('social-layout-minimal'));
   assert.ok(card().classList.contains('social-corners-square'));
   assert.ok(card().classList.contains('social-border-rgb'));
   assert.equal(configuredValue(card(), 'radius'), '24px');

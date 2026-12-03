@@ -9,7 +9,7 @@ import { CssReference } from './css-reference';
 import { WidgetThemeTools } from './widget-theme-tools';
 
 const styleLabel = id => socialStyles.find(([value]) => value === id)?.[1] ?? 'Editorial';
-const layoutLabel = id => socialLayouts.find(([value]) => value === id)?.[1] ?? 'Tarjeta · editorial';
+const layoutLabel = id => socialLayouts.find(([value]) => value === id)?.[1] ?? 'Editorial · placa';
 
 export function SocialCssEditor({ config, channel, update, notice, onThemeImport }) {
   const [templateName, setTemplateName] = useState('');
@@ -78,7 +78,7 @@ export function SocialCssEditor({ config, channel, update, notice, onThemeImport
     {onThemeImport && <WidgetThemeTools widget="social" style={style} css={css} appearance={widgetThemeAppearance('social', design)}
       onImport={onThemeImport} notice={notice}/>}
     <CssReference className="social-css-help"
-      selectors={['.social-stage', '.social-card', '.social-icon', '.social-copy', '.social-heading', '.social-label', '.social-handle', '.social-rail', '.social-sheen', '.social-qr', '.social-progress', '.social-progress > i', '.social-glow']}
+      selectors={['.social-stage', '.social-card', '.social-icon', '.social-copy', '.social-heading', '.social-label', '.social-handle', '.social-rail', '.social-sheen', '.social-accent-block', '.social-bulbs', '.social-qr', '.social-progress', '.social-progress > i', '.social-glow']}
       variables={Object.keys(socialCardProperties(design, channel))}/>
     <details className="social-css-reference" open>
       <summary>CSS actual de la tarjeta <small>{styleLabel(style)} · {layoutLabel(design.layout)}</small></summary>

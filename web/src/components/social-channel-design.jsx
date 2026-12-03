@@ -14,6 +14,14 @@ const socialIconAccept = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xm
 
 const qrPaletteOptions = socialQrPalettes.map(({ id, name }) => [id, name]);
 
+const socialPalettes = [
+  ['editorial', 'Editorial', '#0f1218', '#ffffff', '#b9f678'],
+  ['claro', 'Claro', '#fbfbf9', '#171716', '#171716'],
+  ['noir', 'Noir', '#050505', '#ffffff', '#ffffff'],
+  ['marfil', 'Marfil', '#f2ece1', '#1c1917', '#b45309'],
+  ['oceano', 'Océano', '#0b1220', '#e2e8f0', '#38bdf8'],
+];
+
 function DesignSelect({ name, label, options, design, update }) {
   return <Field label={label}>{id => <Select id={id} value={design[name]} onChange={event => update(name, event.target.value)}>
     {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
@@ -125,6 +133,20 @@ export function SocialStyleSettings({ design, update }) {
       <DesignSelect name="iconShape" label="Forma del fondo del icono" options={socialIconShapes} design={design} update={update}/>
       <DesignSelect name="iconBackdropStyle" label="Color del fondo del icono" options={socialIconBackdropStyles} design={design} update={update}/>
     </div>}
+    <fieldset className="social-choices social-palette-choices">
+      <legend>Paleta de la tarjeta</legend>
+      <div>
+        {socialPalettes.map(([id, name, background, color, accent]) => (
+          <button type="button" key={id} aria-pressed={design.background === background && design.color === color && design.accent === accent}
+            onClick={() => { update('background', background); update('color', color); update('accent', accent); }}>
+            <span className="social-palette" aria-hidden="true" style={{ '--palette-bg': background, '--palette-fg': color, '--palette-accent': accent }}>
+              <i/><b/><em/>
+            </span>
+            <span>{name}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
     <OverlayColors settings={design} update={update}/>
     <fieldset className="social-choices social-corner-choices">
       <legend>Esquinas de la tarjeta</legend>

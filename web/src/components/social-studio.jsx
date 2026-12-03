@@ -53,7 +53,7 @@ import './editor-workspace.css';
 import './social-editor.css';
 
 const storage = { key: 'live-studio.social.pending.v1', validate: validateSocial, migrate: migrateSocial, action: 'social/save' };
-const layoutLabel = id => socialLayouts.find(([value]) => value === id)?.[1] ?? 'Tarjeta · editorial';
+const layoutLabel = id => socialLayouts.find(([value]) => value === id)?.[1] ?? 'Editorial · placa';
 
 function safeColor(value, fallback) {
   return typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value) ? value : fallback;
@@ -259,6 +259,10 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
     <span className="social-glow" aria-hidden="true"/>
     <span className="social-sheen" aria-hidden="true"/>
     <span className="social-rail" aria-hidden="true"><i/></span>
+    <span className="social-accent-block" aria-hidden="true"/>
+    {layout === 'marquee' && <span className="social-bulbs" aria-hidden="true">
+      {Array.from({ length: 16 }, (_, index) => <i key={index} style={{ '--i': String(index) }}/>)}
+    </span>}
     {qr && <SocialQr url={qr} palette={settings.qrPalette} shape={settings.qrShape} preferredSize={settings.qrSize} buddy={isBuddy}/>}
     {settings.showIcon && (!qr || channel.icon) && <span className="social-icon" data-shape={settings.iconShape}
       data-backdrop={settings.showIconBackdrop ? settings.iconBackdropStyle : 'none'}>
