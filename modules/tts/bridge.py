@@ -121,7 +121,7 @@ async def main():
         from TikTokLive import TikTokLiveClient
         from TikTokLive.events import CommentEvent, ConnectEvent, DisconnectEvent, WebsocketResponseEvent, FollowEvent, GiftEvent, ShareEvent, LikeEvent
         if sys.argv[1:] == ['--self-test']:
-            from TikTokLive.events import SuperFanEvent
+            from TikTokLive.events import SuperFanEvent, JoinEvent, SubNotifyEvent, EnvelopeEvent
             TikTokLiveClient(unique_id='streambuddy')
             return
         client = TikTokLiveClient(unique_id=sys.argv[1])
@@ -163,6 +163,48 @@ async def main():
             @client.on(SuperFanEvent)
             async def superfan(event):
                 emit('superfan', **alert_data(event))
+
+        try:
+            from TikTokLive.events import JoinEvent, SubNotifyEvent, EnvelopeEvent
+        except ImportError:
+            emit('diagnostic', text='Actualiza el conector desde Preparar para recibir entradas, suscripciones y cofres.')
+        else:
+            @client.on(JoinEvent)
+            async def joined(event):
+                if getattr(event, 'user', None) is None:
+                    return
+                action = getattr(event, 'action', 0)
+                if getattr(action, 'value', action) == 3:
+                    return
+                emit('join', **alert_data(event))
+
+            @client.on(SubNotifyEvent)
+            async def subscribed(event):
+                if getattr(event, 'user', None) is None:
+                    return
+                status = str(getattr(event, 'subscribing_status', '') or '').lower()
+                if 'unsub' in status:
+                    return
+                emit('sub', **alert_data(event), subKind='subscribe')
+
+            @client.on(EnvelopeEvent)
+            async def chest(event):
+                info = getattr(event, 'envelope_info', None) or getattr(event, 'envelope', None)
+                if info is None:
+                    return
+                user_id = str(getattr(info, 'send_user_id', '') or '')
+                user_name = str(getattr(info, 'send_user_name', '') or user_id or 'usuario')
+                if not user_id and user_name == 'usuario':
+                    return
+                image = getattr(info, 'send_user_avatar', None)
+                avatar = next((url for url in (getattr(image, 'url_list', None) or [])
+                               if isinstance(url, str) and url.startswith(('https://', 'http://'))), '')
+                diamonds = getattr(info, 'diamond_count', 0)
+                try:
+                    diamonds = max(0, int(diamonds or 0))
+                except (TypeError, ValueError):
+                    diamonds = 0
+                emit('chest', userId=user_id, user=user_name[:80], avatar=avatar, coins=diamonds)
 
         @client.on(FollowEvent)
         async def followed(event):

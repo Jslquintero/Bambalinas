@@ -15,11 +15,11 @@ export function CopyLinkButton({ url, notice, message = 'Enlace copiado.', fallb
   return <Button variant={variant} size={size} onClick={copy} aria-label={ariaLabel}>{children}</Button>;
 }
 
-export function OutputLinks({ url, notice, message, fallback, copyLabel = 'Copiar salida', openLabel = 'Abrir salida', iconSize, size, variant = 'outline', onCopied }) {
+export function OutputLinks({ url, notice, message, fallback, copyLabel = 'Copiar salida', openLabel = 'Abrir salida', iconSize, size, variant = 'outline', onCopied, onOpen }) {
   const open = event => {
     if (!isDesktopApp()) return;
     event.preventDefault();
-    openOutput(url).catch(error => notice?.(error?.message || 'No se pudo abrir la salida.', { type: 'error' }));
+    Promise.resolve(onOpen ? onOpen() : openOutput(url)).catch(error => notice?.(error?.message || 'No se pudo abrir la salida.', { type: 'error' }));
   };
   return <>
     <CopyLinkButton url={url} notice={notice} message={message} fallback={fallback} size={size} variant={variant} onCopied={onCopied}>

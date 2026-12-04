@@ -1,0 +1,155 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { JSDOM } from 'jsdom';
+import { defaults } from '../backend/settings.js';
+import { defaultActivity } from '../modules/activity/config.js';
+
+const pause = () => new Promise(resolve => setTimeout(resolve, 20));
+async function until(check) {
+  for (let i = 0; i < 150; i++) {
+    if (check()) return;
+    await pause();
+  }
+  assert.ok(check(), 'La interfaz no respondió a tiempo');
+}
+
+function prepare(window) {
+  window.structuredClone = structuredClone;
+  window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  window.HTMLMediaElement.prototype.play = () => Promise.resolve();
+  window.HTMLMediaElement.prototype.pause = () => {};
+  window.HTMLMediaElement.prototype.load = () => {};
+}
+
+function run() {
+  const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  return fs.readFileSync(new URL('../dist' + html.match(/src="([^"]+\.js)"/)[1], import.meta.url), 'utf8');
+}
+
+function examples() {
+  return [
+    { id: '1', type: 'comment', user: 'Ana', text: 'Hola a todos', userId: '1', createdAt: Date.now() },
+    { id: '2', type: 'follow', user: 'María', userId: '2', createdAt: Date.now() },
+    { id: '3', type: 'gift', user: 'Carlos', gift: 'Rosa', count: 3, userId: '3', createdAt: Date.now() },
+    { id: '4', type: 'sub', user: 'Sofía', subKind: 'superfan', userId: '4', createdAt: Date.now() },
+  ];
+}
+
+test('activity output renders the combined feed, counters and empty state', async t => {
+  const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900/?activity-output=1#tiktok.studio', runScripts: 'outside-only', pretendToBeVisual: true });
+  t.after(() => dom.window.close());
+  const { window } = dom;
+  prepare(window);
+  let tool = {
+    config: structuredClone(defaultActivity),
+    events: examples(),
+    counters: { comment: 1, follow: 1, share: 0, gift: 1, sub: 1, chest: 0, join: 0 },
+    live: true,
+  };
+  window.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ tools: { activity: tool } }) });
+  window.eval(run());
+  await until(() => window.document.querySelector('.activity-board'));
+  const doc = window.document;
+  assert.equal(doc.querySelectorAll('.activity-row').length, 4);
+  assert.match(doc.querySelector('.activity-board').textContent, /Hola a todos/);
+  assert.match(doc.querySelector('.activity-board').textContent, /Rosa/);
+  assert.match(doc.querySelector('.activity-board').textContent, /Super Fan/);
+  assert.equal(doc.querySelector('.activity-status').textContent.trim(), 'En directo');
+  assert.equal(doc.querySelector('.activity-counters').textContent.replace(/\s/g, ''), '1101100');
+  assert.equal(doc.documentElement.classList.contains('activity-output'), true);
+
+  tool = { ...tool, events: [], counters: { comment: 0, follow: 0, share: 0, gift: 0, sub: 0, chest: 0, join: 0 } };
+  await until(() => doc.querySelector('.activity-empty'));
+  assert.match(doc.querySelector('.activity-empty').textContent, /aparecerán aquí/);
+
+  const at = new Date(2026, 0, 1, 21, 5).getTime();
+  const timed = { ...examples()[0], createdAt: at };
+  const fontId = 'a'.repeat(24);
+  tool = {
+    ...tool,
+    config: { ...defaultActivity, showTime: true, timeFormat: '12', fontFamily: 'google:' + fontId },
+    events: [timed],
+  };
+  await until(() => doc.querySelector('.activity-copy time')?.textContent === '9:05 PM');
+  assert.equal(doc.querySelector('.activity-copy time').textContent, '9:05 PM');
+  await until(() => doc.getElementById('notification-font-' + fontId));
+  assert.equal(doc.getElementById('notification-font-' + fontId).getAttribute('href'), '/notification-fonts/' + fontId + '.css');
+
+  tool = { ...tool, config: { ...defaultActivity, showTime: true, timeFormat: '24' } };
+  await until(() => doc.querySelector('.activity-copy time')?.textContent === '21:05');
+  assert.equal(doc.querySelector('.activity-copy time').textContent, '21:05');
+
+  const customCss = '.activity-board { --activity-color: rgb(255, 0, 0); }';
+  tool = { ...tool, config: { ...defaultActivity, customCss }, events: [timed] };
+  await until(() => doc.querySelector('.activity-css-surface'));
+  const host = doc.querySelector('.activity-css-surface');
+  await until(() => host.shadowRoot?.querySelector('.activity-board'));
+  assert.match(host.shadowRoot.textContent, /--activity-color: rgb\(255, 0, 0\)/);
+  assert.equal(doc.querySelector('.activity-board'), null);
+});
+
+test('activity editor previews sample rows and opens the floating window with overlay options', async t => {
+  const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900/activity', runScripts: 'outside-only', pretendToBeVisual: true });
+  t.after(() => dom.window.close());
+  const { window } = dom;
+  prepare(window);
+  const calls = [];
+  let stream;
+  window.EventSource = class { constructor() { stream = this; } close() {} };
+  window.__STREAM_BUDDY_DESKTOP__ = true;
+  window.__TAURI_INTERNALS__ = { invoke: async (command, args) => { calls.push({ command, args }); return null; } };
+  window.fetch = async () => ({ ok: true, json: async () => ({ ok: true }) });
+  window.eval(run());
+  await until(() => stream);
+  stream.onmessage({ data: JSON.stringify({
+    token: 'test',
+    settings: { ...defaults, Username: 'usuario' },
+    tts: { connected: true, resources: {}, queued: 0 },
+    network: { address: '', port: 17900 },
+    events: [],
+    tools: {
+      layout: { running: true, compositions: [] },
+      activity: {
+        config: structuredClone(defaultActivity),
+        revision: 1,
+        events: [],
+        counters: { comment: 0, follow: 0, share: 0, gift: 0, sub: 0, chest: 0, join: 0 },
+        total: 0,
+        live: true,
+        url: '/?activity-output=1#tiktok.studio',
+      },
+    },
+  }) });
+  const doc = window.document;
+  await until(() => doc.querySelector('.activity-editor'));
+  assert.ok(doc.querySelector('.activity-preview-stage .activity-board'));
+  assert.equal(doc.querySelectorAll('.activity-preview-stage .activity-row').length, 7);
+  assert.ok(doc.querySelector('.activity-toolbar').textContent.includes('Ventana flotante'));
+  assert.equal(doc.querySelector('.activity-toolbar').textContent.includes('Copiar salida'), false);
+  assert.equal([...doc.querySelectorAll('.activity-settings .field label')].some(label => label.textContent.trim() === 'Texto cuando no hay eventos'), false);
+  assert.equal([...doc.querySelectorAll('.activity-settings .field label')].some(label => label.textContent.trim() === 'Formato de hora'), false);
+  const timeToggle = [...doc.querySelectorAll('.activity-settings .toggle-row')].find(row => row.querySelector('label')?.textContent.trim() === 'Mostrar hora');
+  assert.ok(timeToggle);
+  timeToggle.querySelector('[role="switch"]').click();
+  await until(() => [...doc.querySelectorAll('.activity-settings .field label')].some(label => label.textContent.trim() === 'Formato de hora'));
+
+  const cssTab = [...doc.querySelectorAll('.editor-tabs-list .tabs-trigger')].find(button => button.textContent.trim() === 'CSS');
+  assert.ok(cssTab);
+  cssTab.click();
+  await until(() => doc.querySelector('.activity-css textarea'));
+  assert.ok(doc.body.textContent.includes('Selectores y variables disponibles'));
+  assert.ok([...doc.querySelectorAll('button')].some(button => button.textContent.includes('Insertar CSS actual')));
+  assert.ok([...doc.querySelectorAll('button')].some(button => button.textContent.includes('Exportar tema')));
+
+  const open = [...doc.querySelectorAll('button')].find(button => button.textContent.includes('Ventana flotante'));
+  assert.ok(open);
+  open.click();
+  await until(() => calls.some(call => call.command === 'open_output_window'));
+  const call = calls.find(item => item.command === 'open_output_window');
+  assert.equal(call.args.url, 'http://127.0.0.1:17900/?activity-output=1#tiktok.studio');
+  assert.equal(call.args.options.opacity, 100);
+  assert.equal(call.args.options.clickThrough, false);
+  assert.equal(call.args.options.alwaysOnTop, true);
+  assert.equal(call.args.options.decorated, false);
+});

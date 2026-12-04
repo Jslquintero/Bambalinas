@@ -1,4 +1,5 @@
 import { validateThemeCSS } from './custom-themes.js';
+import { defaultActivity, validateActivity } from '../modules/activity/config.js';
 import { defaultAuction, auctionStyles, validateAuction } from '../modules/auction/config.js';
 import { bannerStyles, defaultBanners, validateBanners } from '../modules/banners/config.js';
 import { defaultGifters, giftersStyles, validateGifters } from '../modules/gifters/config.js';
@@ -118,6 +119,18 @@ const specs = {
     appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'background', 'color', 'accent', 'opacity', 'borderOpacity', 'radius', 'position', 'showTitle', 'showItem', 'showTimer', 'showTotal', 'showRanking', 'textEffect', 'textEffectColor', 'textEffectColor2', 'textEffectColor3', 'textEffectColor4', 'textEffectColor5', 'pulseLeader'],
     validate: validateAuction,
     validateAppearance: value => validateAuction({ ...defaultAuction, ...value }),
+  },
+  activity: {
+    id: 'activity',
+    label: 'Actividad del directo',
+    cssMax: 20000,
+    styles: ['default'],
+    styleLabels: { default: 'Clásico' },
+    styleKey: 'style',
+    defaultStyle: 'default',
+    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'gap', 'padding', 'background', 'color', 'accent', 'userColor', 'opacity', 'borderOpacity', 'borderWidth', 'radius', 'fontFamily', 'position', 'animation', 'showHeader', 'showStatus', 'showCounters', 'showIcons', 'showAvatars', 'showTime', 'timeFormat', 'hideCommands', 'maxEvents', 'order'],
+    validate: validateActivity,
+    validateAppearance: value => validateActivity({ ...defaultActivity, ...value }),
   },
   banners: {
     id: 'banners',
@@ -303,6 +316,17 @@ export function applyPointsWidgetTheme(config, theme) {
     ...config,
     ...patch,
     style: theme.style || patch.style || config.style,
+    customCss: theme.css,
+    cssEnabled: true,
+  });
+}
+
+export function applyActivityWidgetTheme(config, theme) {
+  const patch = widgetThemeAppearancePatch('activity', theme.appearance);
+  delete patch.style;
+  return validateActivity({
+    ...config,
+    ...patch,
     customCss: theme.css,
     cssEnabled: true,
   });

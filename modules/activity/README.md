@@ -1,0 +1,16 @@
+# Actividad del directo
+
+Registro combinado de chat y eventos del LIVE: comentarios, seguidores, compartidos, regalos, suscripciones, cofres y entradas.
+
+- `config.js`: valores iniciales, tipos de evento, validación y migración.
+- `index.js`: configuración persistida en `data/activity.json`, lista en memoria y contadores por directo.
+- Editor: `/activity`. Salida transparente: `/?activity-output=1#tiktok.studio`.
+- La lista y los contadores viven en memoria. Al detectar un directo nuevo se reinician; el editor también permite vaciar la lista o reiniciar los contadores.
+- Los comentarios se capturan antes de los comandos del chat. La opción «Ocultar comandos» esconde los mensajes que empiezan por `!`.
+- Los joins del mismo usuario se agrupan durante 30 segundos para evitar repetir entradas cuando TikTok envía varias notificaciones seguidas.
+- Super Fan y las suscripciones de TikTok comparten el tipo «Suscripción». Los cofres llegan desde los eventos de sobre/cofre del conector.
+- La tipografía usa las fuentes del sistema o familias instaladas desde Google Fonts, compartidas con Notificaciones. La hora se puede mostrar en formato de 24 o 12 horas.
+- La ventana de escritorio admite opacidad nativa y click-through. La fuente web para OBS conserva la transparencia del fondo.
+- Las salidas consultan `GET /api/output?tool=activity` cada ~300 ms, sin mantener una conexión SSE abierta.
+
+Validación: `npm test` cubre configuración, cola de eventos, contadores y la integración con el centro.

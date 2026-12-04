@@ -246,6 +246,55 @@ export const moduleGuides = {
     ],
   },
 
+  activity: {
+    title: 'Actividad del directo',
+    root: '.activity-editor',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="activity-header"]',
+        title: 'Cabecera y enlace',
+        description: 'El título del módulo y el enlace que se añade al directo. El estado de TikTok indica si la actividad está llegando.',
+      },
+      {
+        id: 'toolbar',
+        selector: '[data-guide="activity-toolbar"]',
+        title: 'Ventana flotante',
+        description: 'Abre el panel como ventana independiente con opacidad y click-through para colocarlo sobre el juego.',
+      },
+      {
+        id: 'types',
+        selector: '[data-guide="activity-types"]',
+        title: 'Tipos de evento',
+        description: 'Activa o desactiva comentarios, seguidores, compartidos, regalos, suscripciones, cofres y entradas. Los contadores siguen registrando la actividad recibida.',
+      },
+      {
+        id: 'design',
+        selector: '[data-guide="activity-design"]',
+        title: 'Diseño del panel',
+        description: 'Cambia colores, tipografía, tamaño, separación, borde, opacidad del fondo y animación. La pestaña CSS permite personalizar el resto.',
+      },
+      {
+        id: 'css',
+        selector: '[data-guide="activity-css"]',
+        title: 'CSS personalizado',
+        description: 'Edita el CSS del panel con la lista de selectores y variables disponibles. También puedes importar o exportar temas de la comunidad.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="activity-preview"]',
+        title: 'Vista previa',
+        description: 'Así se verá la actividad. Si aún no hay eventos reales, la vista usa ejemplos para colocar la fuente en OBS.',
+      },
+      {
+        id: 'window',
+        selector: '[data-guide="activity-window"]',
+        title: 'Ventana para OBS',
+        description: 'Abre o cierra la ventana, ajusta su opacidad y activa click-through, siempre encima o sin bordes. Arrastra la cabecera del panel para moverla.',
+      },
+    ],
+  },
+
   likes: {
     title: 'Top likes',
     root: '.ranking-editor',

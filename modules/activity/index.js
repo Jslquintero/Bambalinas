@@ -1,0 +1,209 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import {
+  activitySamples,
+  activityTypeIds,
+  activityOutputPath,
+  cleanActivityEvent,
+  defaultActivity,
+  migrateActivity,
+  validateActivity,
+} from './config.js';
+
+const maxStoredEvents = 200;
+
+function emptyCounters() {
+  return Object.fromEntries(activityTypeIds.map(id => [id, 0]));
+}
+
+export function createActivityModule({ dataDir, changed, log, isLive = () => false } = {}) {
+  const file = path.join(dataDir, 'activity.json');
+  let config = structuredClone(defaultActivity);
+  let revision = Date.now();
+  let error = '';
+  let events = [];
+  let counters = emptyCounters();
+  let lastRoom = '';
+  let updatedAt = 0;
+  let closed = false;
+  const seen = new Set();
+  const joins = new Map();
+  const subs = new Map();
+
+  function read(target) {
+    const data = JSON.parse(fs.readFileSync(target, 'utf8').replace(/^\uFEFF/, ''));
+    config = migrateActivity(data.config ?? data);
+  }
+
+  try {
+    read(file);
+    revision = Math.max(revision, fs.statSync(file).mtimeMs);
+  } catch (e) {
+    if (e.code !== 'ENOENT') {
+      error = 'No se pudo cargar la actividad del directo: ' + e.message;
+      try {
+        read(file + '.bak');
+        error = 'Configuración de actividad recuperada de la copia local.';
+      } catch {}
+    }
+  }
+
+  function touch() {
+    revision = Math.max(Date.now(), revision + 1);
+    changed?.();
+  }
+
+  function push(event, force = false) {
+    if (closed || (!force && !config.enabled)) return false;
+    const clean = cleanActivityEvent(event);
+    if (!clean) return false;
+    if (clean.messageId) {
+      if (seen.has(clean.messageId)) return false;
+      seen.add(clean.messageId);
+      if (seen.size > 2000) seen.delete(seen.values().next().value);
+    }
+    if (clean.type === 'join' && clean.userId) {
+      const now = Date.now();
+      const previous = joins.get(clean.userId) || 0;
+      if (now - previous < 30000) return false;
+      joins.set(clean.userId, now);
+      if (joins.size > 2000) {
+        for (const [id, time] of joins) if (now - time > 120000) joins.delete(id);
+      }
+    }
+    if (clean.type === 'sub' && clean.userId) {
+      const now = Date.now();
+      const previous = subs.get(clean.userId) || 0;
+      if (now - previous < 10000) return false;
+      subs.set(clean.userId, now);
+      if (subs.size > 2000) {
+        for (const [id, time] of subs) if (now - time > 120000) subs.delete(id);
+      }
+    }
+    counters[clean.type] = (counters[clean.type] || 0) + 1;
+    events.push({ id: randomUUID(), ...clean });
+    if (events.length > maxStoredEvents) events.splice(0, events.length - maxStoredEvents);
+    updatedAt = Date.now();
+    touch();
+    return true;
+  }
+
+  function resetState(message) {
+    events = [];
+    counters = emptyCounters();
+    updatedAt = 0;
+    seen.clear();
+    joins.clear();
+    subs.clear();
+    if (message) log?.(message);
+  }
+
+  function visibleEvents() {
+    return events
+      .filter(event => config.types[event.type])
+      .filter(event => !(config.hideCommands && event.type === 'comment' && event.text.startsWith('!')))
+      .slice(-config.maxEvents);
+  }
+
+  return {
+    state() {
+      return {
+        available: true,
+        running: true,
+        config,
+        revision,
+        events: events.slice(-60),
+        counters: { ...counters },
+        total: Object.values(counters).reduce((sum, value) => sum + value, 0),
+        updatedAt,
+        live: Boolean(isLive()),
+        error,
+        url: activityOutputPath,
+      };
+    },
+    output() {
+      return {
+        available: true,
+        running: true,
+        config,
+        revision,
+        events: visibleEvents(),
+        counters: { ...counters },
+        updatedAt,
+        live: Boolean(isLive()),
+        error,
+        url: activityOutputPath,
+      };
+    },
+    health: async () => {},
+    start: async () => changed?.(),
+    save(value) {
+      const next = validateActivity(value);
+      try {
+        persistConfig(next);
+      } catch (e) {
+        error = 'No se pudo guardar la actividad del directo: ' + e.message;
+        log?.(error);
+        throw new Error(error);
+      }
+      config = next;
+      error = '';
+      touch();
+    },
+    receive(event) {
+      return push(event);
+    },
+    test(type = 'comment') {
+      const kind = activityTypeIds.includes(type) ? type : 'comment';
+      const sample = activitySamples[kind];
+      const event = {
+        kind,
+        ...sample,
+        userId: 'activity-test-' + randomUUID(),
+        avatar: '',
+        messageId: 'test-' + randomUUID(),
+        createdAt: Date.now(),
+      };
+      const added = push(event, true);
+      if (added) updatedAt = Date.now();
+      return added;
+    },
+    beginStream(room) {
+      const next = typeof room === 'string' && /^\d{1,32}$/.test(room) ? room : '';
+      if (!next || next === lastRoom) return false;
+      lastRoom = next;
+      resetState('Actividad del directo reiniciada: nuevo directo detectado.');
+      touch();
+      return true;
+    },
+    clear() {
+      events = [];
+      seen.clear();
+      joins.clear();
+      subs.clear();
+      touch();
+    },
+    reset() {
+      resetState();
+      touch();
+    },
+    close() {
+      closed = true;
+    },
+  };
+
+  function persistConfig(next) {
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.writeFileSync(file + '.tmp', JSON.stringify(next, null, 2));
+    if (fs.existsSync(file)) {
+      try {
+        const previous = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+        validateActivity(previous.config ?? previous);
+        fs.copyFileSync(file, file + '.bak');
+      } catch {}
+    }
+    fs.renameSync(file + '.tmp', file);
+    if (!fs.existsSync(file + '.bak')) fs.copyFileSync(file, file + '.bak');
+  }
+}

@@ -175,7 +175,7 @@ export class TTSModule {
       try {
         const event = JSON.parse(line);
         if (event.kind === 'comment' && !this.onComment(event)) this.enqueue(String(event.user || 'usuario'), String(event.text || ''), event);
-        else if (['follow', 'gift', 'share', 'superfan', 'like'].includes(event.kind)) this.onLiveEvent(event);
+        else if (['follow', 'gift', 'share', 'superfan', 'sub', 'chest', 'join', 'like'].includes(event.kind)) this.onLiveEvent(event);
         else {
           if (event.kind === 'status') {
             const wasConnected = this.connected;

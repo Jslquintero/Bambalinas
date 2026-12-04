@@ -19,6 +19,7 @@ use tauri::{
     menu::MenuBuilder,
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     webview::NewWindowResponse,
+    window::Color,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
@@ -142,7 +143,65 @@ fn output_label(url: &str) -> String {
     format!("output-{:016x}", hasher.finish())
 }
 
-fn build_output_window(app: &AppHandle, url: &str) -> Result<(), String> {
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct OverlayOptions {
+    #[serde(default = "default_opacity")]
+    opacity: u8,
+    #[serde(default)]
+    click_through: bool,
+    #[serde(default = "default_true")]
+    always_on_top: bool,
+    #[serde(default = "default_true")]
+    decorated: bool,
+    #[serde(default)]
+    skip_taskbar: bool,
+}
+
+fn default_opacity() -> u8 {
+    100
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[cfg(target_os = "windows")]
+fn apply_window_opacity(window: &tauri::WebviewWindow, opacity: u8) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, LWA_ALPHA, SetLayeredWindowAttributes, SetWindowLongPtrW, GWL_EXSTYLE,
+        WS_EX_LAYERED,
+    };
+    let webview: &tauri::webview::Webview = window.as_ref();
+    let Ok(hwnd) = webview.window().hwnd() else {
+        return;
+    };
+    let raw = hwnd.0 as isize;
+    let handle = raw as windows_sys::Win32::Foundation::HWND;
+    let alpha = (opacity.clamp(20, 100) as f32 * 255.0 / 100.0) as u8;
+    unsafe {
+        let style = GetWindowLongPtrW(handle, GWL_EXSTYLE);
+        SetWindowLongPtrW(handle, GWL_EXSTYLE, style | WS_EX_LAYERED as isize);
+        let _ = SetLayeredWindowAttributes(handle, 0, alpha, LWA_ALPHA);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn apply_window_opacity(_window: &tauri::WebviewWindow, _opacity: u8) {}
+
+fn apply_overlay_options(window: &tauri::WebviewWindow, options: &OverlayOptions) {
+    let _ = window.set_decorations(options.decorated);
+    let _ = window.set_always_on_top(options.always_on_top);
+    let _ = window.set_skip_taskbar(options.skip_taskbar);
+    let _ = window.set_ignore_cursor_events(options.click_through);
+    apply_window_opacity(window, options.opacity);
+}
+
+fn build_output_window(
+    app: &AppHandle,
+    url: &str,
+    options: Option<&OverlayOptions>,
+) -> Result<(), String> {
     let parsed = tauri::Url::parse(url)
         .map_err(|_| "La salida no tiene un enlace válido.".to_string())?;
     if !matches!(parsed.scheme(), "http" | "https") {
@@ -153,25 +212,70 @@ fn build_output_window(app: &AppHandle, url: &str) -> Result<(), String> {
         let _ = window.set_always_on_top(true);
         let _ = window.show();
         let _ = window.unminimize();
+        if let Some(options) = options {
+            apply_overlay_options(&window, options);
+        }
         return window.set_focus().map_err(|error| error.to_string());
     }
-    let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(parsed))
-        .title("Salida · Stream Buddy")
+    let title = if options.is_some() { "Actividad · Stream Buddy" } else { "Salida · Stream Buddy" };
+    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(parsed))
+        .title(title)
         .inner_size(1280.0, 720.0)
-        .min_inner_size(480.0, 270.0)
-        .always_on_top(true)
-        .build()
-        .map_err(|error| error.to_string())?;
+        .min_inner_size(280.0, 200.0)
+        .always_on_top(true);
+    if let Some(options) = options {
+        builder = builder
+            .inner_size(420.0, 720.0)
+            .transparent(true)
+            .background_color(Color(0, 0, 0, 0))
+            .decorations(options.decorated)
+            .shadow(false)
+            .skip_taskbar(options.skip_taskbar);
+    }
+    let window = builder.build().map_err(|error| error.to_string())?;
+    if let Some(options) = options {
+        apply_overlay_options(&window, options);
+    }
     let _ = window.show();
     window.set_focus().map_err(|error| error.to_string())
 }
 
 /// Abre una salida local en una ventana propia y reutiliza la que ya esté abierta.
 #[tauri::command]
-async fn open_output_window(app: AppHandle, url: String) -> Result<(), String> {
+async fn open_output_window(
+    app: AppHandle,
+    url: String,
+    options: Option<OverlayOptions>,
+) -> Result<(), String> {
     let studio = app.state::<Studio>();
     let _guard = studio.output_windows.lock().expect("output window lock");
-    build_output_window(&app, &url)
+    build_output_window(&app, &url, options.as_ref())
+}
+
+/// Actualiza la opacidad, el click-through y el marco de una salida ya abierta.
+#[tauri::command]
+async fn update_output_window(
+    app: AppHandle,
+    url: String,
+    options: OverlayOptions,
+) -> Result<(), String> {
+    let parsed = tauri::Url::parse(&url)
+        .map_err(|_| "La salida no tiene un enlace válido.".to_string())?;
+    if let Some(window) = app.get_webview_window(&output_label(parsed.as_str())) {
+        apply_overlay_options(&window, &options);
+    }
+    Ok(())
+}
+
+/// Cierra la ventana de una salida concreta.
+#[tauri::command]
+async fn close_output_window(app: AppHandle, url: String) -> Result<(), String> {
+    let parsed = tauri::Url::parse(&url)
+        .map_err(|_| "La salida no tiene un enlace válido.".to_string())?;
+    if let Some(window) = app.get_webview_window(&output_label(parsed.as_str())) {
+        window.close().map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 /// Abre un enlace externo en el navegador predeterminado del usuario.
@@ -244,7 +348,7 @@ fn launch(app: &AppHandle) -> Result<(), String> {
                 std::thread::spawn(move || {
                     let studio = app.state::<Studio>();
                     let _guard = studio.output_windows.lock().expect("output window lock");
-                    let _ = build_output_window(&app, &target);
+                    let _ = build_output_window(&app, &target, None);
                 });
                 return NewWindowResponse::Deny;
             }
@@ -369,6 +473,8 @@ fn main() {
             check_updates,
             save_download_file,
             open_output_window,
+            update_output_window,
+            close_output_window,
             open_external_url
         ])
         .setup(setup)

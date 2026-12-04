@@ -1,4 +1,4 @@
-const needsTikTok = new Set(['notifications', 'likes', 'gifters', 'points', 'auction', 'wheel', 'commands']);
+const needsTikTok = new Set(['notifications', 'activity', 'likes', 'gifters', 'points', 'auction', 'wheel', 'commands']);
 const statusText = { idle: 'Sin iniciar', live: 'En vivo', ended: 'Cerrada' };
 
 export function formatNumber(value) {
@@ -83,6 +83,12 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
   if (id === 'notifications') {
     const queued = Number(tool.queued) || 0;
     return queued + ' en cola' + (tool.current ? ' · mostrando una alerta' : ' · esperando eventos');
+  }
+
+  if (id === 'activity') {
+    const events = Number(tool.events?.length) || 0;
+    if (!events) return 'Esperando actividad del directo.';
+    return events + (events === 1 ? ' evento guardado' : ' eventos guardados');
   }
 
   if (id === 'likes') {

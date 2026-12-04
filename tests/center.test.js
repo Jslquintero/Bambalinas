@@ -99,8 +99,8 @@ test('connector forwards chat to the queue and resets state after exit', async t
   module.connect(); const child = processes.starts[0].child;
   child.onLine(JSON.stringify({ kind: 'status', text: 'Conectado al directo @test' }));
   child.onLine(JSON.stringify({ kind: 'comment', user: 'u', text: '!hola' }));
-  for(const kind of ['follow','gift','share','superfan','like']) child.onLine(JSON.stringify({kind,user:'u',gift:'Rosa',count:3}));
-  assert.deepEqual(alerts.map(event=>event.kind),['follow','gift','share','superfan','like']);
+  for(const kind of ['follow','gift','share','superfan','sub','chest','join','like']) child.onLine(JSON.stringify({kind,user:'u',gift:'Rosa',count:3}));
+  assert.deepEqual(alerts.map(event=>event.kind),['follow','gift','share','superfan','sub','chest','join','like']);
   assert.equal(module.connected, true); assert.equal(module.queue.length, 1);
   assert.throws(() => module.connect(), /activa/);
   await module.disconnect(); assert.equal(module.connected, false); assert.equal(module.bridge, null);
@@ -142,6 +142,10 @@ test('a new live room clears rankings configured to restart each stream', async 
   assert.equal(center.gifters.state().total,0);
   center.tts.onLiveEvent({kind:'like',userId:'1',user:'Ana',count:4});
   center.tts.onLiveEvent({kind:'gift',userId:'1',user:'Ana',count:1,diamonds:5,gift:'Rosa'});
+  center.tts.onLiveEvent({kind:'join',userId:'2',user:'Luis'});
+  center.tts.onLiveEvent({kind:'chest',userId:'2',user:'Luis',coins:20});
+  assert.equal(center.activity.state().counters.join,1);
+  assert.equal(center.activity.state().counters.chest,1);
   await center.tts.disconnect();
   center.tts.connect();
   processes.starts[1].child.onLine(JSON.stringify({kind:'status',text:'Conectado al directo @test (sala 100)'}));
@@ -152,6 +156,7 @@ test('a new live room clears rankings configured to restart each stream', async 
   processes.starts[2].child.onLine(JSON.stringify({kind:'status',text:'Conectado al directo @test (sala 200)'}));
   assert.equal(center.likes.state().total,0);
   assert.equal(center.gifters.state().total,0);
+  assert.equal(center.activity.state().total,0);
 });
 test('tool reuses external instances and never takes ownership of them', async () => {
   const processes = new FakeProcesses();
@@ -205,7 +210,7 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   const base = `http://127.0.0.1:${dashboard.server.address().port}`;
   assert.match(await (await fetch(base)).text(), /Stream Buddy · Centro de control/);
   const html = await (await fetch(base)).text();
-  for (const route of ['/tts', '/layout', '/layout/', '/output/layout', '/intro-outro', '/output/intro-outro', '/ads', '/notifications', '/likes', '/gifters', '/auction', '/wheel', '/banners']) {
+  for (const route of ['/tts', '/layout', '/layout/', '/output/layout', '/intro-outro', '/output/intro-outro', '/ads', '/notifications', '/activity', '/likes', '/gifters', '/auction', '/wheel', '/banners']) {
     const page = await fetch(base + route);
     assert.equal(page.status, 200);
     assert.equal(await page.text(), html);
@@ -218,6 +223,9 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   const introOutroPayload = await introOutroOutput.json();
   assert.ok(introOutroPayload.tools.introOutro.intro.document, 'Intro output is available');
   assert.ok(introOutroPayload.tools.introOutro.outro.document, 'Outro output is available');
+  const activityOutput = await (await fetch(base + '/api/output?tool=activity')).json();
+  assert.equal(activityOutput.tools.activity.url, '/?activity-output=1#tiktok.studio');
+  assert.deepEqual(activityOutput.tools.activity.events, []);
   const startCountdown = await fetch(base + '/api/introOutro/countdown', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Studio': dashboardState.token },

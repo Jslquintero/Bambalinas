@@ -1,0 +1,131 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createActivityModule } from '../modules/activity/index.js';
+import {
+  activityOutputPath,
+  cleanActivityEvent,
+  defaultActivity,
+  migrateActivity,
+  validateActivity,
+} from '../modules/activity/config.js';
+
+function scratch(t) {
+  const dataDir = fs.mkdtempSync(path.resolve('tests/scratch-activity-'));
+  t.after(() => {
+    for (const name of fs.readdirSync(dataDir)) fs.rmSync(path.join(dataDir, name), { recursive: true, force: true });
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+  return dataDir;
+}
+
+test('activity configuration validates event types, numbers, colors and window options', () => {
+  assert.deepEqual(validateActivity(structuredClone(defaultActivity)), defaultActivity);
+  assert.deepEqual(migrateActivity({ ...defaultActivity, schemaVersion: 0 }), defaultActivity);
+  assert.equal(validateActivity({ ...defaultActivity, types: { ...defaultActivity.types, join: false } }).types.join, false);
+  assert.equal(validateActivity({ ...defaultActivity, fontFamily: 'google:' + 'a'.repeat(24), timeFormat: '12' }).timeFormat, '12');
+  assert.throws(() => validateActivity({ ...defaultActivity, fontFamily: 'comic-sans' }));
+  assert.throws(() => validateActivity({ ...defaultActivity, timeFormat: '13' }));
+  assert.equal(migrateActivity({ ...defaultActivity, fontFamily: 'rounded' }).fontFamily, 'sans');
+  assert.throws(() => validateActivity({ ...defaultActivity, maxEvents: 0 }));
+  assert.throws(() => validateActivity({ ...defaultActivity, width: 100 }));
+  assert.throws(() => validateActivity({ ...defaultActivity, position: 'center' }));
+  assert.throws(() => validateActivity({ ...defaultActivity, animation: 'spin' }));
+  assert.throws(() => validateActivity({ ...defaultActivity, background: 'red' }));
+  assert.throws(() => validateActivity({ ...defaultActivity, window: { ...defaultActivity.window, opacity: 5 } }));
+  assert.throws(() => validateActivity({ ...defaultActivity, customCss: '.x { color: red;' }));
+  assert.equal(activityOutputPath, '/?activity-output=1#tiktok.studio');
+});
+
+test('activity cleans untrusted events and rejects unsupported kinds', () => {
+  const event = cleanActivityEvent({
+    kind: 'comment',
+    user: '  Ana  ',
+    userId: 7,
+    text: '  hola\n\nmundo  ',
+    avatar: 'javascript:alert(1)',
+    createdAt: 123,
+  });
+  assert.equal(event.type, 'comment');
+  assert.equal(event.user, 'Ana');
+  assert.equal(event.userId, '7');
+  assert.equal(event.text, 'hola mundo');
+  assert.equal(event.avatar, '');
+  assert.equal(event.createdAt, 123);
+  assert.equal(cleanActivityEvent({ kind: 'like', user: 'Ana' }), null);
+  assert.equal(cleanActivityEvent({ kind: 'comment', user: 'Ana', text: '   ' }), null);
+  const gift = cleanActivityEvent({ kind: 'gift', user: 'Luis', gift: 'Rosa', count: 4, diamonds: 100 });
+  assert.equal(gift.type, 'gift');
+  assert.equal(gift.count, 4);
+  assert.equal(gift.diamonds, 100);
+  const superfan = cleanActivityEvent({ kind: 'superfan', user: 'Sofía' });
+  assert.equal(superfan.type, 'sub');
+  assert.equal(superfan.subKind, 'superfan');
+});
+
+test('activity records a rolling feed, counters, joins, subscriptions and stream resets', t => {
+  const dataDir = scratch(t);
+  let changes = 0;
+  let live = false;
+  const module = createActivityModule({ dataDir, changed: () => { changes += 1; }, log() {}, isLive: () => live });
+  t.after(() => module.close());
+  const push = (kind, extra = {}) => module.receive({ kind, userId: extra.userId || 'u-' + kind, user: extra.user || 'Ana', messageId: extra.messageId || kind + '-' + Math.random(), ...extra });
+
+  assert.equal(push('comment', { text: 'Hola' }), true);
+  assert.equal(module.state().counters.comment, 1);
+  assert.equal(push('follow'), true);
+  assert.equal(push('share'), true);
+  assert.equal(push('gift', { gift: 'Rosa', count: 3, diamonds: 30 }), true);
+  assert.equal(push('superfan', { userId: 'sub-1', user: 'Sofía' }), true);
+  assert.equal(push('sub', { userId: 'sub-1', user: 'Sofía' }), false); // same user seconds apart is one subscription
+  assert.equal(push('chest', { coins: 50 }), true);
+  assert.equal(push('join', { userId: 'join-1' }), true);
+  assert.equal(push('join', { userId: 'join-1' }), false);
+  live = true;
+  assert.equal(module.state().live, true);
+  assert.equal(module.state().total, 7);
+  assert.equal(module.state().events.length, 7);
+  assert.ok(changes >= 7);
+
+  const output = module.output();
+  assert.equal(output.config.enabled, true);
+  assert.equal(output.events.length, 7);
+  assert.equal(output.events.find(event => event.type === 'gift').gift, 'Rosa');
+  assert.equal(output.url, activityOutputPath);
+
+  module.save({ ...defaultActivity, maxEvents: 2, types: { ...defaultActivity.types, join: false }, hideCommands: true });
+  assert.equal(module.state().config.maxEvents, 2);
+  assert.equal(module.output().events.length, 2);
+  assert.equal(module.output().events.some(event => event.type === 'join'), false);
+  module.receive({ kind: 'comment', userId: 'c2', user: 'Luis', text: '!comando', messageId: 'cmd' });
+  assert.equal(module.output().events.some(event => event.text === '!comando'), false);
+
+  const before = module.state().events.length;
+  module.clear();
+  assert.equal(module.state().events.length, 0);
+  assert.equal(module.state().counters.gift, 1);
+  module.reset();
+  assert.equal(module.state().events.length, 0);
+  assert.equal(module.state().total, 0);
+  assert.equal(before > 0, true);
+
+  module.test('gift');
+  assert.equal(module.state().counters.gift, 1);
+  assert.equal(module.beginStream('1234'), true);
+  assert.equal(module.state().total, 0);
+  assert.equal(module.beginStream('1234'), false);
+});
+
+test('activity persists its configuration and recovers it on restart', t => {
+  const dataDir = scratch(t);
+  const context = { dataDir, changed() {}, log() {} };
+  const first = createActivityModule(context);
+  first.save({ ...defaultActivity, title: 'Mi actividad', opacity: 60, types: { ...defaultActivity.types, chest: false } });
+  const second = createActivityModule(context);
+  t.after(() => { first.close(); second.close(); });
+  assert.equal(second.state().config.title, 'Mi actividad');
+  assert.equal(second.state().config.opacity, 60);
+  assert.equal(second.state().config.types.chest, false);
+  assert.ok(fs.existsSync(path.join(dataDir, 'activity.json.bak')));
+});

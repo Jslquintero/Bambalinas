@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  applyActivityWidgetTheme,
   applySimpleWidgetTheme,
   applySocialWidgetTheme,
   applySpotifyWidgetTheme,
@@ -11,12 +12,14 @@ import {
   widgetThemeAppearance,
   widgetThemeFileName,
 } from '../shared/widget-themes.js';
+import { defaultActivity } from '../modules/activity/config.js';
 import { defaultLikes } from '../modules/likes/config.js';
 import { defaultSocial } from '../modules/social/config.js';
 import { appearanceDefaults } from '../shared/spotify.js';
 
 const css = '.widget-board { color: red; }';
 const widgetStyles = [
+  ['activity', 'default'],
   ['likes', 'classic'],
   ['gifters', 'classic'],
   ['auction', 'classic'],
@@ -84,6 +87,23 @@ test('appearance only includes visual settings and never content or accounts', (
   assert.equal(appearance.customCss, undefined);
   assert.equal(appearance.title, undefined);
   assert.equal(appearance.ads, undefined);
+});
+
+test('activity themes apply appearance and CSS while preserving the feed content', () => {
+  const current = { ...defaultActivity, title: 'Mi actividad', placeholder: 'Esperando…', background: '#000000', fontSize: 14 };
+  const theme = createWidgetTheme({
+    widget: 'activity', style: 'default', name: 'Cálido', css,
+    appearance: widgetThemeAppearance('activity', { ...current, background: '#112233', fontSize: 20, showTime: true, timeFormat: '12' }),
+  });
+  const next = applyActivityWidgetTheme(current, theme);
+  assert.equal(next.title, 'Mi actividad');
+  assert.equal(next.placeholder, 'Esperando…');
+  assert.equal(next.background, '#112233');
+  assert.equal(next.fontSize, 20);
+  assert.equal(next.showTime, true);
+  assert.equal(next.timeFormat, '12');
+  assert.equal(next.customCss, css);
+  assert.equal(next.cssEnabled, true);
 });
 
 test('simple widget themes apply CSS, style and appearance but preserve content', () => {

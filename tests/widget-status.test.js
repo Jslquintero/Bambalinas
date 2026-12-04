@@ -14,6 +14,8 @@ test('widget status distinguishes disconnected sources, hidden outputs and stopp
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: true, ads: [] } }, state, online: true }).label, 'Sin anuncios');
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: false, ads: [] } }, state, online: true }).label, 'Oculto');
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: true, ads: [{}] } }, state, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'activity', tool: { config: { enabled: true } }, state, online: true }).label, 'Sin conectar');
+  assert.equal(widgetStatus({ id: 'activity', tool: { config: { enabled: true } }, state: { tts: { connected: true } }, online: true }).label, 'En pantalla');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'idle' }, state, online: true }).label, 'Sin conectar');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'idle' }, state: { tts: { connected: true } }, online: true }).label, 'Lista');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'spinning' }, state: { tts: { connected: true } }, online: true }).label, 'Girando');
@@ -44,6 +46,8 @@ test('widget summaries read counters and relative activity without inventing dat
   assert.match(summary, /2[.,]?400 likes/);
   assert.match(summary, /hace 15 s/);
   assert.equal(widgetSummary({ id: 'likes', tool: {}, state: {}, now }), 'Esperando likes.');
+  assert.equal(widgetSummary({ id: 'activity', tool: { events: [{}, {}] }, state: {}, now }), '2 eventos guardados');
+  assert.equal(widgetSummary({ id: 'activity', tool: { events: [] }, state: {}, now }), 'Esperando actividad del directo.');
   assert.equal(widgetSummary({ id: 'banners', tool: { config: { ads: [{ enabled: true }, { enabled: false }], width: 728, height: 90 } }, state: {}, now }), '1 anuncio activo · tamaño original');
   assert.equal(widgetSummary({ id: 'banners', tool: { config: { fitToCreative: false, ads: [{ enabled: true }], width: 728, height: 90 } }, state: {}, now }), '1 anuncio activo · 728×90 px');
   assert.equal(widgetSummary({ id: 'banners', tool: { config: { ads: [] } }, state: {}, now }), 'Sube tu primer banner para empezar.');

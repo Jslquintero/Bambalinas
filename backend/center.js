@@ -7,6 +7,7 @@ import { createLayoutModule } from './modules/layout.js';
 import { createIntroOutroModule } from './modules/intro-outro.js';
 import { createAdsModule } from './modules/ads.js';
 import { createNotificationsModule } from '../modules/notifications/index.js';
+import { createActivityModule } from '../modules/activity/index.js';
 import { createLikesModule } from '../modules/likes/index.js';
 import { createGiftersModule } from '../modules/gifters/index.js';
 import { createAuctionModule } from '../modules/auction/index.js';
@@ -28,6 +29,7 @@ export class Center extends EventEmitter {
     this.processes = processes || new ProcessManager(text => this.log(text));
     const context = { root, dataDir, desktop, settings: this.settings, processes: this.processes, log: text => this.log(text), changed: () => this.changed() };
     this.notifications = createNotificationsModule(context);
+    this.activity = createActivityModule({ ...context, isLive: () => Boolean(this.tts?.connected) });
     this.spotify = createSpotifyModule(context);
     this.likes = createLikesModule(context);
     this.gifters = createGiftersModule(context);
@@ -38,6 +40,7 @@ export class Center extends EventEmitter {
     this.wheel = createWheelModule({ ...context, charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
     this.commands = createCommandsModule({ ...context, reply: messages => this.tts.sendChat(messages), charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
     this.tts = new TTSModule({ ...context, charge: (event, cost) => this.points.chargeTts(event, cost), onComment: event => {
+      this.activity.receive(event);
       const owner = this.settings.read().Username;
       if (this.wheel.matchesCommand(event)) return this.wheel.receive(event, owner);
       if (this.points.matchesCommand(event)) return this.points.receive(event, owner);
@@ -48,16 +51,18 @@ export class Center extends EventEmitter {
       this.likes.beginStream(room);
       this.gifters.beginStream(room);
       this.points.beginStream(room);
+      this.activity.beginStream(room);
     }, onLiveEvent: event => {
       const owner = this.settings.read().Username;
+      this.activity.receive(event);
       this.points.receive(event, owner);
       if (event.kind === 'like') this.likes.receive(event, owner);
       else if (event.kind === 'gift') { this.gifters.receive(event, owner); this.auction.receive(event, owner); this.notifications.enqueue(event.kind, event); }
-      else this.notifications.enqueue(event.kind, event);
+      else if (['follow', 'share', 'superfan'].includes(event.kind)) this.notifications.enqueue(event.kind, event);
     } });
     this.riot = createRiotModule(context);
     this.introOutro = createIntroOutroModule(context);
-    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
+    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, activity: this.activity, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
   }
   log(text) {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
@@ -125,6 +130,12 @@ export class Center extends EventEmitter {
       case 'notifications/fonts/install': return await this.notifications.fonts.install(body.name);
       case 'notifications/upload': return this.notifications.assets.upload(body);
       case 'notifications/save': this.notifications.save(body); break;
+      case 'activity/save': this.activity.save(body); return { notificationRevision: this.activity.state().revision };
+      case 'activity/test':
+        if (!this.activity.test(body.type)) throw new Error('No se pudo añadir el evento de prueba');
+        break;
+      case 'activity/clear': this.activity.clear(); break;
+      case 'activity/reset': this.activity.reset(); break;
       case 'notifications/test':
         if (!this.notifications.enqueue(body.type, { user: 'Usuario de prueba', gift: 'Rosa', count: 3 }, body.config)) throw new Error('Activa esta notificación o libera espacio en la cola');
         break;
@@ -179,6 +190,7 @@ export class Center extends EventEmitter {
     this.riot.close();
     this.spotify.close();
     this.notifications.close();
+    this.activity.close();
     this.introOutro.close();
     this.likes.close();
     this.gifters.close();

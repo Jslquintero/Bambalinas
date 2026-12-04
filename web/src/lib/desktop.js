@@ -30,6 +30,24 @@ export async function openOutput(url) {
   return true;
 }
 
+export async function openOverlayWindow(url, options) {
+  if (!isDesktopApp()) return false;
+  await invoke('open_output_window', { url: outputPreviewURL(url), options });
+  return true;
+}
+
+export async function updateOverlayWindow(url, options) {
+  if (!isDesktopApp()) return false;
+  await invoke('update_output_window', { url: outputPreviewURL(url), options });
+  return true;
+}
+
+export async function closeOverlayWindow(url) {
+  if (!isDesktopApp()) return false;
+  await invoke('close_output_window', { url: outputPreviewURL(url) });
+  return true;
+}
+
 export async function openExternal(url) {
   const target = new URL(url, window.location.href);
   if (target.protocol !== 'http:' && target.protocol !== 'https:') return false;

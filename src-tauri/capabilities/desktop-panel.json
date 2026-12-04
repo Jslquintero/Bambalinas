@@ -10,6 +10,8 @@
     "allow-check-updates",
     "allow-save-download-file",
     "allow-open-output-window",
+    "allow-update-output-window",
+    "allow-close-output-window",
     "allow-open-external-url"
   ]
 }

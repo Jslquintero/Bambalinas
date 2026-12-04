@@ -16,7 +16,7 @@ class NotificationBridgeTest(unittest.TestCase):
         records = []
         bridge.emit = lambda kind, **data: records.append(dict(kind=kind, **data))
         events = ModuleType('TikTokLive.events')
-        for name in ['CommentEvent', 'ConnectEvent', 'DisconnectEvent', 'WebsocketResponseEvent', 'FollowEvent', 'GiftEvent', 'ShareEvent', 'SuperFanEvent', 'LikeEvent']:
+        for name in ['CommentEvent', 'ConnectEvent', 'DisconnectEvent', 'WebsocketResponseEvent', 'FollowEvent', 'GiftEvent', 'ShareEvent', 'SuperFanEvent', 'LikeEvent', 'JoinEvent', 'SubNotifyEvent', 'EnvelopeEvent']:
             setattr(events, name, type(name, (), {}))
 
         class Client:
@@ -36,6 +36,9 @@ class NotificationBridgeTest(unittest.TestCase):
                     await self.handlers['LikeEvent'](SimpleNamespace(user=user,count=7,total=9999,common=SimpleNamespace(msg_id=123)))
                     await self.handlers['FollowEvent'](SimpleNamespace(user=user))
                     await self.handlers['ShareEvent'](SimpleNamespace(user=user))
+                    await self.handlers['JoinEvent'](SimpleNamespace(user=user))
+                    await self.handlers['SubNotifyEvent'](SimpleNamespace(user=user, subscribing_status=None))
+                    await self.handlers['EnvelopeEvent'](SimpleNamespace(envelope_info=SimpleNamespace(send_user_id='ana', send_user_name='Ana', send_user_avatar=SimpleNamespace(url_list=['https://example.com/ana.jpg']), diamond_count=25)))
                     for field in ('content', 'common_barrage_content'):
                         content = SimpleNamespace(pieces=[SimpleNamespace(user_value=SimpleNamespace(user=user))])
                         await self.handlers['SuperFanEvent'](SimpleNamespace(**{field: content}))
@@ -55,6 +58,13 @@ class NotificationBridgeTest(unittest.TestCase):
         self.assertEqual(alerts[3], dict(kind='superfan', userId='ana', user='Ana', avatar=''))
         self.assertEqual(alerts[4], dict(kind='gift', userId='ana', user='Ana', avatar='https://example.com/ana.jpg', gift='Rosa', count=3, diamonds=15))
         self.assertEqual(alerts[5], dict(kind='gift', userId='ana', user='Ana', avatar='https://example.com/ana.jpg', gift='Corazón', count=1, diamonds=0))
+        extra = [record for record in records if record['kind'] in ('join', 'sub', 'chest')]
+        self.assertEqual([record['kind'] for record in extra], ['join', 'sub', 'chest'])
+        self.assertEqual(extra[0]['user'], 'Ana')
+        self.assertEqual(extra[1]['subKind'], 'subscribe')
+        self.assertEqual(extra[2]['coins'], 25)
+        self.assertEqual(extra[2]['userId'], 'ana')
+        self.assertEqual(extra[2]['avatar'], 'https://example.com/ana.jpg')
 
 
 if __name__ == '__main__':
