@@ -10,6 +10,23 @@ export function isDesktopApp() {
     && typeof window.__TAURI_INTERNALS__?.invoke === 'function';
 }
 
+export function canControlWindow() {
+  return typeof window !== 'undefined'
+    && typeof window.__TAURI_INTERNALS__?.invoke === 'function';
+}
+
+export async function startOutputDrag() {
+  if (!canControlWindow()) return false;
+  await invoke('start_output_drag');
+  return true;
+}
+
+export async function closeCurrentOutputWindow() {
+  if (!canControlWindow()) return false;
+  await invoke('close_current_output');
+  return true;
+}
+
 export async function saveDownloadFile(filename, content) {
   return invoke('save_download_file', { filename, content: String(content) });
 }

@@ -1,10 +1,12 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ArrowUp,
   Code2,
   Eye,
   Gift,
+  Lock,
   LogIn,
   MessageCircle,
   Monitor,
@@ -20,6 +22,7 @@ import {
   Trash2,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from './ui';
 import { Field, NumberSettings, Toggle, ToggleRow, WidthSetting } from './fields';
@@ -30,7 +33,7 @@ import { WidgetCssEditor } from './css-reference';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
 import { NotificationFontResource, NotificationFonts, googleFontOptions, notificationFontStack } from './notification-fonts';
-import { closeOverlayWindow, isDesktopApp, openOverlayWindow, updateOverlayWindow } from '../lib/desktop';
+import { canControlWindow, closeCurrentOutputWindow, closeOverlayWindow, isDesktopApp, openOverlayWindow, startOutputDrag, updateOverlayWindow } from '../lib/desktop';
 import { applyActivityWidgetTheme, widgetThemeAppearance } from '../../../shared/widget-themes';
 import {
   activityAnimations,
@@ -49,6 +52,7 @@ import './activity.css';
 import boardCSS from './activity.css?raw';
 
 const storage = { key: 'live-studio.activity.pending.v1', validate: validateActivity, migrate: migrateActivity, action: 'activity/save' };
+const windowStorage = { key: 'live-studio.activity.window.v1', validate: validateActivity, migrate: migrateActivity, action: 'activity/save', restore: false };
 const typeIcons = { comment: MessageCircle, follow: UserPlus, share: Share2, gift: Gift, sub: Star, chest: PackageOpen, join: LogIn };
 const positionLabels = {
   'top-left': 'Arriba · izquierda',
@@ -75,6 +79,7 @@ function activityCssProperties(config, width) {
     '--activity-font': notificationFontStack(config.fontFamily),
     '--activity-font-size': config.fontSize + 'px',
     '--activity-background': alpha(config.background, config.opacity),
+    '--activity-content-opacity': Math.max(0, Math.min(100, Number(config.contentOpacity ?? 100))) / 100,
     '--activity-color': config.color,
     '--activity-user-color': config.userColor,
     '--activity-accent': config.accent,
@@ -160,33 +165,92 @@ function ActivityRow({ event, config }) {
   </li>;
 }
 
-export function ActivityBoard({ config: source, events = [], counters = {}, live = true, preview = false, previewWidth }) {
+export function ActivityBoard({ config: source, events = [], counters = {}, live = true, preview = false, previewWidth, onChange, onClose, windowMode = false }) {
   const config = { ...defaultActivity, ...source };
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const feed = useRef(null);
   const width = resolveWidth(config, previewWidth);
+  const canConfigure = typeof onChange === 'function';
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKey = event => { if (event.key === 'Escape') setSettingsOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [settingsOpen]);
   if (!config.enabled && !preview) return null;
   const recent = events.slice(-config.maxEvents);
   const rows = config.order === 'top' ? [...recent].reverse() : recent;
   const enabledTypes = activityTypes.filter(([id]) => config.types?.[id]);
   const vars = activityCssProperties(config, width);
-  const board = <section className={'activity-board activity-position-' + config.position + ' activity-animation-' + config.animation + (preview ? ' activity-preview-board' : '')} style={vars} aria-label="Actividad del directo">
+  // La ventana flotante se arrastra desde cualquier zona del panel, sin depender del marco de Windows.
+  const dragWindow = event => {
+    if (!windowMode || event.button !== 0) return;
+    if (event.target?.closest?.('button, input, select, textarea, a, [data-no-drag]')) return;
+    event.preventDefault();
+    void startOutputDrag().catch(() => {});
+  };
+  const scrollLatest = () => {
+    const node = feed.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  };
+  const board = <section className={'activity-board activity-position-' + config.position + ' activity-animation-' + config.animation + (preview ? ' activity-preview-board' : '') + (windowMode ? ' activity-window-board' : '') + (settingsOpen ? ' is-settings-open' : '')} style={vars} aria-label="Actividad del directo" onMouseDown={windowMode ? dragWindow : undefined}>
     <NotificationFontResource family={config.fontFamily}/>
-    {config.showHeader && <header className="activity-header" data-tauri-drag-region>
-      <div className="activity-heading" data-tauri-drag-region>
-        <strong data-tauri-drag-region>{config.title}</strong>
-        {config.showStatus && <span className={live ? 'activity-status is-live' : 'activity-status'}><i/>{live ? 'En directo' : 'Sin conexión'}</span>}
+    <div className="activity-content">
+      {config.showHeader && <header className="activity-header">
+        <div className="activity-heading">
+          <div className="activity-heading-main">
+            {config.showStatus && <span className={live ? 'activity-status is-live' : 'activity-status'}><i/>{live ? 'En directo' : 'Sin conexión'}</span>}
+            {(config.title !== defaultActivity.title || !config.showStatus) && <strong>{config.title}</strong>}
+          </div>
+          {(canConfigure || onClose) && <div className="activity-actions">
+            {canConfigure && <button type="button" className="activity-action" aria-label="Ajustes de apariencia" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(value => !value)}><Settings2 size={15}/></button>}
+            {onClose && <button type="button" className="activity-action" aria-label="Cerrar ventana" onClick={() => void onClose()}><X size={16}/></button>}
+          </div>}
+        </div>
+        {config.showCounters && <div className="activity-counters">
+          {enabledTypes.map(([id]) => {
+            const Icon = typeIcons[id] || MessageCircle;
+            return <span key={id} title={activityTypeMeta[id]?.label} style={{ '--activity-type-color': activityTypeMeta[id]?.color }}><Icon size={13} aria-hidden="true"/><b>{Number(counters[id]) || 0}</b></span>;
+          })}
+        </div>}
+      </header>}
+      <div className="activity-feed" ref={feed}>
+        {rows.length
+          ? <ul>{rows.map(event => <ActivityRow key={event.id || event.messageId || event.createdAt + event.type} event={event} config={config}/>)}</ul>
+          : <div className="activity-empty"><Gift size={52} aria-hidden="true"/><p>{config.placeholder || defaultActivity.placeholder}</p></div>}
       </div>
-      {config.showCounters && <div className="activity-counters">
-        {enabledTypes.map(([id]) => {
-          const Icon = typeIcons[id] || MessageCircle;
-          return <span key={id} title={activityTypeMeta[id]?.label} style={{ '--activity-type-color': activityTypeMeta[id]?.color }}><Icon size={13} aria-hidden="true"/><b>{Number(counters[id]) || 0}</b></span>;
-        })}
+      {windowMode && <div className="activity-composer">
+        <span className="activity-composer-text"><Lock size={12} aria-hidden="true"/>{live ? 'Chat del directo · solo lectura' : 'Sin conexión'}</span>
+        <span className="activity-composer-actions">
+          <b>{rows.length}</b>
+          <button type="button" className="activity-action" aria-label="Ir al último evento" onClick={scrollLatest}><ArrowUp size={14}/></button>
+        </span>
       </div>}
-    </header>}
-    <div className="activity-feed">
-      {rows.length
-        ? <ul>{rows.map(event => <ActivityRow key={event.id || event.messageId || event.createdAt + event.type} event={event} config={config}/>)}</ul>
-        : <div className="activity-empty"><Gift size={34} aria-hidden="true"/><p>{config.placeholder || defaultActivity.placeholder}</p></div>}
     </div>
+    {windowMode && !config.showHeader && (canConfigure || onClose) && <div className="activity-floating-actions">
+      {canConfigure && <button type="button" className="activity-action" aria-label="Ajustes de apariencia" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(value => !value)}><Settings2 size={15}/></button>}
+      {onClose && <button type="button" className="activity-action" aria-label="Cerrar ventana" onClick={() => void onClose()}><X size={16}/></button>}
+    </div>}
+    {settingsOpen && canConfigure && <div className="activity-settings-panel" data-no-drag role="dialog" aria-label="Ajustes de apariencia">
+      <div className="activity-settings-head">
+        <h3>Apariencia</h3>
+        <button type="button" className="activity-action" aria-label="Cerrar ajustes" onClick={() => setSettingsOpen(false)}><X size={16}/></button>
+      </div>
+      <label className="activity-setting">
+        <span>Opacidad del fondo <b>{config.opacity}%</b></span>
+        <input type="range" min="0" max="100" value={config.opacity} style={{ '--activity-range': config.opacity + '%' }} onChange={event => onChange('opacity', Number(event.target.value))}/>
+      </label>
+      <label className="activity-setting">
+        <span>Opacidad del contenido <b>{config.contentOpacity ?? 100}%</b></span>
+        <input type="range" min="0" max="100" value={config.contentOpacity ?? 100} style={{ '--activity-range': (config.contentOpacity ?? 100) + '%' }} onChange={event => onChange('contentOpacity', Number(event.target.value))}/>
+      </label>
+      <label className="activity-setting">
+        <span>Tamaño del contenido <b>{config.fontSize} px</b></span>
+        <input type="range" min="10" max="40" value={config.fontSize} style={{ '--activity-range': Math.round((config.fontSize - 10) / 30 * 100) + '%' }} onChange={event => onChange('fontSize', Number(event.target.value))}/>
+        <span className="activity-setting-marks" aria-hidden="true"><i/><i/><i/><i/></span>
+      </label>
+      <p className="activity-settings-note">Se guarda automáticamente para este panel.</p>
+    </div>}
   </section>;
   if (config.cssEnabled && config.customCss) {
     return <ActivityCssSurface css={config.customCss}>{board}</ActivityCssSurface>;
@@ -194,18 +258,52 @@ export function ActivityBoard({ config: source, events = [], counters = {}, live
   return board;
 }
 
+function ActivityFloatingBoard({ tool, online, token }) {
+  const save = useCallback(async (action, body = {}, options = {}) => {
+    try {
+      if (!token) throw new Error('No se pudo autorizar el guardado.');
+      const response = await fetch('/api/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Studio': token },
+        body: JSON.stringify(body),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'No se pudo completar la acción.');
+      return result;
+    } catch (error) {
+      if (options.throwOnError) throw error;
+      return false;
+    }
+  }, [token]);
+  const { config, setConfig } = useNotificationSettings(tool.config, tool.revision, save, online, windowStorage);
+  const update = token ? (key, value) => setConfig(current => ({ ...current, [key]: value })) : undefined;
+  const close = () => { void closeCurrentOutputWindow().catch(() => {}); };
+  return <ActivityBoard config={config} events={tool.events} counters={tool.counters} live={tool.live} onChange={update} onClose={close} windowMode/>;
+}
+
 export function ActivityOutput() {
   const { state, online } = useStudio('activity');
   const tool = state?.tools.activity;
+  const floating = canControlWindow();
+  const token = useMemo(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('studio') || '';
+    } catch {
+      return '';
+    }
+  }, []);
   useEffect(() => {
     document.documentElement.classList.add('activity-output');
     document.documentElement.style.colorScheme = 'normal';
+    if (floating) document.documentElement.classList.add('activity-window-output');
     return () => {
-      document.documentElement.classList.remove('activity-output');
+      document.documentElement.classList.remove('activity-output', 'activity-window-output');
       document.documentElement.style.removeProperty('color-scheme');
     };
-  }, []);
-  return <div className="activity-stage">{online && tool && <ActivityBoard config={tool.config} events={tool.events} counters={tool.counters} live={tool.live}/>}</div>;
+  }, [floating]);
+  return <div className={'activity-stage' + (floating ? ' activity-window-stage' : '')}>{online && tool && (floating
+    ? <ActivityFloatingBoard tool={tool} online={online} token={token}/>
+    : <ActivityBoard config={tool.config} events={tool.events} counters={tool.counters} live={tool.live}/>)}</div>;
 }
 
 function SampleSwitch({ showSample, setShowSample, hasEvents }) {
@@ -215,15 +313,21 @@ function SampleSwitch({ showSample, setShowSample, hasEvents }) {
   </div>;
 }
 
-export function ActivityStudio({ tool, fonts, api, notice, online, connected }) {
+export function ActivityStudio({ tool, fonts, api, notice, online, connected, token }) {
   const outputOrigin = useOutputOrigin();
   const { config, setConfig, dirty, saving, error } = useNotificationSettings(tool.config, tool.revision, api, online, storage);
   const [tab, setTab] = useState('view');
   const [testType, setTestType] = useState('comment');
   const [showSample, setShowSample] = useState(false);
   const [windowOpen, setWindowOpen] = useState(false);
+  const [windowUrl, setWindowUrl] = useState('');
   const [working, setWorking] = useState('');
   const url = new URL(activityOutputPath, outputOrigin).href;
+  const overlayUrl = useMemo(() => {
+    const target = new URL(url);
+    if (token) target.searchParams.set('studio', token);
+    return target.href;
+  }, [url, token]);
   const desktop = isDesktopApp();
   const samples = useMemo(() => sampleEvents(), []);
   const hasEvents = Boolean(tool.events?.length);
@@ -231,16 +335,16 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected }) 
   const counters = showSample || !hasEvents
     ? Object.fromEntries(activityTypes.map(([id]) => [id, rows.filter(row => row.type === id).length]))
     : tool.counters;
-  const windowOptions = config.window;
+  const windowOptions = { ...config.window, decorated: false };
   const windowSignature = JSON.stringify(windowOptions);
 
   useEffect(() => {
-    if (!desktop || !windowOpen) return;
+    if (!desktop || !windowOpen || !windowUrl) return;
     const timer = setTimeout(() => {
-      void updateOverlayWindow(url, windowOptions).catch(() => {});
+      void updateOverlayWindow(windowUrl, windowOptions).catch(() => {});
     }, 160);
     return () => clearTimeout(timer);
-  }, [desktop, windowOpen, url, windowSignature]);
+  }, [desktop, windowOpen, windowUrl, windowSignature]);
 
   const updateWindow = (key, value) => setConfig(current => ({ ...current, window: { ...current.window, [key]: value } }));
   const update = (key, value) => setConfig(current => ({ ...current, [key]: value }));
@@ -253,7 +357,8 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected }) 
     }
     setWorking('open');
     try {
-      await openOverlayWindow(url, windowOptions);
+      await openOverlayWindow(overlayUrl, windowOptions);
+      setWindowUrl(overlayUrl);
       setWindowOpen(true);
       notice('Ventana de actividad abierta.');
     } catch (e) {
@@ -266,8 +371,9 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected }) 
   async function closeWindow() {
     setWorking('close');
     try {
-      await closeOverlayWindow(url);
+      await closeOverlayWindow(windowUrl || overlayUrl);
       setWindowOpen(false);
+      setWindowUrl('');
       notice('Ventana de actividad cerrada.');
     } catch (e) {
       notice(e?.message || 'No se pudo cerrar la ventana.', { type: 'error' });
@@ -371,6 +477,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected }) 
               ['radius', 'Radio · px', 0, 60],
               ['borderWidth', 'Borde · px', 0, 6],
               ['opacity', 'Fondo · %', 0, 100],
+              ['contentOpacity', 'Contenido · %', 0, 100],
               ['borderOpacity', 'Borde · %', 0, 100],
             ]}/>
           </div> },
@@ -397,10 +504,9 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected }) 
               <div className="activity-toggles">
                 <ToggleRow label="Click-through" description="Los clics atraviesan la ventana. Desactívalo desde este panel cuando quieras moverla." checked={config.window.clickThrough} onCheckedChange={value => updateWindow('clickThrough', value)}/>
                 <ToggleRow label="Siempre encima" description="Mantiene la ventana por delante del juego y de OBS." checked={config.window.alwaysOnTop} onCheckedChange={value => updateWindow('alwaysOnTop', value)}/>
-                <ToggleRow label="Sin bordes" description="Quita la barra de título para que se vea como un panel limpio." checked={!config.window.decorated} onCheckedChange={value => updateWindow('decorated', !value)}/>
                 <ToggleRow label="Ocultar de la barra de tareas" description="Puede dificultar encontrarla en OBS. Déjalo desactivado si usas captura de ventana." checked={config.window.skipTaskbar} onCheckedChange={value => updateWindow('skipTaskbar', value)}/>
               </div>
-              <p className="help"><MousePointer2 size={13}/> Arrastra la cabecera del panel para mover la ventana. La captura de ventana de OBS puede variar con fondos transparentes. Si necesitas alfa real, usa <strong>Copiar salida</strong> como fuente de navegador.</p>
+              <p className="help"><MousePointer2 size={13}/> La ventana se abre siempre sin bordes de Windows. Arrastra cualquier zona del panel para moverla. Usa el engranaje del panel para ajustar la opacidad del fondo y del contenido sin volver al editor. La captura de ventana de OBS puede variar con fondos transparentes. Si necesitas alfa real, usa <strong>Copiar salida</strong> como fuente de navegador.</p>
             </>}
           </div> },
         ]}/>

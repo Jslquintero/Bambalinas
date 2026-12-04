@@ -142,14 +142,67 @@ test('activity editor previews sample rows and opens the floating window with ov
   assert.ok([...doc.querySelectorAll('button')].some(button => button.textContent.includes('Insertar CSS actual')));
   assert.ok([...doc.querySelectorAll('button')].some(button => button.textContent.includes('Exportar tema')));
 
+  const windowTab = [...doc.querySelectorAll('.editor-tabs-list .tabs-trigger')].find(button => button.textContent.trim() === 'Ventana');
+  assert.ok(windowTab);
+  windowTab.click();
+  await until(() => doc.querySelector('.activity-window-actions'));
+  assert.equal([...doc.querySelectorAll('.activity-settings .toggle-row label')].some(label => label.textContent.trim() === 'Sin bordes'), false);
+  assert.match(doc.querySelector('.activity-settings').textContent, /siempre sin bordes/);
+
   const open = [...doc.querySelectorAll('button')].find(button => button.textContent.includes('Ventana flotante'));
   assert.ok(open);
   open.click();
   await until(() => calls.some(call => call.command === 'open_output_window'));
   const call = calls.find(item => item.command === 'open_output_window');
-  assert.equal(call.args.url, 'http://127.0.0.1:17900/?activity-output=1#tiktok.studio');
+  assert.equal(call.args.url, 'http://127.0.0.1:17900/?activity-output=1&studio=test#tiktok.studio');
   assert.equal(call.args.options.opacity, 100);
   assert.equal(call.args.options.clickThrough, false);
   assert.equal(call.args.options.alwaysOnTop, true);
   assert.equal(call.args.options.decorated, false);
+});
+
+test('activity floating window drags from the panel and edits opacity from the gear', async t => {
+  const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900/?activity-output=1&studio=test#tiktok.studio', runScripts: 'outside-only', pretendToBeVisual: true });
+  t.after(() => dom.window.close());
+  const { window } = dom;
+  prepare(window);
+  const calls = [];
+  const tool = {
+    config: structuredClone(defaultActivity),
+    revision: 1,
+    events: examples(),
+    counters: { comment: 1, follow: 1, share: 0, gift: 1, sub: 1, chest: 0, join: 0 },
+    live: true,
+  };
+  window.__TAURI_INTERNALS__ = { invoke: async (command, args) => { calls.push({ command, args }); } };
+  window.fetch = async (url, options) => options?.method === 'POST'
+    ? { ok: true, json: async () => ({ ok: true, notificationRevision: 2 }) }
+    : { ok: true, headers: { get: () => null }, json: async () => ({ token: 'test', tools: { activity: tool } }) };
+  window.eval(run());
+  const doc = window.document;
+  await until(() => doc.querySelector('.activity-board'));
+
+  assert.ok(doc.querySelector('.activity-composer'));
+  const gear = doc.querySelector('[aria-label="Ajustes de apariencia"]');
+  assert.ok(gear);
+  gear.click();
+  await until(() => doc.querySelector('.activity-settings-panel'));
+  const ranges = [...doc.querySelectorAll('.activity-settings-panel input[type=range]')];
+  assert.equal(ranges.length, 3);
+  assert.match(doc.querySelector('.activity-settings-panel').textContent, /Opacidad del fondo/);
+  assert.match(doc.querySelector('.activity-settings-panel').textContent, /Opacidad del contenido/);
+  assert.match(doc.querySelector('.activity-settings-panel').textContent, /Tamaño del contenido/);
+
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(ranges[0], '40');
+  ranges[0].dispatchEvent(new window.Event('input', { bubbles: true }));
+  await until(() => doc.querySelector('.activity-settings-panel').textContent.includes('40%'));
+
+  doc.querySelector('[aria-label="Cerrar ajustes"]').click();
+  await until(() => !doc.querySelector('.activity-settings-panel'));
+
+  doc.querySelector('.activity-composer').dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, button: 0 }));
+  await until(() => calls.some(call => call.command === 'start_output_drag'));
+
+  doc.querySelector('[aria-label="Cerrar ventana"]').click();
+  await until(() => calls.some(call => call.command === 'close_current_output'));
 });

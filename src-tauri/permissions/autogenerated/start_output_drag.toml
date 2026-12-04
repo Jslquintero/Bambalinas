@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-start-output-drag"
+description = "Enables the start_output_drag command without any pre-configured scope."
+commands.allow = ["start_output_drag"]
+
+[[permission]]
+identifier = "deny-start-output-drag"
+description = "Denies the start_output_drag command without any pre-configured scope."
+commands.deny = ["start_output_drag"]

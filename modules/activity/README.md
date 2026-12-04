@@ -10,6 +10,7 @@ Registro combinado de chat y eventos del LIVE: comentarios, seguidores, comparti
 - Los joins del mismo usuario se agrupan durante 30 segundos para evitar repetir entradas cuando TikTok envía varias notificaciones seguidas.
 - Super Fan y las suscripciones de TikTok comparten el tipo «Suscripción». Los cofres llegan desde los eventos de sobre/cofre del conector.
 - La tipografía usa las fuentes del sistema o familias instaladas desde Google Fonts, compartidas con Notificaciones. La hora se puede mostrar en formato de 24 o 12 horas.
+- La ventana de escritorio se puede arrastrar desde cualquier zona del panel, sin barra de títulos de Windows, y tiene un diseño tipo TikTok. El engranaje abre los ajustes de opacidad del fondo, opacidad del contenido y tamaño del texto, que se guardan al momento.
 - La ventana de escritorio admite opacidad nativa y click-through. La fuente web para OBS conserva la transparencia del fondo.
 - Las salidas consultan `GET /api/output?tool=activity` cada ~300 ms, sin mantener una conexión SSE abierta.
 

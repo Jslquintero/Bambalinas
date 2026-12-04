@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "overlay-controls",
+  "description": "Permite arrastrar y cerrar las ventanas flotantes de Stream Buddy.",
+  "windows": ["output-*"],
+  "remote": {
+    "urls": ["http://127.0.0.1:17900/*"]
+  },
+  "permissions": [
+    "allow-start-output-drag",
+    "allow-close-current-output"
+  ]
+}

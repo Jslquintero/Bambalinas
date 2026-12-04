@@ -152,7 +152,7 @@ struct OverlayOptions {
     click_through: bool,
     #[serde(default = "default_true")]
     always_on_top: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     decorated: bool,
     #[serde(default)]
     skip_taskbar: bool,
@@ -276,6 +276,18 @@ async fn close_output_window(app: AppHandle, url: String) -> Result<(), String> 
         window.close().map_err(|error| error.to_string())?;
     }
     Ok(())
+}
+
+/// Permite arrastrar la ventana de salida desde cualquier zona del panel.
+#[tauri::command]
+async fn start_output_drag(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.start_dragging().map_err(|error| error.to_string())
+}
+
+/// Cierra la ventana de salida que invoca el comando.
+#[tauri::command]
+async fn close_current_output(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.close().map_err(|error| error.to_string())
 }
 
 /// Abre un enlace externo en el navegador predeterminado del usuario.
@@ -475,6 +487,8 @@ fn main() {
             open_output_window,
             update_output_window,
             close_output_window,
+            start_output_drag,
+            close_current_output,
             open_external_url
         ])
         .setup(setup)

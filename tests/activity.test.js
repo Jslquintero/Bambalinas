@@ -33,6 +33,8 @@ test('activity configuration validates event types, numbers, colors and window o
   assert.throws(() => validateActivity({ ...defaultActivity, position: 'center' }));
   assert.throws(() => validateActivity({ ...defaultActivity, animation: 'spin' }));
   assert.throws(() => validateActivity({ ...defaultActivity, background: 'red' }));
+  assert.equal(validateActivity({ ...defaultActivity, contentOpacity: 55 }).contentOpacity, 55);
+  assert.throws(() => validateActivity({ ...defaultActivity, contentOpacity: 101 }));
   assert.throws(() => validateActivity({ ...defaultActivity, window: { ...defaultActivity.window, opacity: 5 } }));
   assert.throws(() => validateActivity({ ...defaultActivity, customCss: '.x { color: red;' }));
   assert.equal(activityOutputPath, '/?activity-output=1#tiktok.studio');
