@@ -60,6 +60,22 @@ export function decodeEvent(method, bytes, messageId = '') {
     const count = Math.max(1, number(data, 5));
     return { ...base, kind: 'gift', ...user(nested(data, 7)), gift: (text(gift, 16) || 'Regalo').slice(0, 80), count, diamonds: Math.max(0, number(gift, 12)) * count };
   }
+  if (method === 'WebcastMemberMessage') {
+    if (number(data, 10) === 3) return null; // Subscribed members announce themselves through SubNotify.
+    const sender = user(nested(data, 2));
+    return sender.userId ? { ...base, kind: 'join', ...sender, memberCount: Math.max(0, number(data, 3)) } : null;
+  }
+  if (method === 'WebcastSubNotifyMessage') {
+    if (number(data, 8) === 3) return null; // Circle cancellation is not a new subscription.
+    const sender = user(nested(data, 2));
+    return sender.userId ? { ...base, kind: 'sub', ...sender, subKind: 'subscribe', subMonth: Math.max(0, number(data, 4)) } : null;
+  }
+  if (method === 'WebcastEnvelopeMessage') {
+    const info = nested(data, 2), userId = text(info, 6);
+    const sender = (text(info, 4) || userId || 'usuario').slice(0, 80);
+    if (!userId && sender === 'usuario') return null;
+    return { ...base, kind: 'chest', userId, user: sender, avatar: text(nested(info, 9), 1), coins: Math.max(0, number(info, 5)) };
+  }
   if (method === 'WebcastBarrageMessage') {
     const content = nested(data, 5), fallback = nested(data, 24);
     const key = [text(content, 1), text(fallback, 1), text(nested(common, 8), 1)].join(' ');

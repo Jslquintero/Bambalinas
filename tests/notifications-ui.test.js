@@ -755,6 +755,15 @@ async function mount(t, route) {
   await until(()=>stream||polls>0);
   return {window,requests,publish:state=>{latest=state;offline=false;if(stream)stream.onmessage({data:JSON.stringify(state)});},disconnect:()=>{if(stream)stream.onerror();else offline=true;}};
 }
+test('the alert editor opens a live server from an older version without the new event types',async t=>{
+  const {window,publish}=await mount(t,'/notifications');
+  const legacy=structuredClone(defaultNotifications);
+  for(const type of ['join','sub','chest'])delete legacy.events[type];
+  publish({token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},notifications:{config:legacy,queued:0,current:null}}});
+  await until(()=>window.document.querySelector('.notification-types'));
+  assert.deepEqual([...window.document.querySelectorAll('.notification-types button')].map(button=>button.textContent),['Nuevo seguidor','Regalo','Compartido','Super Fan','Nueva entrada','Suscripción','Cofre']);
+  assert.equal(window.document.querySelector('.notification-banner strong').textContent,'¡Gracias por seguirme!');
+});
 test('notification editor preserves drafts, saves configuration and sends explicit previews',async t=>{
   const {window,requests,publish}=await mount(t,'/notifications');
   const state={token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},notifications:{config:structuredClone(defaultNotifications),queued:0,current:null}}};

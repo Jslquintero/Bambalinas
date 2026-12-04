@@ -157,6 +157,9 @@
 .notification-types .button[data-type="gift"] svg { color: #8a6425; }
 .notification-types .button[data-type="share"] svg { color: #2f5d8a; }
 .notification-types .button[data-type="superfan"] svg { color: #5b4a8a; }
+.notification-types .button[data-type="join"] svg { color: #3f6a5a; }
+.notification-types .button[data-type="sub"] svg { color: #2f6d4f; }
+.notification-types .button[data-type="chest"] svg { color: #8a5a25; }
 
 /* Alerta seleccionada */
 .notification-alert-heading {

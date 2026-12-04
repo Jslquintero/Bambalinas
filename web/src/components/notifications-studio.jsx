@@ -7,25 +7,28 @@ import { notificationFontStack, NotificationFontResource } from './notification-
 import { imageMimeFromBytes, maxImageBytes } from '../../../modules/notifications/image-files';
 import { inspectNotificationMedia } from '../lib/notification-media';
 import { MediaPicker, AlertAudio, AudioTrimmer, VideoClip } from './notification-media';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bell, Film, Gift, Heart, ImagePlus, Music2, Share2, Star, Play, SkipForward, Trash2, SlidersHorizontal, Type, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BadgeCheck, Bell, Film, Gift, Heart, ImagePlus, LogIn, Music2, PackageOpen, Share2, Star, Play, SkipForward, Trash2, SlidersHorizontal, Type, X } from 'lucide-react';
 import { Badge, Button, Card, Dialog, Input, Textarea } from './ui';
 import { Field, Toggle } from './fields';
 import { EditorTabs } from './editor-tabs';
 import { useStudio } from '../hooks/use-studio';
-import { eventNames, notificationText, notificationOutputPath, notificationDesign, designExtras, isLocalNotificationAsset } from '../../../modules/notifications/config';
+import { eventNames, migrateNotifications, notificationText, notificationOutputPath, notificationDesign, designExtras, isLocalNotificationAsset } from '../../../modules/notifications/config';
 import { NotificationDesign } from './notification-design';
 import { EditorViewSwitch } from './editor-view-switch';
 import './editor-workspace.css';
 import './notification-editor.css';
 
-const icons = { follow: Heart, gift: Gift, share: Share2, superfan: Star };
+const icons = { follow: Heart, gift: Gift, share: Share2, superfan: Star, join: LogIn, sub: BadgeCheck, chest: PackageOpen };
 const example = { user: 'María', gift: 'Rosa', count: 3 };
 const typeInfo = {
   follow: { description: 'Cuando alguien nuevo empieza a seguirte.', action: 'Nuevo seguidor' },
   gift: { description: 'Cuando alguien te envía un regalo.', action: 'Regalo recibido' },
   share: { description: 'Cuando alguien comparte tu directo.', action: 'Directo compartido' },
   superfan: { description: 'Cuando alguien se convierte en Super Fan.', action: 'Nuevo Super Fan' },
+  join: { description: 'Cuando alguien entra al directo.', action: 'Nueva entrada' },
+  sub: { description: 'Cuando alguien se suscribe al canal.', action: 'Nueva suscripción' },
+  chest: { description: 'Cuando alguien comparte un cofre en el directo.', action: 'Cofre en el directo' },
 };
 const positionLabels = {
   'top-left': 'Arriba · izquierda', 'top-center': 'Arriba · centro', 'top-right': 'Arriba · derecha',
@@ -112,7 +115,12 @@ export function NotificationsOutput() {
 
 export function NotificationsStudio({ tool, api, notice, connected, online }) {
   const outputOrigin = useOutputOrigin();
-  const {config,setConfig,dirty,saving,error:saveError}=useNotificationSettings(tool.config,tool.revision,api,online);
+  // A running server from a previous version may not know the newest alert types yet.
+  const remoteConfig = useMemo(() => {
+    try { return tool.config ? migrateNotifications(tool.config) : tool.config; }
+    catch { return tool.config; }
+  }, [tool.config]);
+  const {config,setConfig,dirty,saving,error:saveError}=useNotificationSettings(remoteConfig,tool.revision,api,online);
   const [uploading,setUploading] = useState('');
   const [type,setType]=useState('follow'),[preview,setPreview]=useState(0);
   const [panel, setPanel] = useState('content');

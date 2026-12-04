@@ -65,6 +65,16 @@ test('local event mapping counts likes and final gift streaks and separates foll
   assert.equal(decodeEvent('WebcastBarrageMessage',superfan).kind,'superfan');
   assert.equal(decodeEvent('WebcastBarrageMessage',bytes(5,bytes(1,'ttlive_superfan_commentnotif_superfanjoined'))),null);
   assert.equal(decodeEvent('WebcastControlMessage',integer(2,3)).kind,'ended');
+  const joined=decodeEvent('WebcastMemberMessage',join(integer(10,1),integer(3,42),bytes(2,user)));
+  assert.equal(joined.kind,'join');assert.equal(joined.user,'ana');assert.equal(joined.memberCount,42);
+  assert.equal(decodeEvent('WebcastMemberMessage',join(integer(10,3),bytes(2,user))),null);
+  const subscribed=decodeEvent('WebcastSubNotifyMessage',join(bytes(2,user),integer(4,3),integer(8,1)));
+  assert.equal(subscribed.kind,'sub');assert.equal(subscribed.subKind,'subscribe');assert.equal(subscribed.subMonth,3);
+  assert.equal(decodeEvent('WebcastSubNotifyMessage',join(bytes(2,user),integer(8,3))),null);
+  const envelopeInfo=join(bytes(4,'Ana'),integer(5,25),bytes(6,'ana'),bytes(9,bytes(1,'https://example.com/ana.png')));
+  const chest=decodeEvent('WebcastEnvelopeMessage',bytes(2,envelopeInfo),'envelope-1');
+  assert.equal(chest.kind,'chest');assert.equal(chest.user,'Ana');assert.equal(chest.userId,'ana');
+  assert.equal(chest.coins,25);assert.equal(chest.avatar,'https://example.com/ana.png');assert.equal(chest.messageId,'envelope-1');
 });
 test('browser integration restricts automation and observed traffic to the selected TikTok LIVE', () => {
   assert.ok(isLivePage('https://www.tiktok.com/@Ana/live?x=1','ana'));

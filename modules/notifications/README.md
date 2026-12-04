@@ -1,6 +1,6 @@
 # Notificaciones
 
-Módulo integrado de alertas para seguidores, regalos y compartidos.
+Módulo integrado de alertas para seguidores, regalos, compartidos, Super Fan, entradas, suscripciones y cofres.
 
 - `index.js`: persistencia, validación y cola de reproducción compartida entre las salidas.
 - `config.js`: valores iniciales, plantillas y opciones visuales.
@@ -19,7 +19,7 @@ Módulo integrado de alertas para seguidores, regalos y compartidos.
 - Las salidas no mantienen una conexión SSE abierta: consultan `GET /api/output?tool=notifications` cada ~300 ms. Así no consumen las 6 conexiones simultáneas por host que comparten todas las fuentes de TikTok LIVE Studio u OBS. Tras actualizar Stream Buddy, recarga la fuente de TikTok (o reinicia TikTok LIVE Studio) para que cargue el frontend nuevo.
 - En TikTok, desactivar **Mantener siempre activa** en las fuentes que están en escenas que no están al aire libera recursos y ventanas; con el polling ya no es obligatorio, pero sigue siendo recomendable.
 
-Los eventos automáticos utilizan la conexión de TikTok del navbar. Los regalos en racha se notifican al terminar la racha. Las pruebas no necesitan conexión. La cola es temporal, admite 30 pendientes y no se recupera al reiniciar. El editor permite previsualizar cambios sin guardarlos y enviar una prueba explícita a la salida.
+Los eventos automáticos utilizan la conexión de TikTok del navbar. Los regalos en racha se notifican al terminar la racha. Las alertas de entradas, suscripciones y cofres llegan nuevas y desactivadas; actívalas en el editor cuando quieras usarlas. Las pruebas no necesitan conexión. La cola es temporal, admite 30 pendientes y no se recupera al reiniciar. El editor permite previsualizar cambios sin guardarlos y enviar una prueba explícita a la salida.
 
 El conector propio en `modules/tiktok` observa los eventos Webcast del navegador local. Los regalos en racha se emiten al recibir su cierre (`repeatEnd`), evitando alertas intermedias. No utiliza TikTokLive ni servicios de firma externos.
 

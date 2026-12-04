@@ -58,7 +58,7 @@ export class Center extends EventEmitter {
       this.points.receive(event, owner);
       if (event.kind === 'like') this.likes.receive(event, owner);
       else if (event.kind === 'gift') { this.gifters.receive(event, owner); this.auction.receive(event, owner); this.notifications.enqueue(event.kind, event); }
-      else if (['follow', 'share', 'superfan'].includes(event.kind)) this.notifications.enqueue(event.kind, event);
+      else if (['follow', 'share', 'superfan', 'join', 'sub', 'chest'].includes(event.kind)) this.notifications.enqueue(event.kind, event);
     } });
     this.riot = createRiotModule(context);
     this.introOutro = createIntroOutroModule(context);

@@ -1,6 +1,6 @@
 import { validateTextEffect } from '../../shared/text-effects.js';
 
-export const eventNames = { follow: 'Nuevo seguidor', gift: 'Regalo', share: 'Compartido', superfan: 'Super Fan' };
+export const eventNames = { follow: 'Nuevo seguidor', gift: 'Regalo', share: 'Compartido', superfan: 'Super Fan', join: 'Nueva entrada', sub: 'Suscripción', chest: 'Cofre' };
 export const notificationAnimations = { none:'Sin animación', slide:'Deslizar desde abajo', 'slide-down':'Deslizar desde arriba', 'slide-left':'Entrar desde la izquierda', 'slide-right':'Entrar desde la derecha', fade:'Desvanecer', zoom:'Zoom', bounce:'Rebote', flip:'Giro', roll:'Rodar', pop:'Aparecer con impulso' };
 const localMedia = {
   image: /^\/notification-assets\/[a-f0-9]{64}\.(png|gif|jpg|webp)$/,
@@ -26,9 +26,12 @@ export const defaultNotifications = {
     follow: { enabled: true, title: '¡Gracias por seguirme!', message: '{usuario} se une a la comunidad.' },
     gift: { enabled: true, title: '¡Gracias por tu regalo!', message: '{usuario} envió {cantidad} × {regalo}.' },
     share: { enabled: true, title: '¡Gracias por compartir!', message: '{usuario} compartió el directo.' },
+    join: { enabled: false, title: '¡Bienvenido al directo!', message: '{usuario} acaba de entrar.' },
+    sub: { enabled: false, title: '¡Nueva suscripción!', message: '{usuario} se suscribió al canal.' },
+    chest: { enabled: false, title: '¡Cofre en el directo!', message: '{usuario} abrió un cofre.' },
   },
 };
-for (const [type,event] of Object.entries(defaultNotifications.events)) { event.image = ''; event.appearance = null; event.volume = 80; event.imageName = ''; event.audioStart = 0; event.audioEnd = 0; Object.assign(event, defaultAlertAudio[type]); }
+for (const [type,event] of Object.entries(defaultNotifications.events)) { event.image = ''; event.appearance = null; event.volume = 80; event.imageName = ''; event.audioStart = 0; event.audioEnd = 0; Object.assign(event, defaultAlertAudio[type] || { audio: '', audioName: '', audioDuration: 0 }); }
 for(const event of Object.values(defaultNotifications.events)){event.video='';event.videoName='';event.videoStart=0;event.videoEnd=6;event.videoDuration=6;event.videoMuted=true;}
 export function notificationDesign(config, type) {
   const merged = { ...designExtras, ...config, ...config.events?.[type]?.appearance };

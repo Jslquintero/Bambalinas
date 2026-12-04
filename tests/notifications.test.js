@@ -37,6 +37,22 @@ test('Super Fan migrates existing settings, persists customization and respects 
   saved.clear(); config.events.superfan.enabled = false; saved.save(config);
   assert.equal(saved.enqueue('superfan', {user:'Ana'}), false);
 });
+test('entry, subscription and chest alerts exist but stay off until enabled', t => {
+  const { module } = fixture(t);
+  const config = structuredClone(defaultNotifications);
+  for (const type of ['join', 'sub', 'chest']) {
+    assert.equal(config.events[type].enabled, false);
+    assert.equal(module.enqueue(type, { user: 'Ana' }), false);
+  }
+  for (const type of ['join', 'sub', 'chest']) config.events[type].enabled = true;
+  module.save(config);
+  for (const type of ['join', 'sub', 'chest']) {
+    assert.equal(module.enqueue(type, { user: 'Ana' }), true);
+    assert.equal(module.state().current.type, type);
+    assert.match(module.state().current.message, /Ana/);
+    module.skip();
+  }
+});
 test('bundled alert sounds are defaults, seeded as local assets and migrate into older settings', t => {
   const { module, context } = fixture(t);
   for (const type of ['follow', 'gift', 'share', 'superfan']) {
