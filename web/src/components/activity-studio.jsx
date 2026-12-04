@@ -2,17 +2,17 @@ import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowUp,
   Code2,
   Eye,
   Gift,
   Lock,
+  LockOpen,
   LogIn,
   MessageCircle,
   Monitor,
-  MousePointer2,
   PackageOpen,
   Palette,
+  Pin,
   Play,
   Radio,
   RotateCcw,
@@ -33,7 +33,7 @@ import { WidgetCssEditor } from './css-reference';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
 import { NotificationFontResource, NotificationFonts, googleFontOptions, notificationFontStack } from './notification-fonts';
-import { canControlWindow, closeCurrentOutputWindow, closeOverlayWindow, isDesktopApp, openOverlayWindow, startOutputDrag, updateOverlayWindow } from '../lib/desktop';
+import { canControlWindow, closeCurrentOutputWindow, closeOverlayWindow, isDesktopApp, openOverlayWindow, startOutputDrag, syncOutputClickThrough, updateOverlayWindow } from '../lib/desktop';
 import { applyActivityWidgetTheme, widgetThemeAppearance } from '../../../shared/widget-themes';
 import {
   activityAnimations,
@@ -165,18 +165,23 @@ function ActivityRow({ event, config }) {
   </li>;
 }
 
-export function ActivityBoard({ config: source, events = [], counters = {}, live = true, preview = false, previewWidth, onChange, onClose, windowMode = false }) {
+export function ActivityBoard({ config: source, events = [], counters = {}, live = true, preview = false, previewWidth, onChange, onWindowChange, lockRef, onClose, windowMode = false }) {
   const config = { ...defaultActivity, ...source };
+  const windowConfig = { ...defaultActivity.window, ...(config.window || {}) };
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const feed = useRef(null);
   const width = resolveWidth(config, previewWidth);
   const canConfigure = typeof onChange === 'function';
+  const canToggleWindow = windowMode && typeof onWindowChange === 'function';
+  const hasActions = canConfigure || onClose || canToggleWindow;
   useEffect(() => {
     if (!settingsOpen) return;
     const onKey = event => { if (event.key === 'Escape') setSettingsOpen(false); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [settingsOpen]);
+  useEffect(() => {
+    if (windowConfig.clickThrough) setSettingsOpen(false);
+  }, [windowConfig.clickThrough]);
   if (!config.enabled && !preview) return null;
   const recent = events.slice(-config.maxEvents);
   const rows = config.order === 'top' ? [...recent].reverse() : recent;
@@ -189,11 +194,15 @@ export function ActivityBoard({ config: source, events = [], counters = {}, live
     event.preventDefault();
     void startOutputDrag().catch(() => {});
   };
-  const scrollLatest = () => {
-    const node = feed.current;
-    if (node) node.scrollTop = node.scrollHeight;
-  };
-  const board = <section className={'activity-board activity-position-' + config.position + ' activity-animation-' + config.animation + (preview ? ' activity-preview-board' : '') + (windowMode ? ' activity-window-board' : '') + (settingsOpen ? ' is-settings-open' : '')} style={vars} aria-label="Actividad del directo" onMouseDown={windowMode ? dragWindow : undefined}>
+  const windowActions = canToggleWindow && <>
+    <button type="button" className={'activity-action' + (windowConfig.alwaysOnTop ? ' is-active' : '')} aria-label="Mantener siempre encima" aria-pressed={windowConfig.alwaysOnTop} title={windowConfig.alwaysOnTop ? 'Dejar de mantener siempre encima' : 'Mantener siempre encima'} onClick={() => onWindowChange('alwaysOnTop', !windowConfig.alwaysOnTop)}>
+      <Pin size={15} style={windowConfig.alwaysOnTop ? { fill: 'currentColor' } : undefined}/>
+    </button>
+    <button type="button" ref={lockRef} className={'activity-action' + (windowConfig.clickThrough ? ' is-active' : '')} data-activity-lock aria-label={windowConfig.clickThrough ? 'Desactivar clics a través' : 'Permitir clics a través'} aria-pressed={windowConfig.clickThrough} title={windowConfig.clickThrough ? 'Los clics atraviesan la ventana · Ctrl+Mayús+L para desbloquear' : 'Permitir que los clics atraviesen la ventana · Ctrl+Mayús+L para desbloquear'} onClick={() => onWindowChange('clickThrough', !windowConfig.clickThrough)}>
+      {windowConfig.clickThrough ? <Lock size={15}/> : <LockOpen size={15}/>}
+    </button>
+  </>;
+  const board = <section className={'activity-board activity-position-' + config.position + ' activity-animation-' + config.animation + (preview ? ' activity-preview-board' : '') + (windowMode ? ' activity-window-board' : '') + (windowMode && windowConfig.clickThrough ? ' is-click-through' : '') + (settingsOpen ? ' is-settings-open' : '')} style={vars} aria-label="Actividad del directo" onMouseDown={windowMode ? dragWindow : undefined}>
     <NotificationFontResource family={config.fontFamily}/>
     <div className="activity-content">
       {config.showHeader && <header className="activity-header">
@@ -202,8 +211,9 @@ export function ActivityBoard({ config: source, events = [], counters = {}, live
             {config.showStatus && <span className={live ? 'activity-status is-live' : 'activity-status'}><i/>{live ? 'En directo' : 'Sin conexión'}</span>}
             {(config.title !== defaultActivity.title || !config.showStatus) && <strong>{config.title}</strong>}
           </div>
-          {(canConfigure || onClose) && <div className="activity-actions">
-            {canConfigure && <button type="button" className="activity-action" aria-label="Ajustes de apariencia" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(value => !value)}><Settings2 size={15}/></button>}
+          {hasActions && <div className="activity-actions">
+            {windowActions}
+            {canConfigure && <button type="button" className="activity-action" data-settings-toggle aria-label="Ajustes de apariencia" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(value => !value)}><Settings2 size={15}/></button>}
             {onClose && <button type="button" className="activity-action" aria-label="Cerrar ventana" onClick={() => void onClose()}><X size={16}/></button>}
           </div>}
         </div>
@@ -214,21 +224,15 @@ export function ActivityBoard({ config: source, events = [], counters = {}, live
           })}
         </div>}
       </header>}
-      <div className="activity-feed" ref={feed}>
+      <div className="activity-feed">
         {rows.length
           ? <ul>{rows.map(event => <ActivityRow key={event.id || event.messageId || event.createdAt + event.type} event={event} config={config}/>)}</ul>
           : <div className="activity-empty"><Gift size={52} aria-hidden="true"/><p>{config.placeholder || defaultActivity.placeholder}</p></div>}
       </div>
-      {windowMode && <div className="activity-composer">
-        <span className="activity-composer-text"><Lock size={12} aria-hidden="true"/>{live ? 'Chat del directo · solo lectura' : 'Sin conexión'}</span>
-        <span className="activity-composer-actions">
-          <b>{rows.length}</b>
-          <button type="button" className="activity-action" aria-label="Ir al último evento" onClick={scrollLatest}><ArrowUp size={14}/></button>
-        </span>
-      </div>}
     </div>
-    {windowMode && !config.showHeader && (canConfigure || onClose) && <div className="activity-floating-actions">
-      {canConfigure && <button type="button" className="activity-action" aria-label="Ajustes de apariencia" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(value => !value)}><Settings2 size={15}/></button>}
+    {windowMode && !config.showHeader && hasActions && <div className="activity-floating-actions">
+      {windowActions}
+      {canConfigure && <button type="button" className="activity-action" data-settings-toggle aria-label="Ajustes de apariencia" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(value => !value)}><Settings2 size={15}/></button>}
       {onClose && <button type="button" className="activity-action" aria-label="Cerrar ventana" onClick={() => void onClose()}><X size={16}/></button>}
     </div>}
     {settingsOpen && canConfigure && <div className="activity-settings-panel" data-no-drag role="dialog" aria-label="Ajustes de apariencia">
@@ -259,6 +263,7 @@ export function ActivityBoard({ config: source, events = [], counters = {}, live
 }
 
 function ActivityFloatingBoard({ tool, online, token }) {
+  const lockRef = useRef(null);
   const save = useCallback(async (action, body = {}, options = {}) => {
     try {
       if (!token) throw new Error('No se pudo autorizar el guardado.');
@@ -277,8 +282,41 @@ function ActivityFloatingBoard({ tool, online, token }) {
   }, [token]);
   const { config, setConfig } = useNotificationSettings(tool.config, tool.revision, save, online, windowStorage);
   const update = token ? (key, value) => setConfig(current => ({ ...current, [key]: value })) : undefined;
+  // Aplica los cambios de ventana al momento, sin esperar al guardado del panel.
+  const updateWindow = token ? (key, value) => {
+    const nextWindow = { ...defaultActivity.window, ...(config.window || {}), [key]: value };
+    setConfig(current => ({ ...current, window: { ...defaultActivity.window, ...(current.window || {}), [key]: value } }));
+    if (canControlWindow()) {
+      void updateOverlayWindow(window.location.href, { ...nextWindow, decorated: false }).catch(() => {});
+    }
+  } : undefined;
+  // Escape hatch mientras la ventana ignora los clics y no se puede volver a pulsar el candado.
+  useEffect(() => {
+    if (!token || !config.window?.clickThrough) return;
+    const onKey = event => {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'l') {
+        event.preventDefault();
+        updateWindow('clickThrough', false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [token, config.window?.clickThrough]);
+  // Deja interactivo únicamente el botón del candado mientras los clics atraviesan la ventana.
+  useEffect(() => {
+    if (!token || !config.window?.clickThrough || !canControlWindow()) return;
+    const sync = () => {
+      const lock = lockRef.current;
+      if (!lock) return;
+      const box = lock.getBoundingClientRect();
+      void syncOutputClickThrough(window.location.href, [box.left, box.top, box.width, box.height]).catch(() => {});
+    };
+    sync();
+    const timer = window.setInterval(sync, 50);
+    return () => window.clearInterval(timer);
+  }, [token, config.window?.clickThrough]);
   const close = () => { void closeCurrentOutputWindow().catch(() => {}); };
-  return <ActivityBoard config={config} events={tool.events} counters={tool.counters} live={tool.live} onChange={update} onClose={close} windowMode/>;
+  return <ActivityBoard config={config} events={tool.events} counters={tool.counters} live={tool.live} onChange={update} onWindowChange={updateWindow} lockRef={lockRef} onClose={close} windowMode/>;
 }
 
 export function ActivityOutput() {
@@ -319,8 +357,6 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
   const [tab, setTab] = useState('view');
   const [testType, setTestType] = useState('comment');
   const [showSample, setShowSample] = useState(false);
-  const [windowOpen, setWindowOpen] = useState(false);
-  const [windowUrl, setWindowUrl] = useState('');
   const [working, setWorking] = useState('');
   const url = new URL(activityOutputPath, outputOrigin).href;
   const overlayUrl = useMemo(() => {
@@ -336,17 +372,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
     ? Object.fromEntries(activityTypes.map(([id]) => [id, rows.filter(row => row.type === id).length]))
     : tool.counters;
   const windowOptions = { ...config.window, decorated: false };
-  const windowSignature = JSON.stringify(windowOptions);
 
-  useEffect(() => {
-    if (!desktop || !windowOpen || !windowUrl) return;
-    const timer = setTimeout(() => {
-      void updateOverlayWindow(windowUrl, windowOptions).catch(() => {});
-    }, 160);
-    return () => clearTimeout(timer);
-  }, [desktop, windowOpen, windowUrl, windowSignature]);
-
-  const updateWindow = (key, value) => setConfig(current => ({ ...current, window: { ...current.window, [key]: value } }));
   const update = (key, value) => setConfig(current => ({ ...current, [key]: value }));
   const updateType = (id, value) => setConfig(current => ({ ...current, types: { ...current.types, [id]: value } }));
 
@@ -358,8 +384,6 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
     setWorking('open');
     try {
       await openOverlayWindow(overlayUrl, windowOptions);
-      setWindowUrl(overlayUrl);
-      setWindowOpen(true);
       notice('Ventana de actividad abierta.');
     } catch (e) {
       notice(e?.message || 'No se pudo abrir la ventana.', { type: 'error' });
@@ -369,11 +393,10 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
   }
 
   async function closeWindow() {
+    if (!desktop) return;
     setWorking('close');
     try {
-      await closeOverlayWindow(windowUrl || overlayUrl);
-      setWindowOpen(false);
-      setWindowUrl('');
+      await closeOverlayWindow(overlayUrl);
       notice('Ventana de actividad cerrada.');
     } catch (e) {
       notice(e?.message || 'No se pudo cerrar la ventana.', { type: 'error' });
@@ -406,7 +429,8 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
         <ModuleTourButton module="activity"/>
       </>}/>
     <div className="activity-toolbar" data-guide="activity-toolbar">
-      <Button variant="outline" onClick={openWindow} disabled={!desktop || working === 'open'}><Monitor size={15}/>Ventana flotante</Button>
+      <Button variant="outline" onClick={openWindow} disabled={!desktop || working === 'open'}><Monitor size={15}/>{working === 'open' ? 'Abriendo…' : 'Ventana flotante'}</Button>
+      <Button variant="outline" onClick={closeWindow} disabled={!desktop || working === 'close'}>{working === 'close' ? 'Cerrando…' : 'Cerrar ventana flotante'}</Button>
     </div>
     <div className="editor-workspace-grid activity-editor-grid">
       <Card className="activity-settings">
@@ -491,23 +515,6 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
               extraVariables={['--activity-type-color']}
               widget="activity" style="default" appearance={widgetThemeAppearance('activity', config)} notice={notice}
               onImportTheme={theme => setConfig(current => applyActivityWidgetTheme(current, theme))}/>
-          </div> },
-          { id: 'window', label: 'Ventana', icon: Settings2, content: <div className="activity-tab-panel">
-            <h2>Ventana para OBS</h2>
-            {!desktop && <p className="help">Abre Stream Buddy desde la aplicación de Windows para usar la ventana con opacidad y click-through. El enlace de salida sigue funcionando en OBS como fuente de navegador.</p>}
-            {desktop && <>
-              <div className="activity-window-actions" data-guide="activity-window">
-                <Button onClick={openWindow} disabled={working === 'open'}><Monitor size={15}/>{working === 'open' ? 'Abriendo…' : 'Abrir ventana'}</Button>
-                <Button variant="outline" onClick={closeWindow} disabled={!windowOpen || working === 'close'}>{working === 'close' ? 'Cerrando…' : 'Cerrar ventana'}</Button>
-              </div>
-              <Field label={'Opacidad de la ventana: ' + config.window.opacity + '%'} hint="Solo afecta a la ventana de Windows, no a la fuente de OBS.">{id => <input id={id} type="range" min="20" max="100" step="1" value={config.window.opacity} onChange={event => updateWindow('opacity', Number(event.target.value))}/>}</Field>
-              <div className="activity-toggles">
-                <ToggleRow label="Click-through" description="Los clics atraviesan la ventana. Desactívalo desde este panel cuando quieras moverla." checked={config.window.clickThrough} onCheckedChange={value => updateWindow('clickThrough', value)}/>
-                <ToggleRow label="Siempre encima" description="Mantiene la ventana por delante del juego y de OBS." checked={config.window.alwaysOnTop} onCheckedChange={value => updateWindow('alwaysOnTop', value)}/>
-                <ToggleRow label="Ocultar de la barra de tareas" description="Puede dificultar encontrarla en OBS. Déjalo desactivado si usas captura de ventana." checked={config.window.skipTaskbar} onCheckedChange={value => updateWindow('skipTaskbar', value)}/>
-              </div>
-              <p className="help"><MousePointer2 size={13}/> La ventana se abre siempre sin bordes de Windows. Arrastra cualquier zona del panel para moverla. Usa el engranaje del panel para ajustar la opacidad del fondo y del contenido sin volver al editor. La captura de ventana de OBS puede variar con fondos transparentes. Si necesitas alfa real, usa <strong>Copiar salida</strong> como fuente de navegador.</p>
-            </>}
           </div> },
         ]}/>
         {error && <p className="help is-error">{error}</p>}

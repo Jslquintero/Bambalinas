@@ -143,13 +143,10 @@ test('activity editor previews sample rows and opens the floating window with ov
   assert.ok([...doc.querySelectorAll('button')].some(button => button.textContent.includes('Exportar tema')));
 
   const windowTab = [...doc.querySelectorAll('.editor-tabs-list .tabs-trigger')].find(button => button.textContent.trim() === 'Ventana');
-  assert.ok(windowTab);
-  windowTab.click();
-  await until(() => doc.querySelector('.activity-window-actions'));
-  assert.equal([...doc.querySelectorAll('.activity-settings .toggle-row label')].some(label => label.textContent.trim() === 'Sin bordes'), false);
-  assert.match(doc.querySelector('.activity-settings').textContent, /siempre sin bordes/);
+  assert.equal(windowTab, undefined);
+  assert.ok([...doc.querySelectorAll('.activity-toolbar button')].some(button => button.textContent.includes('Cerrar ventana flotante')));
 
-  const open = [...doc.querySelectorAll('button')].find(button => button.textContent.includes('Ventana flotante'));
+  const open = [...doc.querySelectorAll('.activity-toolbar button')].find(button => button.textContent.includes('Ventana flotante'));
   assert.ok(open);
   open.click();
   await until(() => calls.some(call => call.command === 'open_output_window'));
@@ -159,6 +156,7 @@ test('activity editor previews sample rows and opens the floating window with ov
   assert.equal(call.args.options.clickThrough, false);
   assert.equal(call.args.options.alwaysOnTop, true);
   assert.equal(call.args.options.decorated, false);
+  assert.equal(call.args.options.skipTaskbar, true);
 });
 
 test('activity floating window drags from the panel and edits opacity from the gear', async t => {
@@ -182,7 +180,10 @@ test('activity floating window drags from the panel and edits opacity from the g
   const doc = window.document;
   await until(() => doc.querySelector('.activity-board'));
 
-  assert.ok(doc.querySelector('.activity-composer'));
+  assert.equal(doc.querySelector('.activity-composer'), null);
+  const pin = doc.querySelector('[aria-label="Mantener siempre encima"]');
+  assert.ok(pin);
+  assert.equal(pin.getAttribute('aria-pressed'), 'true');
   const gear = doc.querySelector('[aria-label="Ajustes de apariencia"]');
   assert.ok(gear);
   gear.click();
@@ -200,7 +201,24 @@ test('activity floating window drags from the panel and edits opacity from the g
   doc.querySelector('[aria-label="Cerrar ajustes"]').click();
   await until(() => !doc.querySelector('.activity-settings-panel'));
 
-  doc.querySelector('.activity-composer').dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, button: 0 }));
+  pin.click();
+  await until(() => calls.some(call => call.command === 'update_output_window' && call.args.options.alwaysOnTop === false));
+  await until(() => doc.querySelector('[aria-label="Mantener siempre encima"]')?.getAttribute('aria-pressed') === 'false');
+
+  doc.querySelector('[aria-label="Permitir clics a través"]').click();
+  await until(() => doc.querySelector('[aria-label="Desactivar clics a través"]'));
+  const windowUpdate = calls.find(call => call.command === 'update_output_window' && call.args.options.clickThrough === true);
+  assert.ok(windowUpdate);
+  assert.equal(windowUpdate.args.options.alwaysOnTop, false);
+  assert.equal(windowUpdate.args.options.skipTaskbar, true);
+  await until(() => calls.some(call => call.command === 'sync_output_click_through' && Array.isArray(call.args.rect)));
+
+  await pause();
+  window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'l', ctrlKey: true, shiftKey: true }));
+  await until(() => doc.querySelector('[aria-label="Permitir clics a través"]'));
+  assert.ok(calls.some(call => call.command === 'update_output_window' && call.args.options.clickThrough === false));
+
+  doc.querySelector('.activity-feed').dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, button: 0 }));
   await until(() => calls.some(call => call.command === 'start_output_drag'));
 
   doc.querySelector('[aria-label="Cerrar ventana"]').click();

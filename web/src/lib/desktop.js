@@ -54,9 +54,14 @@ export async function openOverlayWindow(url, options) {
 }
 
 export async function updateOverlayWindow(url, options) {
-  if (!isDesktopApp()) return false;
+  if (!canControlWindow()) return false;
   await invoke('update_output_window', { url: outputPreviewURL(url), options });
   return true;
+}
+
+export async function syncOutputClickThrough(url, rect) {
+  if (!canControlWindow()) return false;
+  return invoke('sync_output_click_through', { url: outputPreviewURL(url), rect });
 }
 
 export async function closeOverlayWindow(url) {

@@ -197,6 +197,56 @@ fn apply_overlay_options(window: &tauri::WebviewWindow, options: &OverlayOptions
     apply_window_opacity(window, options.opacity);
 }
 
+#[cfg(target_os = "windows")]
+fn cursor_inside_rect(window: &tauri::WebviewWindow, rect: [f64; 4]) -> bool {
+    use windows_sys::Win32::Foundation::{HWND, POINT};
+    use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos;
+
+    let webview: &tauri::webview::Webview = window.as_ref();
+    let Ok(hwnd) = webview.window().hwnd() else {
+        return false;
+    };
+    let handle = hwnd.0 as isize as HWND;
+    let mut cursor = POINT { x: 0, y: 0 };
+    let mut origin = POINT { x: 0, y: 0 };
+    unsafe {
+        if GetCursorPos(&mut cursor) == 0 || ClientToScreen(handle, &mut origin) == 0 {
+            return false;
+        }
+    }
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let left = origin.x as f64 + rect[0] * scale;
+    let top = origin.y as f64 + rect[1] * scale;
+    let right = left + rect[2] * scale;
+    let bottom = top + rect[3] * scale;
+    let x = cursor.x as f64;
+    let y = cursor.y as f64;
+    x >= left && x <= right && y >= top && y <= bottom
+}
+
+/// Deja pasar los clics salvo cuando el cursor está sobre el botón del candado.
+#[tauri::command]
+async fn sync_output_click_through(
+    app: AppHandle,
+    url: String,
+    rect: [f64; 4],
+) -> Result<bool, String> {
+    let parsed = tauri::Url::parse(&url)
+        .map_err(|_| "La salida no tiene un enlace válido.".to_string())?;
+    let Some(window) = app.get_webview_window(&output_label(parsed.as_str())) else {
+        return Ok(false);
+    };
+    #[cfg(target_os = "windows")]
+    let ignore = !cursor_inside_rect(&window, rect);
+    #[cfg(not(target_os = "windows"))]
+    let ignore = false;
+    window
+        .set_ignore_cursor_events(ignore)
+        .map_err(|error| error.to_string())?;
+    Ok(ignore)
+}
+
 fn build_output_window(
     app: &AppHandle,
     url: &str,
@@ -486,6 +536,7 @@ fn main() {
             save_download_file,
             open_output_window,
             update_output_window,
+            sync_output_click_through,
             close_output_window,
             start_output_drag,
             close_current_output,

@@ -8,6 +8,8 @@
   },
   "permissions": [
     "allow-start-output-drag",
-    "allow-close-current-output"
+    "allow-close-current-output",
+    "allow-update-output-window",
+    "allow-sync-output-click-through"
   ]
 }

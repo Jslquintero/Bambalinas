@@ -260,7 +260,7 @@ export const moduleGuides = {
         id: 'toolbar',
         selector: '[data-guide="activity-toolbar"]',
         title: 'Ventana flotante',
-        description: 'Abre el panel como ventana independiente con opacidad y click-through para colocarlo sobre el juego.',
+        description: 'Abre o cierra el panel como ventana independiente. Dentro del panel, el candado activa los clics a través y el pin lo mantiene siempre encima.',
       },
       {
         id: 'types',
@@ -285,12 +285,6 @@ export const moduleGuides = {
         selector: '[data-guide="activity-preview"]',
         title: 'Vista previa',
         description: 'Así se verá la actividad. Si aún no hay eventos reales, la vista usa ejemplos para colocar la fuente en OBS.',
-      },
-      {
-        id: 'window',
-        selector: '[data-guide="activity-window"]',
-        title: 'Ventana para OBS',
-        description: 'Abre o cierra la ventana, ajusta su opacidad y activa click-through, siempre encima o sin bordes. Arrastra la cabecera del panel para moverla.',
       },
     ],
   },

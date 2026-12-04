@@ -35,8 +35,10 @@ export const activityFonts = [
 
 const googleFontPattern = /^google:[a-f0-9]{24}$/;
 
+export const activitySchemaVersion = 2;
+
 export const defaultActivity = {
-  schemaVersion: 1,
+  schemaVersion: activitySchemaVersion,
   enabled: true,
   title: 'Actividad',
   showHeader: true,
@@ -71,7 +73,7 @@ export const defaultActivity = {
   customCss: '',
   cssEnabled: true,
   types: { comment: true, follow: true, share: true, gift: true, sub: true, chest: true, join: true },
-  window: { opacity: 100, clickThrough: false, alwaysOnTop: true, decorated: false, skipTaskbar: false },
+  window: { opacity: 100, clickThrough: false, alwaysOnTop: true, decorated: false, skipTaskbar: true },
 };
 
 export const activityTypeMeta = {
@@ -158,9 +160,11 @@ export function migrateActivity(input) {
   const value = { ...defaultActivity, ...input };
   value.types = { ...defaultActivity.types, ...(input.types || {}) };
   value.window = { ...defaultActivity.window, ...(input.window || {}) };
+  // Las ventanas flotantes se ocultan de la barra de tareas desde la versión 2.
+  if (input.schemaVersion !== activitySchemaVersion) value.window.skipTaskbar = true;
   if (value.fontFamily === 'rounded') value.fontFamily = 'sans';
   if (!['12', '24'].includes(value.timeFormat)) value.timeFormat = '24';
-  value.schemaVersion = 1;
+  value.schemaVersion = activitySchemaVersion;
   return validateActivity(value);
 }
 
@@ -169,7 +173,7 @@ export function validateActivity(input) {
   const value = { ...defaultActivity, ...input };
   value.types = { ...defaultActivity.types, ...(input.types || {}) };
   value.window = { ...defaultActivity.window, ...(input.window || {}) };
-  const result = { schemaVersion: 1 };
+  const result = { schemaVersion: activitySchemaVersion };
   for (const key of ['enabled', 'showHeader', 'showStatus', 'showCounters', 'showIcons', 'showAvatars', 'showTime', 'hideCommands', 'cssEnabled']) {
     if (typeof value[key] !== 'boolean') throw new Error('Estado inválido: ' + key);
     result[key] = value[key];
