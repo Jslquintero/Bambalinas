@@ -104,7 +104,7 @@ def explain_error(exc):
     if name == 'UserOfflineError':
         return 'TikTok no detecta un LIVE activo para ese usuario. Comprueba el @ y que el directo sea publico.'
     if name == 'UserNotFoundError':
-        return 'No se pudo localizar el usuario. Comprueba el @ exacto; TikTok tambien puede estar bloqueando la consulta.'
+        return 'TikTok no reconoce esa cuenta como emisor de LIVE. Comprueba el @ y que la cuenta pueda emitir directos.'
     if name in ('ConnectError', 'ProxyError', 'ConnectTimeout'):
         return 'No se pudo alcanzar TikTok o el servicio de conexion. Revisa la red, VPN o proxy.'
     if 'RateLimit' in name:

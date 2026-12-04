@@ -18,6 +18,9 @@ export function validateSettings(input) {
   if (!['Windows', 'PocketTTS'].includes(s.Engine) || typeof s.ReadAll !== 'boolean') throw new Error('Motor o modo inválido');
   if (!pocketVoices.some(voice => voice.id === s.PocketVoice)) throw new Error('Selecciona una voz válida de Pocket TTS');
   if (typeof s.Enabled !== 'boolean' || typeof s.BlockLinks !== 'boolean' || typeof s.TimeoutOnBlocked !== 'boolean' || typeof s.ReadByPoints !== 'boolean') throw new Error('Los interruptores deben ser booleanos');
+  // Los unique_id de TikTok se resuelven en minúsculas: la API devuelve
+  // user_not_found si se consulta "Zunseeks" en vez de "zunseeks".
+  s.Username = s.Username.trim().replace(/^@/, '').toLowerCase();
   s.Command = s.Command.trim();
   if (!s.ReadAll && (!s.Command || s.Command.length > 30 || /\s/u.test(s.Command))) throw new Error('El comando debe tener de 1 a 30 caracteres sin espacios');
   if (!Array.isArray(s.Blocked) || s.Blocked.length > 1000 || s.Blocked.some(w => typeof w !== 'string')) throw new Error('Palabras bloqueadas inválidas');

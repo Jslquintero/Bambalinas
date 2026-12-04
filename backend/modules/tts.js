@@ -165,7 +165,7 @@ export class TTSModule {
     if (this.bridge) throw new Error('Ya hay una conexión activa');
     const executable = this.desktop?.connector || this.connectorPython();
     if (!executable) throw new Error('Instala el conector primero');
-    const username = this.settings.read().Username.trim().replace(/^@/, '');
+    const username = this.settings.read().Username.trim().replace(/^@/, '').toLowerCase();
     if (!/^[a-zA-Z0-9_.]{1,64}$/.test(username)) throw new Error('Guarda un usuario de TikTok válido');
     let diagnostic = '';
     const args = this.desktop ? [username] : [path.join(this.moduleDir, 'bridge.py'), username];

@@ -58,6 +58,10 @@ test('settings reject invalid ranges, unsupported engines and voices, booleans a
     assert.throws(() => validateSettings({ ...defaults, ...value }));
   }
 });
+test('TikTok usernames are normalized to the lowercase unique id', () => {
+  assert.equal(validateSettings({ ...defaults, Username: ' @ZunSeekS ' }).Username, 'zunseeks');
+  assert.equal(validateSettings({ ...defaults, Username: '' }).Username, '');
+});
 test('existing UTF-8 BOM configuration is loaded without rewriting; saves are atomic', t => {
   const dir = scratch(t), file = path.join(dir, 'tts.json');
   const original = '\uFEFF' + JSON.stringify({ ...defaults, Username: 'usuario', Engine: 'Piper', Model: 'missing', PiperExe: 'missing' });
