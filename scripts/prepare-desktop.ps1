@@ -5,6 +5,7 @@ $assets = Join-Path $work 'downloads'
 $app = Join-Path $root 'src-tauri/stage/app'
 $binaries = Join-Path $root 'src-tauri/binaries'
 $target = 'x86_64-pc-windows-msvc'
+. (Join-Path $root 'modules/tts/core.ps1')
 
 function Invoke-Checked {
     $program = $args[0]
@@ -16,9 +17,9 @@ function Invoke-Checked {
 function Get-Asset {
     param([string]$Url, [string]$Name, [string]$Sha256)
     $file = Join-Path $assets $Name
-    if (!(Test-Path -LiteralPath $file) -or ($Sha256 -and (Get-FileHash -LiteralPath $file).Hash -ne $Sha256)) {
+    if (!(Test-Path -LiteralPath $file) -or ($Sha256 -and (Get-Sha256 -Path $file) -ne $Sha256)) {
         Invoke-Checked curl.exe --fail --location --silent --show-error --retry 2 --max-time 300 --output "$file.part" $Url
-        if ($Sha256 -and (Get-FileHash -LiteralPath "$file.part").Hash -ne $Sha256) { throw "Unexpected SHA256 for $Name" }
+        if ($Sha256 -and (Get-Sha256 -Path "$file.part") -ne $Sha256) { throw "Unexpected SHA256 for $Name" }
         Move-Item -LiteralPath "$file.part" -Destination $file -Force
     }
     return $file
@@ -65,7 +66,7 @@ try {
     $pocket = "$modules/tts/tools/pocket-tts"
     $asset = 'pocket-tts-3.3.0-x86_64-pc-windows-msvc'
     $archive = Get-Asset "https://github.com/kyutai-labs/pocket-tts/releases/download/v4.0.1/$asset.zip" "$asset.zip" '98753041f2e65744b989776f87bccb93f1f574a08afe1890c5427ec94cd6309c'
-    Expand-Archive -LiteralPath $archive -DestinationPath $work -Force
+    Expand-ZipArchive -Path $archive -Destination $work
     New-Item -ItemType Directory -Path $pocket | Out-Null
     Copy-Item -LiteralPath "$work/$asset/pocket-tts.exe","$work/$asset/LICENSE" -Destination $pocket
     $hf = 'https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve'

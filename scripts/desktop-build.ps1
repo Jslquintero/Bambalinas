@@ -35,6 +35,15 @@ if (!(Test-Path -LiteralPath $tauri)) {
     throw 'No se encontró Tauri. Ejecuta primero npm install.'
 }
 
+$release = Join-Path $root 'src-tauri/target/x86_64-pc-windows-msvc/release'
+$running = Get-Process -ErrorAction SilentlyContinue | Where-Object {
+    $_.Path -and $_.Path.StartsWith($release, [StringComparison]::OrdinalIgnoreCase)
+}
+if ($running) {
+    $names = ($running | Select-Object -ExpandProperty ProcessName -Unique) -join ', '
+    throw "Cierra Stream Buddy antes de compilar para liberar los archivos del build ($names)."
+}
+
 if ($Check) {
     & cargo.exe metadata --no-deps --format-version 1 --manifest-path (Join-Path $root 'src-tauri/Cargo.toml') | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "cargo metadata failed with exit code $LASTEXITCODE" }

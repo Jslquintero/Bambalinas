@@ -1,4 +1,43 @@
-﻿function Get-MessageText {
+﻿function Expand-ZipArchive {
+    param([string]$Path, [string]$Destination)
+    $source = (Resolve-Path -LiteralPath $Path).Path
+    if (-not (Test-Path -LiteralPath $Destination)) { New-Item -ItemType Directory -Force -Path $Destination | Out-Null }
+    $root = (Resolve-Path -LiteralPath $Destination).Path.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+    $zip = [IO.Compression.ZipFile]::OpenRead($source)
+    try {
+        foreach ($entry in $zip.Entries) {
+            $target = [IO.Path]::GetFullPath((Join-Path $root $entry.FullName))
+            if (-not $target.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { throw "Ruta no segura en $Path" }
+            if ([string]::IsNullOrEmpty($entry.Name)) {
+                if (-not (Test-Path -LiteralPath $target)) { New-Item -ItemType Directory -Force -Path $target | Out-Null }
+                continue
+            }
+            $parent = Split-Path -Parent $target
+            if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
+        }
+    } finally {
+        $zip.Dispose()
+    }
+}
+
+function Get-Sha256 {
+    param([string]$Path)
+    $stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $Path).Path)
+    try {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try {
+            return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-', '').ToLowerInvariant()
+        } finally {
+            $sha.Dispose()
+        }
+    } finally {
+        $stream.Dispose()
+    }
+}
+
+function Get-MessageText {
     param([string]$Text, [string]$Command, [bool]$ReadAll, [int]$MaxLength, [string[]]$Blocked)
     $value = $Text.Trim()
     $matched = $false
