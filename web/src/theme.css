@@ -292,7 +292,8 @@ body {
   box-shadow: 0 20px 60px #17171626;
 }
 
-.app-shell .tiktok-panel {
+.app-shell .tiktok-panel,
+.app-shell .network-panel {
   background: #ffffff;
   border-color: var(--studio-border);
   box-shadow: 0 20px 60px #17171626;

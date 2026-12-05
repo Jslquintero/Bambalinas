@@ -1,8 +1,7 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useCallback, useEffect, useState } from 'react';
-import { Check, ChevronDown, Copy, Wifi } from 'lucide-react';
+import { Check, ChevronDown, Copy } from 'lucide-react';
 import { layoutOutputURL } from '../../../shared/layout-url';
-import { Switch } from './ui';
 import { CopyLinkButton } from './output-controls';
 import { FirstRun } from './first-run';
 import { widgetStatus, widgetSummary } from '../lib/widget-status';
@@ -19,7 +18,7 @@ function useNow(interval = 10000) {
   return now;
 }
 
-export function Home({ api, widgets, state, online, open, notice }) {
+export function Home({ widgets, state, online, open, notice }) {
   const outputOrigin = useOutputOrigin();
   const now = useNow();
   const connected = online && !!state?.tts?.connected;
@@ -59,17 +58,6 @@ export function Home({ api, widgets, state, online, open, notice }) {
     notice?.('Paso completado. La salida está lista para añadirla al directo.');
   }
 
-  const network = state?.network;
-  const legacyNetwork = Array.isArray(network?.addresses);
-  const networkOrigin = network?.address ? outputOrigin : '';
-  function shareWidgets(enabled) {
-    if (legacyNetwork && enabled && !network.addresses.length) {
-      notice('Conecta el equipo a una red Wi-Fi o Ethernet.', { type: 'error' });
-      return;
-    }
-    const body = legacyNetwork ? { address: enabled ? network.addresses[0] : '' } : { enabled };
-    return api('network/share', body);
-  }
   return <div className="home home-dashboard">
     {guideOpen && <details className="home-banner" open>
       <summary><strong>Prepara tu primer directo</strong><span>{guideDone} de 4 pasos</span><ChevronDown size={16} aria-hidden="true"/></summary>
@@ -88,18 +76,6 @@ export function Home({ api, widgets, state, online, open, notice }) {
         online={online} open={open} state={state} now={now} onCopied={() => updateOnboarding({ copied: true })}/>)}
       </div>
     </section>
-    {network && <div className="home-network">
-      <Wifi size={20} aria-hidden="true"/>
-      <div><label htmlFor="share-widgets">Acceso desde otros equipos</label>
-        <p>{networkOrigin ? (legacyNetwork ? 'Copia la URL del widget que quieras usar en el otro equipo.' : 'Abre este enlace en otro equipo para elegir un widget.') : 'Comparte tus widgets con equipos de la misma red.'}</p>
-      </div>
-      <Switch id="share-widgets" aria-label="Acceso desde otros equipos" disabled={!online} checked={!!networkOrigin}
-        onCheckedChange={shareWidgets}/>
-      {networkOrigin && !legacyNetwork && <div className="home-network-link">
-        <a href={networkOrigin} target="_blank" rel="noopener noreferrer">{networkOrigin}</a>
-        <CopyLinkButton url={networkOrigin} notice={notice} size="sm"><Copy size={14}/>Copiar enlace</CopyLinkButton>
-      </div>}
-    </div>}
   </div>;
 }
 
