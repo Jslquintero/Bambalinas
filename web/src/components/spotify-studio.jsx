@@ -1,6 +1,6 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useState } from 'react';
-import { Code2, ExternalLink, Eye, Image, Palette } from 'lucide-react';
+import { Code2, ExternalLink, Eye, EyeOff, Image, Palette } from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from './ui';
 import { EditorTabs } from './editor-tabs';
 import { CopyLinkButton, OutputLinks } from './output-controls';
@@ -35,6 +35,7 @@ function sourceStatus(tool, online) {
 
 function SpotifySource({ tool, config, setDraft, online, api, notice, save, saving, dirty }) {
   const [action, setAction] = useState('');
+  const [showClientId, setShowClientId] = useState(false);
   const local = (config.mode || 'local') === 'local';
   const sameSource = (tool.config.mode || 'local') === (config.mode || 'local');
   const sameAccount = sameSource && (tool.config.clientId || '') === (config.clientId || '');
@@ -74,10 +75,15 @@ function SpotifySource({ tool, config, setDraft, online, api, notice, save, savi
         {local ? <p className="help spotify-local-help">Reproduce una canción en tu navegador o reproductor. También puedes usar Spotify o AIMP.</p> : <>
           <p className="help">Muestra la canción que suena en tu cuenta de Spotify desde cualquier dispositivo: el móvil, la tablet, otro PC o un altavoz. Solo se lee el título, el artista y la carátula; Stream Buddy no reproduce ni controla tu música.</p>
           <label>Client ID
-            <Input value={config.clientId || ''} disabled={Boolean(action)} maxLength={32} autoComplete="off" spellCheck={false} placeholder="Client ID de tu app de Spotify" onChange={event => {
-              const clientId = event.target.value.trim();
-              setDraft(previous => ({ ...previous, clientId }));
-            }}/>
+            <div className="spotify-secret">
+              <Input type={showClientId ? 'text' : 'password'} value={config.clientId || ''} disabled={Boolean(action)} maxLength={32} autoComplete="off" spellCheck={false} placeholder="Client ID de tu app de Spotify" onChange={event => {
+                const clientId = event.target.value.trim();
+                setDraft(previous => ({ ...previous, clientId }));
+              }}/>
+              <button type="button" className="spotify-secret-toggle" disabled={Boolean(action)} aria-label={showClientId ? 'Ocultar Client ID' : 'Mostrar Client ID'} aria-pressed={showClientId} title={showClientId ? 'Ocultar Client ID' : 'Mostrar Client ID'} onClick={() => setShowClientId(value => !value)}>
+                {showClientId ? <EyeOff size={15}/> : <Eye size={15}/>}
+              </button>
+            </div>
           </label>
           <details className="spotify-guide">
             <summary>Cómo crear tu app de Spotify</summary>

@@ -435,6 +435,24 @@
   font-weight: 600;
 }
 
+.spotify-secret { position: relative; display: flex; width: 100%; max-width: 320px; min-width: 0; }
+.spotify-secret .input { width: 100%; padding-right: 38px; }
+.spotify-secret-toggle {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  border: 0;
+  border-radius: 0 8px 8px 0;
+  background: transparent;
+  color: var(--studio-muted, #777);
+}
+.spotify-secret-toggle:hover:not(:disabled) { color: var(--studio-text); }
+.spotify-secret-toggle:disabled { opacity: .45; cursor: not-allowed; }
+.spotify-secret-toggle:focus-visible { outline-color: var(--music-accent); outline-offset: -2px; }
+
 .spotify-form .toggle-row { margin: 0; padding: 5px 0; border: 0; }
 .spotify-form .toggle-row label { font-size: 13px; }
 .spotify-form h3, .spotify-broadcast h3 { font-size: 15px; }
