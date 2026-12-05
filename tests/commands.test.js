@@ -148,6 +148,35 @@ test('commands charge their point cost, expose matches and show dynamic screen t
   assert.throws(() => module.showText({ text: '   ', user: 'Ana' }));
 });
 
+test('screen text reuses the voice chat blocked words without spending points', t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-commands-blocked-'));
+  const calls = [], denials = [];
+  let blockedWords = ['malísima', 'tonto'];
+  const settings = { read: () => ({ Blocked: blockedWords }) };
+  const module = createCommandsModule({
+    dataDir, changed() {}, settings,
+    charge(event, cost, label) { calls.push({ cost, label }); return { ok: true }; },
+    deny(event, message) { denials.push(message); },
+  });
+  t.after(() => { module.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  module.save({ enabled: true, commands: [] });
+  assert.deepEqual(module.state().blocked, ['malísima', 'tonto']);
+  const send = text => module.receive({ kind: 'comment', text, userId: '1', user: 'Ana' });
+  assert.equal(send('!escribir Hola MALISIMA'), true);
+  assert.equal(module.state().visual, null);
+  assert.equal(calls.length, 0, 'A blocked message does not charge points');
+  assert.equal(denials.at(-1), 'El texto contiene una palabra no permitida');
+  assert.equal(send('!escribir malisimas cosas'), true);
+  assert.equal(module.state().visual.text, 'malisimas cosas', 'Blocked words only match whole words');
+  assert.equal(calls.length, 1);
+  assert.equal(send('!escribir hola tonto!'), true);
+  assert.equal(module.state().visual.text, 'malisimas cosas', 'A blocked message keeps the previous visual');
+  assert.equal(calls.length, 1);
+  blockedWords = [];
+  assert.equal(send('!escribir otra vez'), true);
+  assert.equal(module.state().visual.text, 'otra vez', 'The shared list is read live');
+});
+
 test('the screen text command is always present, editable, disableable and unique', () => {
   const builtin = validateCommands({ enabled: true, commands: [] }).commands.find(row => row.builtin === 'texto-pantalla');
   assert.ok(builtin);

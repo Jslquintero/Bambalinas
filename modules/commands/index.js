@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { defaultCommands, validateCommands, commandsOutputPath, commandsListOutputPath, screenTextBuiltin } from './config.js';
+import { containsBlockedWords } from '../../shared/blocked-words.js';
 
-export function createCommandsModule({ dataDir, changed, charge, deny }) {
+export function createCommandsModule({ dataDir, changed, charge, deny, settings }) {
   const file = path.join(dataDir, 'commands.json');
   let config = structuredClone(defaultCommands), visual = null, audio = null, list = null, error = '';
   const timers = {};
@@ -50,15 +51,27 @@ export function createCommandsModule({ dataDir, changed, charge, deny }) {
     timers.visual = setTimeout(() => { visual = null; changed(); }, seconds * 1000); timers.visual.unref();
     changed(); return true;
   }
-  function screenText(row, event, args) {
+  function blockedWords() {
+    try { const list = settings?.read?.().Blocked; return Array.isArray(list) ? list : []; }
+    catch { return []; }
+  }
+  function preparedScreenText(row, event, args) {
     const viewer = args.join(' ').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
     const template = typeof row.text === 'string' && row.text.trim() ? row.text : '{texto}';
     const text = template.replace(/\{texto\}/gi, viewer).replace(/\{usuario\}/gi, String(event.user || '')).replace(/\s+/g, ' ').trim();
     if (!text) {
       deny?.(event, `Escribe algo después de ${row.command}`);
-      return true;
+      return null;
     }
-    return showText({ text, user: event.user || 'usuario', duration: row.duration, effect: row });
+    if (containsBlockedWords(text, blockedWords())) {
+      deny?.(event, 'El texto contiene una palabra no permitida');
+      return null;
+    }
+    return text;
+  }
+  function screenText(row, event, args) {
+    const text = preparedScreenText(row, event, args);
+    return text ? showText({ text, user: event.user || 'usuario', duration: row.duration, effect: row }) : true;
   }
   function matches(event) {
     if (!config.enabled || !event || event.kind !== 'comment' || typeof event.text !== 'string') return false;
@@ -72,7 +85,7 @@ export function createCommandsModule({ dataDir, changed, charge, deny }) {
     return config.commands.some(row => row.enabled && row.command.toLowerCase() === name);
   }
   return {
-    state: () => ({ available: true, running: true, config, visual, audio, list, error, url: commandsOutputPath, listUrl: commandsListOutputPath }),
+    state: () => ({ available: true, running: true, config, visual, audio, list, error, blocked: blockedWords(), url: commandsOutputPath, listUrl: commandsListOutputPath }),
     health: async () => {}, start: async () => changed(), close: clear, clear, matches, showText,
     save(value) {
       const next = validateCommands(value);
@@ -95,6 +108,11 @@ export function createCommandsModule({ dataDir, changed, charge, deny }) {
       const row = isScreen ? screen : config.commands.find(row => row.enabled && row.command.toLowerCase() === name);
       if (!isList && !isScreen && !row) return false;
       if (isScreen && !row.enabled) return true;
+      let screenValue = null;
+      if (isScreen) {
+        screenValue = preparedScreenText(row, event, args);
+        if (!screenValue) return true;
+      }
       const now = Date.now();
       for (const [key, expiresAt] of cooldowns) {
         if (expiresAt <= now) cooldowns.delete(key);
@@ -111,7 +129,7 @@ export function createCommandsModule({ dataDir, changed, charge, deny }) {
       const globalCooldown = isList ? config.listGlobalCooldown : row.globalCooldown;
       if (cooldown > 0) cooldowns.set(userKey, now + cooldown * 1000);
       if (globalCooldown > 0) cooldowns.set(globalKey, now + globalCooldown * 1000);
-      return isList ? showHelp(page) : isScreen ? screenText(row, event, args) : trigger(row, String(event.user || 'usuario').slice(0, 80));
+      return isList ? showHelp(page) : isScreen ? showText({ text: screenValue, user: event.user || 'usuario', duration: row.duration, effect: row }) : trigger(row, String(event.user || 'usuario').slice(0, 80));
     },
     test(id) {
       if (id === '!comandos') return showHelp();

@@ -101,6 +101,7 @@ export class Center extends EventEmitter {
       case 'spotify/disconnect': this.spotify.disconnect(); break;
       case 'tiktok/session': await this.tts.applySession(body); break;
       case 'commands/save': this.commands.save(await resolveCommandImages(validateCommands(body))); break;
+      case 'commands/blocked': this.settings.save({ ...this.settings.read(), Blocked: body.blocked }); this.changed(); break;
       case 'commands/test': await this.commands.test(body.id); break;
       case 'commands/clear': this.commands.clear(); break;
       case 'likes/save': this.likes.save(body);return {notificationRevision:this.likes.state().revision};

@@ -27,10 +27,11 @@ import {
   Type,
   X,
 } from 'lucide-react';
-import { Button, Card, Dialog, Input, Badge, Switch } from './ui';
+import { Button, Card, Dialog, Input, Badge, Switch, Textarea } from './ui';
 import { Field, Toggle } from './fields';
 import { TextEffectSettings } from './text-effects';
 import { textEffectColors } from '../../../shared/text-effects';
+import { defaultBlocked } from '../../../shared/blocked-words';
 import { useStudio } from '../hooks/use-studio';
 import { commandsOutputPath, commandsListOutputPath, validateCommands, screenTextBuiltin } from '../../../modules/commands/config';
 import { EditorViewSwitch } from './editor-view-switch';
@@ -305,7 +306,7 @@ function CommandRow({ row, locked, onEdit, onToggle, onDuplicate, onDelete }) {
   </article>;
 }
 
-function ScreenTextCommandDialog({ open, row, locked, busy, dirty, onClose, onEdit, onTest, onSend, onSave }) {
+function ScreenTextCommandDialog({ open, row, locked, busy, dirty, blocked, onBlockedChange, onClose, onEdit, onTest, onSend, onSave }) {
   useDialogDismiss(open, onClose);
   if (!row) return null;
   return <Dialog open={open} onClose={onClose} className="commands-dialog commands-dialog-editor" backdropClassName="commands-dialog-backdrop" aria-labelledby="commands-text-title">
@@ -335,6 +336,10 @@ function ScreenTextCommandDialog({ open, row, locked, busy, dirty, onClose, onEd
               <Field label="Coste en puntos" hint="0 = gratis. Se descuenta al usar el comando.">{id => <Input id={id} type="number" min="0" max="1000000" value={row.cost ?? 0} onChange={event => onEdit(row.id, 'cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
             </div>
             <Field label="Texto a mostrar" hint="Usa {texto} para lo que escriba el viewer y {usuario} para su nombre.">{id => <Input id={id} value={row.text ?? ''} maxLength={300} onChange={event => onEdit(row.id, 'text', event.target.value)}/>}</Field>
+            <Field label="Palabras prohibidas" hint="Se comparten con Chat en voz alta. Una por línea; si el texto las contiene, no se muestra en pantalla.">{id => <Textarea id={id} rows={4} value={(blocked ?? []).join('\n')} onChange={event => onBlockedChange(event.target.value.split('\n'))}/>}</Field>
+            <div className="actions">
+              <Button variant="outline" size="sm" disabled={locked} onClick={() => onBlockedChange([...new Set([...(blocked ?? []), ...defaultBlocked])])}>Añadir lista recomendada</Button>
+            </div>
             <p className="help">Duración fija: 10 segundos. Se muestra en la salida de Comandos de chat.</p>
           </section>
           <section className="commands-dialog-section">
@@ -364,7 +369,7 @@ function ScreenTextCommandDialog({ open, row, locked, busy, dirty, onClose, onEd
   </Dialog>;
 }
 
-function CommandEditorDialog({ open, row, locked, busy, dirty, onClose, onEdit, onMedia, onUpload, onDuplicate, onDelete, onTest, onSend, onSave }) {
+function CommandEditorDialog({ open, row, locked, busy, dirty, blocked, onBlockedChange, onClose, onEdit, onMedia, onUpload, onDuplicate, onDelete, onTest, onSend, onSave }) {
   useDialogDismiss(open, onClose);
   const first = useRef(null);
   useEffect(() => {
@@ -375,7 +380,7 @@ function CommandEditorDialog({ open, row, locked, busy, dirty, onClose, onEdit, 
     return () => window.clearTimeout(timer);
   }, [open]);
   if (!row) return null;
-  if (row.builtin === screenTextBuiltin) return <ScreenTextCommandDialog open={open} row={row} locked={locked} busy={busy} dirty={dirty} onClose={onClose} onEdit={onEdit} onTest={onTest} onSend={onSend} onSave={onSave}/>;
+  if (row.builtin === screenTextBuiltin) return <ScreenTextCommandDialog open={open} row={row} locked={locked} busy={busy} dirty={dirty} blocked={blocked} onBlockedChange={onBlockedChange} onClose={onClose} onEdit={onEdit} onTest={onTest} onSend={onSend} onSave={onSave}/>;
   return <Dialog open={open} onClose={onClose} className="commands-dialog commands-dialog-editor" backdropClassName="commands-dialog-backdrop" aria-labelledby="commands-editor-title">
     <header className="commands-dialog-header">
       <div className="commands-dialog-heading">
@@ -528,7 +533,11 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
   const [saved, setSaved] = useState(tool.config);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
-  useProfileChangeGuard(dirty || busy);
+  const [blocked, setBlocked] = useState(() => tool.blocked ?? []);
+  const [savedBlocked, setSavedBlocked] = useState(() => tool.blocked ?? []);
+  const blockedDirty = blocked.join('\n') !== savedBlocked.join('\n');
+  const isDirty = dirty || blockedDirty;
+  useProfileChangeGuard(isDirty || busy);
   const [selectedId, setSelectedId] = useState(tool.config.commands[0]?.id ?? null);
   const [editorId, setEditorId] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
@@ -594,13 +603,14 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
   }
   function discardChanges() {
     setConfig(saved);
+    setBlocked(savedBlocked);
     setDirty(false);
     setEditorId(null);
     setSelectedId(saved.commands[0]?.id ?? null);
     notice('Cambios descartados.', { type: 'info' });
   }
   async function sendToLive(id) {
-    if (dirty && !await save()) return;
+    if (isDirty && !await save()) return;
     if (await api('commands/test', { id })) notice('Comando enviado a las salidas abiertas.');
   }
   async function testOutput(id) {
@@ -617,7 +627,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
       if (!output) { notice('Permite las ventanas emergentes para abrir la salida de comandos.', { type: 'warning' }); return; }
       output.focus();
     }
-    if (!dirty || await save()) {
+    if (!isDirty || await save()) {
       if (await api('commands/test', { id })) notice('Prueba enviada a la ventana de salida.');
     }
   }
@@ -626,7 +636,11 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
     try {
       const next = validateCommands(config);
       if (!await api('commands/save', next)) return false;
-      setConfig(next); setSaved(next); setDirty(false); notice('Comandos guardados.'); return true;
+      const nextBlocked = [...new Set(blocked.map(word => String(word).trim()).filter(Boolean))];
+      if (blockedDirty && !await api('commands/blocked', { blocked: nextBlocked })) return false;
+      setConfig(next); setSaved(next); setDirty(false);
+      setBlocked(nextBlocked); setSavedBlocked(nextBlocked);
+      notice('Comandos guardados.'); return true;
     } catch (e) { notice(e.message, { type: 'error' }); return false; }
     finally { setBusy(false); }
   }
@@ -713,10 +727,10 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
             </div>}
 
         <div className="commands-savebar" data-guide="commands-save">
-          <span className={busy ? 'help' : dirty ? 'unsaved' : 'help'} role="status">{busy ? 'Procesando…' : dirty ? 'Cambios sin guardar' : 'Guardado en este equipo'}</span>
+          <span className={busy ? 'help' : isDirty ? 'unsaved' : 'help'} role="status">{busy ? 'Procesando…' : isDirty ? 'Cambios sin guardar' : 'Guardado en este equipo'}</span>
           <div className="commands-savebar-actions">
-            {dirty && <Button variant="ghost" size="sm" disabled={busy} onClick={discardChanges}>Descartar</Button>}
-            <Button size="sm" disabled={locked || !dirty} onClick={save}>{busy ? 'Guardando…' : 'Guardar comandos'}</Button>
+            {isDirty && <Button variant="ghost" size="sm" disabled={busy} onClick={discardChanges}>Descartar</Button>}
+            <Button size="sm" disabled={locked || !isDirty} onClick={save}>{busy ? 'Guardando…' : 'Guardar comandos'}</Button>
           </div>
         </div>
       </Card>
@@ -780,13 +794,14 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
       </div>
     </div>
 
-    <CommandEditorDialog open={Boolean(editorRow)} row={editorRow} locked={locked} busy={busy} dirty={dirty}
+    <CommandEditorDialog open={Boolean(editorRow)} row={editorRow} locked={locked} busy={busy} dirty={isDirty}
+      blocked={blocked} onBlockedChange={setBlocked}
       onClose={() => setEditorId(null)} onEdit={edit} onMedia={editMedia} onUpload={upload}
       onDuplicate={duplicateCommand}
       onDelete={id => { setEditorId(null); setDeleteId(id); }}
       onTest={testOutput} onSend={sendToLive} onSave={save}/>
     <DeleteCommandDialog row={deleteRow} locked={busy} onCancel={() => setDeleteId(null)} onConfirm={confirmDelete}/>
-    <ListSettingsDialog open={listOpen} onClose={() => setListOpen(false)} config={config} update={update} locked={locked} busy={busy} dirty={dirty} listCommand={listCommand} activeCount={activeCount} onSave={save}/>
+    <ListSettingsDialog open={listOpen} onClose={() => setListOpen(false)} config={config} update={update} locked={locked} busy={busy} dirty={isDirty} listCommand={listCommand} activeCount={activeCount} onSave={save}/>
   </div>;
 }
 
