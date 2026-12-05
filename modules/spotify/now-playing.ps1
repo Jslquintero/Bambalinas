@@ -48,7 +48,7 @@ function Read-SessionPlayback($session, $media, $status) {
     if ($status -eq 'Playing' -and $timeline.LastUpdatedTime) {
         $progress += [Math]::Max(0, ([DateTimeOffset]::Now - $timeline.LastUpdatedTime).TotalMilliseconds)
     }
-    return @{ title = $media.Title; artist = $media.Artist; image = $image; duration = $duration; progress = [Math]::Min($duration, $progress); playing = ($status -eq 'Playing') }
+    return @{ title = $media.Title; artist = $media.Artist; image = $image; duration = $duration; progress = [Math]::Min($duration, $progress); playing = ($status -eq 'Playing'); appId = $session.SourceAppUserModelId }
 }
 
 try {
@@ -62,6 +62,8 @@ try {
             try {
                 $state = $item.GetPlaybackInfo().PlaybackStatus.ToString()
                 if ($state -in @('Playing', 'Paused')) {
+                    # Stream Buddy's own WebView2 windows must never be treated as music.
+                    if ($item.SourceAppUserModelId -match '^(com\.jslquintero\.streambuddy|StreamBuddy(\.exe)?)$') { continue }
                     $spotify = $item.SourceAppUserModelId -match '^(Spotify\.exe|Spotify|SpotifyAB\.SpotifyMusic_[^!]+!Spotify)$'
                     [pscustomobject]@{ Session = $item; Status = $state; Spotify = $spotify; Playing = ($state -eq 'Playing') }
                 }
@@ -71,7 +73,7 @@ try {
             if (-not $candidate) { continue }
             try {
                 $properties = Await-WinRT ($candidate.Session.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
-                if (![string]::IsNullOrWhiteSpace($properties.Title)) {
+                if (![string]::IsNullOrWhiteSpace($properties.Title) -and $properties.Title -notmatch 'Stream Buddy\s*$') {
                     $session = $candidate.Session
                     $media = $properties
                     $status = $candidate.Status

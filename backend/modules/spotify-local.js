@@ -25,8 +25,12 @@ export function createSpotifyLocalReader({ execute = execFile, platform = proces
   };
 }
 
+// Matches the Windows AppUserModelId from src-tauri/tauri.conf.json.
+const ownAppId = 'com.jslquintero.streambuddy';
 export function localPlayback(value, now) {
   if (!value || typeof value.title !== 'string' || !value.title.trim()) return null;
+  const title = value.title.trim();
+  if (String(value.appId || '').toLowerCase() === ownAppId || (value.source === 'windows' && /Stream Buddy\s*$/i.test(title))) return null;
   const duration = Number.isFinite(value.duration) ? Math.max(0, value.duration) : 0;
   return {
     ...(['aimp', 'windows'].includes(value.source) ? { source: value.source } : {}),

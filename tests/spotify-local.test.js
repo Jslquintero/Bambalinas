@@ -58,6 +58,15 @@ test('local metadata validates cover URLs and bounds progress', () => {
   assert.equal(localPlayback({ ...song, progress: 999999 }, 10).progress, song.duration);
   assert.equal(localPlayback({ title: '' }, 10), null);
 });
+test('local metadata ignores Stream Buddy own audio but keeps AIMP playback', () => {
+  for (const value of [
+    { ...song, title: 'Stream Buddy', source: 'windows' },
+    { ...song, title: 'Vista general · Stream Buddy', source: 'windows' },
+    { ...song, title: 'Salida · Stream Buddy', source: 'windows' },
+    { ...song, appId: 'com.jslquintero.streambuddy' },
+  ]) assert.equal(localPlayback(value, 10), null);
+  assert.equal(localPlayback({ ...song, title: 'Stream Buddy', source: 'aimp' }, 10).title, 'Stream Buddy');
+});
 test('Windows adapter runs hidden, enforces timeout, parses UTF-8 and stops its process', async () => {
   let callback, killed = false;
   const reader = createSpotifyLocalReader({ platform: 'win32', execute(command, args, options, done) {
