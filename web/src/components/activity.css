@@ -36,7 +36,7 @@
   font-family: var(--activity-font, "Segoe UI", system-ui, sans-serif);
   font-size: var(--activity-font-size, 15px);
   line-height: 1.35;
-  box-shadow: 0 16px 40px #00000066;
+  box-shadow: var(--activity-shadow, 0 16px 40px #00000066);
   text-align: left;
   overflow: hidden;
 }
@@ -47,6 +47,8 @@
   height: calc(100vh - 20px);
   max-width: none;
   transform: none !important;
+  /* La ventana nativa ya es transparente: una sombra aquí se recorta como un marco cuadrado. */
+  box-shadow: none;
 }
 
 .activity-content {
@@ -329,6 +331,16 @@
   font-weight: 600;
 }
 
+.activity-settings-panel .toggle-row {
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.activity-settings-panel .toggle-row label { font-size: .9em; }
+.activity-settings-panel .toggle-row .help { margin-top: 3px; font-size: .72em; }
+
 .activity-setting {
   display: flex;
   flex-direction: column;
@@ -402,22 +414,23 @@
   font-size: .72em;
 }
 
-.activity-animation-slide .activity-row { animation: activity-slide .34s ease both; }
-.activity-animation-fade .activity-row { animation: activity-fade .34s ease both; }
-.activity-animation-pop .activity-row { animation: activity-pop .34s cubic-bezier(.2, 1.4, .4, 1) both; }
+/* Las filas ya ocupan su sitio al llegar: sin fundido, el color correcto aparece de inmediato. */
+.activity-animation-slide .activity-row { animation: activity-slide .18s ease-out both; }
+.activity-animation-fade .activity-row { animation: activity-fade .16s ease-out both; }
+.activity-animation-pop .activity-row { animation: activity-pop .18s cubic-bezier(.2, 1.4, .4, 1) both; }
 .activity-animation-none .activity-row { animation: none; }
 
 @keyframes activity-slide {
-  from { opacity: 0; transform: translateY(9px); }
-  to { opacity: 1; transform: none; }
+  from { transform: translateY(6px); }
+  to { transform: none; }
 }
 @keyframes activity-fade {
-  from { opacity: 0; }
+  from { opacity: .35; }
   to { opacity: 1; }
 }
 @keyframes activity-pop {
-  from { opacity: 0; transform: scale(.92); }
-  to { opacity: 1; transform: none; }
+  from { transform: scale(.96); }
+  to { transform: none; }
 }
 
 /* Editor */

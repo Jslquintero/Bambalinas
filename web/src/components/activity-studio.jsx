@@ -74,16 +74,20 @@ function resolveWidth(config, referenceWidth = 1920) {
 }
 
 function activityCssProperties(config, width) {
+  const backgroundOpacity = Math.max(0, Math.min(100, Number(config.opacity) || 0));
+  const borderOpacity = Math.max(0, Math.min(100, Number(config.borderOpacity) || 0));
   return {
     '--activity-width': width + 'px',
     '--activity-font': notificationFontStack(config.fontFamily),
     '--activity-font-size': config.fontSize + 'px',
-    '--activity-background': alpha(config.background, config.opacity),
+    '--activity-background': alpha(config.background, backgroundOpacity),
     '--activity-content-opacity': Math.max(0, Math.min(100, Number(config.contentOpacity ?? 100))) / 100,
     '--activity-color': config.color,
     '--activity-user-color': config.userColor,
     '--activity-accent': config.accent,
-    '--activity-border': alpha(config.accent, config.borderOpacity),
+    // El borde y la sombra se desvanecen junto con el fondo: a opacidad 0 el panel queda realmente invisible.
+    '--activity-border': alpha(config.accent, borderOpacity * backgroundOpacity / 100),
+    '--activity-shadow': '0 16px 40px ' + alpha('#000000', backgroundOpacity * 0.4),
     '--activity-radius': config.radius + 'px',
     '--activity-border-width': config.borderWidth + 'px',
     '--activity-padding': config.padding + 'px',
@@ -182,6 +186,20 @@ export function ActivityBoard({ config: source, events = [], counters = {}, live
   useEffect(() => {
     if (windowConfig.clickThrough) setSettingsOpen(false);
   }, [windowConfig.clickThrough]);
+  // Mantiene el último evento a la vista, salvo que el usuario haya subido a leer.
+  const feed = useRef(null);
+  const pinned = useRef(true);
+  useLayoutEffect(() => {
+    const node = feed.current;
+    if (!node || !pinned.current) return;
+    node.scrollTop = config.order === 'top' ? 0 : node.scrollHeight;
+  }, [events, config.order]);
+  const trackScroll = event => {
+    const node = event.currentTarget;
+    pinned.current = config.order === 'top'
+      ? node.scrollTop < 48
+      : node.scrollHeight - node.scrollTop - node.clientHeight < 48;
+  };
   if (!config.enabled && !preview) return null;
   const recent = events.slice(-config.maxEvents);
   const rows = config.order === 'top' ? [...recent].reverse() : recent;
@@ -224,7 +242,7 @@ export function ActivityBoard({ config: source, events = [], counters = {}, live
           })}
         </div>}
       </header>}
-      <div className="activity-feed">
+      <div className="activity-feed" ref={feed} onScroll={trackScroll}>
         {rows.length
           ? <ul>{rows.map(event => <ActivityRow key={event.id || event.messageId || event.createdAt + event.type} event={event} config={config}/>)}</ul>
           : <div className="activity-empty"><Gift size={52} aria-hidden="true"/><p>{config.placeholder || defaultActivity.placeholder}</p></div>}
@@ -253,6 +271,7 @@ export function ActivityBoard({ config: source, events = [], counters = {}, live
         <input type="range" min="10" max="40" value={config.fontSize} style={{ '--activity-range': Math.round((config.fontSize - 10) / 30 * 100) + '%' }} onChange={event => onChange('fontSize', Number(event.target.value))}/>
         <span className="activity-setting-marks" aria-hidden="true"><i/><i/><i/><i/></span>
       </label>
+      {canToggleWindow && <ToggleRow label="Mostrar en la barra de tareas" description="Si lo desactivas, el panel deja de aparecer en la barra de tareas de Windows." checked={!windowConfig.skipTaskbar} onCheckedChange={value => onWindowChange('skipTaskbar', !value)}/>}
       <p className="activity-settings-note">Se guarda automáticamente para este panel.</p>
     </div>}
   </section>;

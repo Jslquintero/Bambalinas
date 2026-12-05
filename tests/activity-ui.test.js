@@ -198,6 +198,23 @@ test('activity floating window drags from the panel and edits opacity from the g
   ranges[0].dispatchEvent(new window.Event('input', { bubbles: true }));
   await until(() => doc.querySelector('.activity-settings-panel').textContent.includes('40%'));
 
+  const panelText = [...doc.querySelectorAll('.activity-settings-panel label')].map(label => label.textContent);
+  const taskbarSwitch = doc.querySelector('.activity-settings-panel [role="switch"]');
+  assert.ok(taskbarSwitch);
+  assert.equal(taskbarSwitch.getAttribute('aria-checked'), 'false');
+  const taskbarLabel = panelText.findIndex(text => text.trim() === 'Mostrar en la barra de tareas');
+  const sizeLabel = panelText.findIndex(text => text.includes('Tamaño del contenido'));
+  assert.ok(taskbarLabel > sizeLabel, 'El interruptor de la barra de tareas debe ir debajo del tamaño del contenido');
+  taskbarSwitch.click();
+  await until(() => calls.some(call => call.command === 'update_output_window' && call.args.options.skipTaskbar === false));
+  await until(() => taskbarSwitch.getAttribute('aria-checked') === 'true');
+
+  // Con opacidad de fondo 0 el borde y la sombra también desaparecen.
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(ranges[0], '0');
+  ranges[0].dispatchEvent(new window.Event('input', { bubbles: true }));
+  await until(() => doc.querySelector('.activity-board')?.style.getPropertyValue('--activity-border').endsWith('00'));
+  assert.match(doc.querySelector('.activity-board').style.getPropertyValue('--activity-shadow'), /00$/);
+
   doc.querySelector('[aria-label="Cerrar ajustes"]').click();
   await until(() => !doc.querySelector('.activity-settings-panel'));
 
