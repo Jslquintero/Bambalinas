@@ -4,7 +4,7 @@ Registro combinado de chat y eventos del LIVE: comentarios, seguidores, comparti
 
 - `config.js`: valores iniciales, tipos de evento, validación y migración.
 - `index.js`: configuración persistida en `data/activity.json`, lista en memoria y contadores por directo.
-- Editor: `/activity`. Salida transparente: `/?activity-output=1#tiktok.studio`.
+- Editor: `/activity`. Salida transparente: `/?activity-output=1#tiktok.studio`. «Copiar salida» usa `/?activity-output=1&source=1#tiktok.studio`, la versión limpia para una fuente o un muelle de navegador de OBS.
 - La lista y los contadores viven en memoria. Al detectar un directo nuevo se reinician; el editor también permite vaciar la lista o reiniciar los contadores.
 - Los comentarios se capturan antes de los comandos del chat. La opción «Ocultar comandos» esconde los mensajes que empiezan por `!`.
 - Los joins del mismo usuario se agrupan durante 30 segundos para evitar repetir entradas cuando TikTok envía varias notificaciones seguidas.
@@ -13,6 +13,8 @@ Registro combinado de chat y eventos del LIVE: comentarios, seguidores, comparti
 - La ventana de escritorio se puede arrastrar desde cualquier zona del panel, sin barra de títulos de Windows, y tiene un diseño tipo TikTok. El engranaje abre los ajustes de opacidad del fondo, opacidad del contenido y tamaño del texto, además del interruptor para mostrar u ocultar la ventana en la barra de tareas. Todos se guardan al momento.
 - El borde y la sombra del panel se desvanecen junto con la opacidad del fondo, y la ventana flotante no dibuja sombra propia para no recortarse contra el marco transparente.
 - La ventana de escritorio admite opacidad nativa y click-through. La fuente web para OBS conserva la transparencia del fondo.
+- `source=1` nunca abre la ventana flotante: no muestra pin, click-through, ajustes ni cerrar, aunque la URL se abra dentro de la app de escritorio. La fuente tampoco tiene scrollbars, selección de texto ni tooltips, y sigue siempre el último evento.
+- «Copiar salida» usa la dirección de red cuando está activo «Acceso desde otros equipos». Si cambias de red, vuelve a copiar y reemplaza la URL ya pegada en OBS: OBS no actualiza una fuente existente por sí solo.
 - Las salidas consultan `GET /api/output?tool=activity` cada ~300 ms, sin mantener una conexión SSE abierta.
 - Los espectadores conectados llegan en el mensaje periódico `RoomUserSeq` de TikTok: se muestra el número actual (y el pico del directo en el editor y en el tooltip). Si hace más de un minuto sin actualización, se usa el total de la sala que acompaña a cada entrada.
 - TikTok no emite un evento de salida por espectador: solo se puede observar cómo baja el contador de personas conectadas.

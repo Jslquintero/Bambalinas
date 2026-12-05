@@ -51,6 +51,21 @@
   box-shadow: none;
 }
 
+/* Fuente o muelle de OBS: sin interacción, sin scrollbars ni selección. */
+.activity-source-board {
+  pointer-events: none;
+  user-select: none;
+}
+
+.activity-source-board .activity-feed {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.activity-source-board .activity-feed::-webkit-scrollbar {
+  display: none;
+}
+
 .activity-content {
   display: flex;
   flex: 1 1 auto;

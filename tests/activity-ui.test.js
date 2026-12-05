@@ -53,6 +53,7 @@ test('activity output renders the combined feed, counters and empty state', asyn
   window.eval(run());
   await until(() => window.document.querySelector('.activity-board'));
   const doc = window.document;
+  assert.ok(doc.querySelector('.activity-source-board'));
   assert.equal(doc.querySelectorAll('.activity-row').length, 4);
   assert.match(doc.querySelector('.activity-board').textContent, /Hola a todos/);
   assert.match(doc.querySelector('.activity-board').textContent, /Rosa/);
@@ -97,11 +98,40 @@ test('activity output renders the combined feed, counters and empty state', asyn
   assert.equal(doc.querySelector('.activity-board'), null);
 });
 
+test('activity source output omits the floating window controls even inside the desktop app', async t => {
+  const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900/?activity-output=1&source=1&studio=test#tiktok.studio', runScripts: 'outside-only', pretendToBeVisual: true });
+  t.after(() => dom.window.close());
+  const { window } = dom;
+  prepare(window);
+  window.__STREAM_BUDDY_DESKTOP__ = true;
+  window.__TAURI_INTERNALS__ = { invoke: async () => null };
+  window.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ tools: { activity: {
+    config: structuredClone(defaultActivity),
+    events: examples(),
+    counters: { comment: 1, follow: 1, share: 0, gift: 1, sub: 1, chest: 0, join: 0 },
+    viewers: 10,
+    peakViewers: 20,
+    live: true,
+  } } }) });
+  window.eval(run());
+  const doc = window.document;
+  await until(() => doc.querySelector('.activity-board'));
+  assert.ok(doc.querySelector('.activity-source-board'));
+  assert.equal(doc.querySelector('.activity-window-board'), null);
+  assert.equal(doc.querySelector('[aria-label="Mantener siempre encima"]'), null);
+  assert.equal(doc.querySelector('[aria-label="Permitir clics a través"]'), null);
+  assert.equal(doc.querySelector('[aria-label="Desactivar clics a través"]'), null);
+  assert.equal(doc.querySelector('[aria-label="Ajustes de apariencia"]'), null);
+  assert.equal(doc.querySelector('[aria-label="Cerrar ventana"]'), null);
+});
+
 test('activity editor previews sample rows and opens the floating window with overlay options', async t => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900/activity', runScripts: 'outside-only', pretendToBeVisual: true });
   t.after(() => dom.window.close());
   const { window } = dom;
   prepare(window);
+  let copied = '';
+  Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: async value => { copied = value; } }, configurable: true });
   const calls = [];
   let stream;
   window.EventSource = class { constructor() { stream = this; } close() {} };
@@ -110,7 +140,7 @@ test('activity editor previews sample rows and opens the floating window with ov
   window.fetch = async () => ({ ok: true, json: async () => ({ ok: true }) });
   window.eval(run());
   await until(() => stream);
-  stream.onmessage({ data: JSON.stringify({
+  const state = {
     token: 'test',
     settings: { ...defaults, Username: 'usuario' },
     tts: { connected: true, resources: {}, queued: 0 },
@@ -126,11 +156,30 @@ test('activity editor previews sample rows and opens the floating window with ov
         total: 0,
         live: true,
         url: '/?activity-output=1#tiktok.studio',
+        sourceUrl: '/?activity-output=1&source=1#tiktok.studio',
       },
     },
-  }) });
+  };
+  const publish = value => stream.onmessage({ data: JSON.stringify(value) });
+  publish(state);
   const doc = window.document;
   await until(() => doc.querySelector('.activity-editor'));
+  const findCopy = () => [...doc.querySelectorAll('.module-header-actions button')].find(button => button.textContent.includes('Copiar salida'));
+  const copyButton = findCopy();
+  assert.ok(copyButton);
+  copyButton.click();
+  await until(() => copied);
+  assert.equal(copied, 'http://127.0.0.1:17900/?activity-output=1&source=1#tiktok.studio');
+  state.network = { address: '192.168.1.30', port: 18001 };
+  publish(state);
+  await until(() => findCopy()?.getAttribute('aria-label')?.includes('192.168.1.30:18001'));
+  copied = '';
+  findCopy().click();
+  await until(() => copied);
+  assert.equal(copied, 'http://192.168.1.30:18001/?activity-output=1&source=1#tiktok.studio');
+  state.network.address = '';
+  publish(state);
+  await until(() => findCopy()?.getAttribute('aria-label')?.includes('127.0.0.1:17900'));
   assert.ok(doc.querySelector('.activity-preview-stage .activity-board'));
   assert.equal(doc.querySelectorAll('.activity-preview-stage .activity-row').length, 7);
   assert.equal(doc.querySelector('.activity-preview-stage .activity-viewers').textContent.replace(/\s/g, ''), '128');

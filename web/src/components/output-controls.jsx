@@ -2,7 +2,7 @@ import { Copy, ExternalLink } from 'lucide-react';
 import { isDesktopApp, openOutput } from '../lib/desktop';
 import { Badge, Button, Card } from './ui';
 
-export function CopyLinkButton({ url, notice, message = 'Enlace copiado.', fallback = 'Enlace', children, variant = 'outline', size, onCopied, 'aria-label': ariaLabel }) {
+export function CopyLinkButton({ url, notice, message = 'Enlace copiado.', fallback = 'Enlace', children, variant = 'outline', size, onCopied, title, 'aria-label': ariaLabel }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
@@ -12,7 +12,7 @@ export function CopyLinkButton({ url, notice, message = 'Enlace copiado.', fallb
       notice(`${fallback}: ${url}`, { type: 'warning', sticky: true });
     }
   }
-  return <Button variant={variant} size={size} onClick={copy} aria-label={ariaLabel}>{children}</Button>;
+  return <Button variant={variant} size={size} onClick={copy} title={title} aria-label={ariaLabel}>{children}</Button>;
 }
 
 export function OutputLinks({ url, notice, message, fallback, copyLabel = 'Copiar salida', openLabel = 'Abrir salida', iconSize, size, variant = 'outline', onCopied, onOpen }) {

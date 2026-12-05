@@ -109,8 +109,9 @@ function WidgetRow({ module, tool, online, open, state, now, onCopied }) {
   const compositions = tool?.compositions ?? [];
   const composition = compositions.find(item => item.id === compositionId);
   const base = useOutputOrigin();
+  const outputUrl = tool?.sourceUrl ?? tool?.url;
   const output = id === 'layout' ? layoutOutputURL(base, composition?.id)
-    : tool?.url && new URL(tool.url, base).href;
+    : outputUrl && new URL(outputUrl, base).href;
   const listOutput = tool?.listUrl && new URL(tool.listUrl, base).href;
   const status = widgetStatus({ id, tool, state, online });
   const meta = tool && online ? widgetSummary({ id, tool, state, now }) : '';

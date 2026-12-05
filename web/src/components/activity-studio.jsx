@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import {
   Code2,
+  Copy,
   Eye,
   Gift,
   Lock,
@@ -29,6 +30,7 @@ import { Field, NumberSettings, Toggle, ToggleRow, WidthSetting } from './fields
 import { EditorTabs } from './editor-tabs';
 import { ModuleHeader } from './module-header';
 import { ModuleTourButton } from './module-tour';
+import { CopyLinkButton } from './output-controls';
 import { WidgetCssEditor } from './css-reference';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
@@ -39,6 +41,7 @@ import {
   activityAnimations,
   activityFonts,
   activityOutputPath,
+  activitySourcePath,
   activitySamples,
   activityTypeMeta,
   activityTypes,
@@ -169,7 +172,7 @@ function ActivityRow({ event, config }) {
   </li>;
 }
 
-export function ActivityBoard({ config: source, events = [], counters = {}, viewers = 0, peakViewers = 0, live = true, preview = false, previewWidth, onChange, onWindowChange, lockRef, onClose, windowMode = false }) {
+export function ActivityBoard({ config: source, events = [], counters = {}, viewers = 0, peakViewers = 0, live = true, preview = false, previewWidth, onChange, onWindowChange, lockRef, onClose, windowMode = false, sourceMode = false }) {
   const config = { ...defaultActivity, ...source };
   const windowConfig = { ...defaultActivity.window, ...(config.window || {}) };
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -193,9 +196,12 @@ export function ActivityBoard({ config: source, events = [], counters = {}, view
   const pinned = useRef(true);
   useLayoutEffect(() => {
     const node = feed.current;
-    if (!node || !pinned.current) return;
+    if (!node) return;
+    // En una fuente siempre se sigue el último evento: no hay quien pueda desplazar la lista.
+    if (sourceMode) pinned.current = true;
+    if (!pinned.current) return;
     node.scrollTop = config.order === 'top' ? 0 : node.scrollHeight;
-  }, [events, config.order]);
+  }, [events, config.order, sourceMode]);
   const trackScroll = event => {
     const node = event.currentTarget;
     pinned.current = config.order === 'top'
@@ -222,7 +228,7 @@ export function ActivityBoard({ config: source, events = [], counters = {}, view
       {windowConfig.clickThrough ? <Lock size={15}/> : <LockOpen size={15}/>}
     </button>
   </>;
-  const board = <section className={'activity-board activity-position-' + config.position + ' activity-animation-' + config.animation + (preview ? ' activity-preview-board' : '') + (windowMode ? ' activity-window-board' : '') + (windowMode && windowConfig.clickThrough ? ' is-click-through' : '') + (settingsOpen ? ' is-settings-open' : '')} style={vars} aria-label="Actividad del directo" onMouseDown={windowMode ? dragWindow : undefined}>
+  const board = <section className={'activity-board activity-position-' + config.position + ' activity-animation-' + config.animation + (preview ? ' activity-preview-board' : '') + (windowMode ? ' activity-window-board' : '') + (sourceMode ? ' activity-source-board' : '') + (windowMode && windowConfig.clickThrough ? ' is-click-through' : '') + (settingsOpen ? ' is-settings-open' : '')} style={vars} aria-label="Actividad del directo" onMouseDown={windowMode ? dragWindow : undefined}>
     <NotificationFontResource family={config.fontFamily}/>
     <div className="activity-content">
       {config.showHeader && <header className="activity-header">
@@ -245,7 +251,7 @@ export function ActivityBoard({ config: source, events = [], counters = {}, view
           })}
         </div>}
       </header>}
-      <div className="activity-feed" ref={feed} onScroll={trackScroll}>
+      <div className="activity-feed" ref={feed} onScroll={sourceMode ? undefined : trackScroll}>
         {rows.length
           ? <ul>{rows.map(event => <ActivityRow key={event.id || event.messageId || event.createdAt + event.type} event={event} config={config}/>)}</ul>
           : <div className="activity-empty"><Gift size={52} aria-hidden="true"/><p>{config.placeholder || defaultActivity.placeholder}</p></div>}
@@ -344,7 +350,15 @@ function ActivityFloatingBoard({ tool, online, token }) {
 export function ActivityOutput() {
   const { state, online } = useStudio('activity');
   const tool = state?.tools.activity;
-  const floating = canControlWindow();
+  // source=1 fuerza la salida limpia aunque se abra desde la app de escritorio.
+  const sourceMode = useMemo(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('source') === '1';
+    } catch {
+      return false;
+    }
+  }, []);
+  const floating = !sourceMode && canControlWindow();
   const token = useMemo(() => {
     try {
       return new URLSearchParams(window.location.search).get('studio') || '';
@@ -363,7 +377,7 @@ export function ActivityOutput() {
   }, [floating]);
   return <div className={'activity-stage' + (floating ? ' activity-window-stage' : '')}>{online && tool && (floating
     ? <ActivityFloatingBoard tool={tool} online={online} token={token}/>
-    : <ActivityBoard config={tool.config} events={tool.events} counters={tool.counters} viewers={tool.viewers} peakViewers={tool.peakViewers} live={tool.live}/>)}</div>;
+    : <ActivityBoard config={tool.config} events={tool.events} counters={tool.counters} viewers={tool.viewers} peakViewers={tool.peakViewers} live={tool.live} sourceMode/>)}</div>;
 }
 
 function SampleSwitch({ showSample, setShowSample, hasEvents }) {
@@ -380,7 +394,8 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
   const [testType, setTestType] = useState('comment');
   const [showSample, setShowSample] = useState(false);
   const [working, setWorking] = useState('');
-  const url = new URL(activityOutputPath, outputOrigin).href;
+  const url = new URL(tool.url ?? activityOutputPath, outputOrigin).href;
+  const sourceUrl = new URL(tool.sourceUrl ?? activitySourcePath, outputOrigin).href;
   const overlayUrl = useMemo(() => {
     const target = new URL(url);
     if (token) target.searchParams.set('studio', token);
@@ -451,6 +466,9 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
       actions={<>
         <Badge className={dirty ? 'warn' : 'success'}>{saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado'}</Badge>
         <ModuleTourButton module="activity"/>
+        <CopyLinkButton url={sourceUrl} notice={notice} message="Salida de Actividad copiada." fallback="Salida de Actividad" size="sm" title={'URL para OBS: ' + sourceUrl} aria-label={'Copiar salida de Actividad: ' + sourceUrl}>
+          <Copy size={15}/>Copiar salida
+        </CopyLinkButton>
       </>}/>
     <div className="activity-toolbar" data-guide="activity-toolbar">
       <Button variant="outline" onClick={openWindow} disabled={!desktop || working === 'open'}><Monitor size={15}/>{working === 'open' ? 'Abriendo…' : 'Ventana flotante'}</Button>

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createActivityModule } from '../modules/activity/index.js';
 import {
   activityOutputPath,
+  activitySourcePath,
   cleanActivityEvent,
   defaultActivity,
   migrateActivity,
@@ -38,6 +39,7 @@ test('activity configuration validates event types, numbers, colors and window o
   assert.throws(() => validateActivity({ ...defaultActivity, window: { ...defaultActivity.window, opacity: 5 } }));
   assert.throws(() => validateActivity({ ...defaultActivity, customCss: '.x { color: red;' }));
   assert.equal(activityOutputPath, '/?activity-output=1#tiktok.studio');
+  assert.equal(activitySourcePath, '/?activity-output=1&source=1#tiktok.studio');
 });
 
 test('activity cleans untrusted events and rejects unsupported kinds', () => {
@@ -95,6 +97,8 @@ test('activity records a rolling feed, counters, joins, subscriptions and stream
   assert.equal(output.events.length, 7);
   assert.equal(output.events.find(event => event.type === 'gift').gift, 'Rosa');
   assert.equal(output.url, activityOutputPath);
+  assert.equal(output.sourceUrl, activitySourcePath);
+  assert.equal(module.state().sourceUrl, activitySourcePath);
 
   module.save({ ...defaultActivity, maxEvents: 2, types: { ...defaultActivity.types, join: false }, hideCommands: true });
   assert.equal(module.state().config.maxEvents, 2);

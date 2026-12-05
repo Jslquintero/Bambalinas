@@ -5,6 +5,7 @@ import {
   activitySamples,
   activityTypeIds,
   activityOutputPath,
+  activitySourcePath,
   cleanActivityEvent,
   defaultActivity,
   migrateActivity,
@@ -143,6 +144,7 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
         live: Boolean(isLive()),
         error,
         url: activityOutputPath,
+        sourceUrl: activitySourcePath,
       };
     },
     output() {
@@ -159,6 +161,7 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
         live: Boolean(isLive()),
         error,
         url: activityOutputPath,
+        sourceUrl: activitySourcePath,
       };
     },
     health: async () => {},

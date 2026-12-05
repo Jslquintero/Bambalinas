@@ -2,6 +2,9 @@ import { validateThemeCSS } from '../../shared/custom-themes.js';
 
 export const activityOutputPath = '/?activity-output=1#tiktok.studio';
 
+// Salida limpia para fuentes o muelles de OBS: nunca abre la ventana flotante.
+export const activitySourcePath = '/?activity-output=1&source=1#tiktok.studio';
+
 export const activityTypes = [
   ['comment', 'Chat', 'Comentarios del chat'],
   ['follow', 'Seguidores', 'Nuevos seguidores'],

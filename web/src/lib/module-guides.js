@@ -254,7 +254,7 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="activity-header"]',
         title: 'Cabecera y enlace',
-        description: 'El título del módulo y el enlace que se añade al directo. El estado de TikTok indica si la actividad está llegando.',
+        description: 'El título del módulo y el enlace que se añade al directo. «Copiar salida» genera la URL limpia para una fuente o un muelle de OBS. El estado de TikTok indica si la actividad está llegando.',
       },
       {
         id: 'toolbar',
