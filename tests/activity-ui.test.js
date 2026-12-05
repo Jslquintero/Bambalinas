@@ -45,6 +45,8 @@ test('activity output renders the combined feed, counters and empty state', asyn
     config: structuredClone(defaultActivity),
     events: examples(),
     counters: { comment: 1, follow: 1, share: 0, gift: 1, sub: 1, chest: 0, join: 0 },
+    viewers: 1234,
+    peakViewers: 2000,
     live: true,
   };
   window.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ tools: { activity: tool } }) });
@@ -57,7 +59,13 @@ test('activity output renders the combined feed, counters and empty state', asyn
   assert.match(doc.querySelector('.activity-board').textContent, /Super Fan/);
   assert.equal(doc.querySelector('.activity-status').textContent.trim(), 'En directo');
   assert.equal(doc.querySelector('.activity-counters').textContent.replace(/\s/g, ''), '1101100');
+  assert.equal(doc.querySelector('.activity-viewers').textContent.replace(/\s/g, ''), '1234');
+  assert.match(doc.querySelector('.activity-viewers').getAttribute('title'), /pico 2000/);
   assert.equal(doc.documentElement.classList.contains('activity-output'), true);
+
+  tool = { ...tool, config: { ...defaultActivity, showViewers: false } };
+  await until(() => !doc.querySelector('.activity-viewers'));
+  tool = { ...tool, config: structuredClone(defaultActivity) };
 
   tool = { ...tool, events: [], counters: { comment: 0, follow: 0, share: 0, gift: 0, sub: 0, chest: 0, join: 0 } };
   await until(() => doc.querySelector('.activity-empty'));
@@ -125,6 +133,9 @@ test('activity editor previews sample rows and opens the floating window with ov
   await until(() => doc.querySelector('.activity-editor'));
   assert.ok(doc.querySelector('.activity-preview-stage .activity-board'));
   assert.equal(doc.querySelectorAll('.activity-preview-stage .activity-row').length, 7);
+  assert.equal(doc.querySelector('.activity-preview-stage .activity-viewers').textContent.replace(/\s/g, ''), '128');
+  assert.match(doc.querySelector('.activity-preview-meta').textContent, /Pico: 342/);
+  assert.ok([...doc.querySelectorAll('.activity-settings .toggle-row')].some(row => row.querySelector('label')?.textContent.trim() === 'Mostrar espectadores'));
   assert.ok(doc.querySelector('.activity-toolbar').textContent.includes('Ventana flotante'));
   assert.equal(doc.querySelector('.activity-toolbar').textContent.includes('Copiar salida'), false);
   assert.equal([...doc.querySelectorAll('.activity-settings .field label')].some(label => label.textContent.trim() === 'Texto cuando no hay eventos'), false);
@@ -227,7 +238,8 @@ test('activity floating window drags from the panel and edits opacity from the g
   const windowUpdate = calls.find(call => call.command === 'update_output_window' && call.args.options.clickThrough === true);
   assert.ok(windowUpdate);
   assert.equal(windowUpdate.args.options.alwaysOnTop, false);
-  assert.equal(windowUpdate.args.options.skipTaskbar, true);
+  // El interruptor de la barra de tareas quedó activado arriba: skipTaskbar debe seguir en false.
+  assert.equal(windowUpdate.args.options.skipTaskbar, false);
   await until(() => calls.some(call => call.command === 'sync_output_click_through' && Array.isArray(call.args.rect)));
 
   await pause();

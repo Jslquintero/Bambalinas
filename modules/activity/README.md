@@ -14,5 +14,7 @@ Registro combinado de chat y eventos del LIVE: comentarios, seguidores, comparti
 - El borde y la sombra del panel se desvanecen junto con la opacidad del fondo, y la ventana flotante no dibuja sombra propia para no recortarse contra el marco transparente.
 - La ventana de escritorio admite opacidad nativa y click-through. La fuente web para OBS conserva la transparencia del fondo.
 - Las salidas consultan `GET /api/output?tool=activity` cada ~300 ms, sin mantener una conexión SSE abierta.
+- Los espectadores conectados llegan en el mensaje periódico `RoomUserSeq` de TikTok: se muestra el número actual (y el pico del directo en el editor y en el tooltip). Si hace más de un minuto sin actualización, se usa el total de la sala que acompaña a cada entrada.
+- TikTok no emite un evento de salida por espectador: solo se puede observar cómo baja el contador de personas conectadas.
 
 Validación: `npm test` cubre configuración, cola de eventos, contadores y la integración con el centro.

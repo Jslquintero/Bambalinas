@@ -134,6 +134,24 @@
 .activity-status.is-live { background: #fe2c55; color: #fff; }
 .activity-status.is-live i { background: #fff; box-shadow: 0 0 7px #ffffffaa; }
 
+.activity-viewers {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #ffffff14;
+  color: var(--activity-color, #f4f5f6);
+  font-size: .7em;
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-viewers b { font-weight: 700; }
+.activity-viewers svg { opacity: .78; }
+
 .activity-actions {
   display: flex;
   align-items: center;

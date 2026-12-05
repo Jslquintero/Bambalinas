@@ -169,10 +169,12 @@ function ActivityRow({ event, config }) {
   </li>;
 }
 
-export function ActivityBoard({ config: source, events = [], counters = {}, live = true, preview = false, previewWidth, onChange, onWindowChange, lockRef, onClose, windowMode = false }) {
+export function ActivityBoard({ config: source, events = [], counters = {}, viewers = 0, peakViewers = 0, live = true, preview = false, previewWidth, onChange, onWindowChange, lockRef, onClose, windowMode = false }) {
   const config = { ...defaultActivity, ...source };
   const windowConfig = { ...defaultActivity.window, ...(config.window || {}) };
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const viewerCount = Number.isFinite(Number(viewers)) ? Math.max(0, Math.floor(Number(viewers))) : 0;
+  const viewerPeak = Number.isFinite(Number(peakViewers)) ? Math.max(0, Math.floor(Number(peakViewers))) : 0;
   const width = resolveWidth(config, previewWidth);
   const canConfigure = typeof onChange === 'function';
   const canToggleWindow = windowMode && typeof onWindowChange === 'function';
@@ -227,6 +229,7 @@ export function ActivityBoard({ config: source, events = [], counters = {}, live
         <div className="activity-heading">
           <div className="activity-heading-main">
             {config.showStatus && <span className={live ? 'activity-status is-live' : 'activity-status'}><i/>{live ? 'En directo' : 'Sin conexión'}</span>}
+            {config.showViewers && live && viewerCount > 0 && <span className="activity-viewers" title={'Espectadores ahora' + (viewerPeak > 0 ? ' · pico ' + viewerPeak.toLocaleString('es') : '')}><Eye size={13} aria-hidden="true"/><b>{viewerCount.toLocaleString('es')}</b></span>}
             {(config.title !== defaultActivity.title || !config.showStatus) && <strong>{config.title}</strong>}
           </div>
           {hasActions && <div className="activity-actions">
@@ -335,7 +338,7 @@ function ActivityFloatingBoard({ tool, online, token }) {
     return () => window.clearInterval(timer);
   }, [token, config.window?.clickThrough]);
   const close = () => { void closeCurrentOutputWindow().catch(() => {}); };
-  return <ActivityBoard config={config} events={tool.events} counters={tool.counters} live={tool.live} onChange={update} onWindowChange={updateWindow} lockRef={lockRef} onClose={close} windowMode/>;
+  return <ActivityBoard config={config} events={tool.events} counters={tool.counters} viewers={tool.viewers} peakViewers={tool.peakViewers} live={tool.live} onChange={update} onWindowChange={updateWindow} lockRef={lockRef} onClose={close} windowMode/>;
 }
 
 export function ActivityOutput() {
@@ -360,7 +363,7 @@ export function ActivityOutput() {
   }, [floating]);
   return <div className={'activity-stage' + (floating ? ' activity-window-stage' : '')}>{online && tool && (floating
     ? <ActivityFloatingBoard tool={tool} online={online} token={token}/>
-    : <ActivityBoard config={tool.config} events={tool.events} counters={tool.counters} live={tool.live}/>)}</div>;
+    : <ActivityBoard config={tool.config} events={tool.events} counters={tool.counters} viewers={tool.viewers} peakViewers={tool.peakViewers} live={tool.live}/>)}</div>;
 }
 
 function SampleSwitch({ showSample, setShowSample, hasEvents }) {
@@ -390,6 +393,8 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
   const counters = showSample || !hasEvents
     ? Object.fromEntries(activityTypes.map(([id]) => [id, rows.filter(row => row.type === id).length]))
     : tool.counters;
+  const viewers = showSample || !hasEvents ? 128 : Math.max(0, Number(tool.viewers) || 0);
+  const peakViewers = showSample || !hasEvents ? 342 : Math.max(0, Number(tool.peakViewers) || 0);
   const windowOptions = { ...config.window, decorated: false };
 
   const update = (key, value) => setConfig(current => ({ ...current, [key]: value }));
@@ -438,7 +443,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
     if (await api('activity/reset')) notice('Contadores de actividad reiniciados.');
   }
 
-  const preview = <ActivityBoard config={config} events={rows} counters={counters} live={connected} preview previewWidth={720}/>;
+  const preview = <ActivityBoard config={config} events={rows} counters={counters} viewers={viewers} peakViewers={peakViewers} live={connected} preview previewWidth={720}/>;
 
   return <div className="activity-editor editor-workspace">
     <ModuleHeader module="activity" guide="activity-header" connected={connected}
@@ -468,6 +473,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
             <div className="activity-toggles">
               <Toggle name="showHeader" label="Mostrar cabecera" settings={config} update={update}/>
               <Toggle name="showStatus" label="Mostrar estado En directo" settings={config} update={update}/>
+              <Toggle name="showViewers" label="Mostrar espectadores" settings={config} update={update}/>
               <Toggle name="showCounters" label="Mostrar contadores" settings={config} update={update}/>
               <Toggle name="showIcons" label="Mostrar iconos" settings={config} update={update}/>
               <Toggle name="showAvatars" label="Fotos de usuario" settings={config} update={update}/>
@@ -530,7 +536,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
             <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
               enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
               selector=".activity-board" properties={activityCssProperties(config, resolveWidth(config, 720))}
-              selectors={['.activity-header', '.activity-heading', '.activity-status', '.activity-counters', '.activity-feed', '.activity-row', '.activity-icon', '.activity-avatar', '.activity-copy', '.activity-name', '.activity-text', '.activity-empty']}
+              selectors={['.activity-header', '.activity-heading', '.activity-status', '.activity-viewers', '.activity-counters', '.activity-feed', '.activity-row', '.activity-icon', '.activity-avatar', '.activity-copy', '.activity-name', '.activity-text', '.activity-empty']}
               extraVariables={['--activity-type-color']}
               widget="activity" style="default" appearance={widgetThemeAppearance('activity', config)} notice={notice}
               onImportTheme={theme => setConfig(current => applyActivityWidgetTheme(current, theme))}/>
@@ -546,6 +552,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
         <div className="activity-preview-stage" data-guide="activity-preview">{preview}</div>
         <div className="activity-preview-meta">
           <span><Radio size={13}/>{connected ? 'En directo' : 'Sin conexión'}</span>
+          {peakViewers > 0 && <span>Pico: {peakViewers.toLocaleString('es')}</span>}
           <span>{tool.events?.length || 0} eventos guardados</span>
         </div>
       </Card>

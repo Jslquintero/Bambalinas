@@ -117,6 +117,35 @@ test('activity records a rolling feed, counters, joins, subscriptions and stream
   assert.equal(module.beginStream('1234'), true);
   assert.equal(module.state().total, 0);
   assert.equal(module.beginStream('1234'), false);
+
+  assert.equal(module.viewers({ viewers: 50 }), true);
+  assert.equal(module.state().viewers, 50);
+  assert.equal(module.state().peakViewers, 50);
+  assert.equal(module.viewers(20), true);
+  assert.equal(module.state().viewers, 20);
+  assert.equal(module.state().peakViewers, 50);
+  assert.equal(module.viewers(0), false);
+  assert.equal(module.viewers('nope'), false);
+  assert.equal(module.state().viewers, 20);
+  assert.equal(module.beginStream('5678'), true);
+  assert.equal(module.state().viewers, 0);
+  assert.equal(module.state().peakViewers, 0);
+});
+
+test('activity uses the room total from joins while viewer stats are stale', t => {
+  const dataDir = scratch(t);
+  const module = createActivityModule({ dataDir, changed() {}, log() {} });
+  t.after(() => module.close());
+  assert.equal(module.state().viewers, 0);
+  module.receive({ kind: 'join', userId: 'u1', user: 'Ana', messageId: 'j1', memberCount: 42 });
+  assert.equal(module.state().viewers, 42);
+  assert.equal(module.state().peakViewers, 42);
+  module.viewers(60);
+  assert.equal(module.state().viewers, 60);
+  // Una entrada inmediata no pisa el dato periódico recién recibido.
+  module.receive({ kind: 'join', userId: 'u2', user: 'Luis', messageId: 'j2', memberCount: 5 });
+  assert.equal(module.state().viewers, 60);
+  assert.equal(module.state().peakViewers, 60);
 });
 
 test('activity persists its configuration and recovers it on restart', t => {

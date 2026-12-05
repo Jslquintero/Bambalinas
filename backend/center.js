@@ -53,6 +53,7 @@ export class Center extends EventEmitter {
       this.points.beginStream(room);
       this.activity.beginStream(room);
     }, onLiveEvent: event => {
+      if (event.kind === 'viewers') { this.activity.viewers(event); return; }
       const owner = this.settings.read().Username;
       this.activity.receive(event);
       this.points.receive(event, owner);

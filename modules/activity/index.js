@@ -26,6 +26,9 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
   let counters = emptyCounters();
   let lastRoom = '';
   let updatedAt = 0;
+  let viewers = 0;
+  let peakViewers = 0;
+  let viewersAt = 0;
   let closed = false;
   const seen = new Set();
   const joins = new Map();
@@ -54,6 +57,18 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
     changed?.();
   }
 
+  // Dato de espectadores: acepta bajadas, ignora ceros y valores inválidos.
+  function setViewers(value) {
+    const count = Math.floor(Number(value));
+    if (!Number.isFinite(count) || count <= 0) return false;
+    const next = Math.min(count, 100000000);
+    viewersAt = Date.now();
+    if (next === viewers) return false;
+    viewers = next;
+    if (next > peakViewers) peakViewers = next;
+    return true;
+  }
+
   function push(event, force = false) {
     if (closed || (!force && !config.enabled)) return false;
     const clean = cleanActivityEvent(event);
@@ -71,6 +86,9 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
       if (joins.size > 2000) {
         for (const [id, time] of joins) if (now - time > 120000) joins.delete(id);
       }
+      // TikTok incluye el total de la sala en cada entrada; úsalo solo si hace
+      // mucho que no llega una actualización de RoomUserSeq.
+      if (now - viewersAt > 60000) setViewers(event.memberCount);
     }
     if (clean.type === 'sub' && clean.userId) {
       const now = Date.now();
@@ -93,6 +111,9 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
     events = [];
     counters = emptyCounters();
     updatedAt = 0;
+    viewers = 0;
+    peakViewers = 0;
+    viewersAt = 0;
     seen.clear();
     joins.clear();
     subs.clear();
@@ -115,6 +136,8 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
         revision,
         events: events.slice(-60),
         counters: { ...counters },
+        viewers,
+        peakViewers,
         total: Object.values(counters).reduce((sum, value) => sum + value, 0),
         updatedAt,
         live: Boolean(isLive()),
@@ -130,6 +153,8 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
         revision,
         events: visibleEvents(),
         counters: { ...counters },
+        viewers,
+        peakViewers,
         updatedAt,
         live: Boolean(isLive()),
         error,
@@ -153,6 +178,12 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
     },
     receive(event) {
       return push(event);
+    },
+    viewers(event) {
+      const count = event && typeof event === 'object' ? event.viewers : event;
+      if (!setViewers(count)) return false;
+      touch();
+      return true;
     },
     test(type = 'comment') {
       const kind = activityTypeIds.includes(type) ? type : 'comment';

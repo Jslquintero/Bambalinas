@@ -49,6 +49,11 @@ export function decodeEvent(method, bytes, messageId = '') {
     const count = number(data, 2), sender = user(nested(data, 5));
     return count > 0 && sender.userId ? { ...base, kind: 'like', ...sender, count } : null;
   }
+  if (method === 'WebcastRoomUserSeqMessage') {
+    // Estadísticas periódicas de la sala: espectadores actuales y únicos del directo.
+    const viewers = Math.max(0, number(data, 3));
+    return viewers > 0 ? { ...base, kind: 'viewers', viewers, totalViewers: Math.max(0, number(data, 7)) } : null;
+  }
   if (method === 'WebcastSocialMessage') {
     const action = number(data, 4);
     const kind = action === 1 ? 'follow' : action === 3 ? 'share' : null;

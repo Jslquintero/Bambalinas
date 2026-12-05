@@ -57,6 +57,9 @@ test('local event mapping counts likes and final gift streaks and separates foll
   assert.equal(decodeEvent('WebcastLikeMessage',join(integer(2,12),bytes(5,user))).count,12);
   assert.equal(decodeEvent('WebcastSocialMessage',join(integer(4,1),bytes(2,user))).kind,'follow');
   assert.equal(decodeEvent('WebcastSocialMessage',join(integer(4,3),bytes(2,user))).kind,'share');
+  const stats=decodeEvent('WebcastRoomUserSeqMessage',join(integer(3,1234),integer(7,98765)));
+  assert.equal(stats.kind,'viewers');assert.equal(stats.viewers,1234);assert.equal(stats.totalViewers,98765);
+  assert.equal(decodeEvent('WebcastRoomUserSeqMessage',join(integer(3,0),integer(7,900))),null);
   const gift=join(integer(11,1),bytes(16,'Rosa'),integer(12,25));
   assert.equal(decodeEvent('WebcastGiftMessage',join(bytes(7,user),bytes(15,gift),integer(5,4))),null);
   const final=decodeEvent('WebcastGiftMessage',join(bytes(7,user),bytes(15,gift),integer(5,4),integer(9,1)));

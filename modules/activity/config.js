@@ -44,6 +44,7 @@ export const defaultActivity = {
   showHeader: true,
   showStatus: true,
   showCounters: true,
+  showViewers: true,
   showIcons: true,
   showAvatars: true,
   showTime: false,
@@ -174,7 +175,7 @@ export function validateActivity(input) {
   value.types = { ...defaultActivity.types, ...(input.types || {}) };
   value.window = { ...defaultActivity.window, ...(input.window || {}) };
   const result = { schemaVersion: activitySchemaVersion };
-  for (const key of ['enabled', 'showHeader', 'showStatus', 'showCounters', 'showIcons', 'showAvatars', 'showTime', 'hideCommands', 'cssEnabled']) {
+  for (const key of ['enabled', 'showHeader', 'showStatus', 'showCounters', 'showViewers', 'showIcons', 'showAvatars', 'showTime', 'hideCommands', 'cssEnabled']) {
     if (typeof value[key] !== 'boolean') throw new Error('Estado inválido: ' + key);
     result[key] = value[key];
   }
