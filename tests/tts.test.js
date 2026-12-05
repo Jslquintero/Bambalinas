@@ -161,6 +161,32 @@ test('speech text drops reply mentions, unpronounceable scripts and normalizes l
   assert.equal(speechText('😀😀'), '');
 });
 
+test('speech text spells numbers so the voice pronounces them in Spanish', () => {
+  assert.equal(speechText('5'), 'cinco');
+  assert.equal(speechText('Tengo 5 puntos'), 'Tengo cinco puntos');
+  assert.equal(speechText('0'), 'cero');
+  assert.equal(speechText('16'), 'dieciséis');
+  assert.equal(speechText('21'), 'veintiuno');
+  assert.equal(speechText('30'), 'treinta');
+  assert.equal(speechText('100'), 'cien');
+  assert.equal(speechText('101'), 'ciento uno');
+  assert.equal(speechText('1000'), 'mil');
+  assert.equal(speechText('1500'), 'mil quinientos');
+  assert.equal(speechText('1.500'), 'mil quinientos');
+  assert.equal(speechText('21000'), 'veintiún mil');
+  assert.equal(speechText('31000'), 'treinta y un mil');
+  assert.equal(speechText('1000000'), 'un millón');
+  assert.equal(speechText('1.500.000'), 'un millón quinientos mil');
+  assert.equal(speechText('1000000000'), 'mil millones');
+  assert.equal(speechText('3,5'), 'tres coma cinco');
+  assert.equal(speechText('3.5'), 'tres coma cinco');
+  assert.equal(speechText('50%'), 'cincuenta por ciento');
+  assert.equal(speechText('007'), 'cero cero siete');
+  assert.equal(speechText('7351234567890123456'), 'siete tres cinco uno dos tres cuatro cinco seis siete ocho nueve cero uno dos tres cuatro cinco seis');
+  assert.equal(speechText('Ana recibió 10 puntos. Tiene 1500.'), 'Ana recibió diez puntos. Tiene mil quinientos.');
+  assert.equal(speechText('user5'), 'user5');
+});
+
 test('enqueue and preview synthesize the cleaned text only', t => {
   const { module, settings } = fixture(t); module.paused = true;
   settings.save({ ...defaults, Cooldown: 0, ReadAll: true });

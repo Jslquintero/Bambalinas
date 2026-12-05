@@ -3,6 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { validateSettings } from '../settings.js';
 import { TTSResources } from './tts-resources.js';
+import { numbersToSpanishWords } from '../../shared/spanish-numbers.js';
 
 const blockedKey = value => String(value).toLowerCase().replace(/ñ/g, '\u0000').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -19,6 +20,7 @@ export function speechText(value) {
   text = text.replace(leadingMentions, '');
   text = text.replace(mentionSign, '');
   text = text.replace(unpronounceable, ' ');
+  text = numbersToSpanishWords(text).replace(/\s*%/g, ' por ciento');
   text = text.replace(laughter, (_match, _h, vowel) => (`j${vowel}`).repeat(3).toLowerCase());
   text = text.replace(stretched, '$1$1');
   return text.replace(/\s+/g, ' ').replace(/^[,;:]+/, '').replace(/\s+([,.;:!?])/g, '$1').trim();
