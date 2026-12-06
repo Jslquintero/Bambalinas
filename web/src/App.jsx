@@ -29,6 +29,7 @@ import { guideFor } from './lib/module-guides';
 import { ToastRegion } from './components/toast';
 import { ProfilePicker } from './components/profile-picker';
 import { StudioProfileContext } from './hooks/use-studio-profile';
+import { availableModules, hiddenWithoutTikTok, normalizePlatforms } from './lib/platform-scope';
 
 // Oculta la Tarjeta de rango del menú y de «Salidas del directo» hasta contar
 // con una API key oficial de Riot. Cambia a true para volver a mostrarla.
@@ -90,15 +91,24 @@ export default function App(){
  useEffect(()=>{document.documentElement.scrollTop=0;document.body.scrollTop=0;},[view]);
  const go=id=>{setView(id);setMenu(false);}; const open=async id=>{go(id);if(id!=='tts')await api('start',{tool:id});};
  const t=state?.tts;
+ const platforms = normalizePlatforms(state?.settings?.Platforms);
+ const platformKey = platforms.join(',');
+ const visibleWidgets = availableModules(widgets, platforms);
+ const visibleNavigationGroups = availableModules(navigationGroups, platforms);
+ useEffect(() => {
+   if (!view || platforms.includes('tiktok') || !hiddenWithoutTikTok.has(view)) return;
+   notice('Esa herramienta requiere TikTok. Te llevamos a Vista general.', { type: 'info' });
+   setView('home', { replace: true });
+ }, [view, platformKey, setView, notice]);
  const tourModule = view?.startsWith('layout:') ? 'layout' : (guideFor(view) ? view : null);
  return <div className="app-shell" ref={appShell}><aside className={menu?'sidebar mobile-open':'sidebar'}><a className="brand" href="/" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('home');}}} aria-label="Stream Buddy inicio"><span className="brand-mark"><AudioLines/></span><span>stream<span className="brand-light"> buddy</span><small>CENTRO DE DIRECTO</small></span></a>
  {state?.profiles ? <ProfilePicker key={profileId} profiles={state.profiles} online={online} connected={Boolean(t?.connected || t?.connecting)} api={api} notice={notice} dialogRoot={appShell}/>
    : <div className="workspace"><span className="avatar">SB</span><span>Mi espacio de trabajo<small>Personal · Local</small></span><Badge>LOCAL</Badge></div>}
- <SidebarNavigation view={view} go={go}/><div className="sidebar-bottom"><UpdateCard notice={notice}/><span className="sidebar-foot"><CircleHelp size={16}/> Stream Buddy <small>v{__APP_VERSION__}</small></span></div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
+ <SidebarNavigation groups={visibleNavigationGroups} view={view} go={go}/><div className="sidebar-bottom"><UpdateCard notice={notice}/><span className="sidebar-foot"><CircleHelp size={16}/> Stream Buddy <small>v{__APP_VERSION__}</small></span></div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
  <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><div className="topbar-actions"><NetworkAccess state={state} online={online} api={api} notice={notice}/><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice}/></div></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
  <OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
- {view==='home'&&<Home widgets={widgets} state={state} online={online} open={open} notice={notice}/>}
+ {view==='home'&&<Home widgets={visibleWidgets} state={state} online={online} open={open} notice={notice}/>}
  <div hidden={view!=='tts'}>{state?<VoiceStudio state={state} api={api} notice={notice} online={online}/>:<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='layout'}>{state&&<LayoutStudio tool={state.tools.layout} api={api} notice={notice} open={go}/>}</div>
   <div hidden={view!=='introOutro'}>{state?.tools.introOutro?<IntroOutroStudio tool={state.tools.introOutro} api={api} notice={notice} online={online}/>:view==='introOutro'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar Intro y Outro.':'Conectando con tu estudio…'}</Card>}</div>
@@ -168,14 +178,14 @@ function writeCollapsedGroups(groups) {
   }
 }
 
-function SidebarNavigation({ view, go }) {
+function SidebarNavigation({ groups, view, go }) {
   const [collapsed, setCollapsed] = useState(readCollapsedGroups);
   const previousView = useRef(view);
 
   useEffect(() => {
     if (previousView.current === view) return;
     previousView.current = view;
-    const open = navigationGroups.flatMap(group => {
+    const open = groups.flatMap(group => {
       const topLevel = group.items.some(item =>
         item.id === view || (item.id === 'layout' && view?.startsWith('layout:')));
       if (topLevel) return [group.id];
@@ -190,7 +200,7 @@ function SidebarNavigation({ view, go }) {
       writeCollapsedGroups(next);
       return next;
     });
-  }, [view]);
+  }, [view, groups]);
 
   function toggleGroup(id) {
     setCollapsed(current => {
@@ -212,7 +222,7 @@ function SidebarNavigation({ view, go }) {
   };
 
   return <nav aria-label="Menú principal">
-    {navigationGroups.map(group => <section className="nav-category" key={group.id} aria-labelledby={`nav-${group.id}`}>
+    {groups.map(group => <section className="nav-category" key={group.id} aria-labelledby={`nav-${group.id}`}>
       <h2 className="nav-label" id={`nav-${group.id}`}>
         <button type="button" className="nav-category-toggle" aria-expanded={!collapsed.has(group.id)}
           aria-controls={`nav-${group.id}-items`} onClick={() => toggleGroup(group.id)}>

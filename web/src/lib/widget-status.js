@@ -1,4 +1,5 @@
-const needsTikTok = new Set(['notifications', 'activity', 'likes', 'gifters', 'points', 'auction', 'wheel', 'commands']);
+import { tiktokEventModules } from './platform-scope.js';
+
 const statusText = { idle: 'Sin iniciar', live: 'En vivo', ended: 'Cerrada' };
 
 export function formatNumber(value) {
@@ -50,7 +51,7 @@ export function widgetStatus({ id, tool, state, online }) {
     return { label: 'Sin conectar', tone: 'warn' };
   }
 
-  if (needsTikTok.has(id) && !state?.tts?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (tiktokEventModules.has(id) && !state?.tts?.connected) return { label: 'Sin conectar', tone: 'warn' };
 
   if (id === 'wheel') {
     if (!tool.config?.items?.length) return { label: 'Sin desafíos', tone: 'warn' };

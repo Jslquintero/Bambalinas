@@ -134,4 +134,38 @@ test('el top bar permite TikTok, Twitch o ambas plataformas y guarda el Client I
   assert.match(doc.querySelector('.toast-warning').textContent, /al menos una plataforma/);
   await pause();
   assert.equal(requests.filter(request => request.action === 'stream/save').length, before);
+
+  const sidebarText = () => doc.querySelector('.sidebar nav').textContent;
+  assert.doesNotMatch(sidebarText(), /Quién da más|Quién envía más|Subasta con regalos|Puntos del canal|Rueda de desafíos|Comandos de chat|Actividad del directo|Clasificaciones/);
+  assert.match(sidebarText(), /Vista general/);
+  assert.match(sidebarText(), /Chat en voz alta/);
+  assert.match(sidebarText(), /Editor de escenas/);
+  assert.match(sidebarText(), /Intro y Outro/);
+  assert.match(sidebarText(), /Cola de anuncios/);
+  assert.match(sidebarText(), /Anuncios rotativos/);
+  assert.match(sidebarText(), /Alertas del directo/);
+  assert.match(sidebarText(), /Mostrar redes sociales/);
+  assert.match(sidebarText(), /Canción actual/);
+
+  const homeTitles = () => [...doc.querySelectorAll('.home-widget-open')].map(button => button.textContent.trim());
+  assert.deepEqual(homeTitles(), ['Editor de escenas', 'Intro y Outro', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Mostrar redes sociales', 'Canción actual']);
+
+  option('TikTok').click();
+  await until(() => requests.some(request => request.action === 'stream/save' && request.body.Platforms?.includes('tiktok')));
+  state.settings = { ...state.settings, Platforms: ['tiktok'] };
+  state.twitch = { ...state.twitch, platforms: ['tiktok'] };
+  publish(state);
+  await until(() => sidebarText().includes('Quién da más «Me gusta»'));
+
+  const likesNav = [...doc.querySelectorAll('.sidebar .nav-item')].find(button => button.textContent.trim() === 'Quién da más «Me gusta»');
+  assert.ok(likesNav);
+  likesNav.click();
+  await until(() => window.location.pathname === '/likes');
+
+  state.settings = { ...state.settings, Platforms: ['twitch'] };
+  state.twitch = { ...state.twitch, platforms: ['twitch'] };
+  publish(state);
+  await until(() => window.location.pathname === '/' && doc.querySelector('.toast-info'));
+  assert.match(doc.querySelector('.toast-info').textContent, /requiere TikTok/);
+  assert.equal(doc.querySelector('.nav-item.active').textContent, 'Vista general');
 });

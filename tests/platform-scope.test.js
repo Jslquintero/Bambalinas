@@ -1,0 +1,82 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { availableModules, hiddenWithoutTikTok, normalizePlatforms, tiktokEventModules } from '../web/src/lib/platform-scope.js';
+
+test('normaliza las plataformas activas con TikTok por defecto', () => {
+  assert.deepEqual(normalizePlatforms(['tiktok']), ['tiktok']);
+  assert.deepEqual(normalizePlatforms(['twitch']), ['twitch']);
+  assert.deepEqual(normalizePlatforms(['twitch', 'tiktok']), ['tiktok', 'twitch']);
+  assert.deepEqual(normalizePlatforms(['Twitch', 'TIKTOK']), ['tiktok', 'twitch']);
+  assert.deepEqual(normalizePlatforms([]), ['tiktok']);
+  assert.deepEqual(normalizePlatforms(['otra']), ['tiktok']);
+  assert.deepEqual(normalizePlatforms(null), ['tiktok']);
+});
+
+test('distingue los módulos de eventos de TikTok de los que se ocultan con Twitch', () => {
+  assert.deepEqual([...tiktokEventModules].sort(), [
+    'activity',
+    'auction',
+    'commands',
+    'gifters',
+    'likes',
+    'notifications',
+    'points',
+    'wheel',
+  ]);
+  assert.deepEqual([...hiddenWithoutTikTok].sort(), [
+    'activity',
+    'auction',
+    'commands',
+    'gifters',
+    'likes',
+    'points',
+    'wheel',
+  ]);
+  assert.equal(hiddenWithoutTikTok.has('notifications'), false);
+  assert.equal(hiddenWithoutTikTok.has('tts'), false);
+  assert.equal(hiddenWithoutTikTok.has('ads'), false);
+});
+
+test('con TikTok o ambas plataformas conserva toda la navegación', () => {
+  const groups = [
+    { id: 'general', title: 'General', items: [{ id: 'home', title: 'Vista general' }, { id: 'tts', title: 'Chat en voz alta' }] },
+    { id: 'widgets', title: 'Herramientas del directo', items: [
+      { id: 'notifications', title: 'Alertas del directo' },
+      { id: 'ads', title: 'Cola de anuncios' },
+      { id: 'rankings', title: 'Clasificaciones', items: [{ id: 'likes', title: 'Top likes' }, { id: 'gifters', title: 'Top gifters' }] },
+    ] },
+  ];
+  const tiktok = availableModules(groups, ['tiktok']);
+  const both = availableModules(groups, ['tiktok', 'twitch']);
+
+  assert.deepEqual(tiktok, groups);
+  assert.deepEqual(both, groups);
+});
+
+test('con solo Twitch oculta los módulos de TikTok y los grupos que quedan vacíos', () => {
+  const groups = [
+    { id: 'general', title: 'General', items: [{ id: 'home', title: 'Vista general' }, { id: 'tts', title: 'Chat en voz alta' }] },
+    { id: 'widgets', title: 'Herramientas del directo', items: [
+      { id: 'notifications', title: 'Alertas del directo' },
+      { id: 'ads', title: 'Cola de anuncios' },
+      { id: 'publicidad', title: 'Publicidad', items: [{ id: 'ads', title: 'Cola de anuncios' }, { id: 'banners', title: 'Anuncios rotativos' }] },
+      { id: 'rankings', title: 'Clasificaciones', items: [{ id: 'likes', title: 'Top likes' }, { id: 'gifters', title: 'Top gifters' }] },
+    ] },
+  ];
+
+  assert.deepEqual(availableModules(groups, ['twitch']), [
+    { id: 'general', title: 'General', items: [{ id: 'home', title: 'Vista general' }, { id: 'tts', title: 'Chat en voz alta' }] },
+    { id: 'widgets', title: 'Herramientas del directo', items: [
+      { id: 'notifications', title: 'Alertas del directo' },
+      { id: 'ads', title: 'Cola de anuncios' },
+      { id: 'publicidad', title: 'Publicidad', items: [{ id: 'ads', title: 'Cola de anuncios' }, { id: 'banners', title: 'Anuncios rotativos' }] },
+    ] },
+  ]);
+  assert.deepEqual(groups[1].items.map(item => item.id), ['notifications', 'ads', 'publicidad', 'rankings'], 'no muta la navegación original');
+});
+
+test('una lista plana de widgets aplica el mismo filtro', () => {
+  const widgets = [{ id: 'layout' }, { id: 'notifications' }, { id: 'likes' }, { id: 'spotify' }];
+  assert.deepEqual(availableModules(widgets, ['twitch']).map(item => item.id), ['layout', 'notifications', 'spotify']);
+  assert.deepEqual(availableModules(widgets, ['tiktok']).map(item => item.id), ['layout', 'notifications', 'likes', 'spotify']);
+});
