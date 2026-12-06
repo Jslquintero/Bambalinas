@@ -714,9 +714,9 @@ test('Wheel route edits the command, adds challenges, spins and saves the exampl
   await until(()=>requests.some(r=>r.url==='/api/wheel/save'&&r.body.previewInOutput===true));
 });
 
-test('Super Fan editor restores older pending settings and sends a customized preview', async t => {
+test('the subscription editor restores older pending settings and sends a customized preview', async t => {
   const {window,requests,publish}=await mount(t,'/notifications');
-  const legacy=structuredClone(defaultNotifications);delete legacy.events.superfan;
+  const legacy=structuredClone(defaultNotifications);
   legacy.events.follow.title='Mi saludo pendiente';
   window.localStorage.setItem('live-studio.notifications.pending.v1',JSON.stringify({config:legacy}));
   publish({token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},notifications:{config:structuredClone(defaultNotifications),queued:0,current:null}}});
@@ -731,9 +731,23 @@ test('Super Fan editor restores older pending settings and sends a customized pr
   Array.from(window.document.querySelectorAll('button')).find(b=>b.textContent==='Enviar prueba al directo').click();
   await until(()=>requests.some(r=>r.url==='/api/notifications/test'));
   const preview=requests.find(r=>r.url==='/api/notifications/test').body;
-  assert.equal(preview.type,'superfan');assert.equal(preview.config.events.superfan.title,'Bienvenido {usuario}');
+  assert.equal(preview.type,'sub');assert.equal(preview.config.events.sub.copy.tiktok.title,'Bienvenido {usuario}');
   await until(()=>requests.some(r=>r.url==='/api/notifications/save'));
   assert.equal(requests.find(r=>r.url==='/api/notifications/save').body.events.follow.title,'Mi saludo pendiente');
+});
+test('shared alert platform switches can turn a source off', async t => {
+  const { window, requests, publish } = await mount(t, '/notifications');
+  const state = {
+    token: 'test', settings: { ...defaults, Platforms: ['tiktok', 'twitch'] },
+    tts: { resources: {}, queued: 0 }, events: [],
+    tools: { layout: {}, ads: {}, notifications: { config: structuredClone(defaultNotifications), queued: 0, current: null } },
+  };
+  publish(state);
+  await until(() => window.document.querySelector('.notification-source-toggles'));
+  const label = [...window.document.querySelectorAll('.notification-source-toggles label')].find(element => element.textContent === 'Avisar en Twitch');
+  assert.ok(label);
+  window.document.getElementById(label.htmlFor).click();
+  await until(() => requests.some(request => request.url === '/api/notifications/save' && request.body.events.follow.sources.length === 1 && request.body.events.follow.sources[0] === 'tiktok'));
 });
 async function until(check,attempts=80) { for(let i=0;i<attempts;i++){if(check())return;await pause();}assert.ok(check()); }
 async function mount(t, route) {
@@ -761,7 +775,7 @@ test('the alert editor opens a live server from an older version without the new
   for(const type of ['join','sub','chest'])delete legacy.events[type];
   publish({token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},notifications:{config:legacy,queued:0,current:null}}});
   await until(()=>window.document.querySelector('.notification-types'));
-  assert.deepEqual([...window.document.querySelectorAll('.notification-types button')].map(button=>button.textContent),['Nuevo seguidor','Regalo','Compartido','Super Fan','Nueva entrada','Suscripción','Cofre']);
+  assert.deepEqual([...window.document.querySelectorAll('.notification-types button')].map(button=>button.textContent),['Nuevo seguidor','Regalo','Compartido','Super Fan','Nueva entrada','Cofre']);
   assert.equal(window.document.querySelector('.notification-banner strong').textContent,'¡Gracias por seguirme!');
 });
 test('notification editor preserves drafts, saves configuration and sends explicit previews',async t=>{

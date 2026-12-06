@@ -1,6 +1,17 @@
 import { validateTextEffect } from '../../shared/text-effects.js';
 
-export const eventNames = { follow: 'Nuevo seguidor', gift: 'Regalo', share: 'Compartido', superfan: 'Super Fan', join: 'Nueva entrada', sub: 'Suscripción', chest: 'Cofre' };
+export const platformNames = { tiktok: 'TikTok', twitch: 'Twitch' };
+// Cada alerta declara de qué plataformas puede recibir eventos. Las alertas
+// compartidas usan el mismo diseño y su texto puede variar por plataforma.
+export const eventNames = { follow: 'Nuevo seguidor', gift: 'Regalo', share: 'Compartido', sub: 'Suscripción', join: 'Nueva entrada', chest: 'Cofre' };
+export const eventPlatforms = {
+  follow: ['tiktok', 'twitch'],
+  gift: ['tiktok', 'twitch'],
+  share: ['tiktok'],
+  sub: ['tiktok', 'twitch'],
+  join: ['tiktok'],
+  chest: ['tiktok'],
+};
 export const notificationAnimations = { none:'Sin animación', slide:'Deslizar desde abajo', 'slide-down':'Deslizar desde arriba', 'slide-left':'Entrar desde la izquierda', 'slide-right':'Entrar desde la derecha', fade:'Desvanecer', zoom:'Zoom', bounce:'Rebote', flip:'Giro', roll:'Rodar', pop:'Aparecer con impulso' };
 const localMedia = {
   image: /^\/notification-assets\/[a-f0-9]{64}\.(png|gif|jpg|webp)$/,
@@ -15,20 +26,21 @@ export const defaultAlertAudio = {
   follow: { audio: '/notification-assets/c1a22ef5e341bc139316ac93a7d8d610cb2ea08ec4bdd959325765247e71e20e.wav', audioName: 'alerta_1_nuevo_seguidor.wav', audioDuration: 1.05 },
   gift: { audio: '/notification-assets/e7e58d5855eec4ed9a9e8f01365b66ae125141f6cd61694185c42ccf1af7d665.wav', audioName: 'alerta_2_regalo.wav', audioDuration: 1.6 },
   share: { audio: '/notification-assets/3fe0f002e2b5bedec2126992e3ac0ca6b544d74ea128575ae7be24c75ee7322c.wav', audioName: 'alerta_3_compartido.wav', audioDuration: 0.7 },
+  sub: { audio: '/notification-assets/f070af15503dff5771fb5f99e1ecc6f0088039007642de50c997877802c6ebd6.wav', audioName: 'alerta_4_super_fan.wav', audioDuration: 2 },
+  // Sonido histórico de Super Fan: se conserva para migrar configuraciones v2.
   superfan: { audio: '/notification-assets/f070af15503dff5771fb5f99e1ecc6f0088039007642de50c997877802c6ebd6.wav', audioName: 'alerta_4_super_fan.wav', audioDuration: 2 },
 };
 export const defaultNotifications = {
   ...designExtras,
-  schemaVersion: 2, enabled: true, duration: 6, position: 'top-center', animation: 'slide',
+  schemaVersion: 3, enabled: true, duration: 6, position: 'top-center', animation: 'slide',
   background: '#191a1e', color: '#ffffff', accent: '#b9f678', fontSize: 28, radius: 18,
   events: {
-    superfan: { enabled: true, title: '¡Nuevo Super Fan!', message: '¡Gracias, {usuario}, por convertirte en Super Fan!' },
-    follow: { enabled: true, title: '¡Gracias por seguirme!', message: '{usuario} se une a la comunidad.' },
-    gift: { enabled: true, title: '¡Gracias por tu regalo!', message: '{usuario} envió {cantidad} × {regalo}.' },
-    share: { enabled: true, title: '¡Gracias por compartir!', message: '{usuario} compartió el directo.' },
-    join: { enabled: false, title: '¡Bienvenido al directo!', message: '{usuario} acaba de entrar.' },
-    sub: { enabled: false, title: '¡Nueva suscripción!', message: '{usuario} se suscribió al canal.' },
-    chest: { enabled: false, title: '¡Cofre en el directo!', message: '{usuario} abrió un cofre.' },
+    follow: { enabled: true, title: '¡Gracias por seguirme!', message: '{usuario} se une a la comunidad.', sources: ['tiktok', 'twitch'], copy: null },
+    gift: { enabled: true, title: '¡Gracias por tu regalo!', message: '{usuario} envió {cantidad} × {regalo}.', sources: ['tiktok', 'twitch'], copy: { twitch: { title: '¡Gracias por los bits!', message: '{usuario} envió {bits} bits.' } }, minBits: 0 },
+    share: { enabled: true, title: '¡Gracias por compartir!', message: '{usuario} compartió el directo.', sources: ['tiktok'], copy: null },
+    sub: { enabled: true, title: '¡Nueva suscripción!', message: '{usuario} se suscribió al canal.', sources: ['tiktok', 'twitch'], copy: { tiktok: { title: '¡Nuevo Super Fan!', message: '¡Gracias, {usuario}, por convertirte en Super Fan!' } } },
+    join: { enabled: false, title: '¡Bienvenido al directo!', message: '{usuario} acaba de entrar.', sources: ['tiktok'], copy: null },
+    chest: { enabled: false, title: '¡Cofre en el directo!', message: '{usuario} abrió un cofre.', sources: ['tiktok'], copy: null },
   },
 };
 for (const [type,event] of Object.entries(defaultNotifications.events)) { event.image = ''; event.appearance = null; event.volume = 80; event.imageName = ''; event.audioStart = 0; event.audioEnd = 0; Object.assign(event, defaultAlertAudio[type] || { audio: '', audioName: '', audioDuration: 0 }); }
@@ -37,12 +49,56 @@ export function notificationDesign(config, type) {
   const merged = { ...designExtras, ...config, ...config.events?.[type]?.appearance };
   return Object.fromEntries([...Object.keys(designExtras),'duration','position','animation','background','color','accent','fontSize','radius'].map(key => [key,merged[key]]));
 }
+// Devuelve el texto que se usa para una plataforma concreta. Si la alerta no
+// define un texto propio para esa plataforma, se usa el texto común.
+export function notificationCopy(event, platform) {
+  const copy = platform && event?.copy?.[platform];
+  return { title: copy?.title ?? event?.title ?? '', message: copy?.message ?? event?.message ?? '' };
+}
+function normalizeSources(type, sources) {
+  const allowed = eventPlatforms[type];
+  if (sources == null) return [...allowed];
+  if (!Array.isArray(sources) || !sources.length || new Set(sources).size !== sources.length || sources.some(platform => !allowed.includes(platform))) throw new Error('Plataformas de ' + eventNames[type] + ' inválidas');
+  return allowed.filter(platform => sources.includes(platform));
+}
+function normalizeCopy(type, value, sources) {
+  if (value == null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) throw new Error('Texto por plataforma inválido en ' + eventNames[type]);
+  const copy = {};
+  for (const [platform, text] of Object.entries(value)) {
+    if (!sources.includes(platform)) continue;
+    if (!text || typeof text.title !== 'string' || !text.title.trim() || text.title.length > 100 || typeof text.message !== 'string' || text.message.length > 300) throw new Error('Revisa el texto de ' + eventNames[type] + ' en ' + (platformNames[platform] || platform));
+    copy[platform] = { title: text.title, message: text.message };
+  }
+  return Object.keys(copy).length ? copy : null;
+}
+// Copia el texto del antiguo evento Super Fan como variante de TikTok de la
+// alerta unificada de suscripción.
+function migrateSuperfan(merged, value) {
+  const legacy = value?.events?.superfan;
+  if (!legacy) return;
+  const event = merged.events.sub;
+  const current = event.copy?.tiktok;
+  event.copy = {
+    ...(event.copy || {}),
+    tiktok: {
+      title: typeof legacy.title === 'string' && legacy.title.trim() ? legacy.title : current?.title || defaultNotifications.events.sub.copy.tiktok.title,
+      message: typeof legacy.message === 'string' ? legacy.message : current?.message || defaultNotifications.events.sub.copy.tiktok.message,
+    },
+  };
+  if (!event.image && legacy.image) { event.image = legacy.image; event.imageName = legacy.imageName || ''; }
+  // En v2 la suscripción no tenía sonido propio; el de Super Fan sí podía ser personalizado.
+  if (legacy.audio && !value?.events?.sub?.audio) { event.audio = legacy.audio; event.audioName = legacy.audioName || ''; event.audioDuration = legacy.audioDuration || 0; }
+  if (!event.video && legacy.video) { event.video = legacy.video; event.videoName = legacy.videoName || ''; }
+  if (event.appearance == null && legacy.appearance) event.appearance = { ...legacy.appearance };
+}
 export function migrateNotifications(value) {
   if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Configuración local inválida');
-  const previousVersion=Number(value.schemaVersion)||1,merged={...defaultNotifications,...value,schemaVersion:2,events:{}};
+  const previousVersion=Number(value.schemaVersion)||1,merged={...defaultNotifications,...value,schemaVersion:3,events:{}};
   for(const type of Object.keys(eventNames)){
     merged.events[type]={...defaultNotifications.events[type],...value?.events?.[type]};
     const event = merged.events[type];
+    event.sources = normalizeSources(type, event.sources);
     if(previousVersion<2&&!event.audio)Object.assign(event,defaultAlertAudio[type]);
     for (const kind of ['image', 'video']) {
       if (/^https?:\/\//i.test(event[kind])) {
@@ -51,12 +107,19 @@ export function migrateNotifications(value) {
       }
     }
     // Older configurations displayed the video when both visual assets were present.
-    if (merged.events[type].video) {
-      merged.events[type].image = '';
-      merged.events[type].imageName = '';
+    if (event.video) {
+      event.image = '';
+      event.imageName = '';
     }
-    if(merged.events[type].appearance)merged.events[type].appearance={...notificationDesign(merged),...merged.events[type].appearance};
+    if(event.appearance)event.appearance={...notificationDesign(merged,type),...event.appearance};
   }
+  if (previousVersion < 3) {
+    migrateSuperfan(merged, value);
+    // La antigua alerta Super Fan estaba activa por defecto y la suscripción
+    // desactivada; al unificarlas, la alerta sigue activa si cualquiera lo estaba.
+    if (value?.events?.superfan) merged.events.sub.enabled = Boolean(value.events.superfan.enabled || value.events.sub?.enabled);
+  }
+  if (merged.events.sub.copy) merged.events.sub.copy = normalizeCopy('sub', merged.events.sub.copy, merged.events.sub.sources);
   return validateNotifications(merged);
 }
 export function validateNotifications(value) {
@@ -64,11 +127,13 @@ export function validateNotifications(value) {
   const result = validateDesign(value);
   if (typeof value.enabled !== 'boolean') throw new Error('Estado de notificaciones inválido');
   result.enabled = value.enabled;
-  result.schemaVersion = 2;
+  result.schemaVersion = 3;
   result.events = {};
   for (const type of Object.keys(eventNames)) {
     const event = value.events?.[type];
     if (!event || typeof event.enabled !== 'boolean' || typeof event.title !== 'string' || !event.title.trim() || event.title.length > 100 || typeof event.message !== 'string' || event.message.length > 300) throw new Error('Revisa los textos de ' + eventNames[type]);
+    const sources = normalizeSources(type, event.sources);
+    const copy = normalizeCopy(type, event.copy, sources);
     const image = event.image ?? '';
     if (typeof image !== 'string' || (image && !isLocalNotificationAsset('image', image))) throw new Error('Imagen de alerta inválida');
     const audio = event.audio ?? '', volume = event.volume ?? 80;
@@ -82,7 +147,12 @@ export function validateNotifications(value) {
     if (audioEnd > 0 && audioEnd - audioStart > 30.001) throw new Error('Elige un fragmento de audio de hasta 30 segundos');
     const imageName = event.imageName ?? '', audioName = event.audioName ?? '';
     if ([imageName,audioName].some(name=>typeof name!=='string'||name.length>180)) throw new Error('Nombre de archivo inválido');
-    result.events[type] = { enabled: event.enabled, title: event.title, message: event.message, image, audio, volume, imageName, audioName, audioStart, audioEnd, audioDuration, appearance: event.appearance == null ? null : validateDesign(event.appearance) };
+    result.events[type] = { enabled: event.enabled, title: event.title, message: event.message, sources, copy, image, audio, volume, imageName, audioName, audioStart, audioEnd, audioDuration, appearance: event.appearance == null ? null : validateDesign(event.appearance) };
+    if (type === 'gift') {
+      const minBits = event.minBits ?? 0;
+      if (!Number.isInteger(minBits) || minBits < 0 || minBits > 1000000) throw new Error('El mínimo de bits debe estar entre 0 y 1000000');
+      result.events[type].minBits = minBits;
+    }
     const video=event.video??'',videoName=event.videoName??'',videoStart=event.videoStart??0,videoEnd=event.videoEnd??6,videoDuration=event.videoDuration??6,videoMuted=event.videoMuted??true;
     if(typeof video!=='string'||(video&&!isLocalNotificationAsset('video', video)))throw new Error('Video inválido');
     if (video && image) throw new Error('Elige una imagen o un video para ' + eventNames[type]);
@@ -116,7 +186,14 @@ function validateDesign(input) {
   return result;
 }
 export function notificationText(template, data = {}) {
-  const values = { usuario: String(data.user || 'Tu comunidad').slice(0,80), regalo: String(data.gift || 'Rosa').slice(0,80), cantidad: String(data.count || 1).slice(0,8) };
-  return template.replace(/\{(usuario|regalo|cantidad)\}/g, (_, key) => values[key]);
+  const values = {
+    usuario: String(data.user || 'Tu comunidad').slice(0,80),
+    regalo: String(data.gift || 'Rosa').slice(0,80),
+    cantidad: String(data.count || 1).slice(0,8),
+    bits: String(data.bits ?? data.count ?? 0).slice(0,12),
+    tier: String(data.tier || 1).slice(0,4),
+    plataforma: platformNames[data.platform] || platformNames.tiktok,
+  };
+  return template.replace(/\{(usuario|regalo|cantidad|bits|tier|plataforma)\}/g, (_, key) => values[key]);
 }
 export const notificationOutputPath = '/?notifications-output=1#tiktok.studio';

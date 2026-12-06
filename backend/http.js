@@ -143,6 +143,11 @@ export function createDashboardServer(center, profiles) {
           res.writeHead(303, { Location: routes.spotify, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
           return res.end();
         }
+        if (url.pathname === '/api/twitch/callback') {
+          await center.twitch.callback(url.searchParams);
+          res.writeHead(303, { Location: routes.home, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+          return res.end();
+        }
         if (url.pathname.startsWith('/ad-videos/')) {
           const asset = center.tools.ads.asset(url.pathname.slice('/ad-videos/'.length));
           if (!asset) return json(res, 404, { error: 'Video no encontrado' });
@@ -321,7 +326,7 @@ export function createDashboardServer(center, profiles) {
       let result;
       try { result = await command; } finally { commands.delete(command); }
       if (!result) return json(res, 404, { error: 'No encontrado' });
-      json(res, 200, { ok: true, ...(['spotify/connect','ads/refresh-scenes','notifications/upload','notifications/fonts/install','activity/save','likes/save','likes/export','gifters/save','gifters/export','auction/save','auction/export','points/save','points/export','points/adjust','wheel/save','wheel/spin','wheel/clear','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename','introOutro/save','introOutro/create','introOutro/save-composition','introOutro/rename','introOutro/activate','introOutro/save-settings','introOutro/countdown','introOutro/mode'].includes(action)?result:{}), ...(action==='notifications/save'?{notificationRevision:activeCenter.notifications.state().revision}:{}), ...(action==='layout/save'?{layoutRevision:activeCenter.tools.layout.state().revision}:{}) });
+      json(res, 200, { ok: true, ...(['spotify/connect','twitch/connect','ads/refresh-scenes','notifications/upload','notifications/fonts/install','activity/save','likes/save','likes/export','gifters/save','gifters/export','auction/save','auction/export','points/save','points/export','points/adjust','wheel/save','wheel/spin','wheel/clear','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename','introOutro/save','introOutro/create','introOutro/save-composition','introOutro/rename','introOutro/activate','introOutro/save-settings','introOutro/countdown','introOutro/mode'].includes(action)?result:{}), ...(action==='notifications/save'?{notificationRevision:activeCenter.notifications.state().revision}:{}), ...(action==='layout/save'?{layoutRevision:activeCenter.tools.layout.state().revision}:{}) });
     } catch (error) {
       if (!res.headersSent) json(res, 400, { error: error.message });
       else res.end();

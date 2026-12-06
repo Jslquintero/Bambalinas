@@ -51,7 +51,8 @@ export function widgetStatus({ id, tool, state, online }) {
     return { label: 'Sin conectar', tone: 'warn' };
   }
 
-  if (tiktokEventModules.has(id) && !state?.tts?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id === 'notifications' && !state?.tts?.connected && !state?.twitch?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id !== 'notifications' && tiktokEventModules.has(id) && !state?.tts?.connected) return { label: 'Sin conectar', tone: 'warn' };
 
   if (id === 'wheel') {
     if (!tool.config?.items?.length) return { label: 'Sin desafíos', tone: 'warn' };

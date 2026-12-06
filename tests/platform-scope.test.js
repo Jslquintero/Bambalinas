@@ -19,7 +19,6 @@ test('distingue los módulos de eventos de TikTok de los que se ocultan con Twit
     'commands',
     'gifters',
     'likes',
-    'notifications',
     'points',
     'wheel',
   ]);

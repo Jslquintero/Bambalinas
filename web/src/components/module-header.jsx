@@ -21,9 +21,12 @@ const moduleMeta = {
   spotify: { icon: Music2, tone: 'mint', title: 'Música en directo' },
 };
 
-export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connected, statusText, actions, className = '' }) {
+export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connected, connections, statusText, actions, className = '' }) {
   const meta = moduleMeta[module] ?? {};
   const Icon = meta.icon;
+  const status = Array.isArray(connections)
+    ? connections.map(item => <Badge key={item.id} className={item.connected ? 'success' : ''}>{item.name} {item.connected ? 'conectado' : 'sin conectar'}</Badge>)
+    : connected !== undefined ? <Badge className={connected ? 'success' : ''}>{connected ? 'TikTok conectado' : 'TikTok sin conectar'}</Badge> : null;
   return <header className={['module-header', className].filter(Boolean).join(' ')} data-guide={guide}>
     <div className="module-header-title">
       {Icon && <span className={`module-header-icon is-${meta.tone}`} aria-hidden="true"><Icon size={22}/></span>}
@@ -31,8 +34,8 @@ export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connecte
         {eyebrow && <p className="module-header-eyebrow">{eyebrow}</p>}
         <h1 className="module-header-heading">{title ?? meta.title}</h1>
         {subtitle && <p className="module-header-subtitle">{subtitle}</p>}
-        {connected !== undefined && <div className="module-header-status">
-          <Badge className={connected ? 'success' : ''}>{connected ? 'TikTok conectado' : 'TikTok sin conectar'}</Badge>
+        {status && <div className="module-header-status">
+          {status}
           {statusText && <span className="module-header-status-text">{statusText}</span>}
         </div>}
       </div>

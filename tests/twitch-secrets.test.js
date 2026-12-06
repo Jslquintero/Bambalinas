@@ -52,3 +52,22 @@ test('legacy plaintext Twitch Client ID migrates to the protected file', t => {
   assert.equal(secrets.state().clientId, 'b'.repeat(30));
   assert.equal(fs.existsSync(path.join(dir, 'twitch-client.dpapi')), true);
 });
+
+test('Twitch session tokens are stored protected and cleared with the Client ID', t => {
+  const dir = scratch(t);
+  const secrets = new TwitchSecrets({ dataDir: dir, protection });
+  secrets.save('c'.repeat(30));
+  secrets.saveSession({ accessToken: 'secret-token', refreshToken: 'refresh-token', expiresAt: 123456, user: { id: '1', login: 'micanal' } });
+  assert.equal(secrets.sessionState().accessToken, 'secret-token');
+  const file = path.join(dir, 'twitch-session.dpapi');
+  assert.equal(fs.existsSync(file), true);
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /secret-token/);
+  const loaded = new TwitchSecrets({ dataDir: dir, protection });
+  assert.equal(loaded.sessionState().refreshToken, 'refresh-token');
+  loaded.clearSession();
+  assert.equal(loaded.sessionState(), null);
+  loaded.saveSession({ accessToken: 'again' });
+  loaded.save('');
+  assert.equal(loaded.sessionState(), null);
+  assert.equal(fs.existsSync(file), false);
+});

@@ -187,6 +187,37 @@ test('a new live room clears rankings configured to restart each stream', async 
   assert.equal(center.gifters.state().total,0);
   assert.equal(center.activity.state().total,0);
 });
+test('Twitch events feed alerts without mixing bits into TikTok rankings', async t => {
+  const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
+  const center = new Center({ root, dataDir, processes: new FakeProcesses(), legacyFile: path.join(dataDir, 'absent') });
+  t.after(async () => {
+    await center.close();
+    for (const name of fs.readdirSync(dataDir)) {
+      const target = path.join(dataDir, name);
+      if (fs.statSync(target).isDirectory()) fs.rmSync(target, { recursive: true });
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  center.onLiveEvent({ kind: 'follow', platform: 'twitch', user: 'Ana' });
+  assert.equal(center.notifications.state().current.type, 'follow');
+  assert.equal(center.notifications.state().current.platform, 'twitch');
+  center.onLiveEvent({ kind: 'gift', platform: 'twitch', user: 'Luis', gift: 'Bits', count: 250, bits: 250 });
+  assert.equal(center.notifications.state().queued, 1);
+  center.onLiveEvent({ kind: 'sub', platform: 'twitch', user: 'Sofía', subKind: 'subscribe' });
+  assert.equal(center.notifications.state().queued, 2);
+  assert.equal(center.gifters.state().total, 0, 'Los bits no se suman a los diamantes de TikTok');
+  assert.equal(center.activity.state().total, 0, 'Los eventos de Twitch solo alimentan alertas por ahora');
+  center.notifications.clear();
+  center.onLiveEvent({ kind: 'superfan', user: 'María' });
+  assert.equal(center.notifications.state().current.type, 'sub');
+  assert.match(center.notifications.state().current.message, /Super Fan/);
+  center.notifications.clear();
+  center.onLiveEvent({ kind: 'sub', user: 'Sofía', userId: 's1' });
+  assert.equal(center.notifications.state().current.type, 'sub');
+  center.onLiveEvent({ kind: 'superfan', user: 'Sofía', userId: 's1' });
+  assert.equal(center.notifications.state().queued, 0, 'La misma suscripción no se anuncia dos veces');
+});
 test('tool reuses external instances and never takes ownership of them', async () => {
   const processes = new FakeProcesses();
   const tool = new LocalToolModule({ id: 'test', name: 'Test', url: 'http://127.0.0.1:1', requiredFile: root, processes, changed() {}, log() {} });

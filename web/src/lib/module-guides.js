@@ -223,7 +223,7 @@ export const moduleGuides = {
         id: 'types',
         selector: '[data-guide="notifications-types"]',
         title: 'Tipo de alerta',
-        description: 'Elige entre seguidor, regalo, compartido, Super Fan, entrada, suscripción o cofre. Cada tipo guarda su propio texto, multimedia, sonido y diseño.',
+        description: 'Elige entre seguidor, regalo o bits, compartido, Super Fan o suscripción, entrada y cofre. Solo aparecen los tipos de tus plataformas activas y cada uno guarda su texto, multimedia, sonido y diseño.',
       },
       {
         id: 'editor',

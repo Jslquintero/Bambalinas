@@ -22,8 +22,10 @@ export class TwitchSecrets {
   constructor({ dataDir, protection = process.platform === 'win32' ? windowsProtection() : null }) {
     this.dataDir = dataDir;
     this.file = path.join(dataDir, 'twitch-client.dpapi');
+    this.sessionFile = path.join(dataDir, 'twitch-session.dpapi');
     this.protection = protection;
     this.clientId = '';
+    this.session = null;
     this.error = '';
     if (!this.protection) return;
     try {
@@ -31,6 +33,12 @@ export class TwitchSecrets {
       if (saved && typeof saved.clientId === 'string') this.clientId = saved.clientId;
     } catch (error) {
       if (error.code !== 'ENOENT') this.error = 'No se pudo abrir el Client ID de Twitch con este usuario de Windows. Vuelve a guardarlo.';
+    }
+    try {
+      const session = this.protection.open(fs.readFileSync(this.sessionFile));
+      if (session && typeof session === 'object' && typeof session.accessToken === 'string') this.session = session;
+    } catch (error) {
+      if (error.code !== 'ENOENT') this.session = null;
     }
   }
 
@@ -45,6 +53,7 @@ export class TwitchSecrets {
     if (!clientId) {
       fs.rmSync(this.file, { force: true });
       fs.rmSync(this.file + '.tmp', { force: true });
+      this.clearSession();
       this.clientId = '';
       this.error = '';
       return;
@@ -55,6 +64,28 @@ export class TwitchSecrets {
     fs.renameSync(this.file + '.tmp', this.file);
     this.clientId = clientId;
     this.error = '';
+  }
+
+  // La sesión de Twitch (token de usuario) se guarda cifrada aparte del Client
+  // ID. Nunca se expone en state(), solo la consume el servicio de Twitch.
+  sessionState() {
+    return this.session ? { ...this.session } : null;
+  }
+
+  saveSession(value) {
+    if (!this.protection) return;
+    const session = value && typeof value === 'object' ? { ...value } : null;
+    if (!session || typeof session.accessToken !== 'string' || !session.accessToken) return this.clearSession();
+    fs.mkdirSync(this.dataDir, { recursive: true });
+    fs.writeFileSync(this.sessionFile + '.tmp', this.protection.protect(session), { mode: 0o600 });
+    fs.renameSync(this.sessionFile + '.tmp', this.sessionFile);
+    this.session = session;
+  }
+
+  clearSession() {
+    fs.rmSync(this.sessionFile, { force: true });
+    fs.rmSync(this.sessionFile + '.tmp', { force: true });
+    this.session = null;
   }
 
   // Devuelve true si el archivo de ajustes todavía contiene un Client ID en claro.

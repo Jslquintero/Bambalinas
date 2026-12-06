@@ -73,7 +73,7 @@ test('el top bar permite TikTok, Twitch o ambas plataformas y guarda el Client I
   assert.match(alert.textContent, /Application Integration/);
   assert.match(alert.textContent, /Tipo de cliente/);
   assert.match(alert.textContent, /Público/);
-  assert.match(alert.querySelector('.stream-alert-code').textContent, /localhost:17900\/api\/twitch\/callback/);
+  assert.match(alert.querySelector('.stream-alert-code').textContent, /127\.0\.0\.1:17900\/api\/twitch\/callback/);
   assert.match(alert.textContent, /cifrado en este equipo/);
   assert.ok(doc.querySelector('.stream-alert-footer a[href="https://dev.twitch.tv/console/apps"]'));
 

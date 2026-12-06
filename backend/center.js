@@ -27,13 +27,16 @@ import { createRiotModule } from '../modules/riot/index.js';
 export class Center extends EventEmitter {
   constructor({ root, dataDir = path.join(root, 'data'), processes, tools, legacyFile = path.resolve(root, '..', 'tts', 'settings.json'), desktop } = {}) {
     super(); this.root = root; this.events = []; this.closing = false;
+    // TikTok puede anunciar la misma suscripción como `sub` y `superfan`; se
+    // evita mostrar dos alertas idénticas para el mismo usuario.
+    this.membershipAlerts = new Map();
     this.twitchSecrets = new TwitchSecrets({ dataDir });
     let legacyTwitch = false;
     try { legacyTwitch = this.twitchSecrets.migrateFromSettings(path.join(dataDir, 'tts.json')); }
     catch (error) { this.log(error.message); }
     this.settings = new SettingsStore(dataDir, legacyFile, desktop ? 'PocketTTS' : 'Windows');
     if (legacyTwitch) this.settings.save(this.settings.read());
-    this.twitch = new TwitchService({ settings: this.settings, secrets: this.twitchSecrets });
+    this.twitch = new TwitchService({ settings: this.settings, secrets: this.twitchSecrets, log: text => this.log(text), changed: () => this.changed() });
     this.processes = processes || new ProcessManager(text => this.log(text));
     const context = { root, dataDir, desktop, settings: this.settings, twitch: this.twitch, processes: this.processes, log: text => this.log(text), changed: () => this.changed() };
     this.notifications = createNotificationsModule(context);
@@ -60,15 +63,8 @@ export class Center extends EventEmitter {
       this.gifters.beginStream(room);
       this.points.beginStream(room);
       this.activity.beginStream(room);
-    }, onLiveEvent: event => {
-      if (event.kind === 'viewers') { this.activity.viewers(event); return; }
-      const owner = this.settings.read().Username;
-      this.activity.receive(event);
-      this.points.receive(event, owner);
-      if (event.kind === 'like') this.likes.receive(event, owner);
-      else if (event.kind === 'gift') { this.gifters.receive(event, owner); this.auction.receive(event, owner); this.notifications.enqueue(event.kind, event); }
-      else if (['follow', 'share', 'superfan', 'join', 'sub', 'chest'].includes(event.kind)) this.notifications.enqueue(event.kind, event);
-    } });
+    }, onLiveEvent: event => this.onLiveEvent(event) });
+    this.twitch.onEvent(event => this.onLiveEvent(event));
     this.riot = createRiotModule(context);
     this.introOutro = createIntroOutroModule(context);
     this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, activity: this.activity, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
@@ -77,6 +73,35 @@ export class Center extends EventEmitter {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
     if (this.events.length > 80) this.events.shift();
     this.changed();
+  }
+  // Los eventos de Twitch llegan ya normalizados (follow, sub, gift). Por ahora
+  // alimentan solo las alertas para no mezclar bits con diamantes en los
+  // rankings de TikTok; el resto de módulos se conectarán más adelante.
+  onLiveEvent(event) {
+    if (!event || typeof event !== 'object') return;
+    const platform = event.platform === 'twitch' ? 'twitch' : 'tiktok';
+    const normalized = { ...event, platform };
+    const alertType = event.kind === 'superfan' ? 'sub' : event.kind;
+    if (event.kind === 'viewers') { if (platform === 'tiktok') this.activity.viewers(event); return; }
+    if (platform === 'twitch') {
+      if (['follow', 'sub', 'gift'].includes(event.kind)) this.notifications.enqueue(alertType, normalized);
+      return;
+    }
+    const owner = this.settings.read().Username;
+    this.activity.receive(event);
+    this.points.receive(event, owner);
+    if (event.kind === 'like') this.likes.receive(event, owner);
+    else if (event.kind === 'gift') { this.gifters.receive(event, owner); this.auction.receive(event, owner); this.notifications.enqueue(event.kind, normalized); }
+    else if (['follow', 'share', 'superfan', 'join', 'sub', 'chest'].includes(event.kind)) {
+      if (alertType === 'sub') {
+        const key = String(event.userId || event.user || '');
+        const now = Date.now(), last = this.membershipAlerts.get(key) || 0;
+        if (key && now - last < 10000) return;
+        if (key) this.membershipAlerts.set(key, now);
+        if (this.membershipAlerts.size > 2000) for (const [id, time] of this.membershipAlerts) if (now - time > 60000) this.membershipAlerts.delete(id);
+      }
+      this.notifications.enqueue(alertType, normalized);
+    }
   }
   changed() { if (!this.closing) this.emit('state'); }
   snapshot() {
@@ -147,7 +172,7 @@ export class Center extends EventEmitter {
       case 'activity/clear': this.activity.clear(); break;
       case 'activity/reset': this.activity.reset(); break;
       case 'notifications/test':
-        if (!this.notifications.enqueue(body.type, { user: 'Usuario de prueba', gift: 'Rosa', count: 3 }, body.config)) throw new Error('Activa esta notificación o libera espacio en la cola');
+        if (!this.notifications.enqueue(body.type, { user: 'Usuario de prueba', gift: 'Rosa', count: 3, bits: 100, tier: 1, platform: body.platform }, body.config)) throw new Error('Activa esta notificación o libera espacio en la cola');
         break;
       case 'notifications/clear': this.notifications.clear(); break;
       case 'notifications/skip': this.notifications.skip(); break;
@@ -175,10 +200,16 @@ export class Center extends EventEmitter {
         const clientId = body && Object.hasOwn(body, 'TwitchClientId') ? String(body.TwitchClientId).trim() : null;
         if (clientId && !isValidTwitchClientId(clientId)) throw new Error('El Client ID de Twitch no es válido');
         this.settings.save(next);
-        if (clientId !== null) this.twitchSecrets.save(clientId);
+        if (clientId !== null) {
+          const changed = clientId !== this.twitchSecrets.state().clientId;
+          this.twitchSecrets.save(clientId);
+          if (changed) this.twitch.disconnect();
+        }
         this.log('Plataforma del directo guardada');
         break;
       }
+      case 'twitch/connect': return this.twitch.connect(origin);
+      case 'twitch/disconnect': this.twitch.disconnect(); break;
       case 'tts/preview': this.tts.preview(body.text, body.settings); break;
       case 'tts/remove': this.tts.remove(body.id); break;
       case 'tts/clear': this.tts.queue.length = 0; break;
@@ -209,6 +240,7 @@ export class Center extends EventEmitter {
   }
   async close() {
     this.closing = true;
+    this.twitch.close();
     await this.tools.ads?.stop?.().catch(error => this.log(error.message));
     this.riot.close();
     this.spotify.close();

@@ -1,11 +1,65 @@
-// Servicio común para que los módulos consulten la configuración y el estado
-// de Twitch sin acoplarse al almacén seguro ni a los ajustes internos.
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+
+const tokenUrl = 'https://id.twitch.tv/oauth2/token';
+const authorizeUrl = 'https://id.twitch.tv/oauth2/authorize';
+const helixUrl = 'https://api.twitch.tv/helix';
+const eventSubUrl = 'wss://eventsub.wss.twitch.tv/ws';
+const scopes = ['moderator:read:followers', 'channel:read:subscriptions', 'bits:read'];
+const subscriptions = [
+  ['channel.follow', 2],
+  ['channel.subscribe', 1],
+  ['channel.subscription.gift', 1],
+  ['channel.subscription.message', 1],
+  ['channel.cheer', 1],
+];
+
+// Traduce los eventos de Twitch EventSub al vocabulario común de alertas.
+// Los equivalentes son: seguir → follow, suscripción → sub y bits → gift.
+export function mapTwitchEvent(type, event = {}) {
+  const common = { platform: 'twitch' };
+  switch (type) {
+    case 'channel.follow':
+      return { ...common, kind: 'follow', userId: event.user_id || event.user_login, user: event.user_name || event.user_login };
+    case 'channel.subscribe':
+      return { ...common, kind: 'sub', subKind: event.is_gift ? 'gift' : 'subscribe', tier: event.tier, userId: event.user_id, user: event.user_name };
+    case 'channel.subscription.gift':
+      return { ...common, kind: 'sub', subKind: 'gift', count: Number(event.total) || 1, tier: event.tier, userId: event.user_id, user: event.is_anonymous ? 'Anónimo' : event.user_name };
+    case 'channel.subscription.message':
+      return { ...common, kind: 'sub', subKind: 'resub', months: Number(event.cumulative_months) || 0, tier: event.tier, userId: event.user_id, user: event.user_name };
+    case 'channel.cheer':
+      return { ...common, kind: 'gift', gift: 'Bits', count: Number(event.bits) || 0, bits: Number(event.bits) || 0, userId: event.user_id, user: event.is_anonymous ? 'Anónimo' : event.user_name };
+    default:
+      return null;
+  }
+}
+
+function stateOfSocket(socket) {
+  return typeof socket?.readyState === 'number' ? socket.readyState : 1;
+}
+
+// Servicio común para que los módulos consulten la configuración, la conexión
+// y los eventos de Twitch sin acoplarse al almacén seguro ni a los ajustes.
 export class TwitchService {
-  constructor({ settings, secrets }) {
+  constructor({ settings, secrets, fetch: fetchImpl, WebSocket: WebSocketImpl, now = () => Date.now(), log = () => {}, changed = () => {} } = {}) {
     this.settings = settings;
     this.secrets = secrets;
+    this.fetch = fetchImpl || globalThis.fetch;
+    this.WebSocket = WebSocketImpl || globalThis.WebSocket;
+    this.now = now;
+    this.log = log;
+    this.changed = changed;
     this.connected = false;
     this.connecting = false;
+    this.user = null;
+    this.error = '';
+    this.listeners = new Set();
+    this.pending = null;
+    this.socket = null;
+    this.sessionId = '';
+    this.subscribed = new Set();
+    this.closed = false;
+    this.session = typeof secrets?.sessionState === 'function' ? secrets.sessionState() : null;
+    this.user = this.session?.user || null;
   }
 
   state() {
@@ -14,11 +68,15 @@ export class TwitchService {
     return {
       clientId: secrets.clientId,
       configured: secrets.configured,
-      error: secrets.error,
+      error: this.error || secrets.error,
       channel: settings.TwitchChannel,
       platforms: settings.Platforms,
       connected: this.connected,
       connecting: this.connecting,
+      user: this.user?.display_name || this.session?.user?.display_name || '',
+      login: this.user?.login || this.session?.user?.login || '',
+      expiresAt: Number(this.session?.expiresAt) || 0,
+      eventTypes: [...this.subscribed],
     };
   }
 
@@ -34,18 +92,260 @@ export class TwitchService {
     return this.connected;
   }
 
-  connect() {
-    throw new Error('La conexión con Twitch todavía no está disponible.');
+  onEvent(listener) {
+    if (typeof listener !== 'function') return () => {};
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  emit(event) {
+    for (const listener of this.listeners) {
+      try { listener(event); }
+      catch (error) { this.log('Twitch: ' + error.message); }
+    }
+  }
+
+  clientId() {
+    return this.secrets.state().clientId;
+  }
+
+  headers() {
+    return { 'Client-Id': this.clientId(), Authorization: 'Bearer ' + this.session.accessToken };
+  }
+
+  async request(url, options = {}) {
+    if (!this.fetch) throw new Error('La conexión con Twitch no está disponible en este equipo.');
+    const response = await this.fetch(url, options);
+    const body = await response.json().catch(() => ({}));
+    return { response, body };
+  }
+
+  async token(fields) {
+    const { response, body } = await this.request(tokenUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ ...fields, client_id: this.clientId() }).toString(),
+    });
+    if (!response.ok || !body.access_token) throw new Error('Twitch no pudo completar la autorización. Inténtalo de nuevo.');
+    return {
+      accessToken: body.access_token,
+      refreshToken: body.refresh_token || '',
+      expiresAt: this.now() + (Number(body.expires_in) || 0) * 1000,
+    };
+  }
+
+  async loadUser() {
+    const { response, body } = await this.request(helixUrl + '/users', { headers: this.headers() });
+    const user = body?.data?.[0];
+    if (!response.ok || !user) throw new Error('No se pudo leer el canal de Twitch.');
+    return user;
+  }
+
+  async connect(origin) {
+    if (this.connected || this.connecting) throw new Error('Twitch ya está conectado.');
+    const clientId = this.clientId();
+    if (!clientId) throw new Error('Guarda primero el Client ID de Twitch.');
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin || '')) throw new Error('Abre el panel desde 127.0.0.1.');
+    this.error = '';
+    this.changed();
+    if (this.session?.accessToken && Number(this.session.expiresAt) > this.now() + 60000) {
+      this.connecting = true;
+      try {
+        this.user = this.session.user || await this.loadUser();
+        await this.openSocket();
+        return { connected: true };
+      } catch (error) {
+        this.connecting = false;
+        this.error = error.message;
+        this.changed();
+        throw error;
+      }
+    }
+    if (this.session?.refreshToken) {
+      this.connecting = true;
+      try {
+        const token = await this.token({ grant_type: 'refresh_token', refresh_token: this.session.refreshToken });
+        this.session = { ...this.session, ...token };
+        this.user = this.session.user || await this.loadUser();
+        this.secrets.saveSession?.({ ...this.session, user: this.user });
+        await this.openSocket();
+        return { connected: true };
+      } catch {
+        this.session = null;
+        this.user = null;
+        this.secrets.clearSession?.();
+      } finally {
+        this.connecting = false;
+      }
+    }
+    const verifier = randomBytes(48).toString('base64url');
+    const state = randomBytes(32).toString('hex');
+    this.pending = { verifier, state, redirectUri: origin + '/api/twitch/callback', expiresAt: this.now() + 600000 };
+    const url = new URL(authorizeUrl);
+    url.search = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: this.pending.redirectUri,
+      response_type: 'code',
+      scope: scopes.join(' '),
+      state,
+      code_challenge_method: 'S256',
+      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+      force_verify: 'true',
+    }).toString();
+    this.changed();
+    return { authorizationUrl: url.href };
+  }
+
+  async callback(params) {
+    const state = params.get('state') || '';
+    if (!this.pending || this.pending.expiresAt < this.now() || Buffer.byteLength(state) !== Buffer.byteLength(this.pending.state) || !timingSafeEqual(Buffer.from(state), Buffer.from(this.pending.state))) throw new Error('Conexión de Twitch inválida o vencida. Vuelve al panel e inténtalo de nuevo.');
+    const pending = this.pending;
+    this.pending = null;
+    this.error = '';
+    if (params.has('error')) {
+      this.error = 'No se autorizó la conexión con Twitch.';
+      this.changed();
+      return;
+    }
+    const code = params.get('code');
+    if (!code || code.length > 4096) throw new Error('Twitch no entregó un código válido.');
+    this.connecting = true;
+    try {
+      const token = await this.token({ grant_type: 'authorization_code', code, redirect_uri: pending.redirectUri, code_verifier: pending.verifier });
+      this.session = token;
+      this.user = await this.loadUser();
+      this.secrets.saveSession?.({ ...this.session, user: this.user });
+      await this.openSocket();
+    } catch (error) {
+      this.error = error.message;
+      this.connected = false;
+      this.log('Twitch: ' + error.message);
+    } finally {
+      this.connecting = false;
+      this.changed();
+    }
+  }
+
+  async openSocket(url = eventSubUrl, resubscribe = true) {
+    if (!this.WebSocket) throw new Error('La conexión con Twitch no está disponible en este equipo.');
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const socket = new this.WebSocket(url);
+      this.socket = socket;
+      if (resubscribe) this.subscribed.clear();
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        try { socket.close(); } catch {}
+        reject(new Error('Twitch no respondió a tiempo.'));
+      }, 15000);
+      timer.unref?.();
+      const fail = message => {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        reject(new Error(message));
+      };
+      socket.addEventListener('message', event => {
+        let message;
+        try { message = JSON.parse(typeof event.data === 'string' ? event.data : Buffer.from(event.data).toString('utf8')); }
+        catch { return; }
+        const type = message?.metadata?.message_type;
+        if (type === 'session_welcome') {
+          this.sessionId = message.payload?.session?.id || '';
+          this.connected = true;
+          this.connecting = false;
+          this.error = '';
+          this.changed();
+          if (!settled) { settled = true; clearTimeout(timer); resolve(); }
+          if (resubscribe) this.subscribeAll().catch(error => this.log('Twitch: ' + error.message));
+        } else if (type === 'session_reconnect') {
+          const next = message.payload?.session?.reconnect_url;
+          if (next) this.reconnect(next);
+        } else if (type === 'notification') {
+          const mapped = mapTwitchEvent(message.payload?.subscription?.type, message.payload?.event);
+          if (mapped) { mapped.receivedAt = this.now(); this.emit(mapped); }
+        } else if (type === 'revocation') {
+          const revoked = message.payload?.subscription?.type;
+          if (revoked) this.subscribed.delete(revoked);
+          this.changed();
+        }
+      });
+      socket.addEventListener('close', () => {
+        if (this.socket !== socket) return;
+        this.socket = null;
+        this.connected = false;
+        this.sessionId = '';
+        if (!settled) fail('No se pudo conectar con Twitch.');
+        else if (!this.closed) {
+          this.error = 'La conexión con Twitch se cerró. Vuelve a conectar.';
+          this.changed();
+        }
+      });
+      socket.addEventListener('error', () => {
+        fail('No se pudo conectar con Twitch.');
+      });
+    });
+  }
+
+  reconnect(url) {
+    const previous = this.socket;
+    this.openSocket(url, false)
+      .then(() => { try { previous?.close(); } catch {} })
+      .catch(error => { this.error = error.message; this.changed(); });
+  }
+
+  async subscribeAll() {
+    const broadcaster = this.user?.id;
+    if (!broadcaster) return;
+    for (const [type, version] of subscriptions) {
+      const condition = type === 'channel.follow'
+        ? { broadcaster_user_id: broadcaster, moderator_id: broadcaster }
+        : { broadcaster_user_id: broadcaster };
+      await this.subscribe(type, version, condition);
+    }
+  }
+
+  async subscribe(type, version, condition) {
+    const { response, body } = await this.request(helixUrl + '/eventsub/subscriptions', {
+      method: 'POST',
+      headers: { ...this.headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, version, condition, transport: { method: 'websocket', session_id: this.sessionId } }),
+    });
+    if (!response.ok && response.status !== 409) {
+      if (response.status === 401) this.error = 'La sesión de Twitch venció. Vuelve a conectar.';
+      this.log(`Twitch no activó ${type}: ${body?.message || response.status}`);
+      this.changed();
+      return false;
+    }
+    this.subscribed.add(type);
+    this.changed();
+    return true;
   }
 
   disconnect() {
     this.connected = false;
     this.connecting = false;
+    this.sessionId = '';
+    this.subscribed.clear();
+    this.error = '';
+    this.user = null;
+    this.session = null;
+    this.pending = null;
+    const socket = this.socket;
+    this.socket = null;
+    try { if (socket && stateOfSocket(socket) < 2) socket.close(); } catch {}
+    this.secrets.clearSession?.();
+    this.changed();
     return false;
   }
 
-  onEvent() {
-    // Reservado para el conector de EventSub/chat. Devuelve una desuscripción.
-    return () => {};
+  close() {
+    this.closed = true;
+    const socket = this.socket;
+    this.socket = null;
+    this.connected = false;
+    this.connecting = false;
+    try { if (socket && stateOfSocket(socket) < 2) socket.close(); } catch {}
+    this.listeners.clear();
   }
 }

@@ -8,33 +8,34 @@ import { imageMimeFromBytes, maxImageBytes } from '../../../modules/notification
 import { inspectNotificationMedia } from '../lib/notification-media';
 import { MediaPicker, AlertAudio, AudioTrimmer, VideoClip } from './notification-media';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, Bell, Film, Gift, Heart, ImagePlus, LogIn, Music2, PackageOpen, Share2, Star, Play, SkipForward, Trash2, SlidersHorizontal, Type, X } from 'lucide-react';
+import { Bell, Film, Gift, Heart, ImagePlus, LogIn, Music2, PackageOpen, Share2, Star, Play, SkipForward, Trash2, SlidersHorizontal, Type, X } from 'lucide-react';
 import { Badge, Button, Card, Dialog, Input, Textarea } from './ui';
 import { Field, Toggle } from './fields';
 import { EditorTabs } from './editor-tabs';
 import { useStudio } from '../hooks/use-studio';
-import { eventNames, migrateNotifications, notificationText, notificationOutputPath, notificationDesign, designExtras, isLocalNotificationAsset } from '../../../modules/notifications/config';
+import { eventNames, eventPlatforms, platformNames, migrateNotifications, notificationText, notificationCopy, notificationOutputPath, notificationDesign, designExtras, isLocalNotificationAsset } from '../../../modules/notifications/config';
+import { SocialPlatformIcon } from './social-icons';
+import { normalizePlatforms } from '../lib/platform-scope';
 import { NotificationDesign } from './notification-design';
 import { EditorViewSwitch } from './editor-view-switch';
 import './editor-workspace.css';
 import './notification-editor.css';
 
-const icons = { follow: Heart, gift: Gift, share: Share2, superfan: Star, join: LogIn, sub: BadgeCheck, chest: PackageOpen };
-const example = { user: 'María', gift: 'Rosa', count: 3 };
+const icons = { follow: Heart, gift: Gift, share: Share2, sub: Star, join: LogIn, chest: PackageOpen };
+const example = { user: 'María', gift: 'Rosa', count: 3, bits: 100, tier: 1 };
 const typeInfo = {
-  follow: { description: 'Cuando alguien nuevo empieza a seguirte.', action: 'Nuevo seguidor' },
-  gift: { description: 'Cuando alguien te envía un regalo.', action: 'Regalo recibido' },
+  follow: { description: 'Cuando alguien nuevo empieza a seguirte en TikTok o Twitch.', action: 'Nuevo seguidor' },
+  gift: { description: 'Un regalo de TikTok o bits de Twitch.', action: 'Regalo recibido' },
   share: { description: 'Cuando alguien comparte tu directo.', action: 'Directo compartido' },
-  superfan: { description: 'Cuando alguien se convierte en Super Fan.', action: 'Nuevo Super Fan' },
+  sub: { description: 'Un Super Fan de TikTok o una suscripción de Twitch.', action: 'Nueva suscripción' },
   join: { description: 'Cuando alguien entra al directo.', action: 'Nueva entrada' },
-  sub: { description: 'Cuando alguien se suscribe al canal.', action: 'Nueva suscripción' },
   chest: { description: 'Cuando alguien comparte un cofre en el directo.', action: 'Cofre en el directo' },
 };
 const positionLabels = {
   'top-left': 'Arriba · izquierda', 'top-center': 'Arriba · centro', 'top-right': 'Arriba · derecha',
   'bottom-left': 'Abajo · izquierda', 'bottom-center': 'Abajo · centro', 'bottom-right': 'Abajo · derecha',
 };
-const variables = ['usuario', 'regalo', 'cantidad'];
+const variables = ['usuario', 'regalo', 'cantidad', 'bits', 'tier', 'plataforma'];
 
 function AlertPreview({ visual, replay }) {
   const stage = useRef(null);
@@ -113,8 +114,10 @@ export function NotificationsOutput() {
   return <div className="notification-stage output-stage">{online && current && current.expiresAt > Date.now() && expired !== current.id && <div key={current.id}><NotificationVisual notification={current} live/>{isLocalNotificationAsset('audio',current.audio) && <AlertAudio notification={current}/>}</div>}</div>;
 }
 
-export function NotificationsStudio({ tool, api, notice, connected, online }) {
+export function NotificationsStudio({ tool, api, notice, connected, online, platforms, twitchConnected }) {
   const outputOrigin = useOutputOrigin();
+  const activePlatforms = normalizePlatforms(platforms);
+  const availableTypes = Object.keys(eventNames).filter(id => eventPlatforms[id].some(platform => activePlatforms.includes(platform)));
   // A running server from a previous version may not know the newest alert types yet.
   const remoteConfig = useMemo(() => {
     try { return tool.config ? migrateNotifications(tool.config) : tool.config; }
@@ -126,16 +129,48 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
   const [panel, setPanel] = useState('content');
   const [mobileView, setMobileView] = useState('editor');
   const [mediaOpen, setMediaOpen] = useState(false);
+  const [previewPlatform, setPreviewPlatform] = useState(activePlatforms[0]);
   const update=(key,value)=>setConfig(s=>({...s,[key]:value}));
   const updateEvent=(key,value)=>setConfig(s=>({...s,events:{...s.events,[type]:{...s.events[type],[key]:value}}}));
   const output = new URL(notificationOutputPath, outputOrigin).href;
-  const event = config.events[type];
+  const event = config.events[type] || config.events.follow;
+  const sources = event.sources || [];
   const design = notificationDesign(config,type);
   const TypeIcon = icons[type] || Bell;
+  const typeLabel = id => {
+    if (id === 'gift' && activePlatforms.length === 1 && activePlatforms[0] === 'twitch') return 'Bits';
+    if (id === 'sub' && activePlatforms.length === 1 && activePlatforms[0] === 'tiktok') return 'Super Fan';
+    return eventNames[id] || id;
+  };
+  const connections = activePlatforms.map(id => ({ id, name: platformNames[id], connected: id === 'tiktok' ? Boolean(connected) : Boolean(twitchConnected) }));
+  const editPlatform = sources.includes(previewPlatform) ? previewPlatform : sources[0] || activePlatforms[0];
+  const copyEnabled = Boolean(event.copy);
+  const text = notificationCopy(event, editPlatform);
+  const updateText = (key,value) => copyEnabled
+    ? setConfig(s => {
+        const current = s.events[type];
+        const entry = current.copy?.[editPlatform] || { title: current.title, message: current.message };
+        return { ...s, events: { ...s.events, [type]: { ...current, copy: { ...current.copy, [editPlatform]: { ...entry, [key]: value } } } } };
+      })
+    : updateEvent(key,value);
+  const toggleCopy = on => setConfig(s => {
+    const current = s.events[type];
+    if (!on) return { ...s, events: { ...s.events, [type]: { ...current, copy: null } } };
+    const copy = { ...(current.copy || {}) };
+    for (const platform of current.sources || []) copy[platform] = copy[platform] || { title: current.title, message: current.message };
+    return { ...s, events: { ...s.events, [type]: { ...current, copy } } };
+  });
+  const toggleSource = (platform,on) => {
+    const list = event.sources || [];
+    if (!on && list.length === 1) return;
+    const next = on ? [...list, platform] : list.filter(item => item !== platform);
+    updateEvent('sources', next);
+    if (!next.includes(previewPlatform)) setPreviewPlatform(next[0]);
+  };
   const updateDesign = (key,value) => event.appearance
     ? setConfig(state => ({...state,events:{...state.events,[type]:{...state.events[type],appearance:{...design,...state.events[type].appearance,[key]:value}}}}))
     : update(key,value);
-  const visual = { type, video:event.video, videoStart:event.videoStart, videoEnd:event.videoEnd, videoMuted:true, image:event.image, style: design, title: notificationText(event.title, example), message: notificationText(event.message, example) };
+  const visual = { type, video:event.video, videoStart:event.videoStart, videoEnd:event.videoEnd, videoMuted:true, image:event.image, style: design, title: notificationText(text.title, { ...example, platform: editPlatform }), message: notificationText(text.message, { ...example, platform: editPlatform }) };
   const setMedia = (target, kind, src, name, metadata = {}) => {
     const patch = { [kind]:src, [kind + 'Name']:name, ...metadata };
     if (src && kind === 'image') Object.assign(patch, { video:'', videoName:'' });
@@ -143,9 +178,15 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
     if (kind === 'audio') Object.assign(patch, { audioStart:0, audioEnd:0, audioDuration:0 });
     setConfig(s => ({...s, events:{...s.events, [target]:{...s.events[target], ...patch}}}));
   };
-  const addVariable = name => updateEvent('message', (event.message || '') + (event.message && !/\s$/.test(event.message) ? ' ' : '') + '{' + name + '}');
+  const addVariable = name => updateText('message', (text.message || '') + (text.message && !/\s$/.test(text.message) ? ' ' : '') + '{' + name + '}');
   const visualName = event.video ? event.videoName : event.imageName;
   const hasMedia = Boolean(event.image || event.video || event.audio);
+  const availableKey = availableTypes.join(',');
+  const sourcesKey = (event.sources || []).join(',');
+  useEffect(() => {
+    if (!availableTypes.includes(type)) setType(availableTypes[0] || 'follow');
+    if (!event.sources?.includes(previewPlatform)) setPreviewPlatform(event.sources?.[0] || activePlatforms[0]);
+  }, [availableKey, type, sourcesKey, previewPlatform]);
   useEffect(() => {
     if (!mediaOpen) return;
     const onKey = keyEvent => { if (keyEvent.key === 'Escape') { keyEvent.preventDefault(); setMediaOpen(false); } };
@@ -179,8 +220,8 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
   return <div className="notifications-studio editor-workspace">
     <ModuleHeader module="notifications" guide="notifications-header" eyebrow="Alertas del directo" title="Notificaciones"
       subtitle="Diseña cómo reacciona tu directo a cada muestra de apoyo de la comunidad."
-      connected={connected}
-      statusText={connected ? 'Recibiendo eventos del LIVE.' : 'Conecta TikTok para recibir eventos.'}
+      connections={connections}
+      statusText={connections.some(item => item.connected) ? 'Recibiendo eventos de las plataformas conectadas.' : 'Conecta TikTok o Twitch para recibir eventos.'}
       actions={<>
         <ModuleTourButton module="notifications"/>
         <OutputLinks notice={notice} url={output} message="Enlace de notificaciones copiado." fallback="Enlace de notificaciones" copyLabel="Copiar enlace" openLabel="Abrir salida" iconSize={15} size="sm"/>
@@ -197,16 +238,20 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
           <Toggle name="enabled" label="Activar notificaciones" settings={config} update={update}/>
         </div>
         <div className="notification-type-section" data-guide="notifications-types">
-          <div className="notification-section-heading"><h3>Tipo de alerta</h3><span className="help">Cuatro momentos, un mismo estilo.</span></div>
-          <div className="notification-types" role="group" aria-label="Tipo de alerta">{Object.entries(eventNames).map(([id, label]) => { const Icon = icons[id]; return <Button key={id} variant="outline" data-type={id} data-enabled={config.events[id].enabled} title={typeInfo[id].description} aria-pressed={type === id} onClick={() => setType(id)}><Icon size={17}/><span>{label}</span></Button>; })}</div>
+          <div className="notification-section-heading"><h3>Tipo de alerta</h3><span className="help">{availableTypes.length} tipos según tus plataformas.</span></div>
+          <div className="notification-types" role="group" aria-label="Tipo de alerta">{availableTypes.map(id => { const Icon = icons[id]; return <Button key={id} variant="outline" data-type={id} data-enabled={config.events[id].enabled} title={typeInfo[id].description} aria-pressed={type === id} onClick={() => setType(id)}><Icon size={17}/><span>{typeLabel(id)}</span><span className="notification-type-platforms" aria-hidden="true">{eventPlatforms[id].filter(platform => activePlatforms.includes(platform)).map(platform => <SocialPlatformIcon key={platform} platform={platform} size={11}/>)}</span></Button>; })}</div>
         </div>
         <div className="notification-alert-heading">
           <div className="notification-alert-identity">
             <span className="notification-alert-icon" data-type={type} aria-hidden="true"><TypeIcon size={17}/></span>
-            <div><h3>{eventNames[type]}</h3><p className="help">{typeInfo[type].description}</p></div>
+            <div><h3>{typeLabel(type)}</h3><p className="help">{typeInfo[type].description}</p></div>
           </div>
-          <Toggle name="enabled" label={'Mostrar: ' + eventNames[type]} settings={event} update={updateEvent}/>
+          <Toggle name="enabled" label={'Mostrar: ' + typeLabel(type)} settings={event} update={updateEvent}/>
         </div>
+        {eventPlatforms[type].filter(platform => activePlatforms.includes(platform)).length > 1 && <section className="notification-form-section notification-sources-section">
+          <div className="notification-form-heading"><div><h4>Plataformas</h4><p className="help">Elige desde dónde puede llegar esta alerta.</p></div></div>
+          <div className="notification-source-toggles">{eventPlatforms[type].filter(platform => activePlatforms.includes(platform)).map(platform => <Toggle key={platform} name="on" label={'Avisar en ' + platformNames[platform]} settings={{ on: (event.sources || []).includes(platform) }} update={(_,on) => toggleSource(platform,on)}/>)}</div>
+        </section>}
         <EditorTabs label="Ajustes de la alerta" value={panel} onChange={setPanel}
           className="notification-editor-tabs" listProps={{ 'data-guide': 'notifications-editor' }}
           tabs={[
@@ -215,8 +260,12 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
               <div className="notification-form-heading">
                 <div><h4>Texto de la alerta</h4><p className="help">Aparece en la vista previa y en el directo.</p></div>
               </div>
-              <Field label="Título de la alerta">{id => <Input id={id} value={event.title} required maxLength={100} onChange={e => updateEvent('title', e.target.value)}/>}</Field>
-              <Field label="Mensaje">{id => <Textarea id={id} rows={2} value={event.message} maxLength={300} onChange={e => updateEvent('message', e.target.value)}/>}</Field>
+              {sources.length > 1 && <Toggle name="copy" label="Texto distinto por plataforma" description={copyEnabled ? 'Cada plataforma tiene su propio título y mensaje.' : 'Se usa el mismo texto en todas las plataformas.'} settings={{ copy: copyEnabled }} update={(_,on) => toggleCopy(on)}/>}
+              {copyEnabled && sources.length > 1 && <div className="notification-platform-switch" role="group" aria-label="Plataforma del texto">{sources.map(platform => <button key={platform} type="button" className="notification-platform-option" aria-pressed={editPlatform === platform} onClick={() => setPreviewPlatform(platform)}><SocialPlatformIcon platform={platform} size={14}/>{platformNames[platform]}</button>)}</div>}
+              {copyEnabled && sources.length > 1 && <p className="help">Editando el texto de {platformNames[editPlatform]}.</p>}
+              <Field label="Título de la alerta">{id => <Input id={id} value={text.title} required maxLength={100} onChange={e => updateText('title', e.target.value)}/>}</Field>
+              <Field label="Mensaje">{id => <Textarea id={id} rows={2} value={text.message} maxLength={300} onChange={e => updateText('message', e.target.value)}/>}</Field>
+              {type === 'gift' && sources.includes('twitch') && <Field label="Ignorar bits menores de" hint={editPlatform === 'twitch' ? 'Los bits por debajo de este número no muestran alerta.' : 'Se aplica a los bits de Twitch.'}>{id => <Input id={id} type="number" min="0" max="1000000" step="1" value={event.minBits ?? 0} onChange={e => updateEvent('minBits', Number(e.target.value))}/>}</Field>}
               <div className="notification-variables" aria-label="Insertar variables en el mensaje">
                 <span className="help">Insertar variable</span>
                 {variables.map(name => <button key={name} type="button" className="notification-variable" onClick={() => addVariable(name)}>{'{' + name + '}'}</button>)}
@@ -248,9 +297,9 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
                 </div>
                 <Button variant="outline" onClick={() => setMediaOpen(true)}><SlidersHorizontal size={15}/>{hasMedia ? 'Gestionar multimedia' : 'Añadir multimedia'}</Button>
               </div>
-              <Dialog open={mediaOpen} onClose={() => setMediaOpen(false)} keepMounted backdropClassName="notification-media-backdrop" className="notification-media-dialog" id="notification-media-dialog" tabIndex={-1} aria-label={'Multimedia de ' + eventNames[type]}>
+              <Dialog open={mediaOpen} onClose={() => setMediaOpen(false)} keepMounted backdropClassName="notification-media-backdrop" className="notification-media-dialog" id="notification-media-dialog" tabIndex={-1} aria-label={'Multimedia de ' + typeLabel(type)}>
                 <div className="notification-media-dialog-header">
-                  <div><h2>Multimedia de {eventNames[type]}</h2><p className="help">Elige una imagen o un video y, si quieres, añade un sonido. También puedes recortar el video, elegir un fragmento del audio y ajustar el volumen.</p></div>
+                  <div><h2>Multimedia de {typeLabel(type)}</h2><p className="help">Elige una imagen o un video y, si quieres, añade un sonido. También puedes recortar el video, elegir un fragmento del audio y ajustar el volumen.</p></div>
                   <Button variant="ghost" size="icon" onClick={() => setMediaOpen(false)} aria-label="Cerrar multimedia"><X size={18}/></Button>
                 </div>
                 <div className="notification-media-dialog-body">
@@ -278,7 +327,7 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
             </> },
             { id: 'design', label: 'Diseño', icon: SlidersHorizontal, panelProps: { 'data-panel': 'design' }, content: <>
             <div className={'notification-custom-design' + (event.appearance ? ' is-active' : '')}>
-              <Toggle name="custom" label="Diseño propio para esta alerta" description={event.appearance?'Solo cambia '+eventNames[type]+'.':'Estás editando el diseño compartido.'} settings={{custom:!!event.appearance}} update={(_,value)=>updateEvent('appearance',value?notificationDesign(config,type):null)}/>
+              <Toggle name="custom" label="Diseño propio para esta alerta" description={event.appearance?'Solo cambia '+typeLabel(type)+'.':'Estás editando el diseño compartido.'} settings={{custom:!!event.appearance}} update={(_,value)=>updateEvent('appearance',value?notificationDesign(config,type):null)}/>
             </div>
             <NotificationDesign design={design} update={updateDesign} resize={values=>setConfig(s=>s.events[type].appearance?{...s,events:{...s.events,[type]:{...s.events[type],appearance:{...s.events[type].appearance,...values}}}}:{...s,...values})} fonts={tool.fonts} api={api} online={online}/>
             </> },
@@ -294,7 +343,7 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
             <Badge>DATOS DE EJEMPLO</Badge>
           </div>
           <div className="notification-preview-meta">
-            <span className="notification-preview-chip" data-type={type}><TypeIcon size={13}/>{eventNames[type]}</span>
+            <span className="notification-preview-chip" data-type={type}><TypeIcon size={13}/>{typeLabel(type)}</span>
             <span className="notification-preview-chip">{design.duration} s</span>
             <span className="notification-preview-chip">{positionLabels[design.position] || design.position}</span>
             {(!config.enabled || !event.enabled) && <span className="notification-preview-chip is-paused">Pausada</span>}
@@ -302,24 +351,24 @@ export function NotificationsStudio({ tool, api, notice, connected, online }) {
           <AlertPreview visual={visual} replay={preview}/>
           <div className="actions notification-preview-actions">
             <Button variant="outline" onClick={() => setPreview(n => n + 1)}>Repetir animación</Button>
-            <Button disabled={!online || uploading || !config.enabled || !event.enabled} onClick={async () => { if (await api('notifications/test', { type, config })) notice('Prueba enviada a la salida de alertas.'); }}><Play size={15}/>Enviar prueba al directo</Button>
+            <Button disabled={!online || uploading || !config.enabled || !event.enabled} onClick={async () => { if (await api('notifications/test', { type, config, platform: editPlatform })) notice('Prueba enviada a la salida de alertas.'); }}><Play size={15}/>Enviar prueba al directo</Button>
           </div>
         </Card>
         <Card className="notifications-queue" data-guide="notifications-queue">
           <div className="notifications-queue-heading">
-            <div><h2>Cola de alertas</h2><p className="muted">{tool.current ? `Mostrando: ${eventNames[tool.current.type]}` : 'Esperando eventos'} · {tool.queued} pendientes</p></div>
+            <div><h2>Cola de alertas</h2><p className="muted">{tool.current ? `Mostrando: ${typeLabel(tool.current.type)}` : 'Esperando eventos'} · {tool.queued} pendientes</p></div>
             <Badge className={tool.current ? 'success' : ''}>{tool.current ? 'En pantalla' : 'En espera'}</Badge>
           </div>
           <div className="notification-queue-stats">
             <div className="notification-queue-stat"><strong>{tool.queued}</strong><span>en cola</span></div>
-            <div className="notification-queue-stat"><strong>{tool.current ? eventNames[tool.current.type] : '—'}</strong><span>en pantalla</span></div>
+            <div className="notification-queue-stat"><strong>{tool.current ? typeLabel(tool.current.type) : '—'}</strong><span>en pantalla</span></div>
           </div>
           <div className="actions">
             <Button variant="outline" disabled={!online || !tool.current} onClick={() => api('notifications/skip')}><SkipForward size={15}/>Saltar alerta</Button>
             <Button variant="outline" disabled={!online || (!tool.current && !tool.queued)} onClick={() => api('notifications/clear')}><Trash2 size={15}/>Vaciar alertas</Button>
           </div>
         </Card>
-        <details className="notifications-help"><summary>Añádelo a tu directo</summary><p className="help">Copia el enlace de alertas y añádelo como fuente de navegador en TikTok LIVE Studio. Usa el tamaño de tu lienzo, por ejemplo 1920 × 1080 o 1080 × 1920. La salida es transparente hasta recibir un evento. Los regalos en racha se muestran al finalizar.</p></details>
+        <details className="notifications-help"><summary>Añádelo a tu directo</summary><p className="help">Copia el enlace de alertas y añádelo como fuente de navegador en TikTok LIVE Studio u OBS. Usa el tamaño de tu lienzo, por ejemplo 1920 × 1080 o 1080 × 1920. La salida es transparente hasta recibir un evento. Los regalos en racha se muestran al finalizar.</p></details>
       </div>
     </div>
   </div>;
