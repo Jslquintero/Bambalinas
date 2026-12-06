@@ -15,6 +15,15 @@ export function TwitchConnectionPanel({ state, online, api, onHelp, notice }) {
   const [busy, setBusy] = useState(false);
   const twitchConnected = Boolean(state?.twitch?.connected);
   const twitchConnecting = Boolean(state?.twitch?.connecting);
+  const twitchLive = Boolean(state?.twitch?.live);
+  const twitchLiveStartedAt = Number(state?.twitch?.liveStartedAt) || 0;
+  const twitchLiveTime = twitchLiveStartedAt
+    ? new Date(twitchLiveStartedAt).toLocaleTimeString('es-PA', { hour: '2-digit', minute: '2-digit' })
+    : '';
+  const twitchChat = state?.twitch?.chat;
+  const twitchChatSubscribed = Boolean(twitchChat?.subscribed);
+  const twitchLastChat = twitchChat?.last;
+  const twitchChatCount = Number(twitchChat?.count) || 0;
   const twitchUser = state?.twitch?.user || '';
   useEffect(() => { setClientId(savedClientId); }, [savedClientId]);
   useEffect(() => { setChannel(savedChannel); }, [savedChannel]);
@@ -97,6 +106,18 @@ export function TwitchConnectionPanel({ state, online, api, onHelp, notice }) {
         ? <Button variant="outline" onClick={() => void disconnectTwitch()} disabled={busy || !online}>Desconectar Twitch</Button>
         : <Button onClick={() => void connectTwitch()} disabled={busy || !online || twitchConnecting || !savedClientId || dirty}>Conectar con Twitch</Button>}
     </div>
-    <p className="help">Las alertas de Twitch usan seguir, suscripciones, bits, canjes de puntos del canal y el chat. Al conectar se abre Twitch para autorizar la lectura de esos eventos; los avisos llegarán a «Alertas del directo», los canjes pueden girar la rueda y el chat también suma puntos.</p>
+    {twitchConnected && <p className="inline-note twitch-live-status" role="status">
+      <span className={twitchLive ? 'online-dot' : 'offline-dot'}/>
+      {twitchLive ? 'En directo' + (twitchLiveTime ? ' desde las ' + twitchLiveTime : '') : 'Canal conectado, sin emitir'}
+    </p>}
+    {twitchConnected && twitchChat && (!twitchChatSubscribed
+      ? <p className="inline-note" role="status"><span className="offline-dot"/>Chat de Twitch sin suscribir todavía. Si no cambia en unos segundos, desconecta y vuelve a conectar.</p>
+      : <p className="inline-note twitch-chat-status" role="status">
+        <span className="online-dot"/>
+        {twitchLastChat
+          ? 'Chat activo · ' + (twitchChatCount > 1 ? twitchChatCount + ' mensajes · ' : '') + 'último: ' + (twitchLastChat.user || 'usuario') + (twitchLastChat.self ? ' (tú)' : '') + ': «' + (twitchLastChat.text || '') + '»'
+          : 'Chat activo, esperando mensajes…'}
+      </p>)}
+    <p className="help">Las alertas de Twitch usan seguir, suscripciones, bits, canjes de puntos del canal y el chat. Al conectar se abre Twitch para autorizar la lectura de esos eventos; los avisos llegarán a «Alertas del directo», los canjes pueden girar la rueda y el chat también suma puntos. Cuando empieces a emitir, este panel mostrará «En directo».</p>
   </div>;
 }

@@ -7,7 +7,7 @@ import { TikTokConnectionPanel } from './tiktok-connection';
 import { TwitchConnectionPanel } from './twitch-connection';
 import './stream-platform.css';
 
-const twitchRedirect = 'http://127.0.0.1:17900/api/twitch/callback';
+const twitchRedirect = `http://localhost:${typeof window !== 'undefined' && window.location.port ? window.location.port : '17900'}/api/twitch/callback`;
 
 const platformIds = ['tiktok', 'twitch'];
 const platforms = [
@@ -32,11 +32,12 @@ export function StreamPlatform({ state, online, api, notice }) {
   const both = hasTikTok && hasTwitch;
   const twitchConfigured = Boolean(state?.twitch?.configured || state?.twitch?.clientId);
   const twitchConnected = Boolean(state?.twitch?.connected);
+  const twitchLive = Boolean(state?.twitch?.live);
   const t = state?.tts;
   const tiktokLive = online && hasTikTok && t?.connected;
   const tiktokStatus = !online ? 'Sin conexión con el servidor'
     : t?.connected ? 'Conectado' : t?.connecting ? 'Conectando…' : t?.installing ? 'Instalando…' : 'Sin conectar';
-  const twitchStatus = !online ? 'Sin conexión con el servidor' : twitchConnected ? 'Conectado' : twitchConfigured ? 'Client ID guardado' : 'Falta Client ID';
+  const twitchStatus = !online ? 'Sin conexión con el servidor' : twitchConnected ? (twitchLive ? 'En directo' : 'Conectado') : twitchConfigured ? 'Client ID guardado' : 'Falta Client ID';
   const status = !online ? 'Sin conexión con el servidor' : both ? (twitchConfigured ? '2 plataformas' : 'Falta Client ID') : hasTikTok ? tiktokStatus : twitchStatus;
   const badgeClass = !online ? '' : both ? (tiktokLive && twitchConnected ? 'success' : '') : hasTikTok ? (t?.connected ? 'success' : '') : (twitchConnected ? 'success' : '');
 

@@ -782,7 +782,7 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
           <div className="commands-panel-heading">
             <div>
               <h2>Lista en el directo</h2>
-              <p className="help">Escribe la palabra para mostrar los comandos activos.</p>
+              <p className="help">Escribe la palabra para mostrar los comandos activos.{platformList.includes('twitch') ? ' También puedes probarla escribiendo en tu propio chat de Twitch.' : ''}</p>
             </div>
             <Badge className={config.listAlwaysVisible ? 'success' : ''}>{config.listAlwaysVisible ? 'Siempre visible' : 'Bajo demanda'}</Badge>
           </div>
@@ -798,6 +798,12 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
             <div><dt>Cooldown global</dt><dd>{listGlobalCooldown === 0 ? 'Sin espera' : listGlobalCooldown + ' s'}</dd></div>
             <div><dt>Comandos activos</dt><dd>{activeCount}</dd></div>
           </dl>
+          <p className="inline-note" role="status">
+            <span className={tool.list ? 'online-dot' : 'offline-dot'}/>
+            {tool.list
+              ? 'Mostrando la lista ahora: ' + tool.list.help.length + (tool.list.help.length === 1 ? ' comando' : ' comandos') + (tool.list.expiresAt ? '.' : ' (siempre visible).')
+              : 'La lista aún no se ha mostrado en el directo.'}
+          </p>
           <p className="help">La lista muestra 6 comandos por página. Añade un número al final para abrir otra página.</p>
           <div className="actions commands-live-actions">
             <OutputLinks notice={notice} url={listUrl} message="Salida de la lista copiada." fallback="Salida de la lista" copyLabel="Copiar lista" openLabel="Abrir lista" size="sm"/>

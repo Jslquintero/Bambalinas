@@ -672,6 +672,11 @@ test('Twitch chat feeds points, commands and the wheel through the shared pipeli
   center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!aatrox', messageId: 'tw-4' });
   assert.equal(center.commands.state().visual.text, 'Aatrox');
   assert.equal(center.tts.queue.length, queued, 'The Twitch command is not read aloud');
+  const selfBalance = luis.balance;
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!comandos', messageId: 'tw-self', self: true });
+  assert.match(sent.at(-1), /Comandos:/);
+  assert.equal(luis.balance, selfBalance, 'A self message does not award points');
+  assert.equal(center.tts.queue.length, queued, 'A self message is not read aloud');
   center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!comandos', messageId: 'tw-5' });
   assert.match(sent.at(-1), /Comandos:/);
   assert.match(sent.at(-1), /!Aatrox/);

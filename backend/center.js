@@ -77,11 +77,12 @@ export class Center extends EventEmitter {
   }
   // Un comentario puede ser un comando de la rueda, de puntos o de comandos.
   // Devuelve true cuando algún módulo lo consumió y no debe leerse en voz alta.
-  handleComment(event, owner) {
+  handleComment(event, owner, { points = true } = {}) {
     if (event.platform !== 'twitch') this.activity.receive(event);
     if (this.wheel.matchesCommand(event)) return this.wheel.receive(event, owner);
     if (this.points.matchesCommand(event)) return this.points.receive(event, owner);
     if (this.commands.matches(event)) return this.commands.receive(event, owner);
+    if (!points) return false;
     if (this.tts.isCommandText(event.text)) return false;
     return this.points.receive(event, owner);
   }
@@ -104,6 +105,9 @@ export class Center extends EventEmitter {
       }
       const owner = this.settings.read().TwitchChannel || this.twitch.state().login || '';
       if (event.kind === 'comment') {
+        // Los mensajes del propio canal sirven para probar comandos, pero no se
+        // leen en voz alta ni suman puntos como los de la audiencia.
+        if (event.self) { this.handleComment(normalized, owner, { points: false }); return; }
         if (!this.handleComment(normalized, owner)) this.tts.enqueue(normalized.user, normalized.text, normalized);
         return;
       }

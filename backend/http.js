@@ -106,9 +106,14 @@ export function createDashboardServer(center, profiles) {
     const address = req.socket.localAddress;
     const remoteOutput = address !== '127.0.0.1' && address !== '::ffff:127.0.0.1';
     if (remoteOutput && address !== sharedAddress) return json(res, 403, { error: 'Acceso de red desactivado' });
-    const host = `${remoteOutput ? address : '127.0.0.1'}:${server.address().port}`;
-    const origin = `http://${host}`;
-    if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== origin)) return json(res, 403, { error: 'Solicitud no autorizada' });
+    const port = server.address().port;
+    // En local se acepta tanto 127.0.0.1 como localhost: Twitch solo admite
+    // HTTP para localhost, así que el panel puede abrirse con cualquiera.
+    const host = `${remoteOutput ? address : '127.0.0.1'}:${port}`;
+    const localHosts = remoteOutput ? [host] : [host, `localhost:${port}`];
+    if (!localHosts.includes(req.headers.host)) return json(res, 403, { error: 'Solicitud no autorizada' });
+    const origin = `http://${req.headers.host}`;
+    if (req.headers.origin && req.headers.origin !== origin) return json(res, 403, { error: 'Solicitud no autorizada' });
     try {
       const url = new URL(req.url, origin);
       if (req.method === 'GET' && url.pathname === '/output/cancion-actual') {

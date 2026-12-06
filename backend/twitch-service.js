@@ -14,6 +14,7 @@ const subscriptions = [
   ['channel.channel_points_custom_reward_redemption.add', 1],
   ['channel.chat.message', 1],
   ['stream.online', 1],
+  ['stream.offline', 1],
 ];
 
 // Traduce los eventos de Twitch EventSub al vocabulario común de alertas.
@@ -58,6 +59,8 @@ export function mapTwitchEvent(type, event = {}) {
     }
     case 'stream.online':
       return { ...common, kind: 'stream', live: true, streamId: String(event.id || ''), userId: event.broadcaster_user_id || event.broadcaster_user_login, user: event.broadcaster_user_login };
+    case 'stream.offline':
+      return { ...common, kind: 'stream', live: false, userId: event.broadcaster_user_id || event.broadcaster_user_login, user: event.broadcaster_user_login };
     default:
       return null;
   }
@@ -87,6 +90,12 @@ export class TwitchService {
     this.socket = null;
     this.sessionId = '';
     this.subscribed = new Set();
+    this.live = false;
+    this.liveStartedAt = 0;
+    this.liveRevision = 0;
+    this.streamId = '';
+    this.lastChat = null;
+    this.chatCount = 0;
     this.closed = false;
     this.session = typeof secrets?.sessionState === 'function' ? secrets.sessionState() : null;
     this.user = this.session?.user || null;
@@ -103,10 +112,17 @@ export class TwitchService {
       platforms: settings.Platforms,
       connected: this.connected,
       connecting: this.connecting,
+      live: this.live,
+      liveStartedAt: this.liveStartedAt,
       user: this.user?.display_name || this.session?.user?.display_name || '',
       login: this.user?.login || this.session?.user?.login || '',
       expiresAt: Number(this.session?.expiresAt) || 0,
       eventTypes: [...this.subscribed],
+      chat: {
+        subscribed: this.connected && this.subscribed.has('channel.chat.message'),
+        count: this.chatCount,
+        last: this.lastChat,
+      },
     };
   }
 
@@ -171,11 +187,43 @@ export class TwitchService {
     return user;
   }
 
+  setLive(live, streamId = '', startedAt = 0) {
+    const next = Boolean(live);
+    this.live = next;
+    this.liveStartedAt = next ? (startedAt || this.liveStartedAt || this.now()) : 0;
+    this.streamId = next ? (streamId || this.streamId) : '';
+    this.liveRevision++;
+    this.changed();
+  }
+
+  // EventSub solo avisa de los cambios, así que al conectar se consulta si el
+  // canal ya estaba emitiendo en ese momento.
+  async checkLive() {
+    const login = this.user?.login || this.channel();
+    if (!login || !this.session?.accessToken) return false;
+    const revision = this.liveRevision;
+    const query = new URLSearchParams({ user_login: login });
+    try {
+      const { response, body } = await this.request(helixUrl + '/streams?' + query, { headers: this.headers() });
+      if (!response.ok) return false;
+      // Un evento en vivo recibido mientras se consultaba Helix tiene prioridad.
+      if (this.liveRevision !== revision) return this.live;
+      const stream = body?.data?.[0];
+      const live = stream?.type === 'live';
+      if (live) this.setLive(true, String(stream.id || ''), Date.parse(stream.started_at || '') || 0);
+      else if (this.live) this.setLive(false);
+      return live;
+    } catch (error) {
+      this.log('Twitch: ' + error.message);
+      return false;
+    }
+  }
+
   async connect(origin) {
     if (this.connected || this.connecting) throw new Error('Twitch ya está conectado.');
     const clientId = this.clientId();
     if (!clientId) throw new Error('Guarda primero el Client ID de Twitch.');
-    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin || '')) throw new Error('Abre el panel desde 127.0.0.1.');
+    if (!/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(origin || '')) throw new Error('Abre el panel desde 127.0.0.1 o localhost.');
     this.error = '';
     this.changed();
     if (this.session?.accessToken && Number(this.session.expiresAt) > this.now() + 60000) {
@@ -210,7 +258,10 @@ export class TwitchService {
     }
     const verifier = randomBytes(48).toString('base64url');
     const state = randomBytes(32).toString('hex');
-    this.pending = { verifier, state, redirectUri: origin + '/api/twitch/callback', expiresAt: this.now() + 600000 };
+    // Twitch solo permite HTTP para localhost (no para 127.0.0.1), así que el
+    // callback se registra siempre en localhost; ambos apuntan al mismo servidor.
+    const redirectUri = `http://localhost:${new URL(origin).port}/api/twitch/callback`;
+    this.pending = { verifier, state, redirectUri, expiresAt: this.now() + 600000 };
     const url = new URL(authorizeUrl);
     url.search = new URLSearchParams({
       client_id: clientId,
@@ -288,6 +339,7 @@ export class TwitchService {
           this.changed();
           if (!settled) { settled = true; clearTimeout(timer); resolve(); }
           if (resubscribe) this.subscribeAll().catch(error => this.log('Twitch: ' + error.message));
+          this.checkLive().catch(error => this.log('Twitch: ' + error.message));
         } else if (type === 'session_reconnect') {
           const next = message.payload?.session?.reconnect_url;
           if (next) this.reconnect(next);
@@ -295,11 +347,23 @@ export class TwitchService {
           const payload = message.payload?.event || {};
           const mapped = mapTwitchEvent(message.payload?.subscription?.type, payload);
           if (mapped) {
+            if (mapped.kind === 'stream') this.setLive(mapped.live, mapped.streamId);
             if (!mapped.messageId && message.metadata?.message_id) mapped.messageId = String(message.metadata.message_id);
-            if (mapped.kind !== 'comment' || !this.user?.id || payload.chatter_user_id !== this.user.id) {
-              mapped.receivedAt = this.now();
-              this.emit(mapped);
+            // Los mensajes del propio canal se marcan para poder probar comandos
+            // sin que el estudio los lea en voz alta ni sume puntos.
+            if (mapped.kind === 'comment' && this.user?.id && payload.chatter_user_id === this.user.id) mapped.self = true;
+            mapped.receivedAt = this.now();
+            if (mapped.kind === 'comment') {
+              this.chatCount++;
+              this.lastChat = {
+                at: mapped.receivedAt,
+                user: String(mapped.user || '').slice(0, 80),
+                text: String(mapped.text || '').slice(0, 140),
+                self: Boolean(mapped.self),
+              };
+              this.changed();
             }
+            this.emit(mapped);
           }
         } else if (type === 'revocation') {
           const revoked = message.payload?.subscription?.type;
@@ -312,6 +376,10 @@ export class TwitchService {
         this.socket = null;
         this.connected = false;
         this.sessionId = '';
+        this.live = false;
+        this.liveStartedAt = 0;
+        this.liveRevision++;
+        this.streamId = '';
         if (!settled) fail('No se pudo conectar con Twitch.');
         else if (!this.closed) {
           this.error = 'La conexión con Twitch se cerró. Vuelve a conectar.';
@@ -340,7 +408,9 @@ export class TwitchService {
         : type === 'channel.chat.message'
           ? { broadcaster_user_id: broadcaster, user_id: broadcaster }
           : { broadcaster_user_id: broadcaster };
-      await this.subscribe(type, version, condition);
+      // Un fallo puntual en una suscripción no debe impedir las demás.
+      try { await this.subscribe(type, version, condition); }
+      catch (error) { this.log(`Twitch no activó ${type}: ${error.message}`); }
     }
   }
 
@@ -408,6 +478,12 @@ export class TwitchService {
     this.connecting = false;
     this.sessionId = '';
     this.subscribed.clear();
+    this.live = false;
+    this.liveStartedAt = 0;
+    this.liveRevision++;
+    this.streamId = '';
+    this.lastChat = null;
+    this.chatCount = 0;
     this.error = '';
     this.user = null;
     this.session = null;
@@ -426,6 +502,12 @@ export class TwitchService {
     this.socket = null;
     this.connected = false;
     this.connecting = false;
+    this.live = false;
+    this.liveStartedAt = 0;
+    this.liveRevision++;
+    this.streamId = '';
+    this.lastChat = null;
+    this.chatCount = 0;
     try { if (socket && stateOfSocket(socket) < 2) socket.close(); } catch {}
     this.listeners.clear();
   }
