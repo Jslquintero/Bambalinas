@@ -44,7 +44,7 @@ export class Center extends EventEmitter {
     this.spotify = createSpotifyModule(context);
     this.likes = createLikesModule(context);
     this.gifters = createGiftersModule({ ...context, platforms: () => this.settings.read().Platforms });
-    this.auction = createAuctionModule(context);
+    this.auction = createAuctionModule({ ...context, platforms: () => this.settings.read().Platforms });
     this.social = createSocialModule(context);
     this.banners = createBannersModule(context);
     this.points = createPointsModule({ ...context, platforms: () => this.settings.read().Platforms, speak: (user, text) => this.tts.enqueue(user, text), reply: (target, message) => this.replyToChat(target, message) });
@@ -113,7 +113,7 @@ export class Center extends EventEmitter {
         else if (outcome === 'canceled') this.twitch.cancelRedemption(normalized).catch(error => this.log('Twitch: ' + error.message));
         return;
       }
-      if (event.kind === 'gift') this.gifters.receive(normalized, owner);
+      if (event.kind === 'gift') { this.gifters.receive(normalized, owner); this.auction.receive(normalized, owner); }
       if (['follow', 'sub', 'gift'].includes(event.kind)) {
         this.points.receive(normalized, owner);
         this.notifications.enqueue(alertType, normalized);

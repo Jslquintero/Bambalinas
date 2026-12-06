@@ -426,7 +426,7 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="auction-header"]',
         title: 'Cabecera y salida',
-        description: 'El título y el enlace de la subasta. El estado de TikTok indica si las pujas están llegando.',
+        description: 'El título y el enlace de la subasta. El estado de las plataformas indica si las pujas con regalos o bits están llegando.',
       },
       {
         id: 'design',

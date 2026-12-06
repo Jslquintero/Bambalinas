@@ -52,7 +52,7 @@ export function widgetStatus({ id, tool, state, online }) {
   }
 
   if (id === 'notifications' && !state?.tts?.connected && !state?.twitch?.connected) return { label: 'Sin conectar', tone: 'warn' };
-  if (id === 'gifters') {
+  if (id === 'gifters' || id === 'auction') {
     const connected = tool.source === 'twitch'
       ? state?.twitch?.connected
       : tool.source === 'both' ? state?.tts?.connected || state?.twitch?.connected : state?.tts?.connected;
@@ -126,7 +126,12 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     const remaining = tool.status === 'live' && tool.remainingMs > 0
       ? ' · quedan ' + Math.ceil(tool.remainingMs / 1000) + ' s'
       : '';
-    return (statusText[tool.status] || 'Sin iniciar') + round + ' · ' + formatNumber(participants) + ' pujas' + remaining;
+    const amount = tool.source === 'twitch'
+      ? formatNumber(tool.totalBits) + ' bits'
+      : tool.source === 'both'
+        ? formatNumber(tool.totalBits) + ' bits · ' + formatNumber(tool.totalDiamonds) + ' ◆'
+        : formatNumber(tool.totalDiamonds ?? tool.total) + ' ◆';
+    return (statusText[tool.status] || 'Sin iniciar') + round + ' · ' + formatNumber(participants) + ' pujas · ' + amount + remaining;
   }
 
   if (id === 'wheel') {

@@ -32,6 +32,7 @@
 .auction-board li:last-child{border-bottom:0}
 .auction-rank{color:var(--auction-accent);font-weight:900;font-size:.66em;text-align:center}
 .auction-name{font-size:.78em;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auction-platform{display:inline-flex;vertical-align:-.12em;margin-right:.3em;opacity:.85}
 .auction-bid{font-size:.72em;font-weight:800;color:var(--auction-accent);white-space:nowrap;font-variant-numeric:tabular-nums}
 .auction-avatar{width:1.9em;height:1.9em;flex:0 0 1.9em;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#ffffff18;color:var(--auction-accent);font-weight:800}
 .auction-avatar img{display:block;width:100%;height:100%;object-fit:cover}

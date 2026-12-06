@@ -1,11 +1,11 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export const auctionSample=[
-  { id: 'a', name: 'María', diamonds: 2500, gifts: 6 },
-  { id: 'b', name: 'Carlos', diamonds: 1800, gifts: 4 },
-  { id: 'c', name: 'Ana', diamonds: 950, gifts: 3 },
-  { id: 'd', name: 'José', diamonds: 830, gifts: 2 },
-  { id: 'e', name: 'Sofía', diamonds: 420, gifts: 1 },
+  { id: 'a', name: 'María', diamonds: 2500, bits: 4800, gifts: 6 },
+  { id: 'b', name: 'Carlos', diamonds: 1800, bits: 3600, gifts: 4 },
+  { id: 'c', name: 'Ana', diamonds: 950, bits: 1900, gifts: 3 },
+  { id: 'd', name: 'José', diamonds: 830, bits: 1600, gifts: 2 },
+  { id: 'e', name: 'Sofía', diamonds: 420, bits: 900, gifts: 1 },
 ];
 
 export function AuctionAmount({value}){
@@ -59,20 +59,25 @@ export function useAuctionMotion(signature){
   return list;
 }
 
-export function useAuctionDemo(active,initial){
+export function useAuctionDemo(active,initial,source='tiktok',bitsValue=2){
   const [rows,setRows]=useState(initial);
   useEffect(()=>{
     setRows(initial);if(!active)return;
+    const weight=Number(bitsValue)>0?Number(bitsValue):2;
+    const platformOf=row=>row.platform||source||'tiktok';
+    const score=row=>platformOf(row)==='twitch'?Number(row.bits||0)*weight:Number(row.diamonds||0);
     let step=0;
     const timer=setInterval(()=>{
       setRows(previous=>{
-        const sorted=[...previous].sort((a,b)=>b.diamonds-a.diamonds);
-        const target=step++%3===2?sorted[sorted.length-1]:sorted[1];
-        const boost=Math.max(120,sorted[0].diamonds-target.diamonds+180);
-        return sorted.map(row=>row.id===target.id?{...row,diamonds:row.diamonds+boost,gifts:row.gifts+1}:row).sort((a,b)=>b.diamonds-a.diamonds);
+        const sorted=[...previous].sort((a,b)=>score(b)-score(a));
+        const target=step++%3===2?sorted[sorted.length-1]:sorted[1]||sorted[0];
+        if(!target)return previous;
+        const boost=Math.max(120,score(sorted[0])-score(target)+180);
+        const twitch=platformOf(target)==='twitch',increment=twitch?Math.max(10,Math.round(boost/weight)):boost;
+        return sorted.map(row=>row.id===target.id?{...row,...(twitch?{bits:Number(row.bits||0)+increment}:{diamonds:Number(row.diamonds||0)+increment}),gifts:Number(row.gifts||0)+1}:row).sort((a,b)=>score(b)-score(a));
       });
     },2200);
     return()=>clearInterval(timer);
-  },[active,initial]);
+  },[active,initial,source,bitsValue]);
   return rows;
 }

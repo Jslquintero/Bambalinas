@@ -136,7 +136,7 @@ test('el top bar permite TikTok, Twitch o ambas plataformas y guarda el Client I
   assert.equal(requests.filter(request => request.action === 'stream/save').length, before);
 
   const sidebarText = () => doc.querySelector('.sidebar nav').textContent;
-  assert.doesNotMatch(sidebarText(), /Quién da más|Quién envía más|Subasta con regalos|Puntos del canal|Rueda de desafíos|Comandos de chat|Actividad del directo|Clasificaciones/);
+  assert.doesNotMatch(sidebarText(), /Quién da más|Comandos de chat|Actividad del directo/);
   assert.match(sidebarText(), /Vista general/);
   assert.match(sidebarText(), /Chat en voz alta/);
   assert.match(sidebarText(), /Editor de escenas/);
@@ -144,11 +144,15 @@ test('el top bar permite TikTok, Twitch o ambas plataformas y guarda el Client I
   assert.match(sidebarText(), /Cola de anuncios/);
   assert.match(sidebarText(), /Anuncios rotativos/);
   assert.match(sidebarText(), /Alertas del directo/);
+  assert.match(sidebarText(), /Quién envía más regalos/);
+  assert.match(sidebarText(), /Puntos del canal/);
+  assert.match(sidebarText(), /Subasta con regalos/);
   assert.match(sidebarText(), /Mostrar redes sociales/);
+  assert.match(sidebarText(), /Rueda de desafíos/);
   assert.match(sidebarText(), /Canción actual/);
 
   const homeTitles = () => [...doc.querySelectorAll('.home-widget-open')].map(button => button.textContent.trim());
-  assert.deepEqual(homeTitles(), ['Editor de escenas', 'Intro y Outro', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Mostrar redes sociales', 'Canción actual']);
+  assert.deepEqual(homeTitles(), ['Editor de escenas', 'Intro y Outro', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Rueda de desafíos', 'Canción actual']);
 
   option('TikTok').click();
   await until(() => requests.some(request => request.action === 'stream/save' && request.body.Platforms?.includes('tiktok')));

@@ -28,10 +28,17 @@ import { AutoFitPreview } from './auto-fit-preview';
 import './editor-workspace.css';
 import './auction-editor.css';
 import { AuctionAmount, useAuctionClock, useAuctionMotion, useAuctionDemo, auctionSample } from './auction-motion';
+import { SocialPlatformIcon } from './social-icons';
 
 const storage = { key: 'live-studio.auction.pending.v1', validate: validateAuction, migrate: validateAuction, action: 'auction/save' };
 const statusText = { idle: 'Sin iniciar', live: 'En vivo', ended: 'Cerrada' };
 const number = value => Number(value || 0).toLocaleString('es');
+const bitsWeight = config => { const weight = Number(config?.bitsValue); return Number.isFinite(weight) && weight > 0 ? weight : 2; };
+const platformOf = (user, source) => user?.platform || source || 'tiktok';
+const rowValue = (user, source) => platformOf(user, source) === 'twitch' ? Number(user?.bits) || 0 : Number(user?.diamonds) || 0;
+const rowScore = (config, user, source) => platformOf(user, source) === 'twitch' ? (Number(user?.bits) || 0) * bitsWeight(config) : Number(user?.diamonds) || 0;
+const symbolOf = platform => platform === 'twitch' ? '✦' : '◆';
+const unitOf = platform => platform === 'twitch' ? 'bits' : 'diamantes';
 
 function AuctionAvatar({ user }) {
   const [failed, setFailed] = useState('');
@@ -52,12 +59,14 @@ export function AuctionBoard(props) {
   return css ? <AuctionCSSSurface css={css}>{board}</AuctionCSSSurface> : board;
 }
 
-function AuctionBoardContent({ config, ranking = [], total = 0, participants = 0, leader, winner, status = 'idle', round = 0, itemTitle, endsAt, preview = false, previewWidth }) {
+function AuctionBoardContent({ config, ranking = [], total = 0, totalBits = 0, totalDiamonds = 0, participants = 0, leader, winner, status = 'idle', round = 0, itemTitle, endsAt, preview = false, previewWidth, source = 'tiktok' }) {
   const clock = useAuctionClock(status, endsAt);
-  const list = useAuctionMotion(JSON.stringify([config.enabled, config.limit, config.width, config.fontSize, config.style, status, round, ranking.map(user => [user.id, user.name, user.diamonds])]));
-  const layout = useOutputBoard(config, { previewWidth, active: config.enabled || preview, signature: JSON.stringify([config.limit, status, round, ranking.map(user => [user.id, user.name, user.diamonds])]) });
+  const signatureRows = ranking.map(user => [user.id, user.name, user.diamonds, user.bits, user.platform]);
+  const list = useAuctionMotion(JSON.stringify([config.enabled, config.limit, config.width, config.fontSize, config.style, config.bitsValue, status, round, source, signatureRows]));
+  const layout = useOutputBoard(config, { previewWidth, active: config.enabled || preview, signature: JSON.stringify([config.limit, config.bitsValue, status, round, source, signatureRows]) });
   if (!config.enabled && !preview) return null;
   const rows = ranking.slice(0, config.limit), top = leader || rows[0] || null;
+  const topPlatform = platformOf(top, source), topValue = rowValue(top, source);
   return <section ref={layout.ref} className={'auction-board auction-style-' + config.style + (config.pulseLeader ? ' auction-pulse-leader' : '')} data-text-effect={config.textEffect || 'solid'} aria-label="Subasta en directo"
     style={boardStyle('auction', { ...config, width: layout.width, fontSize: layout.fontSize })}>
     {config.showTitle && <header className="auction-head">
@@ -71,20 +80,27 @@ function AuctionBoardContent({ config, ranking = [], total = 0, participants = 0
       {top ? <>
         <AuctionAvatar user={top}/>
         <span><span className="auction-current-label">Mejor puja</span><strong className="auction-winner sb-text-fx">{top.name}</strong></span>
-        <strong className="auction-value"><AuctionAmount value={top.diamonds}/><small>◆</small></strong>
+        <strong className="auction-value"><AuctionAmount value={topValue}/><small>{symbolOf(topPlatform)}</small></strong>
       </> : <p className="auction-empty">{status === 'ended' ? 'La subasta terminó sin pujas.' : 'Esperando la primera puja…'}</p>}
     </div>
     {config.showTimer && <div className={'auction-clock' + (clock.over ? ' is-over' : '')}>
       <Timer aria-hidden="true"/><span>{status === 'live' ? 'Tiempo restante' : status === 'ended' ? 'Subasta cerrada' : 'Inicia la subasta'}</span><strong>{clock.label}</strong>
     </div>}
-    {status === 'ended' && winner && <p className="auction-sold"><Trophy aria-hidden="true"/>Gana {winner.name} con {number(winner.diamonds)} ◆</p>}
-    {config.showRanking && rows.length > 0 && <ol ref={list}>{rows.map((user, index) => <li key={user.id} data-user-id={user.id} className={index === 0 ? 'is-leader' : ''}>
-      <span className="auction-rank">{index + 1}</span>
-      <AuctionAvatar user={user}/>
-      <span className="auction-name">{user.name}</span>
-      <strong className="auction-bid">{number(user.diamonds)} ◆</strong>
-    </li>)}</ol>}
-    {config.showTotal && <footer className="auction-total">{number(total)} diamantes · {number(participants)} pujas</footer>}
+    {status === 'ended' && winner && <p className="auction-sold"><Trophy aria-hidden="true"/>Gana {winner.name} con {number(rowValue(winner, source))} {symbolOf(platformOf(winner, source))}</p>}
+    {config.showRanking && rows.length > 0 && <ol ref={list}>{rows.map((user, index) => {
+      const platform = platformOf(user, source);
+      return <li key={platform + ':' + user.id} data-user-id={user.id} className={index === 0 ? 'is-leader' : ''}>
+        <span className="auction-rank">{index + 1}</span>
+        <AuctionAvatar user={user}/>
+        <span className="auction-name">{source === 'both' && <span className="auction-platform" role="img" aria-label={platform === 'twitch' ? 'Twitch' : 'TikTok'} title={platform === 'twitch' ? 'Twitch' : 'TikTok'}><SocialPlatformIcon platform={platform} size={12}/></span>}{user.name}</span>
+        <strong className="auction-bid">{number(rowValue(user, source))} {symbolOf(platform)}</strong>
+      </li>;
+    })}</ol>}
+    {config.showTotal && <footer className="auction-total">{source === 'both'
+      ? `${number(totalBits)} bits · ${number(totalDiamonds)} ◆ · ${number(participants)} pujas`
+      : source === 'twitch'
+        ? `${number(totalBits)} bits · ${number(participants)} pujas`
+        : `${number(totalDiamonds || total)} diamantes · ${number(participants)} pujas`}</footer>}
   </section>;
 }
 
@@ -93,27 +109,41 @@ export function AuctionOutput() {
   const tool = state?.tools?.auction;
   useEffect(() => { document.documentElement.classList.add('auction-output'); document.documentElement.style.colorScheme = 'normal'; return () => { document.documentElement.classList.remove('auction-output'); document.documentElement.style.removeProperty('color-scheme'); }; }, []);
   const preview = tool?.config?.previewInOutput && tool.status === 'idle' && !(tool?.ranking?.length);
-  const previewRows = preview ? cycleSample(auctionSample, tool?.config?.limit ?? 5, ['diamonds', 'gifts']) : null;
+  const source = tool?.source || 'tiktok';
+  const previewRows = preview ? cycleSample(auctionSample, tool?.config?.limit ?? 5, ['diamonds', 'gifts', 'bits']).map((row, index) => ({ ...row, platform: source === 'both' ? (index % 2 ? 'twitch' : 'tiktok') : source })) : null;
+  if (previewRows && source === 'both') previewRows.sort((a, b) => rowScore(tool.config, b, source) - rowScore(tool.config, a, source));
+  const totalBits = previewRows ? previewRows.reduce((sum, user) => sum + (platformOf(user, source) === 'twitch' ? Number(user.bits) || 0 : 0), 0) : tool?.totalBits || 0;
+  const totalDiamonds = previewRows ? previewRows.reduce((sum, user) => sum + (platformOf(user, source) !== 'twitch' ? Number(user.diamonds) || 0 : 0), 0) : tool?.totalDiamonds ?? tool?.total ?? 0;
   return <div className={'auction-stage ' + (tool?.config?.position || 'top-right')}>{online && tool && <AuctionBoard config={tool.config}
     ranking={previewRows || tool.ranking}
-    total={previewRows ? previewRows.reduce((sum, user) => sum + Number(user.diamonds || 0), 0) : tool.total}
+    total={previewRows ? previewRows.reduce((sum, user) => sum + rowScore(tool.config, user, source), 0) : tool.total}
+    totalBits={totalBits} totalDiamonds={totalDiamonds}
     participants={previewRows ? previewRows.length : tool.participants}
     leader={previewRows ? previewRows[0] : tool.leader}
-    winner={tool.winner} status={tool.status} round={tool.round} itemTitle={tool.itemTitle} endsAt={tool.endsAt}/>}</div>;
+    winner={tool.winner} status={tool.status} round={tool.round} itemTitle={tool.itemTitle} endsAt={tool.endsAt} source={source}/>}</div>;
 }
 
-export function AuctionStudio({ tool, api, notice, online, connected }) {
+export function AuctionStudio({ tool, api, notice, online, connected, twitchConnected = false, platforms = [] }) {
   const outputOrigin = useOutputOrigin();
   const { config, setConfig, dirty, saving, error } = useNotificationSettings(tool.config, tool.revision, api, online, storage);
   const [reset, setReset] = useState(false), [mobileView, setMobileView] = useState('editor'), [designTab, setDesignTab] = useState('size');
+  const active = Array.isArray(platforms) && platforms.length ? platforms : ['tiktok'];
+  const source = active.includes('tiktok') && active.includes('twitch') ? 'both' : active.includes('twitch') ? 'twitch' : 'tiktok';
+  const connections = active.map(id => ({ id, name: id === 'twitch' ? 'Twitch' : 'TikTok', connected: id === 'twitch' ? Boolean(twitchConnected) : Boolean(connected) }));
   const demo = Boolean(config.previewInOutput);
-  const demoSeed = useMemo(() => cycleSample(auctionSample, config.limit, ['diamonds', 'gifts']), [config.limit]);
-  const demoRows = useAuctionDemo(demo, demoSeed);
+  const bitsValue = bitsWeight(config);
+  const demoSeed = useMemo(() => {
+    const rows = cycleSample(auctionSample, config.limit, ['diamonds', 'gifts', 'bits']).map((row, index) => ({ ...row, platform: source === 'both' ? (index % 2 ? 'twitch' : 'tiktok') : source }));
+    return source === 'both' ? rows.sort((a, b) => rowScore(config, b, source) - rowScore(config, a, source)) : rows;
+  }, [config.limit, config.bitsValue, source]);
+  const demoRows = useAuctionDemo(demo, demoSeed, source, bitsValue);
   const [previewEndsAt, setPreviewEndsAt] = useState(0);
   useEffect(() => {
     if (demo) setPreviewEndsAt(Number(config.duration) > 0 ? Date.now() + Number(config.duration) * 1000 : 0);
   }, [demo, config.duration]);
-  const demoTotal = demoRows.reduce((sum, row) => sum + Number(row.diamonds || 0), 0);
+  const demoTotal = demoRows.reduce((sum, row) => sum + rowScore(config, row, source), 0);
+  const demoBits = demoRows.reduce((sum, row) => sum + (platformOf(row, source) === 'twitch' ? Number(row.bits) || 0 : 0), 0);
+  const demoDiamonds = demoRows.reduce((sum, row) => sum + (platformOf(row, source) !== 'twitch' ? Number(row.diamonds) || 0 : 0), 0);
   const status = tool.status || 'idle';
   const update = (key, value) => setConfig(current => ({ ...current, [key]: value }));
   const act = async (action, message) => { if (await api(action)) notice(message); };
@@ -121,14 +151,25 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
   const ranking = demo ? demoRows : tool.ranking || [];
   const leader = demo ? demoRows[0] : tool.leader;
   const total = demo ? demoTotal : tool.total || 0;
+  const totalBits = demo ? demoBits : tool.totalBits || 0;
+  const totalDiamonds = demo ? demoDiamonds : tool.totalDiamonds ?? tool.total ?? 0;
   const participants = demo ? demoRows.length : tool.participants || 0;
   const previewWidth = config.widthMode === 'percent' ? 1920 : Number(config.width) || 560;
+  const statusMessage = source === 'twitch'
+    ? (twitchConnected ? 'Recibiendo bits de Twitch.' : 'Conecta Twitch para recibir pujas con bits.')
+    : source === 'both'
+      ? (connected || twitchConnected ? 'Recibiendo regalos y bits.' : 'Conecta TikTok o Twitch para recibir pujas.')
+      : (connected ? 'Recibiendo pujas del LIVE.' : 'Conecta TikTok para recibir pujas.');
 
   return <div className="auction-editor editor-workspace">
     <ModuleHeader module="auction" guide="auction-header" title="Subasta"
-      subtitle="Los espectadores pujan con regalos y compiten por el primer puesto de cada ronda."
-      connected={connected}
-      statusText={connected ? 'Recibiendo pujas del LIVE.' : 'Conecta TikTok para recibir pujas.'}
+      subtitle={source === 'twitch'
+        ? 'Los espectadores pujan con bits y compiten por el primer puesto de cada ronda.'
+        : source === 'both'
+          ? 'Los regalos de TikTok y los bits de Twitch se combinan como pujas en cada ronda.'
+          : 'Los espectadores pujan con regalos y compiten por el primer puesto de cada ronda.'}
+      connections={connections}
+      statusText={statusMessage}
       actions={<>
         <ModuleTourButton module="auction"/>
         <OutputLinks notice={notice} url={url} message="Enlace de Subasta copiado." iconSize={15} size="sm"/>
@@ -149,6 +190,7 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
           <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
           <Field label="Título del lote">{id => <Input id={id} value={config.itemTitle} maxLength={80} onChange={event => update('itemTitle', event.target.value)}/>}</Field>
           <NumberSettings fields={[['duration', 'Duración · segundos', 0, 7200], ['limit', 'Pujas visibles', 1, 10]]} settings={config} update={update}/>
+          {source !== 'tiktok' && <Field label="Valor de 1 bit · diamantes" hint={source === 'both' ? 'Se usa para ordenar la tabla cuando hay bits y diamantes.' : 'Convierte los bits de Twitch en el valor de la puja.'}>{id => <Input id={id} type="number" min="0.1" max="100" step="0.1" value={config.bitsValue} onChange={event => update('bitsValue', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>}
           <p className="help" style={{ gridColumn: '1 / -1', margin: 0 }}>Duración 0 significa sin límite. Al iniciar una ronda se borran las pujas anteriores.</p>
         </div>
         <div className="auction-editor-fields auction-display-options">
@@ -156,7 +198,7 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
           <Toggle name="showItem" label="Mostrar lote" settings={{ ...defaultAuction, ...config }} update={update}/>
           <Toggle name="showTimer" label="Mostrar tiempo restante" settings={{ ...defaultAuction, ...config }} update={update}/>
           <Toggle name="showRanking" label="Mostrar lista de pujas" settings={{ ...defaultAuction, ...config }} update={update}/>
-          <Toggle name="showTotal" label="Mostrar total de diamantes" settings={{ ...defaultAuction, ...config }} update={update}/>
+          <Toggle name="showTotal" label={source === 'twitch' ? 'Mostrar total de bits' : source === 'both' ? 'Mostrar totales de bits y diamantes' : 'Mostrar total de diamantes'} settings={{ ...defaultAuction, ...config }} update={update}/>
         </div>
         <OverlayColors settings={config} update={update}/>
         <EditorTabs
@@ -209,15 +251,21 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
               description="También se muestra en la salida solo con la ronda sin iniciar y sin pujas, hasta que llegue el primer dato real."/>
           </div>
           <AutoFitPreview width={previewWidth} className={'auction-preview auction-preview-' + config.position.split('-')[1]}>
-            <AuctionBoard key={demo ? 'demo' : 'live'} config={config} previewWidth={previewWidth} ranking={ranking} total={total} participants={participants} leader={leader}
+            <AuctionBoard key={demo ? 'demo' : 'live'} config={config} previewWidth={previewWidth} ranking={ranking} total={total} totalBits={totalBits} totalDiamonds={totalDiamonds} participants={participants} leader={leader} source={source}
               winner={demo ? demoRows[0] : tool.winner} status={demo ? 'live' : status} round={demo ? 1 : tool.round} itemTitle={demo ? config.itemTitle : tool.itemTitle} endsAt={demo ? previewEndsAt : tool.endsAt} preview/>
           </AutoFitPreview>
         </Card>
         <Card data-guide="auction-control">
           <div className="auction-editor-heading"><h2>Control de la subasta</h2><Badge className={status === 'live' ? 'success' : ''}>{statusText[status]}</Badge></div>
-          <p className="auction-totals"><strong>Ronda {tool.round || 0}</strong><span>{tool.channel && '@' + tool.channel}</span><span><strong>{number(tool.total)}</strong> diamantes</span><span><strong>{number(tool.participants)}</strong> pujas</span></p>
+          <p className="auction-totals"><strong>Ronda {tool.round || 0}</strong><span>{tool.channelLabel || (tool.channel && '@' + tool.channel)}</span>
+            {source === 'twitch'
+              ? <span><strong>{number(tool.totalBits)}</strong> bits</span>
+              : source === 'both'
+                ? <><span><strong>{number(tool.totalBits)}</strong> bits</span><span><strong>{number(tool.totalDiamonds)}</strong> diamantes</span></>
+                : <span><strong>{number(tool.totalDiamonds ?? tool.total)}</strong> diamantes</span>}
+            <span><strong>{number(tool.participants)}</strong> pujas</span></p>
           <p className="help">{tool.updatedAt ? 'Última puja a las ' + new Date(tool.updatedAt).toLocaleTimeString('es') : 'Esperando la primera puja'}</p>
-          {status === 'ended' && tool.winner && <p className="help">Ganador: <strong>{tool.winner.name}</strong> con {number(tool.winner.diamonds)} diamantes.</p>}
+          {status === 'ended' && tool.winner && <p className="help">Ganador: <strong>{tool.winner.name}</strong> con {number(rowValue(tool.winner, source))} {unitOf(platformOf(tool.winner, source))}.</p>}
           {tool.error && <p className="error">{tool.error}</p>}
           <div className="actions auction-controls">
             {status === 'live'
@@ -237,7 +285,11 @@ export function AuctionStudio({ tool, api, notice, online, connected }) {
           </div>
           {reset ? <div className="auction-reset-confirm" role="alert"><p>¿Reiniciar la subasta? Se borrarán las pujas y los ganadores; el diseño se conservará.</p><div className="actions"><Button disabled={!online} onClick={async () => { if (await api('auction/reset')) { setReset(false); notice('Subasta reiniciada.'); } }}>Confirmar reinicio</Button><Button variant="outline" onClick={() => setReset(false)}>Cancelar</Button></div></div>
             : <Button variant="outline" size="sm" disabled={!online} onClick={() => setReset(true)}><RotateCcw size={16}/>Reiniciar subasta</Button>}
-          <p className="help">Los regalos recibidos con TikTok conectado suman su valor en diamantes como pujas. El líder es quien más diamantes acumula en la ronda.</p>
+          <p className="help">{source === 'twitch'
+            ? 'Los bits recibidos con Twitch conectado cuentan como pujas. El líder es quien más bits acumula en la ronda.'
+            : source === 'both'
+              ? 'Los regalos de TikTok suman su valor en diamantes y los bits de Twitch se convierten con el valor de 1 bit. El líder es quien más valor acumula en la ronda.'
+              : 'Los regalos recibidos con TikTok conectado suman su valor en diamantes como pujas. El líder es quien más diamantes acumula en la ronda.'}</p>
         </Card>
       </div>
     </div>
