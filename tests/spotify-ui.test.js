@@ -1,43 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { JSDOM } from 'jsdom';
-import { defaults } from '../backend/settings.js';
+import { activateTab, pause, setup, until, widget } from './spotify-ui-helpers.js';
 
-const pause = () => new Promise(resolve => setTimeout(resolve, 20));
-const widget = doc => doc.querySelector('.spotify-surface')?.shadowRoot;
-async function until(check) { for (let i = 0; i < 100; i++) { if (check()) return; await pause(); } assert.ok(check(), 'La interfaz no respondió a tiempo'); }
-async function activateTab(window, name) {
-  const tab = [...window.document.querySelectorAll('.spotify-tabs [role="tab"]')].find(item => item.textContent === name);
-  assert.ok(tab, name);
-  tab.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, button: 0 }));
-  await until(() => tab.getAttribute('aria-selected') === 'true');
-}
-async function setup(t, pathname, mode = 'api', pending = null, desktopCalls = null) {
-  const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900' + pathname, runScripts: 'outside-only', pretendToBeVisual: true });
-  t.after(() => dom.window.close()); const { window } = dom;
-  if (pending) window.localStorage.setItem('live-studio.spotify.pending.v1',pending);
-  let stream, latest = null, offline = false, polls = 0; const requests = [];
-  window.__STREAM_BUDDY_POLL_MS__ = 5;
-  window.EventSource = class { constructor() { stream = this; } close() {} };
-  window.fetch = async (url, options = {}) => {
-    if (String(url).startsWith('/api/output')) { polls += 1; if (offline) throw new Error('sin conexión'); return { ok: true, status: 200, headers: { get: () => null }, json: async () => structuredClone(latest ?? { tools: {} }) }; }
-    requests.push({ url, ...options });
-    return { ok: true, json: async () => ({ ok: true }) };
-  };
-  window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-  if (desktopCalls) {
-    window.__STREAM_BUDDY_DESKTOP__ = true;
-    window.__TAURI_INTERNALS__ = { invoke: async (command, args) => { desktopCalls.push({ command, args }); return null; } };
-  }
-  const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8'), asset = html.match(/src="([^"]+\.js)"/)[1];
-  window.eval(fs.readFileSync(new URL('../dist' + asset, import.meta.url), 'utf8'));
-  await until(() => stream || polls > 0);
-  const spotify = { running: true, connected: true, config: { mode, enabled: true, clientId: 'a'.repeat(32), hideWhenPaused: true, theme: 'dark' }, url: '/output/music#tiktok.studio', playback: { title: 'Canción de prueba', artist: 'Artista', playing: true, progress: 1000, duration: 200000, updatedAt: Date.now() } };
-  const state = { token: 'csrf', settings: defaults, tools: { spotify, layout: {}, ads: {} }, tts: { resources: {} }, events: [] };
-  const publish = async () => { latest = state; offline = false; if (stream) stream.onmessage({ data: JSON.stringify(state) }); await pause(); };
-  await publish(); return { window, state, spotify, publish, requests, getStream: () => stream ?? { onerror: () => { offline = true; } } };
-}
 test('Spotify panel preserves draft during updates and saves design; copies output', async t => {
   const f = await setup(t, '/music'), doc = f.window.document;
   await until(() => doc.querySelector('.spotify-settings'));
@@ -92,78 +56,6 @@ test('Spotify Web API mode explains what it does and opens the developer links i
   assert.equal(calls[0].command, 'open_external_url');
   assert.equal(calls[0].args.url, 'https://developer.spotify.com/dashboard');
 });
-test('Spotify output renders song, hides pauses and clears immediately on connection loss', async t => {
-  const f = await setup(t, '/output/music'), page = f.window.document;
-  const doc = { querySelector: selector => widget(page)?.querySelector(selector), documentElement:page.documentElement };
-  await until(() => doc.querySelector('.music-title'));
-  assert.equal(doc.querySelector('.music-title').textContent, 'Canción de prueba');
-  assert.ok(doc.documentElement.classList.contains('spotify-output')); assert.equal(doc.querySelector('.sidebar'), null);
-  f.spotify.playback.playing = false; await f.publish(); await until(() => !doc.querySelector('.music-now'));
-  f.spotify.config.hideWhenPaused = false; await f.publish(); assert.ok(doc.querySelector('.music-now'));
-  f.getStream().onerror(); await pause(); assert.equal(doc.querySelector('.music-now'), null);
-  await f.publish(); assert.ok(doc.querySelector('.music-now'));
-  f.spotify.error = 'Sin conexión con Spotify'; await f.publish(); assert.equal(doc.querySelector('.music-now'), null);
-  f.spotify.error = ''; f.spotify.playback = null; await f.publish(); assert.equal(doc.querySelector('.music-now'), null);
-});
-
-for (const source of ['aimp', 'windows']) test(`Local output shows artwork without naming the ${source} source`, async t => {
-  const f = await setup(t, '/output/music', 'local');
-  f.spotify.playback.source = source;
-  f.spotify.playback.image = 'data:image/png;base64,aGVsbG8=';
-  await f.publish();
-  const output = widget(f.window.document);
-  assert.doesNotMatch(output.querySelector('.music-now').textContent, /AIMP|Spotify|Windows/i);
-  assert.equal(output.querySelector('.music-title').tagName, 'SPAN');
-  assert.equal(output.querySelector('img.music-cover').getAttribute('src'), f.spotify.playback.image);
-});
-
-test('Spotify vertical design previews, autosaves and uses a portrait canvas in the output', async t => {
-  const panel = await setup(t, '/music'), doc = panel.window.document;
-  const vertical = [...doc.querySelectorAll('button')].find(button => button.textContent === 'Vertical');
-  assert.ok(vertical);
-  vertical.click();
-  await until(() => widget(doc)?.querySelector('.player-vertical'));
-  assert.equal(vertical.getAttribute('aria-pressed'), 'true');
-  assert.match(doc.querySelector('.spotify-preview-panel').textContent, /288 × 424 px/);
-  await until(() => panel.requests.some(request => request.url === '/api/spotify/save'));
-  const config = JSON.parse(panel.requests.find(request => request.url === '/api/spotify/save').body);
-  assert.equal(config.playerStyle, 'vertical');
-
-  const output = await setup(t, '/output/music'), page = output.window.document;
-  output.spotify.config = config;
-  await output.publish();
-  await until(() => widget(page)?.querySelector('.player-vertical'));
-  const stage = page.querySelector('.spotify-stage');
-  assert.equal(stage.style.width, '288px');
-  assert.equal(stage.style.height, '424px');
-  assert.ok(widget(page).querySelector('.player-vertical [role="progressbar"]'));
-});
-
-test('Spotify CD Retro is available as both a layout and a theme', async t => {
-  const panel = await setup(t, '/music'), doc = panel.window.document;
-  const button = [...doc.querySelectorAll('button')].find(button => button.textContent === 'CD Retro');
-  const theme = doc.querySelector('option[value="cd-retro"]').closest('select');
-  button.click();
-  await until(() => widget(doc)?.querySelector('.player-cd-retro.music-cd-retro'));
-  theme.value = 'cd-retro';
-  theme.dispatchEvent(new panel.window.Event('change', {bubbles:true}));
-  await until(() => panel.requests.some(request => request.url === '/api/spotify/save' && JSON.parse(request.body).theme === 'cd-retro'));
-  const config = JSON.parse(panel.requests.filter(request => request.url === '/api/spotify/save').at(-1).body);
-  assert.equal(config.playerStyle, 'cd-retro');
-  assert.equal(config.theme, 'cd-retro');
-
-  const output = await setup(t, '/output/music');
-  output.spotify.config = config;
-  await output.publish();
-  const shadow = widget(output.window.document);
-  assert.ok(shadow.querySelector('.player-cd-retro.music-cd-retro'));
-  assert.deepEqual([...shadow.querySelectorAll('.music-cd-label')].map(label => label.textContent), ['Pista', 'Artista']);
-  assert.equal(output.window.document.querySelector('.spotify-stage').style.height, '264px');
-  output.spotify.config.playerStyle = 'vertical';
-  await output.publish();
-  assert.ok(shadow.querySelector('.player-vertical.music-cd-retro'));
-});
-
 test('Spotify CSS is live, isolated, saved per skin and can be reset', async t => {
   const f = await setup(t, '/music'), doc = f.window.document;
   await activateTab(f.window, 'Avanzado');
@@ -238,27 +130,6 @@ test('Spotify autosaves output design, cover, effects, theme and animations with
     await pause();
   }
   assert.equal(button('Guardar ajustes de Spotify'),undefined);
-});
-
-test('Spotify title marquee is configurable in both directions', async t => {
-  const f = await setup(t, '/music'), doc = f.window.document;
-  await activateTab(f.window, 'Diseño');
-  const select = [...doc.querySelectorAll('.spotify-settings select')].find(item => item.labels[0].firstChild.textContent === 'Movimiento del título');
-  assert.ok(select);
-  select.value = 'right-to-left';
-  select.dispatchEvent(new f.window.Event('change', { bubbles: true }));
-  await until(() => f.requests.some(request => request.url === '/api/spotify/save' && JSON.parse(request.body).titleMotion === 'right-to-left'));
-  assert.ok(widget(doc).querySelector('.music-title-marquee.is-marquee.marquee-rtl'));
-  select.value = 'left-to-right';
-  select.dispatchEvent(new f.window.Event('change', { bubbles: true }));
-  await until(() => f.requests.some(request => request.url === '/api/spotify/save' && JSON.parse(request.body).titleMotion === 'left-to-right'));
-  assert.ok(widget(doc).querySelector('.music-title-marquee.is-marquee.marquee-ltr'));
-
-  const output = await setup(t, '/output/music');
-  output.spotify.config = { ...output.spotify.config, titleMotion: 'right-to-left' };
-  await output.publish();
-  await until(() => widget(output.window.document)?.querySelector('.music-title-marquee.is-marquee.marquee-rtl'));
-  assert.equal(widget(output.window.document).querySelectorAll('.music-title').length, 1);
 });
 
 test('Spotify preview tests both transitions without changing the broadcast settings', async t => {
