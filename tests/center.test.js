@@ -667,6 +667,20 @@ test('Twitch chat feeds points, commands and the wheel through the shared pipeli
   assert.equal(center.wheel.state().phase, 'spinning');
   assert.equal(luis.balance, 6);
   assert.equal(center.tts.queue.length, queued, 'The wheel command is not read aloud');
+  const commands = center.commands.state().config;
+  center.commands.save({ ...commands, listCooldown: 0, commands: commands.commands.map(row => row.id === 'aatrox' ? { ...row, enabled: true, text: 'Aatrox' } : row) });
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!aatrox', messageId: 'tw-4' });
+  assert.equal(center.commands.state().visual.text, 'Aatrox');
+  assert.equal(center.tts.queue.length, queued, 'The Twitch command is not read aloud');
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!comandos', messageId: 'tw-5' });
+  assert.match(sent.at(-1), /Comandos:/);
+  assert.match(sent.at(-1), /!Aatrox/);
+  assert.equal(center.tts.queue.length, queued, 'The help list is not read aloud');
+  const paid = center.commands.state().config;
+  center.commands.save({ ...paid, commands: paid.commands.map(row => row.id === 'aatrox' ? { ...row, cost: 500 } : row) });
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!aatrox', messageId: 'tw-6' });
+  assert.match(sent.at(-1), /!Aatrox cuesta 500 puntos/);
+  assert.equal(center.commands.state().visual, null, 'A denied command does not run');
   center.wheel.clearResult();
 });
 

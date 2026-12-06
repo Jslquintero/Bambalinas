@@ -49,7 +49,7 @@ export class Center extends EventEmitter {
     this.banners = createBannersModule(context);
     this.points = createPointsModule({ ...context, platforms: () => this.settings.read().Platforms, speak: (user, text) => this.tts.enqueue(user, text), reply: (target, message) => this.replyToChat(target, message) });
     this.wheel = createWheelModule({ ...context, charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
-    this.commands = createCommandsModule({ ...context, reply: messages => this.tts.sendChat(messages), charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
+    this.commands = createCommandsModule({ ...context, reply: (target, message) => this.replyToChat(target, message), charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
     this.tts = new TTSModule({ ...context, charge: (event, cost) => this.points.chargeTts(event, cost), onComment: event => {
       return this.handleComment(event, this.settings.read().Username);
     }, onStreamStart: room => {

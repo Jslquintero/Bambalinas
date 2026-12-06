@@ -527,8 +527,21 @@ function modelCooldown(value, fallback = 20) {
   return Number.isFinite(number) ? number : fallback;
 }
 
-export function CommandsStudio({ tool, api, notice, online, connected }) {
+export function CommandsStudio({ tool, api, notice, online, connected, twitchConnected = false, platforms = [] }) {
   const outputOrigin = useOutputOrigin();
+  const activePlatforms = (Array.isArray(platforms) && platforms.length ? platforms : ['tiktok']).filter(id => id === 'tiktok' || id === 'twitch');
+  const platformList = activePlatforms.length ? activePlatforms : ['tiktok'];
+  const source = platformList.includes('tiktok') && platformList.includes('twitch') ? 'both' : platformList.includes('twitch') ? 'twitch' : 'tiktok';
+  const connections = platformList.map(id => ({ id, name: id === 'twitch' ? 'Twitch' : 'TikTok', connected: id === 'twitch' ? Boolean(twitchConnected) : Boolean(connected) }));
+  const live = source === 'both' ? Boolean(connected || twitchConnected) : source === 'twitch' ? Boolean(twitchConnected) : Boolean(connected);
+  const statusText = live
+    ? source === 'both' ? 'Recibiendo mensajes de TikTok y Twitch.' : `Recibiendo mensajes de ${source === 'twitch' ? 'Twitch' : 'TikTok'}.`
+    : source === 'both' ? 'Conecta TikTok o Twitch para recibir comandos.' : source === 'twitch' ? 'Conecta Twitch para recibir comandos.' : 'Conecta TikTok para recibir comandos.';
+  const subtitle = source === 'both'
+    ? 'GIF, clips, sonidos y texto que tu comunidad activa desde TikTok o Twitch.'
+    : source === 'twitch'
+      ? 'GIF, clips, sonidos y texto que tu comunidad activa desde el chat de Twitch.'
+      : 'GIF, clips y sonidos que tu comunidad activa con una palabra.';
   const [config, setConfig] = useState(tool.config);
   const [saved, setSaved] = useState(tool.config);
   const [busy, setBusy] = useState(false);
@@ -658,9 +671,9 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
 
   return <div className="commands-editor editor-workspace">
     <ModuleHeader module="commands" guide="commands-header" title="Comandos de chat"
-      subtitle="GIF, clips y sonidos que tu comunidad activa con una palabra."
-      connected={connected}
-      statusText={connected ? 'Recibiendo mensajes del LIVE.' : 'Conecta TikTok para recibir comandos.'}
+      subtitle={subtitle}
+      connections={connections}
+      statusText={statusText}
       actions={<>
         <ModuleTourButton module="commands"/>
         <OutputLinks notice={notice} url={url} message="Salida de comandos copiada." fallback="Salida" size="sm" iconSize={15}/>

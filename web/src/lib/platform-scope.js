@@ -1,20 +1,18 @@
 // Módulos que solo consumen eventos del chat/directo de TikTok. Alertas, Top
-// gifters y la subasta reciben eventos de ambas plataformas, así que se
-// comprueban aparte.
+// gifters, la subasta, Puntos, la rueda y Comandos reciben eventos de ambas
+// plataformas, así que se comprueban aparte.
 export const tiktokEventModules = new Set([
   'activity',
   'likes',
-  'commands',
 ]);
 
 // Módulos que se ocultan del menú y de la vista general cuando solo está Twitch.
-// Alertas, Top gifters, Subasta, Puntos y la rueda se mantienen visibles a
-// propósito: reciben eventos de ambas plataformas (puntos, bits y canjes de
-// Twitch incluidos).
+// Alertas, Top gifters, Subasta, Puntos, la rueda y Comandos se mantienen
+// visibles a propósito: reciben eventos de ambas plataformas (puntos, bits,
+// canjes y comandos de Twitch incluidos).
 export const hiddenWithoutTikTok = new Set([
   'activity',
   'likes',
-  'commands',
 ]);
 
 const platformIds = ['tiktok', 'twitch'];

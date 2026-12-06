@@ -25,6 +25,45 @@ test('list accepts existing page numbers with the configured keyword', t => {
   module.receive({ kind: 'comment', text: '!ayuda' });
   assert.equal(module.state().list.page, null);
 });
+test('Twitch chat receives the command list while TikTok keeps it on the overlay', t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-commands-twitch-list-'));
+  const replies = [];
+  const module = createCommandsModule({
+    dataDir, changed() {},
+    reply(event, message) { replies.push({ platform: event.platform, message }); },
+  });
+  t.after(() => { module.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  module.save({ enabled: true, listCooldown: 0, commands: [row('a', { cost: 50 }), row('b', { enabled: false })] });
+  assert.equal(module.receive({ kind: 'comment', platform: 'tiktok', text: '!comandos', userId: '1', user: 'Ana' }), true);
+  assert.equal(replies.length, 0, 'TikTok keeps the list in the overlay');
+  assert.equal(module.receive({ kind: 'comment', platform: 'twitch', text: '!comandos', userId: '9', user: 'Luis' }), true);
+  assert.equal(replies.length, 1);
+  assert.match(replies[0].message, /^Comandos: /);
+  assert.match(replies[0].message, /!a \(50 pts\)/);
+  assert.doesNotMatch(replies[0].message, /!b/);
+  module.receive({ kind: 'comment', platform: 'twitch', text: '!comandos 99', userId: '9', user: 'Luis' });
+  assert.match(replies.at(-1).message, /página entre 1 y 1/);
+});
+test('Twitch commands charge and respect cooldowns independently from TikTok', t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-commands-twitch-cooldown-'));
+  const charges = [];
+  let now = 100000;
+  t.mock.method(Date, 'now', () => now);
+  const module = createCommandsModule({
+    dataDir, changed() {},
+    charge(event, cost, label) { charges.push({ platform: event.platform, user: event.user, cost, label }); return { ok: true }; },
+  });
+  t.after(() => { module.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  module.save({ enabled: true, commands: [row('paid', { cost: 20, cooldown: 60 })] });
+  assert.equal(module.matches({ kind: 'comment', platform: 'twitch', text: '!paid' }), true);
+  assert.equal(module.receive({ kind: 'comment', platform: 'twitch', userId: '1', user: 'Ana', text: '!paid' }), true);
+  assert.equal(module.receive({ kind: 'comment', platform: 'twitch', userId: '1', user: 'Ana', text: '!paid' }), true);
+  assert.equal(charges.length, 1, 'The same Twitch user is on cooldown');
+  now += 1000;
+  assert.equal(module.receive({ kind: 'comment', platform: 'tiktok', userId: '1', user: 'Ana', text: '!paid' }), true);
+  assert.equal(charges.length, 2, 'A TikTok viewer with the same id is not blocked by the Twitch cooldown');
+  assert.deepEqual(charges.at(-1), { platform: 'tiktok', user: 'Ana', cost: 20, label: '!paid' });
+});
 test('help displays enabled command costs and preserves audio without sending chat messages', async t => {
   const { module, replies } = fixture(t);
   module.save({ enabled: true, commands: [row('a', { cost: 50, audio: 'https://example.com/a.mp3' }), row('b', { enabled: false })] });

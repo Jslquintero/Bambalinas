@@ -21,6 +21,9 @@ test('widget status distinguishes disconnected sources, hidden outputs and stopp
   assert.equal(widgetStatus({ id: 'points', tool: { config: { enabled: true } }, state, online: true }).label, 'Sin conectar');
   assert.equal(widgetStatus({ id: 'points', tool: { config: { enabled: true } }, state: { tts: { connected: true } }, online: true }).label, 'En pantalla');
   assert.equal(widgetStatus({ id: 'points', tool: { config: { enabled: true } }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'commands', tool: { config: { enabled: true } }, state, online: true }).label, 'Sin conectar');
+  assert.equal(widgetStatus({ id: 'commands', tool: { config: { enabled: true } }, state: { tts: { connected: true } }, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'commands', tool: { config: { enabled: true } }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'En pantalla');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'idle' }, state, online: true }).label, 'Sin conectar');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'idle' }, state: { tts: { connected: true } }, online: true }).label, 'Lista');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'spinning' }, state: { tts: { connected: true } }, online: true }).label, 'Girando');

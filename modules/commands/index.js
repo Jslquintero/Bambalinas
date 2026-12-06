@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { defaultCommands, validateCommands, commandsOutputPath, commandsListOutputPath, screenTextBuiltin } from './config.js';
 import { containsBlockedWords } from '../../shared/blocked-words.js';
 
-export function createCommandsModule({ dataDir, changed, charge, deny, settings }) {
+export function createCommandsModule({ dataDir, changed, charge, deny, reply, settings }) {
   const file = path.join(dataDir, 'commands.json');
   let config = structuredClone(defaultCommands), visual = null, audio = null, list = null, error = '';
   const timers = {};
@@ -22,6 +22,19 @@ export function createCommandsModule({ dataDir, changed, charge, deny, settings 
       timers.list.unref();
     }
     changed(); return true;
+  }
+  function listReplyText(page = null) {
+    const rows = config.commands.filter(row => row.enabled);
+    if (!rows.length) return 'No hay comandos activos.';
+    const pages = Math.max(1, Math.ceil(rows.length / 6));
+    const current = page === null ? 0 : Math.max(0, Math.min(pages - 1, Number(page) - 1));
+    const items = rows.slice(current * 6, current * 6 + 6).map(row => row.command + (row.cost > 0 ? ` (${row.cost} pts)` : ''));
+    const suffix = pages > 1 ? ` · Página ${current + 1}/${pages}` : '';
+    return String('Comandos: ' + items.join(' · ') + suffix).slice(0, 450);
+  }
+  function replyTwitch(event, message) {
+    if (event?.platform !== 'twitch' || typeof reply !== 'function') return;
+    try { reply(event, message); } catch {}
   }
   function trigger(row, user) {
     const now = Date.now(), id = randomUUID();
@@ -102,7 +115,11 @@ export function createCommandsModule({ dataDir, changed, charge, deny, settings 
       const name = text.toLowerCase();
       const isList = keyword === config.listCommand.toLowerCase() && (args.length === 0 || (args.length === 1 && /^\d+$/.test(args[0])));
       const page = isList && args.length ? Number(args[0]) : null;
-      if (isList && page !== null && (!Number.isSafeInteger(page) || page < 1 || page > Math.max(1, Math.ceil(config.commands.filter(row => row.enabled).length / 6)))) return true;
+      const pages = Math.max(1, Math.ceil(config.commands.filter(row => row.enabled).length / 6));
+      if (isList && page !== null && (!Number.isSafeInteger(page) || page < 1 || page > pages)) {
+        replyTwitch(event, `Usa una página entre 1 y ${pages}.`);
+        return true;
+      }
       const screen = config.commands.find(row => row.builtin === screenTextBuiltin);
       const isScreen = Boolean(screen && keyword === screen.command.toLowerCase());
       const row = isScreen ? screen : config.commands.find(row => row.enabled && row.command.toLowerCase() === name);
@@ -118,8 +135,9 @@ export function createCommandsModule({ dataDir, changed, charge, deny, settings 
         if (expiresAt <= now) cooldowns.delete(key);
       }
       const user = String(event.userId || event.user || 'usuario').trim().toLowerCase();
+      const platform = event.platform === 'twitch' ? 'twitch' : 'tiktok';
       const target = isList ? 'list' : row.id;
-      const userKey = JSON.stringify(['user', user, target]), globalKey = JSON.stringify(['global', target]);
+      const userKey = JSON.stringify(['user', platform, user, target]), globalKey = JSON.stringify(['global', target]);
       if (cooldowns.has(userKey) || cooldowns.has(globalKey)) return true;
       if (!isList && row.cost > 0 && typeof charge === 'function') {
         const result = charge(event, row.cost, row.command);
@@ -129,7 +147,12 @@ export function createCommandsModule({ dataDir, changed, charge, deny, settings 
       const globalCooldown = isList ? config.listGlobalCooldown : row.globalCooldown;
       if (cooldown > 0) cooldowns.set(userKey, now + cooldown * 1000);
       if (globalCooldown > 0) cooldowns.set(globalKey, now + globalCooldown * 1000);
-      return isList ? showHelp(page) : isScreen ? showText({ text: screenValue, user: event.user || 'usuario', duration: row.duration, effect: row }) : trigger(row, String(event.user || 'usuario').slice(0, 80));
+      if (isList) {
+        showHelp(page);
+        replyTwitch(event, listReplyText(page));
+        return true;
+      }
+      return isScreen ? showText({ text: screenValue, user: event.user || 'usuario', duration: row.duration, effect: row }) : trigger(row, String(event.user || 'usuario').slice(0, 80));
     },
     test(id) {
       if (id === '!comandos') return showHelp();

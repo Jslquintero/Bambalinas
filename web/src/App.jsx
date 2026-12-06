@@ -47,7 +47,7 @@ const allWidgets = [
   { id: 'points', title: 'Puntos del canal', description: 'Premia la participación en TikTok y Twitch y gástalos en comandos.', icon: Coins, color: 'violet', action: 'Configurar puntos' },
   { id: 'auction', title: 'Subasta con regalos', description: 'Host live auctions where viewers bid with gifts to reach the top.', icon: Gavel, color: 'orange', action: 'Configurar subasta' },
   { id: 'social', title: 'Mostrar redes sociales', description: 'Highlight your social channels with eye-catching pop-up rotations.', icon: Share2, color: 'violet', action: 'Configurar redes' },
-  { id: 'commands', title: 'Comandos de chat', description: 'GIF, sonidos y lista de comandos.', icon: Sparkles, color: 'violet', action: 'Configurar comandos' },
+  { id: 'commands', title: 'Comandos de chat', description: 'GIF, sonidos y lista de comandos en TikTok y Twitch.', icon: Sparkles, color: 'violet', action: 'Configurar comandos' },
   { id: 'wheel', title: 'Rueda de desafíos', description: 'Haz que tu comunidad gaste puntos o canjee una recompensa de Twitch para girar la rueda.', icon: Dices, color: 'violet', action: 'Configurar rueda' },
   { id: 'spotify', title: 'Canción actual', description: 'Canción actual, artista y carátula.', icon: Music2, color: 'mint', action: 'Configurar música' },
 ];
@@ -124,7 +124,7 @@ export default function App(){
  <div hidden={view!=='wheel'}>{state?.tools.wheel?<WheelStudio tool={state.tools.wheel} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='wheel'&&<Card>Reinicia Stream Buddy para cargar la Rueda de desafíos.</Card>}</div>
  <div hidden={view!=='social'}>{state?.tools.social?<SocialStudio tool={state.tools.social} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online}/>:view==='social'&&<Card>Reinicia Stream Buddy para cargar Social Media Rotator.</Card>}</div>
  <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Stream Buddy para cargar Ad Banner Rotator.</Card>}</div>
- <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected}/>}</div>
+ <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>}</div>
  <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
  <footer><span><span className="online-dot"/> Hecho para tu próximo directo.</span><span>Stream Buddy <span className="footer-separator">/</span> Tu producción, bajo control.</span></footer></main></OutputOriginProvider></StudioProfileContext.Provider></div><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
 }
