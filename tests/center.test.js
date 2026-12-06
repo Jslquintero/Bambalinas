@@ -672,9 +672,9 @@ test('Twitch chat feeds points, commands and the wheel through the shared pipeli
   center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!aatrox', messageId: 'tw-4' });
   assert.equal(center.commands.state().visual.text, 'Aatrox');
   assert.equal(center.tts.queue.length, queued, 'The Twitch command is not read aloud');
-  const selfBalance = luis.balance;
+  const selfBalance = luis.balance, selfReplies = sent.length;
   center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!comandos', messageId: 'tw-self', self: true });
-  assert.match(sent.at(-1), /Comandos:/);
+  assert.equal(sent.length, selfReplies, 'A self message is ignored');
   assert.equal(luis.balance, selfBalance, 'A self message does not award points');
   assert.equal(center.tts.queue.length, queued, 'A self message is not read aloud');
   center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!comandos', messageId: 'tw-5' });
@@ -714,4 +714,37 @@ test('wheel spends points before spinning and never reaches the voice queue', as
   assert.equal(center.tts.onComment({ kind: 'comment', userId: '1', user: 'Ana', text: '!rueda', messageId: 'wheel-2' }), true);
   assert.equal(center.points.state().ranking[0].balance, before - 40, 'A busy wheel does not charge again');
   center.wheel.clearResult();
+});
+
+test('Twitch does not treat the bot own replies as commands', async t => {
+  const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
+  const center = new Center({ root, dataDir, processes: new FakeProcesses(), legacyFile: path.join(dataDir, 'absent') });
+  t.after(async () => {
+    await center.close();
+    for (const name of fs.readdirSync(dataDir)) {
+      const target = path.join(dataDir, name);
+      if (fs.statSync(target).isDirectory()) fs.rmSync(target, { recursive: true });
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  const sent = [];
+  center.twitch.sendChat = async message => { sent.push(message); return true; };
+  // Un espectador sin puntos intenta el comando de texto en pantalla (20 puntos).
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!escribir hola', messageId: 'tw-echo-1' });
+  assert.equal(sent.length, 1, 'The denial is sent once');
+  assert.match(sent[0], /^!escribir cuesta 20 puntos\. Te faltan 20 puntos\.$/);
+  assert.equal(center.commands.state().visual, null, 'The paid command does not run');
+  // Twitch entrega la respuesta como si la hubiera escrito el propio canal.
+  for (let i = 0; i < 3; i++) {
+    center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: sent[0], messageId: 'tw-echo-self-' + i, self: true });
+  }
+  assert.equal(sent.length, 1, 'The bot echo must not trigger the command again');
+  assert.equal(center.commands.state().visual, null);
+  // Aunque perdiera la marca de mensaje propio, su eco tampoco es un comando.
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '8', user: 'Otra', text: sent[0], messageId: 'tw-echo-plain' });
+  assert.equal(sent.length, 1, 'A reply echoed without the self flag is also ignored');
+  // Los mensajes escritos desde el propio canal se ignoran por completo.
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!comandos', messageId: 'tw-manual', self: true });
+  assert.equal(sent.length, 1, 'Self messages are ignored');
 });

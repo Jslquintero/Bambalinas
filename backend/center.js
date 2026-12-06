@@ -30,6 +30,11 @@ export class Center extends EventEmitter {
     // TikTok puede anunciar la misma suscripción como `sub` y `superfan`; se
     // evita mostrar dos alertas idénticas para el mismo usuario.
     this.membershipAlerts = new Map();
+    // Textos enviados por el bot al chat de Twitch. Twitch devuelve esos
+    // mensajes como si fueran del canal, así que se recuerdan para no
+    // procesarlos como comandos (un error como «!escribir cuesta…» volvería
+    // a disparar el propio comando en bucle).
+    this.sentChat = new Map();
     this.twitchSecrets = new TwitchSecrets({ dataDir });
     let legacyTwitch = false;
     try { legacyTwitch = this.twitchSecrets.migrateFromSettings(path.join(dataDir, 'tts.json')); }
@@ -70,19 +75,40 @@ export class Center extends EventEmitter {
   }
   // Los mensajes de chat de Twitch se responden con el token del canal. Los de
   // TikTok siguen usando el overlay y la voz, como hasta ahora.
+  rememberSentChat(text) {
+    const value = String(text ?? '').trim().slice(0, 500);
+    if (!value) return '';
+    const now = Date.now();
+    for (const [sent, at] of this.sentChat) if (now - at > 60000) this.sentChat.delete(sent);
+    this.sentChat.set(value, now);
+    if (this.sentChat.size > 50) this.sentChat.delete(this.sentChat.keys().next().value);
+    return value;
+  }
+  isSentChat(text) {
+    const value = String(text ?? '').trim().slice(0, 500);
+    if (!value) return false;
+    const at = this.sentChat.get(value);
+    if (!at) return false;
+    if (Date.now() - at > 60000) { this.sentChat.delete(value); return false; }
+    return true;
+  }
   replyToChat(target, message) {
     if (!target || target.platform !== 'twitch') return false;
-    this.twitch.sendChat(message).catch(error => this.log('Twitch: ' + error.message));
+    const text = this.rememberSentChat(message);
+    if (!text) return false;
+    this.twitch.sendChat(text).catch(error => this.log('Twitch: ' + error.message));
     return true;
   }
   // Un comentario puede ser un comando de la rueda, de puntos o de comandos.
   // Devuelve true cuando algún módulo lo consumió y no debe leerse en voz alta.
-  handleComment(event, owner, { points = true } = {}) {
+  handleComment(event, owner) {
+    // El eco del propio bot puede empezar por un comando («!escribir cuesta…»).
+    // Se ignora para que la respuesta de error no se responda a sí misma.
+    if (event.platform === 'twitch' && this.isSentChat(event.text)) return true;
     if (event.platform !== 'twitch') this.activity.receive(event);
     if (this.wheel.matchesCommand(event)) return this.wheel.receive(event, owner);
     if (this.points.matchesCommand(event)) return this.points.receive(event, owner);
     if (this.commands.matches(event)) return this.commands.receive(event, owner);
-    if (!points) return false;
     if (this.tts.isCommandText(event.text)) return false;
     return this.points.receive(event, owner);
   }
@@ -105,9 +131,9 @@ export class Center extends EventEmitter {
       }
       const owner = this.settings.read().TwitchChannel || this.twitch.state().login || '';
       if (event.kind === 'comment') {
-        // Los mensajes del propio canal sirven para probar comandos, pero no se
-        // leen en voz alta ni suman puntos como los de la audiencia.
-        if (event.self) { this.handleComment(normalized, owner, { points: false }); return; }
+        // Los mensajes del propio canal (incluido el eco del bot) se ignoran
+        // por completo: procesarlos como comandos podía responder en bucle.
+        if (event.self) return;
         if (!this.handleComment(normalized, owner)) this.tts.enqueue(normalized.user, normalized.text, normalized);
         return;
       }

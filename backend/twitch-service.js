@@ -349,8 +349,9 @@ export class TwitchService {
           if (mapped) {
             if (mapped.kind === 'stream') this.setLive(mapped.live, mapped.streamId);
             if (!mapped.messageId && message.metadata?.message_id) mapped.messageId = String(message.metadata.message_id);
-            // Los mensajes del propio canal se marcan para poder probar comandos
-            // sin que el estudio los lea en voz alta ni sume puntos.
+            // Los mensajes del propio canal se marcan para que el centro los
+            // ignore: el bot responde con la cuenta del canal y no debe
+            // procesarse a sí mismo.
             if (mapped.kind === 'comment' && this.user?.id && payload.chatter_user_id === this.user.id) mapped.self = true;
             mapped.receivedAt = this.now();
             if (mapped.kind === 'comment') {
