@@ -5,7 +5,7 @@ import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, CirclePlay, Cl
 import { Badge, Button, Card } from './components/ui';
 import { useRoute } from './hooks/use-route';
 import { useExternalLinks } from './hooks/use-external-links';
-import { TikTokConnection } from './components/tiktok-connection';
+import { StreamPlatform } from './components/stream-platform';
 import { NetworkAccess } from './components/network-access';
 import { useStudio } from './hooks/use-studio';
 import { VoiceStudio } from './components/voice-studio';
@@ -95,7 +95,7 @@ export default function App(){
  {state?.profiles ? <ProfilePicker key={profileId} profiles={state.profiles} online={online} connected={Boolean(t?.connected || t?.connecting)} api={api} notice={notice} dialogRoot={appShell}/>
    : <div className="workspace"><span className="avatar">SB</span><span>Mi espacio de trabajo<small>Personal · Local</small></span><Badge>LOCAL</Badge></div>}
  <SidebarNavigation view={view} go={go}/><div className="sidebar-bottom"><UpdateCard notice={notice}/><span className="sidebar-foot"><CircleHelp size={16}/> Stream Buddy <small>v{__APP_VERSION__}</small></span></div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
- <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><div className="topbar-actions"><NetworkAccess state={state} online={online} api={api} notice={notice}/><TikTokConnection key={profileId} state={state} online={online} api={api}/></div></header>
+ <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><div className="topbar-actions"><NetworkAccess state={state} online={online} api={api} notice={notice}/><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice}/></div></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
  <OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
  {view==='home'&&<Home widgets={widgets} state={state} online={online} open={open} notice={notice}/>}

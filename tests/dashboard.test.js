@@ -251,7 +251,7 @@ test('direct module routes survive a fresh mount and TikTok connects from the na
   window.eval(script);await until(()=>stream);
   const state={token:'test',settings:{...defaults,Username:'nuevo'},tools:{layout:{running:false,available:true,document:structuredClone(defaultLayout)},ads:{running:false,available:true}},tts:{queued:0,connected:false,connector:true,resources:{pocketSetupAvailable:true}},events:[]};
   stream.onmessage({data:JSON.stringify(state)});
-  await until(()=>window.document.querySelector('.tiktok-trigger')?.textContent.includes('@nuevo'));
+  await until(()=>window.document.querySelector('.stream-trigger')?.textContent.includes('Sin conectar'));
   assert.equal(window.location.pathname,path);
   assert.equal(window.document.querySelector('.nav-item.active').textContent,{'/layout':'Editor de escenas','/tts':'Chat en voz alta','/ads':'Cola de anuncios'}[path]);
   assert.equal(window.document.querySelector('.connection-strip'),null);
@@ -279,24 +279,24 @@ test('direct module routes survive a fresh mount and TikTok connects from the na
    assert.equal(detect(),undefined);
    assert.doesNotMatch(window.document.body.textContent,/Detectar voces y audio/);
   }
-  window.document.querySelector('.tiktok-trigger').click();await pause();
-  assert.equal(window.document.querySelectorAll('#tiktok-panel').length,1);
-  assert.doesNotMatch(window.document.querySelector('#tiktok-panel').textContent, /Conector de comentarios/);
-  window.document.querySelector('#tiktok-panel form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
+  window.document.querySelector('.stream-trigger').click();await pause();
+  assert.equal(window.document.querySelectorAll('#stream-panel').length,1);
+  assert.doesNotMatch(window.document.querySelector('#stream-panel').textContent, /Conector de comentarios/);
+  window.document.querySelector('#stream-panel form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
   assert.deepEqual(requests.filter(r=>r.url==='/api/settings'||r.url==='/api/connect').map(r=>r.url),['/api/settings','/api/connect']);
   assert.equal(requests.find(r=>r.url==='/api/settings').body.Username,'nuevo');
   if (path === '/layout') {
    state.tts.connector = false;
    stream.onmessage({data:JSON.stringify(state)});
-   const prepareTikTok = () => [...window.document.querySelectorAll('#tiktok-panel button')].find(button => button.textContent === 'Preparar TikTok');
+   const prepareTikTok = () => [...window.document.querySelectorAll('#stream-panel button')].find(button => button.textContent === 'Preparar TikTok');
    await until(prepareTikTok);
    prepareTikTok().click();
    await until(() => requests.some(r => r.url === '/api/install'));
   }
   assert.equal(window.location.pathname,path);
   window.document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await pause();
-  assert.equal(window.document.querySelector('#tiktok-panel'),null);
-  assert.equal(window.document.activeElement,window.document.querySelector('.tiktok-trigger'));
+  assert.equal(window.document.querySelector('#stream-panel'),null);
+  assert.equal(window.document.activeElement,window.document.querySelector('.stream-trigger'));
   const settingsBefore=requests.filter(r=>r.url==='/api/settings').length;
   state.settings.Username='actualizado';stream.onmessage({data:JSON.stringify(state)});await pause();await pause();
   assert.equal(requests.filter(r=>r.url==='/api/settings').length,settingsBefore,'A remote username change must not trigger a save');

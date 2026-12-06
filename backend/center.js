@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { SettingsStore } from './settings.js';
+import { TwitchSecrets, isValidTwitchClientId } from './twitch-secrets.js';
+import { TwitchService } from './twitch-service.js';
 import { ProcessManager } from './processes.js';
 import { TTSModule } from './modules/tts.js';
 import { createLayoutModule } from './modules/layout.js';
@@ -25,9 +27,15 @@ import { createRiotModule } from '../modules/riot/index.js';
 export class Center extends EventEmitter {
   constructor({ root, dataDir = path.join(root, 'data'), processes, tools, legacyFile = path.resolve(root, '..', 'tts', 'settings.json'), desktop } = {}) {
     super(); this.root = root; this.events = []; this.closing = false;
+    this.twitchSecrets = new TwitchSecrets({ dataDir });
+    let legacyTwitch = false;
+    try { legacyTwitch = this.twitchSecrets.migrateFromSettings(path.join(dataDir, 'tts.json')); }
+    catch (error) { this.log(error.message); }
     this.settings = new SettingsStore(dataDir, legacyFile, desktop ? 'PocketTTS' : 'Windows');
+    if (legacyTwitch) this.settings.save(this.settings.read());
+    this.twitch = new TwitchService({ settings: this.settings, secrets: this.twitchSecrets });
     this.processes = processes || new ProcessManager(text => this.log(text));
-    const context = { root, dataDir, desktop, settings: this.settings, processes: this.processes, log: text => this.log(text), changed: () => this.changed() };
+    const context = { root, dataDir, desktop, settings: this.settings, twitch: this.twitch, processes: this.processes, log: text => this.log(text), changed: () => this.changed() };
     this.notifications = createNotificationsModule(context);
     this.activity = createActivityModule({ ...context, isLive: () => Boolean(this.tts?.connected) });
     this.spotify = createSpotifyModule(context);
@@ -72,7 +80,7 @@ export class Center extends EventEmitter {
   }
   changed() { if (!this.closing) this.emit('state'); }
   snapshot() {
-    return { backend: 'node', settings: this.settings.read(), tools: Object.fromEntries(Object.entries(this.tools).map(([key, value]) => [key, value.state()])), tts: this.tts.state(), events: [...this.events] };
+    return { backend: 'node', settings: this.settings.read(), twitch: this.twitch.state(), tools: Object.fromEntries(Object.entries(this.tools).map(([key, value]) => [key, value.state()])), tts: this.tts.state(), events: [...this.events] };
   }
   async poll() {
     if (this.polling || this.closing) return;
@@ -158,6 +166,19 @@ export class Center extends EventEmitter {
       case 'introOutro/countdown': return this.introOutro.countdown(body);
       case 'introOutro/mode': return this.introOutro.setMode(body);
       case 'settings': this.settings.save(body); this.log('Configuración de voz guardada'); break;
+      case 'stream/save': {
+        const current = this.settings.read();
+        const next = { ...current };
+        if (body && Object.hasOwn(body, 'Platforms')) next.Platforms = body.Platforms;
+        else if (body && Object.hasOwn(body, 'Platform')) next.Platforms = body.Platform === 'twitch' ? ['twitch'] : ['tiktok'];
+        if (body && Object.hasOwn(body, 'TwitchChannel')) next.TwitchChannel = body.TwitchChannel;
+        const clientId = body && Object.hasOwn(body, 'TwitchClientId') ? String(body.TwitchClientId).trim() : null;
+        if (clientId && !isValidTwitchClientId(clientId)) throw new Error('El Client ID de Twitch no es válido');
+        this.settings.save(next);
+        if (clientId !== null) this.twitchSecrets.save(clientId);
+        this.log('Plataforma del directo guardada');
+        break;
+      }
       case 'tts/preview': this.tts.preview(body.text, body.settings); break;
       case 'tts/remove': this.tts.remove(body.id); break;
       case 'tts/clear': this.tts.queue.length = 0; break;

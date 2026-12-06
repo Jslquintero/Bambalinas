@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Guarda los ajustes de voz automáticamente, conservando los campos que no se
-// editan en este estudio (como el nombre de usuario del conector de TikTok).
+// editan en este estudio (como el usuario de TikTok o la plataforma del directo).
 export function useSettingsAutosave(remote, api, online, { action = 'settings', preserve = [] } = {}) {
   const [settings, setValue] = useState(remote);
   const [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false), [error, setError] = useState('');

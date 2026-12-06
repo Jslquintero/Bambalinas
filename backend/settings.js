@@ -3,7 +3,7 @@ import path from 'node:path';
 import { defaultPocketVoice, migratePocketVoice, migrateVoiceEngine, pocketVoices } from '../shared/pocket-voices.js';
 import { defaultBlocked } from '../shared/blocked-words.js';
 
-export const defaults = { Username: '', Command: '!', ReadAll: false, ReadByPoints: false, PointsCost: 10, Engine: 'Windows', Voice: '', PocketVoice: defaultPocketVoice, Speed: 1, Volume: 80, Cooldown: 8, MaxLength: 200, Blocked: [...defaultBlocked], TimeoutOnBlocked: true, TimeoutMinutes: 10, Enabled: true, AudioDevice: '', MaxQueue: 50, BlockLinks: true, BlockedUsers: [] };
+export const defaults = { Username: '', Platforms: ['tiktok'], TwitchChannel: '', Command: '!', ReadAll: false, ReadByPoints: false, PointsCost: 10, Engine: 'Windows', Voice: '', PocketVoice: defaultPocketVoice, Speed: 1, Volume: 80, Cooldown: 8, MaxLength: 200, Blocked: [...defaultBlocked], TimeoutOnBlocked: true, TimeoutMinutes: 10, Enabled: true, AudioDevice: '', MaxQueue: 50, BlockLinks: true, BlockedUsers: [] };
 export function validateSettings(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Configuración inválida');
   const s = { ...defaults, ...Object.fromEntries(Object.keys(defaults).filter(key => Object.hasOwn(input, key)).map(key => [key, input[key]])) };
@@ -12,7 +12,7 @@ export function validateSettings(input) {
     const n = s[key];
     if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max || (key !== 'Speed' && !Number.isInteger(n))) throw new Error(`Valor inválido: ${key}`);
   }
-  for (const key of ['Username', 'Command', 'Voice', 'AudioDevice']) {
+  for (const key of ['Username', 'TwitchChannel', 'Command', 'Voice', 'AudioDevice']) {
     if (typeof s[key] !== 'string' || s[key].length > 4096) throw new Error(`${key} debe ser texto válido`);
   }
   if (!['Windows', 'PocketTTS'].includes(s.Engine) || typeof s.ReadAll !== 'boolean') throw new Error('Motor o modo inválido');
@@ -21,6 +21,14 @@ export function validateSettings(input) {
   // Los unique_id de TikTok se resuelven en minúsculas: la API devuelve
   // user_not_found si se consulta "Zunseeks" en vez de "zunseeks".
   s.Username = s.Username.trim().replace(/^@/, '').toLowerCase();
+  if (!Object.hasOwn(input, 'Platforms') && Object.hasOwn(input, 'Platform')) {
+    s.Platforms = input.Platform === 'twitch' ? ['twitch'] : ['tiktok'];
+  }
+  if (Array.isArray(s.Platforms)) s.Platforms = s.Platforms.map(platform => typeof platform === 'string' ? platform.trim().toLowerCase() : platform);
+  if (!Array.isArray(s.Platforms) || !s.Platforms.length || s.Platforms.length > 2 || s.Platforms.some(platform => !['tiktok', 'twitch'].includes(platform))) throw new Error('La plataforma del directo no es válida');
+  s.Platforms = ['tiktok', 'twitch'].filter(platform => s.Platforms.includes(platform));
+  s.TwitchChannel = s.TwitchChannel.trim().replace(/^@/, '').toLowerCase();
+  if (s.TwitchChannel && !/^[a-z0-9_]{1,64}$/.test(s.TwitchChannel)) throw new Error('El canal de Twitch no es válido');
   s.Command = s.Command.trim();
   if (!s.ReadAll && (!s.Command || s.Command.length > 30 || /\s/u.test(s.Command))) throw new Error('El comando debe tener de 1 a 30 caracteres sin espacios');
   if (!Array.isArray(s.Blocked) || s.Blocked.length > 1000 || s.Blocked.some(w => typeof w !== 'string')) throw new Error('Palabras bloqueadas inválidas');
@@ -43,7 +51,7 @@ export class SettingsStore {
       ? { ...saved, PocketVoice: migratePocketVoice(saved.PocketVoice) }
       : saved;
     this.current = validateSettings(migrated);
-    if (migrated?.PocketVoice !== saved?.PocketVoice) this.save(this.current);
+    if (migrated?.PocketVoice !== saved?.PocketVoice || (saved && typeof saved === 'object' && Object.hasOwn(saved, 'Platform'))) this.save(this.current);
   }
   read() { return structuredClone(this.current); }
   save(input) {

@@ -62,6 +62,20 @@ test('TikTok usernames are normalized to the lowercase unique id', () => {
   assert.equal(validateSettings({ ...defaults, Username: ' @ZunSeekS ' }).Username, 'zunseeks');
   assert.equal(validateSettings({ ...defaults, Username: '' }).Username, '');
 });
+test('stream platform settings accept one or both platforms and keep the Client ID out of settings', () => {
+  assert.deepEqual(validateSettings({ ...defaults, Platforms: ['twitch'] }).Platforms, ['twitch']);
+  assert.deepEqual(validateSettings({ ...defaults, Platforms: ['twitch', 'tiktok'] }).Platforms, ['tiktok', 'twitch']);
+  assert.deepEqual(validateSettings({ ...defaults, Platforms: ['Twitch', 'TIKTOK'] }).Platforms, ['tiktok', 'twitch']);
+  assert.deepEqual(validateSettings({ ...defaults, Platforms: ['tiktok', 'tiktok'] }).Platforms, ['tiktok']);
+  assert.throws(() => validateSettings({ ...defaults, Platforms: [] }));
+  assert.throws(() => validateSettings({ ...defaults, Platforms: ['youtube'] }));
+  assert.equal(validateSettings({ ...defaults, TwitchClientId: 'a'.repeat(30) }).TwitchClientId, undefined);
+  assert.equal(validateSettings({ ...defaults, TwitchChannel: ' @MiCanal ' }).TwitchChannel, 'micanal');
+  assert.throws(() => validateSettings({ ...defaults, TwitchChannel: 'canal con espacios' }));
+  const legacy = { ...defaults, Platform: 'twitch' };
+  delete legacy.Platforms;
+  assert.deepEqual(validateSettings(legacy).Platforms, ['twitch']);
+});
 test('existing UTF-8 BOM configuration is loaded without rewriting; saves are atomic', t => {
   const dir = scratch(t), file = path.join(dir, 'tts.json');
   const original = '\uFEFF' + JSON.stringify({ ...defaults, Username: 'usuario', Engine: 'Piper', Model: 'missing', PiperExe: 'missing' });
@@ -73,6 +87,17 @@ test('existing UTF-8 BOM configuration is loaded without rewriting; saves are at
   settings.save({ ...settings.read(), Engine: 'Windows', Volume: 55 });
   assert.equal(new SettingsStore(dir).read().Volume, 55);
   assert.equal(fs.existsSync(file + '.tmp'), false);
+});
+test('a legacy single Platform setting migrates to Platforms and is removed from disk', t => {
+  const dir = scratch(t), file = path.join(dir, 'tts.json');
+  const legacy = { ...defaults, Platform: 'twitch' };
+  delete legacy.Platforms;
+  fs.writeFileSync(file, JSON.stringify(legacy));
+  const settings = new SettingsStore(dir);
+  assert.deepEqual(settings.read().Platforms, ['twitch']);
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(Object.hasOwn(saved, 'Platform'), false);
+  assert.deepEqual(saved.Platforms, ['twitch']);
 });
 test('cooldowns and maximum queue length are enforced', t => {
   const { module, settings } = ttsFixture(t, { Cooldown: 5 }); module.paused = true;
@@ -263,6 +288,9 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   assert.equal((await fetch(base + '/assets/missing.js')).status, 404);
   assert.equal((await fetch(base + '/assets/%2e%2e%2f%2e%2e%2fpackage.json')).status, 404);
   const state = await (await fetch(base + '/api/state')).json(); assert.equal(state.backend, 'node');
+  assert.deepEqual(state.twitch.platforms, ['tiktok']);
+  assert.equal(state.twitch.connected, false);
+  assert.equal(state.twitch.connecting, false);
   const post = (action, body, headers = {}) => fetch(base + '/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
   assert.equal((await post('settings', defaults)).status, 403);
   assert.equal((await post('settings', defaults, { 'X-Studio': state.token, Origin: 'https://example.com' })).status, 403);

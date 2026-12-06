@@ -47,7 +47,7 @@ test('el acceso desde otros equipos vive en la barra superior y comparte los wid
   const actions = doc.querySelector('.topbar-actions');
   assert.ok(actions);
   assert.equal(actions.firstElementChild.classList.contains('network-access'), true);
-  assert.equal(actions.children[1].classList.contains('tiktok-connection'), true);
+  assert.equal(actions.children[1].classList.contains('stream-platform'), true);
   assert.equal(doc.querySelector('.home-network'), null);
 
   const trigger = doc.querySelector('.network-trigger');

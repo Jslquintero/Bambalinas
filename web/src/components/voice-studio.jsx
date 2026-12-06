@@ -15,7 +15,7 @@ import './editor-tabs.css';
 
 export function VoiceStudio({ state, api, notice, online = true }) {
  const remote=useMemo(()=>({...state.settings,Engine:migrateVoiceEngine(state.settings.Engine)}),[state.settings]);
- const {settings,update,replace,dirty,saving,error,save}=useSettingsAutosave(remote,api,online,{preserve:['Username']});
+ const {settings,update,replace,dirty,saving,error,save}=useSettingsAutosave(remote,api,online,{preserve:['Username','Platforms','TwitchChannel']});
  const [tab,setTab]=useState('voice'),[preview,setPreview]=useState('Hola, bienvenidos al directo.'),[comment,setComment]=useState('');
  useProfileChangeGuard(dirty || saving);
  const t=state.tts,r=t.resources||{},task=r.task;

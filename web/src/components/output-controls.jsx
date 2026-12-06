@@ -7,9 +7,9 @@ export function CopyLinkButton({ url, notice, message = 'Enlace copiado.', fallb
     try {
       await navigator.clipboard.writeText(url);
       onCopied?.();
-      notice(message);
+      notice?.(message);
     } catch {
-      notice(`${fallback}: ${url}`, { type: 'warning', sticky: true });
+      notice?.(`${fallback}: ${url}`, { type: 'warning', sticky: true });
     }
   }
   return <Button variant={variant} size={size} onClick={copy} title={title} aria-label={ariaLabel}>{children}</Button>;
