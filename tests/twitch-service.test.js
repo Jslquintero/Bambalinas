@@ -40,10 +40,10 @@ test('Twitch events map to the shared alert vocabulary', () => {
     platform: 'twitch', kind: 'follow', userId: '1', user: 'Ana',
   });
   assert.deepEqual(mapTwitchEvent('channel.subscribe', { user_id: '2', user_name: 'Luis', tier: '2000', is_gift: false }), {
-    platform: 'twitch', kind: 'sub', subKind: 'subscribe', tier: '2000', userId: '2', user: 'Luis',
+    platform: 'twitch', kind: 'sub', subKind: 'subscribe', isGift: false, tier: '2000', userId: '2', user: 'Luis',
   });
   assert.deepEqual(mapTwitchEvent('channel.subscription.gift', { user_id: '3', user_name: 'Sofía', tier: '1000', total: 5 }), {
-    platform: 'twitch', kind: 'sub', subKind: 'gift', count: 5, tier: '1000', userId: '3', user: 'Sofía',
+    platform: 'twitch', kind: 'sub', subKind: 'gift', bulk: true, count: 5, tier: '1000', userId: '3', user: 'Sofía',
   });
   assert.deepEqual(mapTwitchEvent('channel.subscription.message', { user_id: '4', user_name: 'José', tier: '1000', cumulative_months: 9 }), {
     platform: 'twitch', kind: 'sub', subKind: 'resub', months: 9, tier: '1000', userId: '4', user: 'José',
@@ -53,6 +53,18 @@ test('Twitch events map to the shared alert vocabulary', () => {
   });
   assert.deepEqual(mapTwitchEvent('channel.cheer', { is_anonymous: true, bits: 50 }), {
     platform: 'twitch', kind: 'gift', gift: 'Bits', count: 50, bits: 50, userId: 'anonymous', user: 'Anónimo',
+  });
+  assert.deepEqual(mapTwitchEvent('channel.channel_points_custom_reward_redemption.add', {
+    id: 'red-1', user_id: '6', user_name: 'Pedro', user_input: 'hola',
+    reward: { id: 'rw-1', title: 'Girar la rueda', cost: 500 },
+  }), {
+    platform: 'twitch', kind: 'redeem', redemptionId: 'red-1', rewardId: 'rw-1', rewardTitle: 'Girar la rueda', cost: 500, input: 'hola', userId: '6', user: 'Pedro',
+  });
+  assert.deepEqual(mapTwitchEvent('channel.chat.message', {
+    message_id: 'msg-1', chatter_user_id: '7', chatter_user_name: 'Lucía',
+    message: { text: '!puntos' },
+  }), {
+    platform: 'twitch', kind: 'comment', messageId: 'msg-1', userId: '7', user: 'Lucía', text: '!puntos',
   });
   assert.deepEqual(mapTwitchEvent('stream.online', { id: 'stream-9', broadcaster_user_id: '9', broadcaster_user_login: 'micanal' }), {
     platform: 'twitch', kind: 'stream', live: true, streamId: 'stream-9', userId: '9', user: 'micanal',
@@ -70,6 +82,64 @@ test('connecting requires a saved Client ID, a local origin and starts the PKCE 
   assert.match(result.authorizationUrl, /code_challenge_method=S256/);
   assert.match(result.authorizationUrl, /redirect_uri=http%3A%2F%2F127\.0\.0\.1%3A17900%2Fapi%2Ftwitch%2Fcallback/);
   assert.match(result.authorizationUrl, /scope=[^&]*moderator%3Aread%3Afollowers/);
+  assert.match(result.authorizationUrl, /channel%3Aread%3Aredemptions/);
+  assert.match(result.authorizationUrl, /channel%3Amanage%3Aredemptions/);
+  assert.match(result.authorizationUrl, /user%3Aread%3Achat/);
+  assert.match(result.authorizationUrl, /user%3Awrite%3Achat/);
+});
+
+test('chat subscriptions use the broadcaster as the reading user', async () => {
+  const calls = [];
+  const twitch = service({
+    session: { accessToken: 'token', refreshToken: 'refresh', expiresAt: Date.now() + 600000, user: { id: '9', login: 'micanal' } },
+    fetch: async (url, options) => {
+      calls.push({ url: String(url), body: options?.body ? JSON.parse(options.body) : null });
+      return { ok: true, status: 202, json: async () => ({}) };
+    },
+  });
+  twitch.sessionId = 'session-1';
+  await twitch.subscribeAll();
+  const chat = calls.find(call => call.body?.type === 'channel.chat.message');
+  assert.deepEqual(chat.body.condition, { broadcaster_user_id: '9', user_id: '9' });
+  const follow = calls.find(call => call.body?.type === 'channel.follow');
+  assert.deepEqual(follow.body.condition, { broadcaster_user_id: '9', moderator_id: '9' });
+  assert.ok(calls.some(call => call.body?.type === 'channel.channel_points_custom_reward_redemption.add'));
+});
+
+test('Twitch chat replies use the broadcaster token', async () => {
+  const calls = [];
+  const twitch = service({
+    session: { accessToken: 'token', refreshToken: 'refresh', expiresAt: Date.now() + 600000, user: { id: '9', login: 'micanal' } },
+    fetch: async (url, options) => {
+      calls.push({ url: String(url), body: JSON.parse(options.body) });
+      return { ok: true, status: 200, json: async () => ({}) };
+    },
+  });
+  assert.equal(await twitch.sendChat('  Hola chat  '), true);
+  assert.match(calls[0].url, /\/chat\/messages$/);
+  assert.deepEqual(calls[0].body, { broadcaster_id: '9', sender_id: '9', message: 'Hola chat' });
+  assert.equal(await twitch.sendChat(''), false);
+});
+
+test('Twitch redemptions can be fulfilled or refunded with the broadcaster token', async () => {
+  const calls = [];
+  const twitch = service({
+    session: { accessToken: 'token', refreshToken: 'refresh', expiresAt: Date.now() + 600000, user: { id: '9', login: 'micanal' } },
+    fetch: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return { ok: true, status: 204, json: async () => ({}) };
+    },
+  });
+  assert.equal(await twitch.fulfillRedemption({ rewardId: 'rw-1', redemptionId: 'red-1' }), true);
+  assert.equal(await twitch.cancelRedemption({ rewardId: 'rw-1', redemptionId: 'red-2' }), true);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].url, /\/channel_points\/custom_rewards\/redemptions\?/);
+  assert.match(calls[0].url, /broadcaster_id=9/);
+  assert.match(calls[0].url, /reward_id=rw-1/);
+  assert.equal(calls[0].options.method, 'PATCH');
+  assert.deepEqual(JSON.parse(calls[0].options.body), { status: 'FULFILLED' });
+  assert.deepEqual(JSON.parse(calls[1].options.body), { status: 'CANCELED' });
+  assert.equal(await twitch.cancelRedemption({}), false, 'A redemption without identifiers is ignored');
 });
 
 test('the Twitch callback rejects a forged or expired state', async () => {

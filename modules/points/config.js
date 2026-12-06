@@ -29,6 +29,8 @@ export const defaultPoints={
     share:{enabled:true,points:10,capPerStream:5},
     gift:{enabled:true,mode:'diamonds',pointsPerDiamond:1,flatPoints:50},
     superfan:{enabled:true,points:50,capPerStream:3},
+    bits:{enabled:true,every:10,points:1,capPerStream:1000},
+    sub:{enabled:true,points:250,pointsTier2:500,pointsTier3:1250,capPerStream:0},
   },
   resetOnNewStream:false,
   announce:{checkin:true,balance:false},
@@ -80,6 +82,8 @@ function validateRates(input){
   const share={...defaultPoints.rates.share,...(source.share||{})};
   const gift={...defaultPoints.rates.gift,...(source.gift||{})};
   const superfan={...defaultPoints.rates.superfan,...(source.superfan||{})};
+  const bits={...defaultPoints.rates.bits,...(source.bits||{})};
+  const sub={...defaultPoints.rates.sub,...(source.sub||{})};
   if(!['diamonds','flat'].includes(gift.mode))throw new Error('Modo de puntos por regalo inválido');
   return {
     comment:{enabled:boolean(comment.enabled,'comentarios'),points:integer(comment.points,1,10000,'puntos por comentario'),cooldown:integer(comment.cooldown,0,86400,'espera entre comentarios'),capPerStream:integer(comment.capPerStream,0,1000000,'límite de comentarios')},
@@ -88,6 +92,8 @@ function validateRates(input){
     share:{enabled:boolean(share.enabled,'compartidos'),points:integer(share.points,1,10000,'puntos por compartir'),capPerStream:integer(share.capPerStream,0,1000000,'límite de compartidos')},
     gift:{enabled:boolean(gift.enabled,'regalos'),mode:gift.mode,pointsPerDiamond:integer(gift.pointsPerDiamond,1,1000,'puntos por diamante'),flatPoints:integer(gift.flatPoints,1,1000000,'puntos por regalo')},
     superfan:{enabled:boolean(superfan.enabled,'super fans'),points:integer(superfan.points,1,10000,'puntos por super fan'),capPerStream:integer(superfan.capPerStream,0,1000000,'límite de super fans')},
+    bits:{enabled:boolean(bits.enabled,'bits'),every:integer(bits.every,1,10000,'bits por punto'),points:integer(bits.points,1,10000,'puntos por bits'),capPerStream:integer(bits.capPerStream,0,1000000,'límite de bits')},
+    sub:{enabled:boolean(sub.enabled,'suscripciones'),points:integer(sub.points,1,10000,'puntos por suscripción'),pointsTier2:integer(sub.pointsTier2,1,10000,'puntos por suscripción T2'),pointsTier3:integer(sub.pointsTier3,1,10000,'puntos por suscripción T3'),capPerStream:integer(sub.capPerStream,0,1000000,'límite de suscripciones')},
   };
 }
 

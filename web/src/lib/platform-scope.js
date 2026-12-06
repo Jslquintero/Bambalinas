@@ -3,21 +3,17 @@
 export const tiktokEventModules = new Set([
   'activity',
   'likes',
-  'points',
   'auction',
-  'wheel',
   'commands',
 ]);
 
 // Módulos que se ocultan del menú y de la vista general cuando solo está Twitch.
-// Alertas y Top gifters se mantienen visibles a propósito: reciben eventos de
-// ambas plataformas.
+// Alertas, Top gifters, Puntos y la rueda se mantienen visibles a propósito:
+// reciben eventos de ambas plataformas (puntos y canjes de Twitch incluidos).
 export const hiddenWithoutTikTok = new Set([
   'activity',
   'likes',
-  'points',
   'auction',
-  'wheel',
   'commands',
 ]);
 

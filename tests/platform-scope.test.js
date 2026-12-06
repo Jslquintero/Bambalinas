@@ -18,19 +18,19 @@ test('distingue los módulos de eventos de TikTok de los que se ocultan con Twit
     'auction',
     'commands',
     'likes',
-    'points',
-    'wheel',
   ]);
   assert.deepEqual([...hiddenWithoutTikTok].sort(), [
     'activity',
     'auction',
     'commands',
     'likes',
-    'points',
-    'wheel',
   ]);
   assert.equal(tiktokEventModules.has('gifters'), false);
   assert.equal(hiddenWithoutTikTok.has('gifters'), false, 'Top gifters también recibe bits de Twitch');
+  assert.equal(tiktokEventModules.has('wheel'), false, 'La rueda también gira con canjes de Twitch');
+  assert.equal(hiddenWithoutTikTok.has('wheel'), false, 'La rueda se puede configurar con solo Twitch');
+  assert.equal(tiktokEventModules.has('points'), false, 'Los puntos también se ganan en Twitch');
+  assert.equal(hiddenWithoutTikTok.has('points'), false, 'Los puntos se pueden configurar con solo Twitch');
   assert.equal(hiddenWithoutTikTok.has('notifications'), false);
   assert.equal(hiddenWithoutTikTok.has('tts'), false);
   assert.equal(hiddenWithoutTikTok.has('ads'), false);

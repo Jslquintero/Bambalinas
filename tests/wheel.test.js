@@ -70,6 +70,11 @@ test('wheel configuration validates commands, challenges, timings and sound', ()
   assert.throws(() => validateWheel({ ...custom, items: [wheelSampleItems[0], { ...wheelSampleItems[0] }] }));
   assert.throws(() => validateWheel({ ...custom, items: [{ id: 'a', text: '   ' }, { id: 'b', text: 'Válido' }] }));
   assert.deepEqual(validateWheel({ ...custom, enabled: false, items: [] }).items, []);
+  assert.deepEqual(validateWheel({ ...custom, twitch: { enabled: false, reward: '' } }).twitch, { enabled: false, reward: '' });
+  assert.deepEqual(validateWheel({ ...custom, twitch: { enabled: true, reward: 'Girar la rueda' } }).twitch, { enabled: true, reward: 'Girar la rueda' });
+  assert.deepEqual(validateWheel({ ...custom, twitch: { enabled: true, reward: '   ' } }).twitch, { enabled: true, reward: '' });
+  assert.throws(() => validateWheel({ ...custom, twitch: { enabled: true, reward: 'x'.repeat(101) } }));
+  assert.throws(() => validateWheel({ ...custom, twitch: { enabled: 'sí' } }));
 });
 
 test('wheel charges points, spins once and reveals the selected challenge before hiding', (t) => {
@@ -107,6 +112,28 @@ test('wheel rejects a second spin while busy', (t) => {
   assert.equal(module.state().phase, 'result');
   module.clearResult();
   assert.equal(module.state().phase, 'idle');
+});
+
+test('wheel spins from a Twitch channel points redemption without charging internal points', (t) => {
+  const { module, charges, denied } = fixture(t);
+  module.save({ ...defaultWheel, cost: 30, duration: 4, resultDuration: 0, twitch: { enabled: true, reward: 'Girar la rueda' } });
+  assert.equal(module.matchesRedemption({ kind: 'comment' }), false);
+  assert.equal(module.matchesRedemption({ kind: 'redeem', rewardTitle: 'Otra recompensa' }), false);
+  const event = { platform: 'twitch', kind: 'redeem', redemptionId: 'red-1', rewardId: 'rw-1', rewardTitle: 'girar la RUEDA', user: 'Ana', userId: '7' };
+  assert.equal(module.matchesRedemption(event), true);
+  assert.equal(module.receiveTwitch(event, '@canal'), 'fulfilled');
+  assert.equal(charges.length, 0, 'Twitch already charged its channel points');
+  assert.equal(module.state().phase, 'spinning');
+  assert.equal(module.state().user, 'Ana');
+  assert.equal(module.receiveTwitch(event, 'canal'), 'duplicate', 'A repeated EventSub delivery never spins twice');
+  assert.equal(module.receiveTwitch({ ...event, redemptionId: 'red-2' }, 'canal'), 'canceled');
+  assert.match(denied.at(-1), /reembolsado/i);
+  assert.equal(module.state().phase, 'spinning');
+  assert.equal(module.output().chosenText, wheelSampleItems[1].text);
+  assert.equal(module.receiveTwitch({ ...event, redemptionId: 'red-3', rewardTitle: 'Otra' }, 'canal'), false);
+  module.clearResult();
+  module.save({ ...defaultWheel, twitch: { enabled: false, reward: 'Girar la rueda' } });
+  assert.equal(module.receiveTwitch(event, 'canal'), false, 'The Twitch source is disabled');
 });
 
 test('wheel does not spin without enough points', (t) => {

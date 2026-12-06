@@ -160,6 +160,7 @@ test('points output renders the ranking and the check-in banner', async t => {
   await until(() => doc.querySelector('.points-board'));
   assert.match(doc.querySelector('.points-board').textContent, /TOP PUNTOS/);
   assert.match(doc.querySelector('.points-board').textContent, /Ana/);
+  assert.ok(doc.querySelector('.points-board .points-score .points-platform[data-platform="tiktok"]'), 'The ranking keeps the selected platform icon');
   assert.match(doc.querySelector('.points-banner').textContent, /\+10 puntos/);
   assert.match(doc.querySelector('.points-board footer').textContent, /200 puntos/);
 });

@@ -610,6 +610,66 @@ test('points read every comment before the voice queue and consume their own com
   assert.equal(center.tts.queue.length, queued + 1);
 });
 
+test('wheel spins from a Twitch channel points redemption without charging internal points', async t => {
+  const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
+  const center = new Center({ root, dataDir, processes: new FakeProcesses(), legacyFile: path.join(dataDir, 'absent') });
+  t.after(async () => {
+    await center.close();
+    for (const name of fs.readdirSync(dataDir)) {
+      const target = path.join(dataDir, name);
+      if (fs.statSync(target).isDirectory()) fs.rmSync(target, { recursive: true });
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  const fulfilled = [], canceled = [];
+  center.twitch.fulfillRedemption = async event => { fulfilled.push(event.redemptionId); return true; };
+  center.twitch.cancelRedemption = async event => { canceled.push(event.redemptionId); return true; };
+  center.points.receive({ kind: 'comment', userId: '1', user: 'Ana', text: 'hola' }, 'test');
+  center.points.adjust({ userId: '1', delta: 100, reason: 'Prueba de canje' });
+  center.wheel.save({ ...center.wheel.state().config, cost: 40, duration: 5, twitch: { enabled: true, reward: 'Girar la rueda' } });
+  const before = center.points.state().ranking[0].balance;
+  center.onLiveEvent({ platform: 'twitch', kind: 'redeem', redemptionId: 'red-1', rewardId: 'rw-1', rewardTitle: 'Girar la rueda', cost: 300, userId: '7', user: 'Luis' });
+  assert.equal(center.wheel.state().phase, 'spinning');
+  assert.equal(center.wheel.state().user, 'Luis');
+  assert.equal(center.points.state().ranking[0].balance, before, 'Twitch points do not touch the internal balance');
+  assert.deepEqual(fulfilled, ['red-1']);
+  center.onLiveEvent({ platform: 'twitch', kind: 'redeem', redemptionId: 'red-2', rewardId: 'rw-1', rewardTitle: 'Girar la rueda', cost: 300, userId: '8', user: 'Eva' });
+  assert.deepEqual(canceled, ['red-2']);
+  center.wheel.clearResult();
+});
+
+test('Twitch chat feeds points, commands and the wheel through the shared pipeline', async t => {
+  const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
+  const center = new Center({ root, dataDir, processes: new FakeProcesses(), legacyFile: path.join(dataDir, 'absent') });
+  t.after(async () => {
+    await center.close();
+    for (const name of fs.readdirSync(dataDir)) {
+      const target = path.join(dataDir, name);
+      if (fs.statSync(target).isDirectory()) fs.rmSync(target, { recursive: true });
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  center.wheel.save({ ...center.wheel.state().config, cost: 5, duration: 5 });
+  const sent = [];
+  center.twitch.sendChat = async message => { sent.push(message); return true; };
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!puntos', messageId: 'tw-1' });
+  const luis = center.points.state().viewers.find(user => user.id === 'twitch:9');
+  assert.equal(luis.balance, 10);
+  assert.equal(center.points.state().banner.kind, 'checkin');
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: 'hola', messageId: 'tw-2' });
+  assert.equal(luis.balance, 11, 'A normal Twitch message also awards points');
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!saldo', messageId: 'tw-2b' });
+  assert.match(sent.at(-1), /Luis tiene 11 puntos/);
+  const queued = center.tts.queue.length;
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!rueda', messageId: 'tw-3' });
+  assert.equal(center.wheel.state().phase, 'spinning');
+  assert.equal(luis.balance, 6);
+  assert.equal(center.tts.queue.length, queued, 'The wheel command is not read aloud');
+  center.wheel.clearResult();
+});
+
 test('wheel spends points before spinning and never reaches the voice queue', async t => {
   const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
   const processes = new FakeProcesses();

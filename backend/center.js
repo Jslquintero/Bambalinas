@@ -47,17 +47,11 @@ export class Center extends EventEmitter {
     this.auction = createAuctionModule(context);
     this.social = createSocialModule(context);
     this.banners = createBannersModule(context);
-    this.points = createPointsModule({ ...context, speak: (user, text) => this.tts.enqueue(user, text) });
+    this.points = createPointsModule({ ...context, platforms: () => this.settings.read().Platforms, speak: (user, text) => this.tts.enqueue(user, text), reply: (target, message) => this.replyToChat(target, message) });
     this.wheel = createWheelModule({ ...context, charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
     this.commands = createCommandsModule({ ...context, reply: messages => this.tts.sendChat(messages), charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
     this.tts = new TTSModule({ ...context, charge: (event, cost) => this.points.chargeTts(event, cost), onComment: event => {
-      this.activity.receive(event);
-      const owner = this.settings.read().Username;
-      if (this.wheel.matchesCommand(event)) return this.wheel.receive(event, owner);
-      if (this.points.matchesCommand(event)) return this.points.receive(event, owner);
-      if (this.commands.matches(event)) return this.commands.receive(event, owner);
-      if (this.tts.isCommandText(event.text)) return false;
-      return this.points.receive(event, owner);
+      return this.handleComment(event, this.settings.read().Username);
     }, onStreamStart: room => {
       this.likes.beginStream(room);
       this.gifters.beginStream(room);
@@ -74,9 +68,26 @@ export class Center extends EventEmitter {
     if (this.events.length > 80) this.events.shift();
     this.changed();
   }
-  // Los eventos de Twitch llegan ya normalizados (follow, sub, gift). Los bits
-  // alimentan su propio ranking para no mezclarlos con los diamantes de TikTok;
-  // el resto de módulos seguirá conectándose más adelante.
+  // Los mensajes de chat de Twitch se responden con el token del canal. Los de
+  // TikTok siguen usando el overlay y la voz, como hasta ahora.
+  replyToChat(target, message) {
+    if (!target || target.platform !== 'twitch') return false;
+    this.twitch.sendChat(message).catch(error => this.log('Twitch: ' + error.message));
+    return true;
+  }
+  // Un comentario puede ser un comando de la rueda, de puntos o de comandos.
+  // Devuelve true cuando algún módulo lo consumió y no debe leerse en voz alta.
+  handleComment(event, owner) {
+    if (event.platform !== 'twitch') this.activity.receive(event);
+    if (this.wheel.matchesCommand(event)) return this.wheel.receive(event, owner);
+    if (this.points.matchesCommand(event)) return this.points.receive(event, owner);
+    if (this.commands.matches(event)) return this.commands.receive(event, owner);
+    if (this.tts.isCommandText(event.text)) return false;
+    return this.points.receive(event, owner);
+  }
+  // Los eventos de Twitch llegan ya normalizados (comment, follow, sub, gift).
+  // Puntos y la rueda consumen los mismos eventos que en TikTok, cada uno con
+  // su propia identidad de plataforma.
   onLiveEvent(event) {
     if (!event || typeof event !== 'object') return;
     const platform = event.platform === 'twitch' ? 'twitch' : 'tiktok';
@@ -85,14 +96,28 @@ export class Center extends EventEmitter {
     if (event.kind === 'viewers') { if (platform === 'tiktok') this.activity.viewers(event); return; }
     if (platform === 'twitch') {
       if (event.kind === 'stream') {
-        if (event.live && event.streamId) this.gifters.beginStream(event.streamId, 'twitch');
+        if (event.live && event.streamId) {
+          this.gifters.beginStream(event.streamId, 'twitch');
+          this.points.beginStream(event.streamId, 'twitch');
+        }
         return;
       }
-      if (event.kind === 'gift') {
-        const owner = this.settings.read().TwitchChannel || this.twitch.state().login || '';
-        this.gifters.receive(normalized, owner);
+      const owner = this.settings.read().TwitchChannel || this.twitch.state().login || '';
+      if (event.kind === 'comment') {
+        if (!this.handleComment(normalized, owner)) this.tts.enqueue(normalized.user, normalized.text, normalized);
+        return;
       }
-      if (['follow', 'sub', 'gift'].includes(event.kind)) this.notifications.enqueue(alertType, normalized);
+      if (event.kind === 'redeem') {
+        const outcome = this.wheel.receiveTwitch(normalized, owner);
+        if (outcome === 'fulfilled') this.twitch.fulfillRedemption(normalized).catch(error => this.log('Twitch: ' + error.message));
+        else if (outcome === 'canceled') this.twitch.cancelRedemption(normalized).catch(error => this.log('Twitch: ' + error.message));
+        return;
+      }
+      if (event.kind === 'gift') this.gifters.receive(normalized, owner);
+      if (['follow', 'sub', 'gift'].includes(event.kind)) {
+        this.points.receive(normalized, owner);
+        this.notifications.enqueue(alertType, normalized);
+      }
       return;
     }
     const owner = this.settings.read().Username;

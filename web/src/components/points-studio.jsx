@@ -25,6 +25,7 @@ import {Field,NumberSettings,OverlayColors,Toggle,WidthSetting} from './fields';
 import {Badge,Button,Card,Input,Select} from './ui';
 import {DownloadButton} from './ui/download-button';
 import {useGiftersMotion} from './gifters-motion';
+import {SocialPlatformIcon} from './social-icons';
 import './points.css';
 import './points-studio.css';
 
@@ -33,12 +34,14 @@ const positions=[['top-left','Arriba · izquierda'],['top-center','Arriba · cen
 const positionLabel=value=>positions.find(([id])=>id===value)?.[1]??'Arriba · derecha';
 
 export const pointsSample=[
-  {id:'a',name:'María',balance:420,earned:500},
-  {id:'b',name:'Carlos',balance:310,earned:360},
-  {id:'c',name:'Ana',balance:180,earned:220},
-  {id:'d',name:'José',balance:120,earned:120},
-  {id:'e',name:'Sofía',balance:60,earned:80},
+  {id:'a',name:'María',balance:420,earned:500,platform:'tiktok'},
+  {id:'b',name:'Carlos',balance:310,earned:360,platform:'twitch'},
+  {id:'c',name:'Ana',balance:180,earned:220,platform:'tiktok'},
+  {id:'d',name:'José',balance:120,earned:120,platform:'twitch'},
+  {id:'e',name:'Sofía',balance:60,earned:80,platform:'tiktok'},
 ];
+
+const demoPlatforms=(rows,source)=>source==='both'?rows:rows.map(row=>({...row,platform:source}));
 
 function PointsAvatar({user}){
   const [failed,setFailed]=useState('');
@@ -66,7 +69,7 @@ function PointsCSSSurface({css,children}){
   return <div className="points-css-surface" ref={host}>{root&&createPortal(<><style>{boardCSS}</style><style>{effectsCSS}</style><style>{css}</style>{children}</>,root)}</div>;
 }
 
-function PointsBoard({config,ranking=[],total=0,preview=false,previewWidth}){
+function PointsBoard({config,ranking=[],total=0,preview=false,previewWidth,source='tiktok'}){
   const rows=ranking.slice(0,config.limit);
   const visible=(config.enabled||preview)&&rows.length>0;
   const list=useGiftersMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.customCss,ranking.map(user=>[user.id,user.balance])]));
@@ -78,11 +81,15 @@ function PointsBoard({config,ranking=[],total=0,preview=false,previewWidth}){
     <ol ref={list}>{rows.map((user,index)=>{
       const value=Number(user.balance)||0;
       const share=Math.max(4,Math.round(value/peak*100));
+      const platform=source==='both'?(user.platform==='twitch'||user.platform==='tiktok'?user.platform:''):source;
       return <li key={user.id} data-user-id={user.id} style={{'--points-share':share+'%'}}>
         <span className="points-rank">{config.style==='medals'&&index<3?['🥇','🥈','🥉'][index]:index+1}</span>
         <span className="points-portrait"><PointsAvatar user={user}/>{index===0&&<Crown className="points-crown" role="img" aria-label="Primer puesto"/>}</span>
         <span className="points-name sb-text-fx">{user.name}</span>
-        <strong className="points-score"><span className="points-gift" role="img" aria-label="puntos">✦</span> <PointsCount value={value}/></strong>
+        <strong className="points-score">
+          {platform&&<span className="points-platform" data-platform={platform} role="img" aria-label={platform==='twitch'?'Twitch':'TikTok'} title={platform==='twitch'?'Twitch':'TikTok'}><SocialPlatformIcon platform={platform} size={14}/></span>}
+          <span className="points-gift" role="img" aria-label="puntos">✦</span> <PointsCount value={value}/>
+        </strong>
       </li>;
     })}</ol>
     {config.showTotal&&<footer>{formatNumber(total)} puntos en circulación</footer>}
@@ -104,12 +111,13 @@ export function PointsOutput(){
   const {state,online}=useStudio('points');const tool=state?.tools.points;
   useEffect(()=>{document.documentElement.classList.add('points-output');document.documentElement.style.colorScheme='normal';return()=>{document.documentElement.classList.remove('points-output');document.documentElement.style.removeProperty('color-scheme');};},[]);
   const preview=tool?.config?.previewInOutput&&!(tool?.ranking?.length);
-  const previewRows=preview?cycleSample(pointsSample,tool?.config?.limit??5,['balance','earned']):null;
+  const source=tool?.source||'tiktok';
+  const previewRows=preview?demoPlatforms(cycleSample(pointsSample,tool?.config?.limit??5,['balance','earned']),source):null;
   const ranking=previewRows||tool?.ranking;
   const total=previewRows?previewRows.reduce((sum,user)=>sum+Number(user.balance||0),0):tool?.total;
   const banner=preview?{kind:'checkin',user:'María',text:'+10 puntos',detail:'420 en total'}:tool?.banner;
   return <div className={'points-stage '+(tool?.config?.position||'top-right')}>{online&&tool&&<>
-    <PointsBoard config={tool.config} ranking={ranking} total={total} preview={preview}/>
+    <PointsBoard config={tool.config} ranking={ranking} total={total} preview={preview} source={source}/>
     {tool.config.enabled&&tool.config.showBanner&&banner&&<PointsBanner banner={banner}/>}
   </>}</div>;
 }
@@ -126,7 +134,7 @@ function Rate({name,title,description,rate,update,children}){
   </section>;
 }
 
-export function PointsStudio({tool,api,notice,online,connected}){
+export function PointsStudio({tool,api,notice,online,connected,twitchConnected=false,platforms=[]}){
   const {config,setConfig,dirty,saving,error}=useNotificationSettings(tool.config,tool.revision,api,online,storage);
   const [tab,setTab]=useState('earn');
   const [mobileView,setMobileView]=useState('editor');
@@ -140,6 +148,17 @@ export function PointsStudio({tool,api,notice,online,connected}){
   const updateRate=(name,key,value)=>setConfig(current=>({...current,rates:{...current.rates,[name]:{...current.rates[name],[key]:value}}}));
   const updateAnnounce=(key,value)=>setConfig(current=>({...current,announce:{...current.announce,[key]:value}}));
   const updateOverlay=(key,value)=>setConfig(current=>({...current,overlay:{...current.overlay,[key]:value}}));
+  const activePlatforms=(Array.isArray(platforms)&&platforms.length?platforms:['tiktok']).filter(id=>id==='tiktok'||id==='twitch');
+  const connections=activePlatforms.map(id=>({id,name:id==='twitch'?'Twitch':'TikTok',connected:id==='twitch'?Boolean(twitchConnected):Boolean(connected)}));
+  const hasTikTok=activePlatforms.includes('tiktok'),hasTwitch=activePlatforms.includes('twitch');
+  const source=tool.source||(hasTikTok&&hasTwitch?'both':hasTwitch?'twitch':'tiktok');
+  const statusText=!online?'Sin conexión con el servidor.'
+    :hasTikTok&&hasTwitch?(connected&&twitchConnected?'Recibiendo actividad de TikTok y Twitch.'
+      :connected?'Recibiendo actividad de TikTok; conecta Twitch para sumar sus eventos.'
+        :twitchConnected?'Recibiendo actividad de Twitch; conecta TikTok para sumar sus eventos.'
+          :'Conecta TikTok o Twitch para repartir puntos.')
+      :hasTwitch?(twitchConnected?'Recibiendo chat, bits y suscripciones de Twitch.':'Conecta Twitch para repartir puntos.')
+        :(connected?'Recibiendo actividad del LIVE.':'Conecta TikTok para repartir puntos.');
   async function applyAdjust(){
     if(!adjust.userId.trim()){notice('Indica el ID o nombre del espectador.',{type:'error'});return;}
     const amount=Number(adjust.amount);
@@ -159,7 +178,7 @@ export function PointsStudio({tool,api,notice,online,connected}){
     try{const data=await api('points/export');if(!data)return;const result=await downloadFile('puntos-canal.json',JSON.stringify(data,null,2),'application/json');if(result.saved)notice('Puntos guardados.');}
     catch(e){notice(e?.message||'No se pudieron guardar los puntos.',{type:'error'});}
   }
-  const previewRows=useMemo(()=>cycleSample(pointsSample,overlay.limit,['balance','earned']),[overlay.limit]);
+  const previewRows=useMemo(()=>demoPlatforms(cycleSample(pointsSample,overlay.limit,['balance','earned']),source),[overlay.limit,source]);
   const previewTotal=previewRows.reduce((sum,user)=>sum+Number(user.balance||0),0);
   const overlayRanking=overlay.previewInOutput?previewRows:(tool.ranking||[]);
   const overlayTotal=overlay.previewInOutput?previewTotal:(tool.total||0);
@@ -168,8 +187,8 @@ export function PointsStudio({tool,api,notice,online,connected}){
   const saveStatus=error||(saving?'Guardando…':dirty?online?'Pendiente de autoguardado':'Pendiente de conexión':'Configuración guardada');
 
   return <div className="points-editor editor-workspace" style={{'--points-accent':overlay.accent}}>
-    <ModuleHeader module="points" guide="points-header" title="Puntos del canal" subtitle="Premia a tu audiencia por ver el directo y acompañarte." connected={connected}
-      statusText={connected?'Recibiendo actividad del LIVE.':'Conecta TikTok para repartir puntos.'}
+    <ModuleHeader module="points" guide="points-header" title="Puntos del canal" subtitle="Premia a tu comunidad por participar en el directo y gastar sus puntos en tus comandos." connections={connections}
+      statusText={statusText}
       actions={<><ModuleTourButton module="points"/><OutputLinks notice={notice} url={url} message="Enlace de Puntos del canal copiado." iconSize={15} size="sm"/></>}/>
 
     <div className="points-stats">
@@ -196,7 +215,7 @@ export function PointsStudio({tool,api,notice,online,connected}){
     {tab==='earn'&&<div className="points-tab-body">
       <div className="points-tab-intro">
         <h2>Cómo se gana</h2>
-        <p>Decide cuánto vale cada acción. Los puntos por presencia sustituyen al tiempo de visualización, que TikTok no envía: el viewer escribe un comando para reclamarlos y así premias a quien está presente.</p>
+        <p>Decide cuánto vale cada acción. En TikTok no hay tiempo de visualización, y en Twitch tampoco se puede medir: el viewer escribe un comando para reclamar puntos. En Twitch también se gana con bits, suscripciones y follows. Son los puntos internos de Stream Buddy, no los Channel Points nativos de Twitch.</p>
       </div>
       <Card className="points-panel" data-guide="points-earn">
         <div className="points-panel-head"><div><h2>Reglas</h2><p className="help">Activa o ajusta cada acción. Se guarda solo.</p></div><Toggle name="enabled" label="Puntos activos" settings={config} update={update}/></div>
@@ -209,13 +228,14 @@ export function PointsStudio({tool,api,notice,online,connected}){
             <Field label="Puntos por reclamo">{id=><Input id={id} type="number" min={1} max={10000} value={config.checkin.points} onChange={event=>updateCheckin('points',event.target.value===''?'':Number(event.target.value))}/>}</Field>
           </div>}
         </section>
+        <div className="points-platform-heading"><span>TikTok</span><p className="help">Comentarios, likes, regalos, compartidos y Super Fans.</p></div>
         <Rate name="comment" title="Comentarios" description="Un punto cada cierto tiempo por participar en el chat." rate={config.rates.comment} update={(key,value)=>updateRate('comment',key,value)}>
           <NumberSettings fields={[['points','Puntos',1,10000],['cooldown','Espera · s',0,86400],['capPerStream','Tope por directo',0,1000000]]} settings={config.rates.comment} update={(key,value)=>updateRate('comment',key,value)}/>
         </Rate>
         <Rate name="like" title="Me gusta" description="Convierte los likes en puntos por tramos." rate={config.rates.like} update={(key,value)=>updateRate('like',key,value)}>
           <NumberSettings fields={[['every','Likes por punto',1,1000],['points','Puntos',1,10000],['capPerStream','Tope por directo',0,1000000]]} settings={config.rates.like} update={(key,value)=>updateRate('like',key,value)}/>
         </Rate>
-        <Rate name="follow" title="Nuevos seguidores" description="Bonificación única cuando alguien te sigue." rate={config.rates.follow} update={(key,value)=>updateRate('follow',key,value)}>
+        <Rate name="follow" title="Nuevos seguidores" description="Bonificación única cuando alguien te sigue en TikTok o Twitch." rate={config.rates.follow} update={(key,value)=>updateRate('follow',key,value)}>
           <div className="points-follow"><Field label="Puntos">{id=><Input id={id} type="number" min={1} max={10000} value={config.rates.follow.points} onChange={event=>updateRate('follow','points',event.target.value===''?'':Number(event.target.value))}/>}</Field>
             <div className="points-toggle-cell"><Toggle name="once" label="Solo una vez por persona" description="Evita que alguien reciba la bonificación varias veces." settings={config.rates.follow} update={value=>updateRate('follow','once',value)}/></div></div>
         </Rate>
@@ -233,6 +253,13 @@ export function PointsStudio({tool,api,notice,online,connected}){
         <Rate name="superfan" title="Super Fan" description="Bonificación cuando alguien se hace Super Fan." rate={config.rates.superfan} update={(key,value)=>updateRate('superfan',key,value)}>
           <NumberSettings fields={[['points','Puntos',1,10000],['capPerStream','Tope por directo',0,1000000]]} settings={config.rates.superfan} update={(key,value)=>updateRate('superfan',key,value)}/>
         </Rate>
+        <div className="points-platform-heading"><span>Twitch</span><p className="help">Chat, bits y suscripciones. Los follows usan la regla de arriba.</p></div>
+        <Rate name="bits" title="Bits" description="Convierte los bits enviados en el chat en puntos." rate={config.rates.bits} update={(key,value)=>updateRate('bits',key,value)}>
+          <NumberSettings fields={[['every','Bits por punto',1,10000],['points','Puntos',1,10000],['capPerStream','Tope por directo',0,1000000]]} settings={config.rates.bits} update={(key,value)=>updateRate('bits',key,value)}/>
+        </Rate>
+        <Rate name="sub" title="Suscripciones" description="Puntos por suscripción según el nivel. Las suscripciones regaladas se pagan a quien las regala." rate={config.rates.sub} update={(key,value)=>updateRate('sub',key,value)}>
+          <NumberSettings fields={[['points','T1 · puntos',1,10000],['pointsTier2','T2 · puntos',1,10000],['pointsTier3','T3 · puntos',1,10000],['capPerStream','Tope por directo',0,1000000]]} settings={config.rates.sub} update={(key,value)=>updateRate('sub',key,value)}/>
+        </Rate>
         <section className="points-rate">
           <div className="points-rate-head"><div><h3>Avisos</h3><p className="help">Lo que se ve en el overlay y se escucha con la voz.</p></div></div>
           <div className="points-toggles">
@@ -245,8 +272,8 @@ export function PointsStudio({tool,api,notice,online,connected}){
       <Card className="points-panel">
         <div className="points-panel-head"><div><h2>Comandos</h2><p className="help">Lo que puede escribir tu audiencia.</p></div></div>
         <ul className="points-command-list">
-          <li><code>{config.checkin.command}</code><span>Reclamar los puntos de presencia.</span></li>
-          <li><code>{config.checkin.balanceCommand}</code><span>Ver el saldo en pantalla.</span></li>
+          <li><code>{config.checkin.command}</code><span>Reclamar los puntos de presencia desde TikTok o Twitch.</span></li>
+          <li><code>{config.checkin.balanceCommand}</code><span>Ver el saldo en pantalla y, en Twitch, también en el chat.</span></li>
         </ul>
         <p className="help">Los comandos con coste y el texto en pantalla se configuran en <b>Comandos de chat</b>. El coste del TTS se configura en <b>Chat en voz alta → Lectura y filtros</b>.</p>
       </Card>
@@ -344,7 +371,7 @@ export function PointsStudio({tool,api,notice,online,connected}){
         </div>
         <AutoFitPreview width={previewWidth} className={'points-preview '+overlay.position}>
           <div className="points-preview-stage">
-            <PointsBoard config={{...overlay,enabled:true}} previewWidth={previewWidth} ranking={overlayRanking} total={overlayTotal} preview={overlay.previewInOutput}/>
+            <PointsBoard config={{...overlay,enabled:true}} previewWidth={previewWidth} ranking={overlayRanking} total={overlayTotal} preview={overlay.previewInOutput} source={source}/>
             {overlay.showBanner&&overlayBanner&&<PointsBanner banner={overlayBanner} preview/>}
           </div>
         </AutoFitPreview>

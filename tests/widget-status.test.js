@@ -18,10 +18,15 @@ test('widget status distinguishes disconnected sources, hidden outputs and stopp
   assert.equal(widgetStatus({ id: 'activity', tool: { config: { enabled: true } }, state: { tts: { connected: true } }, online: true }).label, 'En pantalla');
   assert.equal(widgetStatus({ id: 'notifications', tool: { config: { enabled: true } }, state, online: true }).label, 'Sin conectar');
   assert.equal(widgetStatus({ id: 'notifications', tool: { config: { enabled: true } }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'points', tool: { config: { enabled: true } }, state, online: true }).label, 'Sin conectar');
+  assert.equal(widgetStatus({ id: 'points', tool: { config: { enabled: true } }, state: { tts: { connected: true } }, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'points', tool: { config: { enabled: true } }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'En pantalla');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'idle' }, state, online: true }).label, 'Sin conectar');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'idle' }, state: { tts: { connected: true } }, online: true }).label, 'Lista');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'spinning' }, state: { tts: { connected: true } }, online: true }).label, 'Girando');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [] }, phase: 'idle' }, state: { tts: { connected: true } }, online: true }).label, 'Sin desafíos');
+  assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, twitch: { enabled: true }, items: [{}] }, phase: 'idle' }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'Lista');
+  assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, twitch: { enabled: false }, items: [{}] }, phase: 'idle' }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'Sin conectar');
   assert.equal(widgetStatus({ id: 'layout', tool: { running: true }, state, online: false }).label, 'Sin conexión');
 });
 

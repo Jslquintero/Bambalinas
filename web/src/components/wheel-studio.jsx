@@ -19,7 +19,7 @@ import { OutputLinks } from './output-controls';
 import { AutoFitPreview } from './auto-fit-preview';
 import { WidgetCssEditor } from './css-reference';
 import { TextEffectSettings } from './text-effects';
-import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { Field, NumberSettings, OverlayColors, Toggle, ToggleRow } from './fields';
 import { Badge, Button, Card, Input, Select } from './ui';
 import './wheel.css';
 import './editor-workspace.css';
@@ -332,7 +332,7 @@ export function WheelOutput() {
   </div>;
 }
 
-export function WheelStudio({ tool, api, notice, online, connected }) {
+export function WheelStudio({ tool, api, notice, online, connected, twitchConnected = false, platforms = [] }) {
   const outputOrigin = useOutputOrigin();
   const { config, setConfig, dirty, saving, error } = useNotificationSettings(tool.config, tool.revision, api, online, storage);
   const [tab, setTab] = useState('challenges');
@@ -342,6 +342,18 @@ export function WheelStudio({ tool, api, notice, online, connected }) {
   const phase = tool.phase || 'idle';
   const items = config.items || [];
   const lastResult = tool.lastResult;
+  const activePlatforms = (Array.isArray(platforms) && platforms.length ? platforms : ['tiktok']).filter(id => id === 'tiktok' || id === 'twitch');
+  const connections = activePlatforms.map(id => ({ id, name: id === 'twitch' ? 'Twitch' : 'TikTok', connected: id === 'twitch' ? Boolean(twitchConnected) : Boolean(connected) }));
+  const hasTikTok = activePlatforms.includes('tiktok');
+  const hasTwitch = activePlatforms.includes('twitch');
+  const twitchEnabled = Boolean(config.twitch?.enabled);
+  const tiktokReady = hasTikTok && connected;
+  const twitchReady = hasTwitch && twitchConnected;
+  const statusText = !online ? 'Sin conexión con el servidor.'
+    : tiktokReady && twitchReady ? (twitchEnabled ? 'Recibiendo comandos del chat y canjes de Twitch.' : 'Recibiendo comandos del chat de TikTok y Twitch.')
+      : twitchReady ? (twitchEnabled ? 'Recibiendo comandos y canjes de Twitch.' : 'Recibiendo comandos del chat de Twitch.')
+        : tiktokReady ? 'Recibiendo comandos del LIVE.'
+          : 'Conecta TikTok o Twitch para recibir giros.';
   const saveStatus = error || (saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada');
   const act = async (action, message) => { if (await api(action)) notice(message); };
 
@@ -368,9 +380,9 @@ export function WheelStudio({ tool, api, notice, online, connected }) {
 
   return <div className="wheel-editor editor-workspace" style={{ '--wheel-accent': config.accent }}>
     <ModuleHeader module="wheel" guide="wheel-header" title="Rueda de desafíos"
-      subtitle="Tu chat gasta puntos para girar la rueda y descubrir un desafío en directo."
-      connected={connected}
-      statusText={connected ? 'Recibiendo comandos del LIVE.' : 'Conecta TikTok para recibir comandos.'}
+      subtitle="Tu comunidad gasta puntos para girar la rueda y descubrir un desafío en directo."
+      connections={connections}
+      statusText={statusText}
       actions={<><ModuleTourButton module="wheel"/><OutputLinks notice={notice} url={url} message="Enlace de Rueda de desafíos copiado." iconSize={15} size="sm"/></>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Configuración" monitorLabel="Vista previa y control"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
@@ -387,8 +399,12 @@ export function WheelStudio({ tool, api, notice, online, connected }) {
             content: <div className="wheel-tab-body" data-guide="wheel-challenges">
               <div className="wheel-fields">
                 <Field label="Comando">{id => <Input id={id} value={config.command} maxLength={41} onChange={event => update('command', event.target.value)}/>}</Field>
-                <Field label="Coste en puntos">{id => <Input id={id} type="number" min={0} max={1000000} value={config.cost} onChange={event => update('cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+                <Field label="Coste en puntos (chat)">{id => <Input id={id} type="number" min={0} max={1000000} value={config.cost} onChange={event => update('cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
                 <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
+              </div>
+              <div className="wheel-twitch-settings" data-guide="wheel-twitch">
+                <ToggleRow label="Girar con puntos del canal de Twitch" description="Crea una recompensa en Twitch; al canjearla, Twitch descuenta sus puntos y la rueda gira sin tocar el saldo interno." checked={twitchEnabled} onCheckedChange={value => update('twitch', { ...(config.twitch || defaultWheel.twitch), enabled: value })}/>
+                {twitchEnabled && <Field label="Recompensa de Twitch" hint="Escribe el nombre exacto de la recompensa (o su ID). Si acabas de activar los canjes, desconecta y vuelve a conectar Twitch para autorizar el permiso.">{id => <Input id={id} value={config.twitch?.reward || ''} maxLength={100} placeholder="Girar la rueda" onChange={event => update('twitch', { ...(config.twitch || defaultWheel.twitch), reward: event.target.value })}/>}</Field>}
               </div>
               <NumberSettings fields={[['duration', 'Duración del giro · s', 2, 15], ['resultDuration', 'Duración del resultado · s', 0, 120]]} settings={config} update={update}/>
               <p className="help">Duración del resultado 0 significa que el texto permanece hasta el próximo giro o hasta pulsar «Ocultar resultado».</p>
@@ -455,7 +471,7 @@ export function WheelStudio({ tool, api, notice, online, connected }) {
                 chosenText={tool.chosenText} user={tool.user} avatar={tool.avatar} startedAt={tool.startedAt} endsAt={tool.endsAt} spinId={tool.spinId}/>
             </div>
           </AutoFitPreview>
-          <p className="help">La rueda aparece en el directo cuando alguien escribe <code>{config.command}</code>.</p>
+          <p className="help">La rueda aparece en el directo cuando alguien escribe <code>{config.command}</code>{twitchEnabled ? ' o canjea la recompensa de Twitch' : ''}.</p>
         </Card>
         <Card data-guide="wheel-control">
           <div className="wheel-editor-heading"><h2>Control</h2><Badge className={phase === 'spinning' ? 'success' : ''}>{phaseLabels[phase] || 'Lista'}</Badge></div>
@@ -468,7 +484,7 @@ export function WheelStudio({ tool, api, notice, online, connected }) {
             <Button disabled={!online || items.length < 1} onClick={() => act('wheel/spin', 'Rueda girando.')}><Play size={15}/>Girar ahora</Button>
             <Button variant="outline" disabled={!online || phase === 'idle'} onClick={() => act('wheel/clear', 'Resultado oculto.')}><RotateCcw size={15}/>Ocultar resultado</Button>
           </div>
-          <p className="help">Cada giro desde el chat cuesta <strong>{Number(config.cost) > 0 ? Number(config.cost).toLocaleString('es') + ' puntos' : '0 puntos'}</strong>. Si el espectador no tiene saldo, la rueda no gira.</p>
+          <p className="help">Cada giro desde el chat cuesta <strong>{Number(config.cost) > 0 ? Number(config.cost).toLocaleString('es') + ' puntos' : '0 puntos'}</strong>. {twitchEnabled ? 'Los canjes de Twitch usan los puntos del canal y no descuentan este saldo.' : 'Si el espectador no tiene saldo, la rueda no gira.'}</p>
         </Card>
       </div>
     </div>

@@ -27,6 +27,7 @@ export const defaultWheel = {
   title: 'RUEDA DE DESAFÍOS',
   command: '!rueda',
   cost: 50,
+  twitch: { enabled: false, reward: '' },
   duration: 5,
   resultDuration: 12,
   soundEnabled: true,
@@ -94,6 +95,14 @@ function validateItems(input, enabled) {
   return items;
 }
 
+function validateTwitch(input) {
+  const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const value = { ...defaultWheel.twitch, ...source };
+  const reward = typeof value.reward === 'string' ? value.reward.trim() : '';
+  if (reward.length > 100) throw new Error('El nombre de la recompensa de Twitch no puede superar 100 caracteres');
+  return { enabled: boolean(value.enabled, 'canjes de Twitch'), reward };
+}
+
 export function validateWheel(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Configuración inválida');
   const value = { ...defaultWheel, ...input };
@@ -105,6 +114,7 @@ export function validateWheel(input) {
   const command = typeof value.command === 'string' ? value.command.trim() : '';
   if (!commandPattern.test(command)) throw new Error('Escribe un comando como !rueda, sin espacios');
   result.command = command;
+  result.twitch = validateTwitch(value.twitch);
   if (typeof value.title !== 'string' || !value.title.trim() || value.title.length > 80) {
     throw new Error('Escribe un título de hasta 80 caracteres');
   }

@@ -395,13 +395,13 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="points-header"]',
         title: 'Cabecera y salida',
-        description: 'El título del módulo y el enlace del overlay. El estado de TikTok indica si la actividad del directo está llegando.',
+        description: 'El título del módulo y el enlace del overlay. El estado de las plataformas indica si la actividad del directo está llegando.',
       },
       {
         id: 'earn',
         selector: '[data-guide="points-earn"]',
         title: 'Cómo se ganan los puntos',
-        description: 'Activa los puntos y define los puntos por presencia, los comentarios, los likes, los regalos y las bonificaciones. Los cambios se guardan solos.',
+        description: 'Activa los puntos y define los puntos por presencia, comentarios, likes, regalos y bonificaciones. En Twitch también se gana con el chat, los bits, las suscripciones y los follows.',
       },
       {
         id: 'preview',
@@ -457,13 +457,19 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="wheel-header"]',
         title: 'Cabecera y salida',
-        description: 'El título del módulo y el enlace de la rueda. El estado de TikTok indica si los comandos del chat están llegando.',
+        description: 'El título del módulo y el enlace de la rueda. El estado de las plataformas indica si los comandos del chat o los canjes de Twitch están llegando.',
       },
       {
         id: 'settings',
         selector: '[data-guide="wheel-settings"]',
         title: 'Configuración de la rueda',
         description: 'Activa la rueda, cambia el comando, el coste en puntos y las duraciones. Los cambios se guardan automáticamente.',
+      },
+      {
+        id: 'twitch',
+        selector: '[data-guide="wheel-twitch"]',
+        title: 'Puntos del canal de Twitch',
+        description: 'Activa los canjes de puntos del canal, escribe el nombre de la recompensa y gira la rueda sin descontar el saldo interno de Stream Buddy.',
       },
       {
         id: 'challenges',

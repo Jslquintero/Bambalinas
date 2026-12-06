@@ -59,9 +59,12 @@ export function widgetStatus({ id, tool, state, online }) {
     if (!connected) return { label: 'Sin conectar', tone: 'warn' };
     return { label: 'En pantalla', tone: 'live' };
   }
-  if (id !== 'notifications' && tiktokEventModules.has(id) && !state?.tts?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id !== 'notifications' && id !== 'wheel' && tiktokEventModules.has(id) && !state?.tts?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id === 'points' && !state?.tts?.connected && !state?.twitch?.connected) return { label: 'Sin conectar', tone: 'warn' };
 
   if (id === 'wheel') {
+    const twitchReady = Boolean(tool.config?.twitch?.enabled && state?.twitch?.connected);
+    if (!state?.tts?.connected && !twitchReady) return { label: 'Sin conectar', tone: 'warn' };
     if (!tool.config?.items?.length) return { label: 'Sin desafíos', tone: 'warn' };
     if (tool.phase === 'spinning') return { label: 'Girando', tone: 'live' };
     if (tool.phase === 'result') return { label: 'Mostrando desafío', tone: 'live' };

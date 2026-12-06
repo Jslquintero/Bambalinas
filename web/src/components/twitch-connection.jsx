@@ -97,6 +97,6 @@ export function TwitchConnectionPanel({ state, online, api, onHelp, notice }) {
         ? <Button variant="outline" onClick={() => void disconnectTwitch()} disabled={busy || !online}>Desconectar Twitch</Button>
         : <Button onClick={() => void connectTwitch()} disabled={busy || !online || twitchConnecting || !savedClientId || dirty}>Conectar con Twitch</Button>}
     </div>
-    <p className="help">Las alertas de Twitch usan seguir, suscripciones y bits. Al conectar se abre Twitch para autorizar la lectura de esos eventos; los avisos llegarán a «Alertas del directo».</p>
+    <p className="help">Las alertas de Twitch usan seguir, suscripciones, bits, canjes de puntos del canal y el chat. Al conectar se abre Twitch para autorizar la lectura de esos eventos; los avisos llegarán a «Alertas del directo», los canjes pueden girar la rueda y el chat también suma puntos.</p>
   </div>;
 }

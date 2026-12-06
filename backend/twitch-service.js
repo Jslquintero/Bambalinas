@@ -4,13 +4,15 @@ const tokenUrl = 'https://id.twitch.tv/oauth2/token';
 const authorizeUrl = 'https://id.twitch.tv/oauth2/authorize';
 const helixUrl = 'https://api.twitch.tv/helix';
 const eventSubUrl = 'wss://eventsub.wss.twitch.tv/ws';
-const scopes = ['moderator:read:followers', 'channel:read:subscriptions', 'bits:read'];
+const scopes = ['moderator:read:followers', 'channel:read:subscriptions', 'bits:read', 'channel:read:redemptions', 'channel:manage:redemptions', 'user:read:chat', 'user:write:chat'];
 const subscriptions = [
   ['channel.follow', 2],
   ['channel.subscribe', 1],
   ['channel.subscription.gift', 1],
   ['channel.subscription.message', 1],
   ['channel.cheer', 1],
+  ['channel.channel_points_custom_reward_redemption.add', 1],
+  ['channel.chat.message', 1],
   ['stream.online', 1],
 ];
 
@@ -22,14 +24,37 @@ export function mapTwitchEvent(type, event = {}) {
     case 'channel.follow':
       return { ...common, kind: 'follow', userId: event.user_id || event.user_login, user: event.user_name || event.user_login };
     case 'channel.subscribe':
-      return { ...common, kind: 'sub', subKind: event.is_gift ? 'gift' : 'subscribe', tier: event.tier, userId: event.user_id, user: event.user_name };
+      return { ...common, kind: 'sub', subKind: event.is_gift ? 'gift' : 'subscribe', isGift: Boolean(event.is_gift), tier: event.tier, userId: event.user_id, user: event.user_name };
     case 'channel.subscription.gift':
-      return { ...common, kind: 'sub', subKind: 'gift', count: Number(event.total) || 1, tier: event.tier, userId: event.user_id, user: event.is_anonymous ? 'Anónimo' : event.user_name };
+      return { ...common, kind: 'sub', subKind: 'gift', bulk: true, count: Number(event.total) || 1, tier: event.tier, userId: event.user_id, user: event.is_anonymous ? 'Anónimo' : event.user_name };
     case 'channel.subscription.message':
       return { ...common, kind: 'sub', subKind: 'resub', months: Number(event.cumulative_months) || 0, tier: event.tier, userId: event.user_id, user: event.user_name };
     case 'channel.cheer': {
       const bits = Number(event.bits) || 0;
       return { ...common, kind: 'gift', gift: 'Bits', count: bits, bits, userId: event.user_id || (event.is_anonymous ? 'anonymous' : event.user_login), user: event.is_anonymous ? 'Anónimo' : event.user_name };
+    }
+    case 'channel.channel_points_custom_reward_redemption.add':
+      return {
+        ...common,
+        kind: 'redeem',
+        redemptionId: String(event.id || '').slice(0, 128),
+        rewardId: String(event.reward?.id || '').slice(0, 128),
+        rewardTitle: String(event.reward?.title || '').slice(0, 100),
+        cost: Number(event.reward?.cost) || 0,
+        input: String(event.user_input || '').slice(0, 200),
+        userId: event.user_id || event.user_login,
+        user: event.user_name || event.user_login,
+      };
+    case 'channel.chat.message': {
+      const message = event.message || {};
+      return {
+        ...common,
+        kind: 'comment',
+        messageId: String(event.message_id || ''),
+        userId: event.chatter_user_id || event.chatter_user_login,
+        user: event.chatter_user_name || event.chatter_user_login,
+        text: String(message.text || ''),
+      };
     }
     case 'stream.online':
       return { ...common, kind: 'stream', live: true, streamId: String(event.id || ''), userId: event.broadcaster_user_id || event.broadcaster_user_login, user: event.broadcaster_user_login };
@@ -267,8 +292,15 @@ export class TwitchService {
           const next = message.payload?.session?.reconnect_url;
           if (next) this.reconnect(next);
         } else if (type === 'notification') {
-          const mapped = mapTwitchEvent(message.payload?.subscription?.type, message.payload?.event);
-          if (mapped) { mapped.receivedAt = this.now(); this.emit(mapped); }
+          const payload = message.payload?.event || {};
+          const mapped = mapTwitchEvent(message.payload?.subscription?.type, payload);
+          if (mapped) {
+            if (!mapped.messageId && message.metadata?.message_id) mapped.messageId = String(message.metadata.message_id);
+            if (mapped.kind !== 'comment' || !this.user?.id || payload.chatter_user_id !== this.user.id) {
+              mapped.receivedAt = this.now();
+              this.emit(mapped);
+            }
+          }
         } else if (type === 'revocation') {
           const revoked = message.payload?.subscription?.type;
           if (revoked) this.subscribed.delete(revoked);
@@ -305,7 +337,9 @@ export class TwitchService {
     for (const [type, version] of subscriptions) {
       const condition = type === 'channel.follow'
         ? { broadcaster_user_id: broadcaster, moderator_id: broadcaster }
-        : { broadcaster_user_id: broadcaster };
+        : type === 'channel.chat.message'
+          ? { broadcaster_user_id: broadcaster, user_id: broadcaster }
+          : { broadcaster_user_id: broadcaster };
       await this.subscribe(type, version, condition);
     }
   }
@@ -318,12 +352,54 @@ export class TwitchService {
     });
     if (!response.ok && response.status !== 409) {
       if (response.status === 401) this.error = 'La sesión de Twitch venció. Vuelve a conectar.';
+      else if (response.status === 403) this.error = 'Twitch necesita permisos nuevos. Desconecta y vuelve a conectar.';
       this.log(`Twitch no activó ${type}: ${body?.message || response.status}`);
       this.changed();
       return false;
     }
     this.subscribed.add(type);
     this.changed();
+    return true;
+  }
+
+  async updateRedemption(status, { rewardId, redemptionId } = {}) {
+    const broadcaster = this.user?.id;
+    if (!this.session?.accessToken || !broadcaster || !rewardId || !redemptionId) return false;
+    if (!['FULFILLED', 'CANCELED'].includes(status)) return false;
+    const query = new URLSearchParams({ broadcaster_id: broadcaster, reward_id: String(rewardId), id: String(redemptionId) });
+    const { response, body } = await this.request(helixUrl + '/channel_points/custom_rewards/redemptions?' + query, {
+      method: 'PATCH',
+      headers: { ...this.headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    if (!response.ok) {
+      this.log(`Twitch no pudo ${status === 'CANCELED' ? 'reembolsar' : 'marcar'} el canje: ${body?.message || response.status}`);
+      return false;
+    }
+    return true;
+  }
+
+  fulfillRedemption(redemption) {
+    return this.updateRedemption('FULFILLED', redemption);
+  }
+
+  cancelRedemption(redemption) {
+    return this.updateRedemption('CANCELED', redemption);
+  }
+
+  async sendChat(text) {
+    const broadcaster = this.user?.id;
+    const message = String(text ?? '').trim().slice(0, 500);
+    if (!this.session?.accessToken || !broadcaster || !message) return false;
+    const { response, body } = await this.request(helixUrl + '/chat/messages', {
+      method: 'POST',
+      headers: { ...this.headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ broadcaster_id: broadcaster, sender_id: broadcaster, message }),
+    });
+    if (!response.ok) {
+      this.log(`Twitch no pudo enviar el mensaje al chat: ${body?.message || response.status}`);
+      return false;
+    }
     return true;
   }
 
