@@ -63,7 +63,11 @@ test('local metadata ignores Stream Buddy own audio but keeps AIMP playback', ()
     { ...song, title: 'Stream Buddy', source: 'windows' },
     { ...song, title: 'Vista general · Stream Buddy', source: 'windows' },
     { ...song, title: 'Salida · Stream Buddy', source: 'windows' },
+    { ...song, title: 'Stream Buddy · Centro de control', source: 'windows' },
+    { ...song, title: 'StreamBuddy', source: 'windows' },
     { ...song, appId: 'com.jslquintero.streambuddy' },
+    { ...song, appId: 'com.jslquintero.streambuddy-siw' },
+    { ...song, appId: 'StreamBuddy.exe' },
   ]) assert.equal(localPlayback(value, 10), null);
   assert.equal(localPlayback({ ...song, title: 'Stream Buddy', source: 'aimp' }, 10).title, 'Stream Buddy');
 });

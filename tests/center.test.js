@@ -212,7 +212,7 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   await new Promise(resolve => dashboard.server.listen(0, '127.0.0.1', resolve));
   t.after(() => dashboard.close());
   const base = `http://127.0.0.1:${dashboard.server.address().port}`;
-  assert.match(await (await fetch(base)).text(), /Stream Buddy · Centro de control/);
+  assert.match(await (await fetch(base)).text(), /<title>Stream Buddy<\/title>/);
   const html = await (await fetch(base)).text();
   for (const route of ['/tts', '/layout', '/layout/', '/output/layout', '/intro-outro', '/output/intro-outro', '/ads', '/notifications', '/activity', '/likes', '/gifters', '/auction', '/wheel', '/banners']) {
     const page = await fetch(base + route);
