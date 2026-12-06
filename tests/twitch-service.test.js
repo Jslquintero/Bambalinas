@@ -51,6 +51,12 @@ test('Twitch events map to the shared alert vocabulary', () => {
   assert.deepEqual(mapTwitchEvent('channel.cheer', { user_id: '5', user_name: 'María', bits: 250 }), {
     platform: 'twitch', kind: 'gift', gift: 'Bits', count: 250, bits: 250, userId: '5', user: 'María',
   });
+  assert.deepEqual(mapTwitchEvent('channel.cheer', { is_anonymous: true, bits: 50 }), {
+    platform: 'twitch', kind: 'gift', gift: 'Bits', count: 50, bits: 50, userId: 'anonymous', user: 'Anónimo',
+  });
+  assert.deepEqual(mapTwitchEvent('stream.online', { id: 'stream-9', broadcaster_user_id: '9', broadcaster_user_login: 'micanal' }), {
+    platform: 'twitch', kind: 'stream', live: true, streamId: 'stream-9', userId: '9', user: 'micanal',
+  });
   assert.equal(mapTwitchEvent('channel.raid', { user_name: 'Alguien' }), null);
 });
 

@@ -17,7 +17,6 @@ test('distingue los módulos de eventos de TikTok de los que se ocultan con Twit
     'activity',
     'auction',
     'commands',
-    'gifters',
     'likes',
     'points',
     'wheel',
@@ -26,11 +25,12 @@ test('distingue los módulos de eventos de TikTok de los que se ocultan con Twit
     'activity',
     'auction',
     'commands',
-    'gifters',
     'likes',
     'points',
     'wheel',
   ]);
+  assert.equal(tiktokEventModules.has('gifters'), false);
+  assert.equal(hiddenWithoutTikTok.has('gifters'), false, 'Top gifters también recibe bits de Twitch');
   assert.equal(hiddenWithoutTikTok.has('notifications'), false);
   assert.equal(hiddenWithoutTikTok.has('tts'), false);
   assert.equal(hiddenWithoutTikTok.has('ads'), false);
@@ -69,13 +69,14 @@ test('con solo Twitch oculta los módulos de TikTok y los grupos que quedan vac�
       { id: 'notifications', title: 'Alertas del directo' },
       { id: 'ads', title: 'Cola de anuncios' },
       { id: 'publicidad', title: 'Publicidad', items: [{ id: 'ads', title: 'Cola de anuncios' }, { id: 'banners', title: 'Anuncios rotativos' }] },
+      { id: 'rankings', title: 'Clasificaciones', items: [{ id: 'gifters', title: 'Top gifters' }] },
     ] },
   ]);
   assert.deepEqual(groups[1].items.map(item => item.id), ['notifications', 'ads', 'publicidad', 'rankings'], 'no muta la navegación original');
 });
 
 test('una lista plana de widgets aplica el mismo filtro', () => {
-  const widgets = [{ id: 'layout' }, { id: 'notifications' }, { id: 'likes' }, { id: 'spotify' }];
-  assert.deepEqual(availableModules(widgets, ['twitch']).map(item => item.id), ['layout', 'notifications', 'spotify']);
-  assert.deepEqual(availableModules(widgets, ['tiktok']).map(item => item.id), ['layout', 'notifications', 'likes', 'spotify']);
+  const widgets = [{ id: 'layout' }, { id: 'notifications' }, { id: 'likes' }, { id: 'gifters' }, { id: 'spotify' }];
+  assert.deepEqual(availableModules(widgets, ['twitch']).map(item => item.id), ['layout', 'notifications', 'gifters', 'spotify']);
+  assert.deepEqual(availableModules(widgets, ['tiktok']).map(item => item.id), ['layout', 'notifications', 'likes', 'gifters', 'spotify']);
 });

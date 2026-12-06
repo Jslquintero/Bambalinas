@@ -52,6 +52,13 @@ export function widgetStatus({ id, tool, state, online }) {
   }
 
   if (id === 'notifications' && !state?.tts?.connected && !state?.twitch?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id === 'gifters') {
+    const connected = tool.source === 'twitch'
+      ? state?.twitch?.connected
+      : tool.source === 'both' ? state?.tts?.connected || state?.twitch?.connected : state?.tts?.connected;
+    if (!connected) return { label: 'Sin conectar', tone: 'warn' };
+    return { label: 'En pantalla', tone: 'live' };
+  }
   if (id !== 'notifications' && tiktokEventModules.has(id) && !state?.tts?.connected) return { label: 'Sin conectar', tone: 'warn' };
 
   if (id === 'wheel') {
@@ -99,7 +106,9 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
   }
 
   if (id === 'gifters') {
-    if (!tool.updatedAt) return 'Esperando regalos.';
+    if (!tool.updatedAt) return tool.source === 'twitch' ? 'Esperando bits.' : tool.source === 'both' ? 'Esperando regalos y bits.' : 'Esperando regalos.';
+    if (tool.source === 'twitch') return formatNumber(tool.participants) + ' usuarios · ' + formatNumber(tool.totalBits) + ' bits · ' + relativeTime(tool.updatedAt, now);
+    if (tool.source === 'both') return formatNumber(tool.participants) + ' usuarios · ' + formatNumber(tool.totalBits) + ' bits · ' + formatNumber(tool.totalDiamonds) + ' ◆ · ' + relativeTime(tool.updatedAt, now);
     return formatNumber(tool.participants) + ' usuarios · ' + formatNumber(tool.totalGifts) + ' regalos · ' + formatNumber(tool.totalDiamonds) + ' ◆';
   }
 

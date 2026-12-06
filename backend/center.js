@@ -43,7 +43,7 @@ export class Center extends EventEmitter {
     this.activity = createActivityModule({ ...context, isLive: () => Boolean(this.tts?.connected) });
     this.spotify = createSpotifyModule(context);
     this.likes = createLikesModule(context);
-    this.gifters = createGiftersModule(context);
+    this.gifters = createGiftersModule({ ...context, platforms: () => this.settings.read().Platforms });
     this.auction = createAuctionModule(context);
     this.social = createSocialModule(context);
     this.banners = createBannersModule(context);
@@ -74,9 +74,9 @@ export class Center extends EventEmitter {
     if (this.events.length > 80) this.events.shift();
     this.changed();
   }
-  // Los eventos de Twitch llegan ya normalizados (follow, sub, gift). Por ahora
-  // alimentan solo las alertas para no mezclar bits con diamantes en los
-  // rankings de TikTok; el resto de módulos se conectarán más adelante.
+  // Los eventos de Twitch llegan ya normalizados (follow, sub, gift). Los bits
+  // alimentan su propio ranking para no mezclarlos con los diamantes de TikTok;
+  // el resto de módulos seguirá conectándose más adelante.
   onLiveEvent(event) {
     if (!event || typeof event !== 'object') return;
     const platform = event.platform === 'twitch' ? 'twitch' : 'tiktok';
@@ -84,6 +84,14 @@ export class Center extends EventEmitter {
     const alertType = event.kind === 'superfan' ? 'sub' : event.kind;
     if (event.kind === 'viewers') { if (platform === 'tiktok') this.activity.viewers(event); return; }
     if (platform === 'twitch') {
+      if (event.kind === 'stream') {
+        if (event.live && event.streamId) this.gifters.beginStream(event.streamId, 'twitch');
+        return;
+      }
+      if (event.kind === 'gift') {
+        const owner = this.settings.read().TwitchChannel || this.twitch.state().login || '';
+        this.gifters.receive(normalized, owner);
+      }
       if (['follow', 'sub', 'gift'].includes(event.kind)) this.notifications.enqueue(alertType, normalized);
       return;
     }

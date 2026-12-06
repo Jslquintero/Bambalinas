@@ -346,7 +346,7 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="ranking-header"]',
         title: 'Cabecera y enlace',
-        description: 'El título del módulo y el enlace que se añade al directo. El estado de TikTok indica si los regalos están llegando.',
+        description: 'El título del módulo y el enlace que se añade al directo. El estado de TikTok o Twitch indica si los regalos o bits están llegando.',
       },
       {
         id: 'activation',
@@ -364,7 +364,7 @@ export const moduleGuides = {
         id: 'content',
         selector: '[data-guide="ranking-content"]',
         title: 'Contenido y métrica',
-        description: 'Cambia el título, cuántos usuarios se muestran y si se ve el total recibido. Elige si el ranking cuenta regalos o diamantes.',
+        description: 'Cambia el título, cuántos usuarios se muestran y si se ve el total recibido. La plataforma viene del selector superior; si activas TikTok y Twitch, puedes ajustar el valor de 1 bit para combinar ambos rankings.',
       },
       {
         id: 'appearance',
@@ -376,7 +376,7 @@ export const moduleGuides = {
         id: 'preview',
         selector: '[data-guide="ranking-preview"]',
         title: 'Vista previa',
-        description: 'Así se verá en el directo. Activa «Ver ejemplo» para probar el diseño sin esperar a los primeros regalos; también aparece en la salida para colocar la fuente en TikTok LIVE Studio y desaparece al primer regalo real.',
+        description: 'Así se verá en el directo. Activa «Ver ejemplo» para probar el diseño sin esperar a los primeros regalos o bits; también aparece en la salida para colocar la fuente y desaparece al primer dato real.',
       },
       {
         id: 'count',

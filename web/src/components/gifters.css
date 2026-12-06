@@ -266,6 +266,27 @@
   color: var(--gifters-accent, #f5b942);
 }
 
+.gifters-board .gifters-platform {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  color: var(--gifters-accent, #f5b942);
+  opacity: .92;
+}
+
+.gifters-board .gifters-platform[data-platform="tiktok"] {
+  color: #25f4ee;
+}
+
+.gifters-board .gifters-platform[data-platform="twitch"] {
+  color: #a970ff;
+}
+
+.gifters-board .gifters-platform svg {
+  width: .95em;
+  height: .95em;
+}
+
 .gifters-board footer {
   display: flex;
   align-items: center;

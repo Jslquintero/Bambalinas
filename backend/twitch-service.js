@@ -11,6 +11,7 @@ const subscriptions = [
   ['channel.subscription.gift', 1],
   ['channel.subscription.message', 1],
   ['channel.cheer', 1],
+  ['stream.online', 1],
 ];
 
 // Traduce los eventos de Twitch EventSub al vocabulario común de alertas.
@@ -26,8 +27,12 @@ export function mapTwitchEvent(type, event = {}) {
       return { ...common, kind: 'sub', subKind: 'gift', count: Number(event.total) || 1, tier: event.tier, userId: event.user_id, user: event.is_anonymous ? 'Anónimo' : event.user_name };
     case 'channel.subscription.message':
       return { ...common, kind: 'sub', subKind: 'resub', months: Number(event.cumulative_months) || 0, tier: event.tier, userId: event.user_id, user: event.user_name };
-    case 'channel.cheer':
-      return { ...common, kind: 'gift', gift: 'Bits', count: Number(event.bits) || 0, bits: Number(event.bits) || 0, userId: event.user_id, user: event.is_anonymous ? 'Anónimo' : event.user_name };
+    case 'channel.cheer': {
+      const bits = Number(event.bits) || 0;
+      return { ...common, kind: 'gift', gift: 'Bits', count: bits, bits, userId: event.user_id || (event.is_anonymous ? 'anonymous' : event.user_login), user: event.is_anonymous ? 'Anónimo' : event.user_name };
+    }
+    case 'stream.online':
+      return { ...common, kind: 'stream', live: true, streamId: String(event.id || ''), userId: event.broadcaster_user_id || event.broadcaster_user_login, user: event.broadcaster_user_login };
     default:
       return null;
   }
