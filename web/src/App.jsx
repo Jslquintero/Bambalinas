@@ -156,7 +156,7 @@ export default function App(){
  <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Stream Buddy para cargar Ad Banner Rotator.</Card>}</div>
  <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>}</div>
  <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
- <footer><span><span className="online-dot"/> Hecho para tu próximo directo.</span><span>Stream Buddy <span className="footer-separator">/</span> Tu producción, bajo control.</span></footer></main></OutputOriginProvider></ActivePlatformsProvider></StudioProfileContext.Provider></div><TikTokVerifyDialog state={state} online={online} api={api} notice={notice}/><UpdateDialog {...updateCheck}/><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
+ </main></OutputOriginProvider></ActivePlatformsProvider></StudioProfileContext.Provider></div><TikTokVerifyDialog state={state} online={online} api={api} notice={notice}/><UpdateDialog {...updateCheck}/><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
 }
 
 function BrandIcon({ icon, size = 16 }) {
