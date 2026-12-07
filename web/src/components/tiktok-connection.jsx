@@ -2,29 +2,48 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Input } from './ui';
 import { Field } from './fields';
 
-export function TikTokConnectionPanel({ state, online, api }) {
+export function TikTokConnectionPanel({ state, online, api, notice }) {
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
   const input = useRef(null);
   const t = state?.tts;
-  useEffect(() => { setUsername(state?.settings?.Username || ''); }, [state?.settings?.Username]);
+  const saved = state?.settings?.Username || '';
+  useEffect(() => { setUsername(saved); }, [saved]);
   useEffect(() => { input.current?.focus(); }, []);
   const live = online && t?.connected;
   const status = !online ? 'Sin conexión con el servidor' : t?.connected ? 'Conectado' : t?.connecting ? 'Conectando…' : t?.installing ? 'Instalando…' : 'Sin conectar';
-  const run = async action => { setBusy(true); try { await action(); } finally { setBusy(false); } };
+  const normalized = username.trim().replace(/^@/, '').toLowerCase();
+  const dirty = normalized !== saved;
   const locked = !online || busy || t?.installing;
   const needsPreparation = t && (!t.connector || t.lastError?.startsWith('El entorno Python del conector'));
+  const canSave = Boolean(normalized) && dirty && !locked;
+
+  async function save() {
+    if (!canSave) return;
+    setBusy(true);
+    try {
+      if (await api('settings', { ...state.settings, Username: normalized })) notice?.('Usuario de TikTok guardado.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function prepare() {
+    if (locked) return;
+    setBusy(true);
+    try { await api('install'); } finally { setBusy(false); }
+  }
+
   return <div className="stream-panel-content tiktok-connection-panel">
-    <p className="muted">Conecta tu comunidad a todo el estudio. Tu LIVE debe estar activo y público; no necesitas contraseña.</p>
-    <form onSubmit={e => { e.preventDefault(); if (locked || needsPreparation || !t?.connector || t.connected || t.connecting || !username.trim()) return; void run(async () => { if (await api('settings', { ...state.settings, Username: username.trim().replace(/^@/, '') })) await api('connect'); }); }}>
-      <Field label="Usuario de TikTok">{id => <Input ref={input} id={id} value={username} onChange={e => setUsername(e.target.value)} placeholder="Usuario sin @" autoComplete="off" required disabled={locked || t?.connected || t?.connecting}/>}</Field>
+    <p className="muted">Guarda el usuario de TikTok. Stream Buddy lo usará cuando pulses conectar en el menú superior con el LIVE activo.</p>
+    <form onSubmit={event => { event.preventDefault(); void save(); }}>
+      <Field label="Usuario de TikTok">{id => <Input ref={input} id={id} value={username} onChange={event => setUsername(event.target.value)} placeholder="Usuario sin @" autoComplete="off" required disabled={busy || !online}/>}</Field>
       <p className="inline-note" role="status"><span className={live ? 'online-dot' : 'offline-dot'}/>{online ? status : 'Esperando al servidor…'}</p>
       <div className="actions">
-        {needsPreparation
-          ? <Button disabled={locked || t.connected || t.connecting} onClick={() => run(() => api('install'))}>{busy || t.installing ? 'Preparando…' : 'Preparar TikTok'}</Button>
-          : <Button type="submit" disabled={locked || !t?.connector || t?.connected || t?.connecting || !username.trim()}>{busy ? 'Procesando…' : 'Conectar'}</Button>}
-        <Button variant="outline" disabled={locked || (!t?.connected && !t?.connecting)} onClick={() => run(() => api('disconnect'))}>Desconectar</Button>
+        <Button type="submit" disabled={!canSave}>{busy ? 'Guardando…' : 'Guardar'}</Button>
+        {needsPreparation && <Button variant="outline" disabled={locked} onClick={() => void prepare()}>{t.installing ? 'Preparando…' : 'Preparar TikTok'}</Button>}
       </div>
+      {dirty && <p className="help">Pulsa Guardar para usar este usuario la próxima vez que conectes TikTok.</p>}
       {needsPreparation && <p className="help">La preparación inicial requiere Python e Internet.</p>}
     </form>
     {t?.lastError && <p className="error" role="alert">{t.lastError}</p>}

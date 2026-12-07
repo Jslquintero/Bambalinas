@@ -51,26 +51,6 @@ export function TwitchConnectionPanel({ state, online, api, onHelp, notice }) {
       setBusy(false);
     }
   }
-  async function connectTwitch() {
-    setBusy(true);
-    try {
-      const result = await api('twitch/connect', {}, { throwOnError: true });
-      if (result?.authorizationUrl) window.location.assign(result.authorizationUrl);
-      else notice?.('Conectando con Twitch…');
-    } catch (error) {
-      notice?.(error.message, { type: 'error' });
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function disconnectTwitch() {
-    setBusy(true);
-    try {
-      if (await api('twitch/disconnect', {})) notice?.('Twitch desconectado.');
-    } finally {
-      setBusy(false);
-    }
-  }
   return <div className="stream-panel-content twitch-connection-panel">
     <div className="stream-warning" role="note">
       <AlertTriangle size={17} aria-hidden="true"/>
@@ -100,24 +80,19 @@ export function TwitchConnectionPanel({ state, online, api, onHelp, notice }) {
       {!clientValid && <p className="error" role="alert">El Client ID debe tener entre 20 y 64 letras o números.</p>}
       {!channelValid && <p className="error" role="alert">El canal solo puede tener letras, números y guiones bajos.</p>}
     </form>
-    <div className="twitch-connect-row">
-      <p className="inline-note" role="status"><span className={twitchConnected ? 'online-dot' : 'offline-dot'}/>{twitchConnected ? 'Conectado como ' + (twitchUser || 'tu canal') : twitchConnecting ? 'Conectando…' : savedClientId ? 'Client ID listo para conectar' : 'Falta guardar el Client ID'}</p>
-      {twitchConnected
-        ? <Button variant="outline" onClick={() => void disconnectTwitch()} disabled={busy || !online}>Desconectar Twitch</Button>
-        : <Button onClick={() => void connectTwitch()} disabled={busy || !online || twitchConnecting || !savedClientId || dirty}>Conectar con Twitch</Button>}
-    </div>
+    <p className="inline-note twitch-connection-status" role="status"><span className={twitchConnected ? 'online-dot' : 'offline-dot'}/>{twitchConnected ? 'Conectado como ' + (twitchUser || 'tu canal') : twitchConnecting ? 'Conectando…' : savedClientId ? 'Client ID listo para conectar desde el menú superior' : 'Falta guardar el Client ID'}</p>
     {twitchConnected && <p className="inline-note twitch-live-status" role="status">
       <span className={twitchLive ? 'online-dot' : 'offline-dot'}/>
       {twitchLive ? 'En directo' + (twitchLiveTime ? ' desde las ' + twitchLiveTime : '') : 'Canal conectado, sin emitir'}
     </p>}
     {twitchConnected && twitchChat && (!twitchChatSubscribed
-      ? <p className="inline-note" role="status"><span className="offline-dot"/>Chat de Twitch sin suscribir todavía. Si no cambia en unos segundos, desconecta y vuelve a conectar.</p>
+      ? <p className="inline-note" role="status"><span className="offline-dot"/>Chat de Twitch sin suscribir todavía. Si no cambia en unos segundos, desconecta y vuelve a conectar desde el menú superior.</p>
       : <p className="inline-note twitch-chat-status" role="status">
         <span className="online-dot"/>
         {twitchLastChat
           ? 'Chat activo · ' + (twitchChatCount > 1 ? twitchChatCount + ' mensajes · ' : '') + 'último: ' + (twitchLastChat.user || 'usuario') + (twitchLastChat.self ? ' (tú)' : '') + ': «' + (twitchLastChat.text || '') + '»'
           : 'Chat activo, esperando mensajes…'}
       </p>)}
-    <p className="help">Las alertas de Twitch usan seguir, suscripciones, bits, canjes de puntos del canal y el chat. Al conectar se abre Twitch para autorizar la lectura de esos eventos; los avisos llegarán a «Alertas del directo», los canjes pueden girar la rueda y el chat también suma puntos. Cuando empieces a emitir, este panel mostrará «En directo».</p>
+    <p className="help">Las alertas de Twitch usan seguir, suscripciones, bits, canjes de puntos del canal y el chat. Al conectar desde el botón del menú superior se abre Twitch para autorizar la lectura de esos eventos; los avisos llegarán a «Alertas del directo», los canjes pueden girar la rueda y el chat también suma puntos. Cuando empieces a emitir, este panel mostrará «En directo».</p>
   </div>;
 }

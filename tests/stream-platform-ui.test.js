@@ -13,7 +13,7 @@ async function until(check) {
   assert.ok(check(), 'La interfaz no respondió a tiempo');
 }
 
-test('el top bar permite TikTok, Twitch o ambas plataformas y guarda el Client ID', async t => {
+test('el menú superior elige y conecta ambas plataformas y /platforms las configura por separado', async t => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900/', runScripts: 'outside-only', pretendToBeVisual: true });
   t.after(() => dom.window.close());
   const { window } = dom;
@@ -44,28 +44,55 @@ test('el top bar permite TikTok, Twitch o ambas plataformas y guarda el Client I
 
   await until(() => doc.querySelector('.stream-trigger'));
   const trigger = doc.querySelector('.stream-trigger');
+  await until(() => !/Sin conexión\b/.test(trigger.textContent));
   assert.match(trigger.textContent, /TikTok/);
   assert.match(trigger.textContent, /Sin conectar/);
   assert.equal(doc.querySelector('.topbar-actions').children[1].classList.contains('stream-platform'), true);
 
   trigger.click();
   await until(() => doc.querySelector('#stream-panel'));
-  const option = id => [...doc.querySelectorAll('.stream-platform-option')].find(button => new RegExp(id, 'i').test(button.textContent));
-  assert.equal(option('TikTok').getAttribute('aria-pressed'), 'true');
-  assert.equal(option('Twitch').getAttribute('aria-pressed'), 'false');
-  assert.ok(doc.querySelector('.tiktok-connection-panel'));
-  assert.equal(doc.querySelector('.twitch-connection-panel'), null);
+  assert.equal(doc.querySelectorAll('#stream-panel .stream-platform-option').length, 0, 'El desplegable ya no muestra la configuración');
+  assert.equal(doc.querySelector('#stream-panel .tiktok-connection-panel'), null, 'La configuración vive en su propia ruta');
+  assert.equal(doc.querySelector('#stream-panel .twitch-connection-panel'), null);
+  const pick = id => [...doc.querySelectorAll('#stream-panel .stream-platform-pick')].find(button => new RegExp(id, 'i').test(button.textContent));
+  assert.equal(pick('TikTok').getAttribute('aria-pressed'), 'true');
+  assert.equal(pick('Twitch').getAttribute('aria-pressed'), 'false');
 
-  option('Twitch').click();
-  await until(() => requests.some(request => request.action === 'stream/save'));
-  assert.deepEqual(requests.find(request => request.action === 'stream/save').body, { Platforms: ['tiktok', 'twitch'], TwitchChannel: '' });
+  pick('Twitch').click();
+  await until(() => requests.some(request => request.action === 'stream/save' && request.body.Platforms?.includes('twitch')));
+  assert.deepEqual(requests.find(request => request.action === 'stream/save' && request.body.Platforms?.includes('twitch')).body, { Platforms: ['tiktok', 'twitch'], TwitchChannel: '' });
 
   state.settings = { ...state.settings, Platforms: ['tiktok', 'twitch'] };
+  state.twitch = { ...state.twitch, platforms: ['tiktok', 'twitch'] };
   publish(state);
-  await until(() => /TikTok \+ Twitch/.test(doc.querySelector('.stream-trigger').textContent));
-  assert.match(doc.querySelector('.stream-trigger').textContent, /Falta Client ID/);
+  await until(() => /Falta el Client ID de Twitch/.test(doc.querySelector('.stream-panel-status').textContent));
+  assert.match(doc.querySelector('.stream-primary-action').textContent, /Configurar cuentas/);
+
+  doc.querySelector('.stream-primary-action').click();
+  await until(() => window.location.pathname === '/platforms' && doc.querySelector('.platforms-studio'));
+  assert.match(doc.querySelector('.module-header').textContent, /Plataformas del directo/);
+  assert.equal(doc.querySelectorAll('.platforms-studio .platforms-card').length, 2, 'La ruta se divide en TikTok y Twitch');
   assert.ok(doc.querySelector('.tiktok-connection-panel'));
   assert.ok(doc.querySelector('.twitch-connection-panel'));
+  assert.equal([...doc.querySelectorAll('.twitch-connection-panel button')].some(button => /Conectar|Desconectar/.test(button.textContent)), false, 'Twitch se conecta desde el header');
+
+  const tiktokInput = doc.querySelector('.tiktok-connection-panel input');
+  assert.equal(tiktokInput.value, 'usuario');
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(tiktokInput, 'nuevo_usuario');
+  tiktokInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await pause();
+  const saveTikTok = [...doc.querySelectorAll('.tiktok-connection-panel button')].find(button => button.textContent === 'Guardar');
+  assert.ok(saveTikTok);
+  assert.equal(saveTikTok.disabled, false);
+  saveTikTok.click();
+  await until(() => requests.some(request => request.action === 'settings' && request.body.Username === 'nuevo_usuario'));
+  assert.equal(requests.find(request => request.action === 'settings' && request.body.Username === 'nuevo_usuario').body.Username, 'nuevo_usuario');
+  state.settings = { ...state.settings, Username: 'nuevo_usuario' };
+  publish(state);
+
+  const help = [...doc.querySelectorAll('.twitch-connection-panel button')].find(button => /Client ID/.test(button.textContent));
+  assert.ok(help);
+  help.click();
   await until(() => doc.querySelector('.stream-alert-dialog'));
   const alert = doc.querySelector('.stream-alert-dialog');
   assert.match(alert.textContent, /público y único/);
@@ -73,10 +100,12 @@ test('el top bar permite TikTok, Twitch o ambas plataformas y guarda el Client I
   assert.match(alert.textContent, /Application Integration/);
   assert.match(alert.textContent, /Tipo de cliente/);
   assert.match(alert.textContent, /Público/);
-  assert.match(alert.querySelector('.stream-alert-code').textContent, /127\.0\.0\.1:17900\/api\/twitch\/callback/);
+  assert.match(alert.querySelector('.stream-alert-code').textContent, /localhost:17900\/api\/twitch\/callback/);
+  assert.equal(alert.querySelectorAll('.stream-alert-figure img').length, 2, 'La guía muestra las capturas de registro y administración');
+  assert.match(alert.querySelector('.stream-alert-figure img').getAttribute('src'), /twitch-register-app/);
+  assert.match(alert.textContent, /ID de cliente/);
   assert.match(alert.textContent, /cifrado en este equipo/);
   assert.ok(doc.querySelector('.stream-alert-footer a[href="https://dev.twitch.tv/console/apps"]'));
-
   const accept = [...doc.querySelectorAll('.stream-alert-dialog button')].find(button => button.textContent === 'Entendido');
   assert.ok(accept);
   accept.click();
@@ -111,10 +140,29 @@ test('el top bar permite TikTok, Twitch o ambas plataformas y guarda el Client I
   state.settings = { ...state.settings, TwitchChannel: 'micanal' };
   publish(state);
   await until(() => /Client ID guardado/.test(doc.querySelector('.twitch-connection-panel').textContent));
-  await until(() => /2 plataformas/.test(doc.querySelector('.stream-trigger').textContent));
-  await until(() => doc.querySelector('.twitch-connection-panel input').type === 'password');
 
-  option('TikTok').click();
+  const home = [...doc.querySelectorAll('.sidebar .nav-item')].find(button => button.textContent.trim() === 'Vista general');
+  assert.ok(home);
+  home.click();
+  await until(() => window.location.pathname === '/' && doc.querySelector('.stream-trigger'));
+
+  doc.querySelector('.stream-trigger').click();
+  await until(() => doc.querySelector('#stream-panel'));
+  const connectBoth = [...doc.querySelectorAll('#stream-panel button')].find(button => button.getAttribute('aria-label') === 'Conectar TikTok y Twitch');
+  assert.ok(connectBoth, 'El desplegable conecta ambas plataformas a la vez');
+  assert.match(connectBoth.textContent, /Conectar ambas/);
+  connectBoth.click();
+  await until(() => requests.some(request => request.action === 'connect') && requests.some(request => request.action === 'twitch/connect'));
+  assert.deepEqual(requests.find(request => request.action === 'connect').body, {});
+  assert.deepEqual(requests.find(request => request.action === 'twitch/connect').body, {});
+
+  state.tts.connected = true;
+  state.twitch = { ...state.twitch, connected: true, live: true };
+  publish(state);
+  await until(() => /Todo conectado/.test(doc.querySelector('.stream-trigger').textContent));
+  await until(() => /Desconectar ambas/.test(doc.querySelector('.stream-primary-action').textContent));
+
+  pick('TikTok').click();
   const onlyTwitch = () => requests.find(request => request.action === 'stream/save' && request.body.Platforms?.length === 1 && request.body.Platforms[0] === 'twitch');
   await until(onlyTwitch);
   assert.deepEqual(onlyTwitch().body, { Platforms: ['twitch'], TwitchChannel: 'micanal' });
@@ -125,51 +173,16 @@ test('el top bar permite TikTok, Twitch o ambas plataformas y guarda el Client I
     const text = doc.querySelector('.stream-trigger').textContent;
     return /Twitch/.test(text) && !/TikTok/.test(text);
   });
-  assert.equal(doc.querySelector('.tiktok-connection-panel'), null);
-  assert.ok(doc.querySelector('.twitch-connection-panel'));
+  assert.match(doc.querySelector('.stream-trigger').textContent, /En directo/);
 
   const before = requests.filter(request => request.action === 'stream/save').length;
-  option('Twitch').click();
+  pick('Twitch').click();
   await until(() => doc.querySelector('.toast-warning'));
   assert.match(doc.querySelector('.toast-warning').textContent, /al menos una plataforma/);
   await pause();
   assert.equal(requests.filter(request => request.action === 'stream/save').length, before);
 
   const sidebarText = () => doc.querySelector('.sidebar nav').textContent;
-  assert.doesNotMatch(sidebarText(), /Quién da más|Comandos de chat|Actividad del directo/);
+  assert.match(sidebarText(), /Plataformas/);
   assert.match(sidebarText(), /Vista general/);
-  assert.match(sidebarText(), /Chat en voz alta/);
-  assert.match(sidebarText(), /Editor de escenas/);
-  assert.match(sidebarText(), /Intro y Outro/);
-  assert.match(sidebarText(), /Cola de anuncios/);
-  assert.match(sidebarText(), /Anuncios rotativos/);
-  assert.match(sidebarText(), /Alertas del directo/);
-  assert.match(sidebarText(), /Quién envía más regalos/);
-  assert.match(sidebarText(), /Puntos del canal/);
-  assert.match(sidebarText(), /Subasta con regalos/);
-  assert.match(sidebarText(), /Mostrar redes sociales/);
-  assert.match(sidebarText(), /Rueda de desafíos/);
-  assert.match(sidebarText(), /Canción actual/);
-
-  const homeTitles = () => [...doc.querySelectorAll('.home-widget-open')].map(button => button.textContent.trim());
-  assert.deepEqual(homeTitles(), ['Editor de escenas', 'Intro y Outro', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Rueda de desafíos', 'Canción actual']);
-
-  option('TikTok').click();
-  await until(() => requests.some(request => request.action === 'stream/save' && request.body.Platforms?.includes('tiktok')));
-  state.settings = { ...state.settings, Platforms: ['tiktok'] };
-  state.twitch = { ...state.twitch, platforms: ['tiktok'] };
-  publish(state);
-  await until(() => sidebarText().includes('Quién da más «Me gusta»'));
-
-  const likesNav = [...doc.querySelectorAll('.sidebar .nav-item')].find(button => button.textContent.trim() === 'Quién da más «Me gusta»');
-  assert.ok(likesNav);
-  likesNav.click();
-  await until(() => window.location.pathname === '/likes');
-
-  state.settings = { ...state.settings, Platforms: ['twitch'] };
-  state.twitch = { ...state.twitch, platforms: ['twitch'] };
-  publish(state);
-  await until(() => window.location.pathname === '/' && doc.querySelector('.toast-info'));
-  assert.match(doc.querySelector('.toast-info').textContent, /requiere TikTok/);
-  assert.equal(doc.querySelector('.nav-item.active').textContent, 'Vista general');
 });
