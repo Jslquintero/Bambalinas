@@ -46,7 +46,7 @@ export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connecte
   const status = Array.isArray(connections)
     ? connections.map(item => <Badge key={item.id} className={item.connected ? 'success' : ''}>{item.name} {item.connected ? 'conectado' : 'sin conectar'}</Badge>)
     : connected !== undefined ? <Badge className={connected ? 'success' : ''}>{connected ? 'TikTok conectado' : 'TikTok sin conectar'}</Badge> : null;
-  return <header className={['module-header', className].filter(Boolean).join(' ')} data-guide={guide}>
+  return <header className={['module-header', className].filter(Boolean).join(' ')} data-guide={guide} data-tone={meta.tone}>
     <div className="module-header-title">
       {Icon && <span className={`module-header-icon is-${meta.tone}`} aria-hidden="true"><Icon size={22}/></span>}
       <div className="module-header-copy">
