@@ -1,7 +1,7 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, Plug, Radio, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, Radio, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
 import { siDiscord, siGithub } from 'simple-icons';
 import { appLinks } from '../../shared/app-info';
 import { Button, Card } from './components/ui';
@@ -69,13 +69,27 @@ widgetItems.splice(widgetItems.findIndex(({ id }) => id === 'notifications'), 0,
 const navigationGroups = [
   { id: 'general', title: 'General', items: [
     { id: 'home', title: 'Vista general', icon: LayoutDashboard },
-    { id: 'platforms', title: 'Plataformas', icon: Plug },
     { id: 'tts', title: 'Chat en voz alta', icon: AudioLines },
   ] },
   { id: 'scenes', title: 'Escenas', items: sceneWidgets },
   { id: 'widgets', title: 'Herramientas del directo', items: widgetItems },
 ];
 const navigationItems = navigationGroups.flatMap(group => group.items.flatMap(item => item.items ?? [item]));
+function navigationTrail(view, compositions = []){
+  if (view === 'platforms') return ['General', 'Plataformas'];
+  for (const group of navigationGroups) {
+    for (const item of group.items) {
+      if (item.id === view) return [group.title, item.title];
+      if (item.id === 'layout' && view?.startsWith('layout:')) {
+        const name = compositions.find(composition => 'layout:' + composition.id === view)?.name;
+        return name ? [group.title, item.title, name] : [group.title, item.title];
+      }
+      const child = item.items?.find(child => child.id === view);
+      if (child) return [group.title, item.title, child.title];
+    }
+  }
+  return [];
+}
 export default function App(){
  const {state,notice,toasts,dismissToast,online,api}=useStudio();const [view,setView]=useRoute(),[menu,setMenu]=useState(false); const discovered=useRef(null);
  useExternalLinks(notice);
@@ -90,7 +104,9 @@ export default function App(){
  }, [view, state, setView]);
  const compositions=state?.tools.layout.compositions ?? [];
  const currentTitle=navigationItems.find(item=>item.id===view)?.title
-   ?? compositions.find(composition=>'layout:'+composition.id===view)?.name;
+   ?? compositions.find(composition=>'layout:'+composition.id===view)?.name
+   ?? (view === 'platforms' ? 'Plataformas' : undefined);
+ const currentTrail=navigationTrail(view, compositions);
  useEffect(()=>{document.title=currentTitle?currentTitle+' · Stream Buddy':'Stream Buddy';},[currentTitle]);
  useEffect(()=>{document.documentElement.scrollTop=0;document.body.scrollTop=0;},[view]);
  const go=(id,options)=>{setView(id,options);setMenu(false);}; const open=async id=>{go(id);if(id!=='tts')await api('start',{tool:id});};
@@ -117,7 +133,7 @@ export default function App(){
      <span className="sidebar-version">Stream Buddy <small>v{__APP_VERSION__}</small></span>
    </div>
   </div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
- <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><div className="topbar-actions"><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice} navigate={go} profiles={state?.profiles}/></div></header>
+ <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button>{currentTrail.map((crumb,index)=>index===currentTrail.length-1?<strong key={`${crumb}-${index}`}>{crumb}</strong>:<span className="breadcrumb-crumb" key={`${crumb}-${index}`}>{crumb}<ChevronRight size={14} aria-hidden="true"/></span>)}</div><div className="topbar-actions"><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice} navigate={go} profiles={state?.profiles}/></div></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
  <ActivePlatformsProvider platforms={platforms}><OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'platforms' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
  {view==='home'&&<Home widgets={visibleWidgets} state={state} online={online} open={open} notice={notice}/>}

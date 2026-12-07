@@ -248,6 +248,19 @@ body {
   color: var(--studio-subtle);
 }
 
+.app-shell .breadcrumb-crumb {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .app-shell .breadcrumb-crumb {
+    display: none;
+  }
+}
+
 .app-shell .breadcrumb strong {
   color: #3c3c38;
 }
