@@ -23,7 +23,7 @@ export async function setup(t, pathname, mode = 'api', pending = null, desktopCa
   t.after(() => { dom.window.close(); dom = null; }); const { window } = dom;
   if (pending) window.localStorage.setItem('live-studio.spotify.pending.v1',pending);
   let stream, latest = null, offline = false, polls = 0; const requests = [];
-  window.__STREAM_BUDDY_POLL_MS__ = 5;
+  window.__STREAM_BUDDY_POLL_MS__ = 20;
   window.EventSource = class { constructor() { stream = this; } close() {} };
   window.fetch = async (url, options = {}) => {
     if (String(url).startsWith('/api/output')) { polls += 1; if (offline) throw new Error('sin conexión'); return { ok: true, status: 200, headers: { get: () => null }, json: async () => structuredClone(latest ?? { tools: {} }) }; }
@@ -40,6 +40,6 @@ export async function setup(t, pathname, mode = 'api', pending = null, desktopCa
   await until(() => stream || polls > 0);
   const spotify = { running: true, connected: true, config: { mode, enabled: true, clientId: 'a'.repeat(32), hideWhenPaused: true, theme: 'dark' }, url: '/output/music#tiktok.studio', playback: { title: 'Canción de prueba', artist: 'Artista', playing: true, progress: 1000, duration: 200000, updatedAt: Date.now() } };
   const state = { token: 'csrf', settings: defaults, tools: { spotify, layout: {}, ads: {} }, tts: { resources: {} }, events: [] };
-  const publish = async () => { latest = state; offline = false; if (stream) stream.onmessage({ data: JSON.stringify(state) }); await pause(); };
+  const publish = async () => { latest = state; offline = false; if (stream) stream.onmessage({ data: JSON.stringify(state) }); await pause(40); };
   await publish(); return { window, state, spotify, publish, requests, getStream: () => stream ?? { onerror: () => { offline = true; } } };
 }
