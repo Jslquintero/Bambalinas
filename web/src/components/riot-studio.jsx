@@ -223,7 +223,7 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
   const origin = useOutputOrigin();
   function riotApi(action, body) {
     if (legacy) {
-      notice('Para guardar cambios, reinicia Stream Buddy con Iniciar.cmd.', { type:'warning' });
+      notice('Para guardar cambios, reinicia Bambalinas con Iniciar.cmd.', { type:'warning' });
       return Promise.resolve(false);
     }
     return api(action, body);
@@ -252,7 +252,7 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
       <ModuleTourButton module="riot"/>
       {preview && <OutputLinks size="sm" iconSize={14} url={outputUrl} notice={notice}/>}
     </>}/>
-    {legacy && <Card role="status">Estás viendo tus salidas guardadas. Vuelve a iniciar Stream Buddy con Iniciar.cmd para activar la edición de cuentas por salida.</Card>}
+    {legacy && <Card role="status">Estás viendo tus salidas guardadas. Vuelve a iniciar Bambalinas con Iniciar.cmd para activar la edición de cuentas por salida.</Card>}
     <div className="spotify-workspace"><Card className="spotify-preview-panel" aria-label="Vista previa y enlace de salida" data-guide="riot-preview">
       <div className="rank-list-heading"><h2>Vista previa</h2><span className="rank-format-tag">{rankFormats[preview?.format]}</span></div>
       {preview ? <><RankPreview tool={gameTool(tool, preview)} {...preview} stylesheet={cssError ? savedCss : css}/>
@@ -308,6 +308,6 @@ export function RiotStudio({ tool, api, notice, fonts, online }) {
     </div>}</TabsContent></Tabs></Card></div>
     <DeleteOutputDialog output={removing} deleting={deleting} onCancel={() => setRemovingId(null)} onConfirm={removeOutput}/>
     {editing && <OutputEditor initial={editing} tool={tool} api={riotApi} close={id => { if (typeof id === 'string') setSelected(id); setEditing(null); }}/>}
-    <small>Stream Buddy no cuenta con el respaldo de Riot Games ni refleja los puntos de vista u opiniones de Riot Games o de quienes participan oficialmente en la producción o gestión de sus propiedades. Riot Games y todas sus propiedades asociadas son marcas comerciales o marcas registradas de Riot Games, Inc.</small>
+    <small>Bambalinas no cuenta con el respaldo de Riot Games ni refleja los puntos de vista u opiniones de Riot Games o de quienes participan oficialmente en la producción o gestión de sus propiedades. Riot Games y todas sus propiedades asociadas son marcas comerciales o marcas registradas de Riot Games, Inc.</small>
   </section>;
 }

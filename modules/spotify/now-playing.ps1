@@ -62,8 +62,8 @@ try {
             try {
                 $state = $item.GetPlaybackInfo().PlaybackStatus.ToString()
                 if ($state -in @('Playing', 'Paused')) {
-                    # Stream Buddy's own WebView2 windows must never be treated as music.
-                    if ($item.SourceAppUserModelId -match 'streambuddy') { continue }
+                    # Bambalinas (and the previous Stream Buddy) WebView2 windows must never be treated as music.
+                    if ($item.SourceAppUserModelId -match 'streambuddy|bambalinas') { continue }
                     $spotify = $item.SourceAppUserModelId -match '^(Spotify\.exe|Spotify|SpotifyAB\.SpotifyMusic_[^!]+!Spotify)$'
                     [pscustomobject]@{ Session = $item; Status = $state; Spotify = $spotify; Playing = ($state -eq 'Playing') }
                 }
@@ -73,7 +73,7 @@ try {
             if (-not $candidate) { continue }
             try {
                 $properties = Await-WinRT ($candidate.Session.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
-                if (![string]::IsNullOrWhiteSpace($properties.Title) -and $properties.Title -notmatch 'Stream\s*Buddy') {
+                if (![string]::IsNullOrWhiteSpace($properties.Title) -and $properties.Title -notmatch 'Stream\s*Buddy|Bambalinas') {
                     $session = $candidate.Session
                     $media = $properties
                     $status = $candidate.Status

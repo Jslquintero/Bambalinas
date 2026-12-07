@@ -1,6 +1,6 @@
 # Temas CSS de los widgets
 
-Stream Buddy permite compartir el diseño de los widgets que tienen CSS personalizado mediante un archivo estándar. El mismo archivo sirve para cualquier widget compatible; Stream Buddy comprueba el destino antes de aplicar nada.
+Bambalinas permite compartir el diseño de los widgets que tienen CSS personalizado mediante un archivo estándar. El mismo archivo sirve para cualquier widget compatible; Bambalinas comprueba el destino antes de aplicar nada.
 
 ## Qué incluye un tema
 
@@ -15,11 +15,11 @@ No incluye textos, títulos, cuentas, URLs, anuncios, imágenes, redes sociales 
 
 ## Formato
 
-Cuando exportas un tema se descarga un archivo `.sbtheme.json`:
+Cuando exportas un tema se descarga un archivo `.bmtheme.json`:
 
 ```json
 {
-  "format": "stream-buddy-widget-theme",
+  "format": "bambalinas-widget-theme",
   "version": 1,
   "widget": "likes",
   "name": "Neón rosa",
@@ -43,7 +43,7 @@ Cuando exportas un tema se descarga un archivo `.sbtheme.json`:
 
 | Campo | Descripción |
 | --- | --- |
-| `format` | Siempre `stream-buddy-widget-theme`. |
+| `format` | Siempre `bambalinas-widget-theme`. Los temas antiguos con `stream-buddy-widget-theme` se siguen aceptando. |
 | `version` | Versión del formato. Actualmente `1`. |
 | `widget` | Widget de destino: `likes`, `gifters`, `points`, `auction`, `banners`, `social`, `spotify` o `riot`. |
 | `name` | Nombre visible del tema, hasta 60 caracteres. |
@@ -75,15 +75,15 @@ El CSS se guarda por estilo en Redes sociales y Canción actual. Al importar, so
 2. Ajusta el diseño o escribe tu CSS.
 3. Escribe un **Nombre del tema**.
 4. Pulsa **Exportar tema**.
-5. Comparte el archivo `.sbtheme.json` con quien quieras.
+5. Comparte el archivo `.bmtheme.json` con quien quieras. Los archivos antiguos `.sbtheme.json` siguen siendo compatibles.
 
 Para que el tema conserve también los colores y medidas del panel, puedes pulsar **Insertar CSS actual** antes de exportar. Ese botón escribe en el CSS los valores visuales actuales.
 
 ## Cómo importar un tema
 
 1. Abre el widget y entra en su pestaña **CSS**.
-2. Pulsa **Importar tema** y elige un `.sbtheme.json` o un `.css`.
-3. Si el tema es de otro estilo o ya tienes CSS, Stream Buddy pedirá confirmación.
+2. Pulsa **Importar tema** y elige un `.bmtheme.json`, un `.sbtheme.json` antiguo o un `.css`.
+3. Si el tema es de otro estilo o ya tienes CSS, Bambalinas pedirá confirmación.
 4. El CSS personalizado se activa automáticamente.
 
 Si el archivo pertenece a otro widget, tiene una versión desconocida, un estilo inválido, CSS roto o ajustes de apariencia no permitidos, no se aplica ningún cambio.
@@ -108,5 +108,5 @@ Usa `!important` cuando quieras reemplazar una variable que el panel aplica dire
 ## Compatibilidad
 
 - El formato está pensado para crecer sin romper temas antiguos.
-- Si una versión futura cambia el formato, Stream Buddy rechazará los archivos que no pueda interpretar con seguridad.
+- Si una versión futura cambia el formato, Bambalinas rechazará los archivos que no pueda interpretar con seguridad.
 - Los temas de las escenas completas usan otro sistema independiente y no se mezclan con los temas de widget.

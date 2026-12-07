@@ -11,7 +11,7 @@ const protection = {
 };
 
 function scratch(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stream-buddy-twitch-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bambalinas-twitch-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

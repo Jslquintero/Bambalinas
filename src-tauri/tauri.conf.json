@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Stream Buddy",
-  "mainBinaryName": "StreamBuddy",
+  "productName": "Bambalinas",
+  "mainBinaryName": "Bambalinas",
   "version": "../package.json",
-  "identifier": "com.jslquintero.streambuddy",
+  "identifier": "com.jslquintero.bambalinas",
   "app": {
     "windows": []
   },

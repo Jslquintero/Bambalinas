@@ -151,7 +151,7 @@ async def main():
         from TikTokLive.events import CommentEvent, ConnectEvent, DisconnectEvent, WebsocketResponseEvent, FollowEvent, GiftEvent, ShareEvent, LikeEvent
         if sys.argv[1:] == ['--self-test']:
             from TikTokLive.events import SuperFanEvent, JoinEvent, SubNotifyEvent, EnvelopeEvent
-            TikTokLiveClient(unique_id='streambuddy')
+            TikTokLiveClient(unique_id='bambalinas')
             return
         client = TikTokLiveClient(unique_id=sys.argv[1])
         client.logger.addHandler(BridgeLogHandler())

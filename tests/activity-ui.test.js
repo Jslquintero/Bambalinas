@@ -103,7 +103,7 @@ test('activity source output omits the floating window controls even inside the 
   t.after(() => dom.window.close());
   const { window } = dom;
   prepare(window);
-  window.__STREAM_BUDDY_DESKTOP__ = true;
+  window.__BAMBALINAS_DESKTOP__ = true;
   window.__TAURI_INTERNALS__ = { invoke: async () => null };
   window.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ tools: { activity: {
     config: structuredClone(defaultActivity),
@@ -135,7 +135,7 @@ test('activity editor previews sample rows and opens the floating window with ov
   const calls = [];
   let stream;
   window.EventSource = class { constructor() { stream = this; } close() {} };
-  window.__STREAM_BUDDY_DESKTOP__ = true;
+  window.__BAMBALINAS_DESKTOP__ = true;
   window.__TAURI_INTERNALS__ = { invoke: async (command, args) => { calls.push({ command, args }); return null; } };
   window.fetch = async () => ({ ok: true, json: async () => ({ ok: true }) });
   window.eval(run());

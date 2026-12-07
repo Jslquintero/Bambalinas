@@ -11,10 +11,10 @@ function readText(file) {
 }
 
 export async function readWidgetThemeFile(file, { widget, style, name } = {}) {
-  if (!/\.(css|json|sbtheme)$/i.test(file.name)) throw new Error('Selecciona un archivo .sbtheme.json o .css.');
+  if (!/\.(css|json|bmtheme|sbtheme)$/i.test(file.name)) throw new Error('Selecciona un archivo .bmtheme.json, .sbtheme.json o .css.');
   if (file.size > maxWidgetThemeFileSize) throw new Error('El archivo de tema es demasiado grande. Máximo 200 KB.');
   const text = await readText(file);
-  const fallbackName = (name || file.name.replace(/(?:\.sbtheme)?\.(?:css|json)$/i, '') || 'Tema importado').slice(0, 60);
+  const fallbackName = (name || file.name.replace(/(?:\.(?:bmtheme|sbtheme))?\.(?:css|json)$/i, '') || 'Tema importado').slice(0, 60);
   return parseWidgetTheme(text, { widget, style, name: fallbackName });
 }
 

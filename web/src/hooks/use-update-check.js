@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkUpdate, installUpdate, isDesktopApp, onDesktopEvent } from '../lib/desktop';
 
-const dismissedKey = 'stream-buddy.update.dismissed.v1';
+const dismissedKey = 'bambalinas.update.dismissed.v1';
 const dismissedMs = 7 * 24 * 60 * 60 * 1000;
 // Rust limita las comprobaciones automáticas a una cada 6 h. El intervalo del
 // panel espera un poco más para no chocar con ese throttle.
@@ -116,7 +116,7 @@ export function useUpdateCheck() {
         setPhase('installing');
       }
     } catch (reason) {
-      setError(reason?.message || String(reason) || 'No se pudo actualizar Stream Buddy.');
+      setError(reason?.message || String(reason) || 'No se pudo actualizar Bambalinas.');
       setPhase('error');
     } finally {
       installingRef.current = false;

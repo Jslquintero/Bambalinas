@@ -143,7 +143,7 @@ export class TTSModule {
     try {
       if (job.Engine === 'PocketTTS') {
         job.PocketExe = this.resources.pocketPath();
-        if (!job.PocketExe) throw new Error(this.desktop ? 'Falta Pocket TTS. Vuelve a instalar Stream Buddy.' : 'Pulsa Reparar voces para instalar el motor de voz.');
+        if (!job.PocketExe) throw new Error(this.desktop ? 'Falta Pocket TTS. Vuelve a instalar Bambalinas.' : 'Pulsa Reparar voces para instalar el motor de voz.');
       }
       fs.writeFileSync(file, JSON.stringify(job), 'utf8');
       fs.rmSync(file + '.error', { force: true });

@@ -7,7 +7,7 @@ import { importStudioData } from '../backend/import-data.js';
 import { StudioProfiles } from '../backend/profiles.js';
 
 test('desktop import preserves profiles, compositions and assets without replacing installed data', t => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'stream-buddy-import-'));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'bambalinas-import-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const previous = path.join(directory, 'previous');
   const profiles = new StudioProfiles(previous);
@@ -37,7 +37,7 @@ test('desktop import preserves profiles, compositions and assets without replaci
 });
 
 test('an invalid legacy profile leaves the installation ready for a retry', t => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'stream-buddy-import-'));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'bambalinas-import-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const previous = path.join(directory, 'previous');
   const installed = path.join(directory, 'desktop');

@@ -23,7 +23,7 @@ export async function setup(t, pathname, mode = 'api', pending = null, desktopCa
   t.after(() => { dom.window.close(); dom = null; }); const { window } = dom;
   if (pending) window.localStorage.setItem('live-studio.spotify.pending.v1',pending);
   let stream, latest = null, offline = false, polls = 0; const requests = [];
-  window.__STREAM_BUDDY_POLL_MS__ = 20;
+  window.__BAMBALINAS_POLL_MS__ = 20;
   window.EventSource = class { constructor() { stream = this; } close() {} };
   window.fetch = async (url, options = {}) => {
     if (String(url).startsWith('/api/output')) { polls += 1; if (offline) throw new Error('sin conexión'); return { ok: true, status: 200, headers: { get: () => null }, json: async () => structuredClone(latest ?? { tools: {} }) }; }
@@ -32,7 +32,7 @@ export async function setup(t, pathname, mode = 'api', pending = null, desktopCa
   };
   window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   if (desktopCalls) {
-    window.__STREAM_BUDDY_DESKTOP__ = true;
+    window.__BAMBALINAS_DESKTOP__ = true;
     window.__TAURI_INTERNALS__ = { invoke: async (command, args) => { desktopCalls.push({ command, args }); return null; } };
   }
   const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8'), asset = html.match(/src="([^"]+\.js)"/)[1];

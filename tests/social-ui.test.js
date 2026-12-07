@@ -25,7 +25,7 @@ async function mount(t, route) {
   let stream, latest = null, offline = false, polls = 0;
   const requests = [];
   window.structuredClone = structuredClone;
-  window.__STREAM_BUDDY_POLL_MS__ = 5;
+  window.__BAMBALINAS_POLL_MS__ = 5;
   window.EventSource = class { constructor() { stream = this; } close() {} };
   window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   window.fetch = async (url, options = {}) => {
@@ -152,12 +152,12 @@ test('Social Media Rotator previews channels, rotates manually and autosaves the
   await until(() => window.document.querySelector('.social-settings'));
   const doc = window.document;
   assert.equal(doc.querySelector('.nav-item.active').textContent, 'Mostrar redes sociales');
-  assert.match(doc.querySelector('.social-preview .social-card').textContent, /Stream Buddy/);
+  assert.match(doc.querySelector('.social-preview .social-card').textContent, /Bambalinas/);
   assert.equal(doc.querySelector('.social-settings .social-choices'), null);
   assert.ok(doc.querySelector('.social-preview .social-card').className.includes('social-layout-card'));
   assert.ok(doc.querySelector('.social-preview .social-card').className.includes('social-style-clean'));
   assert.equal(doc.querySelectorAll('.social-preview .social-card .social-qr').length, 1);
-  assert.match(decodeURIComponent(doc.querySelector('.social-preview .social-card .social-qr').getAttribute('src')), /social-qr-buddy/);
+  assert.match(decodeURIComponent(doc.querySelector('.social-preview .social-card .social-qr').getAttribute('src')), /social-qr-bambalinas/);
   const card = doc.querySelector('.social-preview .social-card');
   assert.equal(configuredValue(card, 'icon-size'), '56px');
   assert.equal(configuredValue(card, 'border-width'), '1px');
@@ -172,7 +172,7 @@ test('Social Media Rotator previews channels, rotates manually and autosaves the
   assert.equal(requests.find(request => request.url === '/api/social/save').body.interval, 9);
 });
 
-test('Social Media Rotator keeps the Stream Buddy support banner fixed and shows its Discord QR', async t => {
+test('Social Media Rotator keeps the Bambalinas support banner fixed and shows its Discord QR', async t => {
   const { window, requests, publish } = await mount(t, '/social');
   publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
@@ -183,20 +183,20 @@ test('Social Media Rotator keeps the Stream Buddy support banner fixed and shows
   const card = () => doc.querySelector('.social-preview .social-card');
   assert.ok(card().classList.contains('social-support-banner'));
   assert.match(card().textContent, /APOYA EL PROYECTO/);
-  assert.match(card().textContent, /Stream Buddy/);
+  assert.match(card().textContent, /Bambalinas/);
   assert.match(card().textContent, /Discord oficial/);
   assert.doesNotMatch(card().textContent, /Descarga gratis|jslquintero|https?:\/\//);
   const qr = () => card().querySelector('.social-qr');
   assert.ok(qr());
-  assert.match(decodeURIComponent(qr().getAttribute('src')), /social-qr-buddy/);
-  assert.equal(doc.querySelector('[aria-label="Editar Stream Buddy"]').disabled, true);
-  assert.equal(doc.querySelector('[aria-label="Eliminar Stream Buddy"]').disabled, true);
-  assert.equal(doc.querySelector('[aria-label="Subir Stream Buddy"]').disabled, true);
-  assert.equal(doc.querySelector('[aria-label="Bajar Stream Buddy"]').disabled, true);
-  doc.querySelector('[aria-label="Mostrar Stream Buddy en el directo"]').click();
+  assert.match(decodeURIComponent(qr().getAttribute('src')), /social-qr-bambalinas/);
+  assert.equal(doc.querySelector('[aria-label="Editar Bambalinas"]').disabled, true);
+  assert.equal(doc.querySelector('[aria-label="Eliminar Bambalinas"]').disabled, true);
+  assert.equal(doc.querySelector('[aria-label="Subir Bambalinas"]').disabled, true);
+  assert.equal(doc.querySelector('[aria-label="Bajar Bambalinas"]').disabled, true);
+  doc.querySelector('[aria-label="Mostrar Bambalinas en el directo"]').click();
   await until(() => requests.some(request => request.url === '/api/social/save' &&
-    request.body.channels.find(channel => channel.id === 'stream-buddy')?.enabled === false));
-  assert.equal(doc.querySelector('[aria-label="Editar Stream Buddy"]').disabled, true);
+    request.body.channels.find(channel => channel.id === 'bambalinas')?.enabled === false));
+  assert.equal(doc.querySelector('[aria-label="Editar Bambalinas"]').disabled, true);
 });
 
 test('Social Media Rotator applies the custom CSS to the editor preview', async t => {
@@ -382,7 +382,7 @@ test('Social Media Rotator output stays transparent, positions the card and hide
   await until(() => window.document.querySelector('.social-card'));
   assert.ok(window.document.documentElement.classList.contains('social-output'));
   assert.ok(window.document.querySelector('.social-stage').classList.contains('bottom-left'));
-  assert.match(window.document.querySelector('.social-card').textContent, /Stream Buddy/);
+  assert.match(window.document.querySelector('.social-card').textContent, /Bambalinas/);
   state.tools.social.config = { ...state.tools.social.config, opacity: 0 };
   publish(state);
   await until(() => window.document.querySelector('.social-card')?.classList.contains('social-flat'));
@@ -633,10 +633,10 @@ test('Social Media Rotator removes a channel from the list after confirmation', 
   await until(confirm);
   confirm().querySelector('.button-danger').click();
   await until(() => !remove('TikTok') && !confirm());
-  assert.equal(remove('Stream Buddy').disabled, true);
+  assert.equal(remove('Bambalinas').disabled, true);
   const saved = () => requests.find(request => request.url === '/api/social/save');
   await until(saved);
-  assert.deepEqual(saved().body.channels.map(channel => channel.id), ['stream-buddy', 'instagram']);
+  assert.deepEqual(saved().body.channels.map(channel => channel.id), ['bambalinas', 'instagram']);
 });
 
 test('Social Media Rotator generates and styles a QR in the editor and in the output', async t => {
@@ -870,8 +870,8 @@ test('Social Media Rotator hides the output and shows it again with auto-hide en
   const doc = window.document;
   const card = () => doc.querySelector('.social-card');
   await until(card);
-  assert.match(card().textContent, /Stream Buddy/);
+  assert.match(card().textContent, /Bambalinas/);
   await until(() => !card());
   await until(card);
-  assert.match(card().textContent, /Stream Buddy/);
+  assert.match(card().textContent, /Bambalinas/);
 });

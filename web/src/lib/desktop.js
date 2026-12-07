@@ -6,7 +6,7 @@ function invoke(command, args) {
 
 export function isDesktopApp() {
   return typeof window !== 'undefined'
-    && Boolean(window.__STREAM_BUDDY_DESKTOP__)
+    && Boolean(window.__BAMBALINAS_DESKTOP__)
     && typeof window.__TAURI_INTERNALS__?.invoke === 'function';
 }
 
@@ -44,7 +44,7 @@ export async function installUpdate() {
 // frontend, así que el splash y las actualizaciones usan CustomEvent.
 export function onDesktopEvent(name, handler) {
   if (typeof window === 'undefined') return () => {};
-  const event = 'stream-buddy:' + name;
+  const event = 'bambalinas:' + name;
   const listener = message => handler(message.detail);
   window.addEventListener(event, listener);
   return () => window.removeEventListener(event, listener);

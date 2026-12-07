@@ -8,7 +8,7 @@ export function importStudioData(root, selectedFolder, destination) {
   const isDataDirectory = folder => ['profiles.json', 'tts.json'].some(name =>
     fs.statSync(path.join(folder, name), { throwIfNoEntry: false })?.isFile());
   const candidate = isDataDirectory(selectedFolder) ? selectedFolder : path.join(selectedFolder, 'data');
-  if (!isDataDirectory(candidate)) throw new Error('Selecciona la carpeta anterior de Stream Buddy o su carpeta data.');
+  if (!isDataDirectory(candidate)) throw new Error('Selecciona la carpeta anterior de Stream Buddy o Bambalinas, o su carpeta data.');
 
   const parent = fs.realpathSync(path.dirname(destination));
   const source = fs.realpathSync(candidate);

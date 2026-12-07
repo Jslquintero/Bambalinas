@@ -44,7 +44,7 @@ export class TTSResources {
     });
   }
   installPocket() {
-    if (this.desktop) throw new Error('Pocket TTS viene incluido en Stream Buddy.');
+    if (this.desktop) throw new Error('Pocket TTS viene incluido en Bambalinas.');
     return this.runTask('Reparar voces', async signal => {
       const tools = path.dirname(this.pocketDirectory);
       fs.mkdirSync(tools, { recursive: true });

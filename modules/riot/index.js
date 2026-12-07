@@ -12,7 +12,7 @@ function localRiotOptions(root) {
   let local = {};
   if (root) {
     try { local = parseEnv(fs.readFileSync(path.join(root, '.env'), 'utf8')); }
-    catch (error) { if (error.code !== 'ENOENT') throw new Error('No se pudo leer el archivo .env de Stream Buddy.'); }
+    catch (error) { if (error.code !== 'ENOENT') throw new Error('No se pudo leer el archivo .env de Bambalinas.'); }
   }
   const key = process.env.RIOT_API_KEY || local.RIOT_API_KEY;
   const worker = process.env.RIOT_RANK_WORKER_URL || local.RIOT_RANK_WORKER_URL;

@@ -754,7 +754,7 @@ async function mount(t, route) {
   const dom = new JSDOM('<div id="root"></div>', {url:'http://127.0.0.1:17900'+route,runScripts:'outside-only',pretendToBeVisual:true});
   t.after(()=>dom.window.close()); const {window}=dom; let stream, latest=null, offline=false, polls=0; const requests=[];
   window.structuredClone=structuredClone;
-  window.__STREAM_BUDDY_POLL_MS__=5;
+  window.__BAMBALINAS_POLL_MS__=5;
   window.HTMLMediaElement.prototype.play=function(){this.playCalls=(this.playCalls||0)+1;return Promise.resolve();};
   window.HTMLMediaElement.prototype.pause=function(){this.pauseCalls=(this.pauseCalls||0)+1;};
   window.HTMLMediaElement.prototype.load=function(){};

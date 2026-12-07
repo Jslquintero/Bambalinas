@@ -60,12 +60,12 @@ test('Ad banners export and import community widget theme files', async t => {
 
   const importedCss = '.bn-card { border-radius: 24px; }';
   const theme = {
-    format: 'stream-buddy-widget-theme', version: 1, widget: 'banners', name: 'Banner importado', style: 'glass',
+    format: 'bambalinas-widget-theme', version: 1, widget: 'banners', name: 'Banner importado', style: 'glass',
     appearance: { style: 'glass', width: 800, height: 120, background: '#123456', color: '#ffffff', accent: '#00ffcc', opacity: 88, borderOpacity: 40, borderWidth: 2, radius: 24, padding: 8, position: 'top-left', layout: 'frame', fit: 'contain', fitToCreative: false, showLabel: true, showProgress: true, showCaption: false, showAdvertiser: false, imageMotion: false, animation: 'fade', exitAnimation: 'fade', transition: 500 },
     css: importedCss, createdAt: '2026-11-30T20:00:00.000Z',
   };
   const input = doc.querySelector('input[aria-label="Archivo de tema de widget"]');
-  Object.defineProperty(input, 'files', { configurable: true, value: [new window.File([JSON.stringify(theme)], 'banner.sbtheme.json', { type: 'application/json' })] });
+  Object.defineProperty(input, 'files', { configurable: true, value: [new window.File([JSON.stringify(theme)], 'banner.bmtheme.json', { type: 'application/json' })] });
   input.dispatchEvent(new window.Event('change', { bubbles: true }));
   await until(() => doc.querySelector('.widget-theme-dialog'));
   [...doc.querySelectorAll('.widget-theme-dialog button')].find(button => button.textContent === 'Aplicar tema').click();
@@ -85,9 +85,9 @@ test('Ad banners export and import community widget theme files', async t => {
   await pause(60);
   [...doc.querySelectorAll('.widget-theme-tools button')].find(button => button.textContent.includes('Exportar tema')).click();
   await until(() => downloads.length > 0);
-  assert.equal(downloads[0].name, 'banners-glass-mi-banner.sbtheme.json');
+  assert.equal(downloads[0].name, 'banners-glass-mi-banner.bmtheme.json');
   const exported = JSON.parse(await readBlob(window, blobs[0]));
-  assert.equal(exported.format, 'stream-buddy-widget-theme');
+  assert.equal(exported.format, 'bambalinas-widget-theme');
   assert.equal(exported.widget, 'banners');
   assert.equal(exported.style, 'glass');
   assert.equal(exported.name, 'Mi banner');

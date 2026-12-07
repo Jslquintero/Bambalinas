@@ -215,7 +215,7 @@ export function PointsStudio({tool,api,notice,online,connected,twitchConnected=f
     {tab==='earn'&&<div className="points-tab-body">
       <div className="points-tab-intro">
         <h2>Cómo se gana</h2>
-        <p>Decide cuánto vale cada acción. En TikTok no hay tiempo de visualización, y en Twitch tampoco se puede medir: el viewer escribe un comando para reclamar puntos. En Twitch también se gana con bits, suscripciones y follows. Son los puntos internos de Stream Buddy, no los Channel Points nativos de Twitch.</p>
+        <p>Decide cuánto vale cada acción. En TikTok no hay tiempo de visualización, y en Twitch tampoco se puede medir: el viewer escribe un comando para reclamar puntos. En Twitch también se gana con bits, suscripciones y follows. Son los puntos internos de Bambalinas, no los Channel Points nativos de Twitch.</p>
       </div>
       <Card className="points-panel" data-guide="points-earn">
         <div className="points-panel-head"><div><h2>Reglas</h2><p className="help">Activa o ajusta cada acción. Se guarda solo.</p></div><Toggle name="enabled" label="Puntos activos" settings={config} update={update}/></div>

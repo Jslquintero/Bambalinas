@@ -96,7 +96,7 @@ export function PlatformsStudio({ state, online, api, notice }) {
         </figure>
         <ol>
           <li>Entra en la consola de desarrolladores de Twitch y pulsa <strong>Registrar tu aplicación</strong>.</li>
-          <li>En <strong>Nombre</strong> escribe <strong>Stream Buddy</strong>. Debe ser único y se muestra a los usuarios cuando autorizan la app.</li>
+          <li>En <strong>Nombre</strong> escribe <strong>Bambalinas</strong>. Debe ser único y se muestra a los usuarios cuando autorizan la app.</li>
           <li>
             <span>En <strong>URL de redireccionamiento de OAuth</strong> escribe esta dirección, pulsa <strong>Añadir</strong> y no le pongas barra final:</span>
             <div className="stream-alert-code-row">
@@ -105,7 +105,7 @@ export function PlatformsStudio({ state, online, api, notice }) {
             </div>
           </li>
           <li>En <strong>Categoría</strong> elige <strong>Application Integration</strong>.</li>
-          <li>En <strong>Tipo de cliente</strong> elige <strong>Público</strong>. Stream Buddy es una aplicación de escritorio y no puede guardar un Client Secret de forma segura.</li>
+          <li>En <strong>Tipo de cliente</strong> elige <strong>Público</strong>. Bambalinas es una aplicación de escritorio y no puede guardar un Client Secret de forma segura.</li>
           <li>Pulsa <strong>Crear</strong>.</li>
         </ol>
         <figure className="stream-alert-figure">
@@ -113,9 +113,9 @@ export function PlatformsStudio({ state, online, api, notice }) {
           <a href={twitchAppActions} target="_blank" rel="noopener noreferrer" title="Abrir captura en tamaño completo">
             <img className="stream-alert-figure-small" src={twitchAppActions} alt="Botones Administrar y Eliminar que aparecen en la aplicación de Twitch ya creada."/>
           </a>
-          <p className="help">Dentro de <strong>Administrar</strong>, copia el valor del campo <strong>ID de cliente</strong> y pégalo en el campo Client ID de Twitch de Stream Buddy. No copies el Client Secret.</p>
+          <p className="help">Dentro de <strong>Administrar</strong>, copia el valor del campo <strong>ID de cliente</strong> y pégalo en el campo Client ID de Twitch de Bambalinas. No copies el Client Secret.</p>
         </figure>
-        <p className="stream-alert-note"><strong>El Client ID es público y único.</strong> Identifica a tu aplicación, no es una contraseña, y debes guardarlo aquí para no volver a buscarlo. Stream Buddy lo oculta en pantalla y lo guarda cifrado en este equipo con tu usuario de Windows. No lo confundas con el Client Secret.</p>
+        <p className="stream-alert-note"><strong>El Client ID es público y único.</strong> Identifica a tu aplicación, no es una contraseña, y debes guardarlo aquí para no volver a buscarlo. Bambalinas lo oculta en pantalla y lo guarda cifrado en este equipo con tu usuario de Windows. No lo confundas con el Client Secret.</p>
       </div>
       <footer className="stream-alert-footer">
         <a className="button button-outline" href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden="true"/>Abrir consola de Twitch</a>

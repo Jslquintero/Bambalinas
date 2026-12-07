@@ -162,7 +162,7 @@ const outroCredits = {
   elements: [
     element('outro-title', 'Gracias por ver', '', 'text', 8, 26, 84, 12, 46),
     element('outro-note', 'Dirección y producción: tu nombre', '', 'text', 8, 46, 84, 9, 24),
-    element('outro-social', 'Música: artista · Herramientas: Stream Buddy', '', 'text', 8, 60, 84, 9, 20),
+    element('outro-social', 'Música: artista · Herramientas: Bambalinas', '', 'text', 8, 60, 84, 9, 20),
   ],
 };
 

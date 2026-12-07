@@ -32,7 +32,7 @@ const widgetStyles = [
 test('widget themes use one format for every CSS-enabled widget', () => {
   for (const [widget, style] of widgetStyles) {
     const theme = createWidgetTheme({ widget, style, name: 'Tema de prueba', css });
-    assert.equal(theme.format, 'stream-buddy-widget-theme');
+    assert.equal(theme.format, 'bambalinas-widget-theme');
     assert.equal(theme.version, 1);
     assert.equal(theme.widget, widget);
     assert.equal(theme.style, style);
@@ -73,7 +73,13 @@ test('legacy RGB reflection themes migrate to the prism text effect', () => {
 
 test('widget theme file names are readable and safe', () => {
   const theme = createWidgetTheme({ widget: 'likes', style: 'classic', name: 'Neón rosa / edición 2', css });
-  assert.equal(widgetThemeFileName(theme), 'likes-classic-neon-rosa-edicion-2.sbtheme.json');
+  assert.equal(widgetThemeFileName(theme), 'likes-classic-neon-rosa-edicion-2.bmtheme.json');
+});
+
+test('widget themes accept the previous Stream Buddy format', () => {
+  const theme = createWidgetTheme({ widget: 'likes', style: 'classic', name: 'Tema', css });
+  const legacy = { ...theme, format: 'stream-buddy-widget-theme' };
+  assert.deepEqual(validateWidgetTheme(legacy, { expectedWidget: 'likes' }), theme);
 });
 
 test('appearance only includes visual settings and never content or accounts', () => {

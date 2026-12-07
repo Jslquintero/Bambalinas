@@ -26,7 +26,7 @@ test('Desktop download saves the scoreboard through the native command', async t
   window.HTMLMediaElement.prototype.load = () => {};
   window.EventSource = class { constructor() { stream = this; } close() {} };
   window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-  window.__STREAM_BUDDY_DESKTOP__ = true;
+  window.__BAMBALINAS_DESKTOP__ = true;
   window.__TAURI_INTERNALS__ = {
     invoke: async (command, args) => {
       calls.push({ command, args });
@@ -71,7 +71,7 @@ test('Desktop output links open a local preview window instead of the browser', 
   window.HTMLMediaElement.prototype.load = () => {};
   window.EventSource = class { constructor() { stream = this; } close() {} };
   window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-  window.__STREAM_BUDDY_DESKTOP__ = true;
+  window.__BAMBALINAS_DESKTOP__ = true;
   window.__TAURI_INTERNALS__ = { invoke: async (command, args) => { calls.push({ command, args }); } };
   window.fetch = async () => ({ ok: true, json: async () => ({ ok: true }) });
   const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');

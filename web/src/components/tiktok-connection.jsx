@@ -37,7 +37,7 @@ export function TikTokConnectionPanel({ state, online, api, notice }) {
   }
 
   return <div className="stream-panel-content tiktok-connection-panel">
-    <p className="muted">Guarda el usuario de TikTok. Al pulsar conectar en el menú superior, Stream Buddy te pedirá un código para confirmar que la cuenta es tuya.</p>
+    <p className="muted">Guarda el usuario de TikTok. Al pulsar conectar en el menú superior, Bambalinas te pedirá un código para confirmar que la cuenta es tuya.</p>
     <form onSubmit={event => { event.preventDefault(); void save(); }}>
       <Field label="Usuario de TikTok">{id => <Input ref={input} id={id} value={username} onChange={event => setUsername(event.target.value)} placeholder="Usuario sin @" autoComplete="off" required disabled={busy || !online}/>}</Field>
       <p className="inline-note" role="status"><span className={live ? 'online-dot' : 'offline-dot'}/>{online ? status : 'Esperando al servidor…'}</p>

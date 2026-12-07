@@ -202,11 +202,11 @@ pub async fn check(app: &AppHandle, manual: bool) -> Result<UpdateStatus, String
 pub async fn check_manual(app: &AppHandle) -> Result<(), String> {
     let UpdateStatus { checked, update } = check(app, true).await?;
     if let Some(update) = update {
-        emit(app, "stream-buddy:update-available", &update);
+        emit(app, "bambalinas:update-available", &update);
     } else if checked {
         message(
             app,
-            "Ya tienes la versión más reciente de Stream Buddy.",
+            "Ya tienes la versión más reciente de Bambalinas.",
             MessageDialogKind::Info,
         );
     }
@@ -246,7 +246,7 @@ async fn install_now(app: &AppHandle) -> Result<bool, String> {
     set_pending(app, Some(info(&update)));
     emit(
         app,
-        "stream-buddy:update-progress",
+        "bambalinas:update-progress",
         &serde_json::json!({ "percent": 0 }),
     );
     let progress_app = app.clone();
@@ -262,7 +262,7 @@ async fn install_now(app: &AppHandle) -> Result<bool, String> {
                         shown_percent = percent;
                         emit(
                             &progress_app,
-                            "stream-buddy:update-progress",
+                            "bambalinas:update-progress",
                             &serde_json::json!({ "percent": percent }),
                         );
                     }
@@ -271,7 +271,7 @@ async fn install_now(app: &AppHandle) -> Result<bool, String> {
             || {
                 emit(
                     &progress_app,
-                    "stream-buddy:update-progress",
+                    "bambalinas:update-progress",
                     &serde_json::json!({ "percent": 100 }),
                 );
             },
@@ -282,7 +282,7 @@ async fn install_now(app: &AppHandle) -> Result<bool, String> {
         })?;
     emit(
         app,
-        "stream-buddy:update-progress",
+        "bambalinas:update-progress",
         &serde_json::json!({ "percent": 100 }),
     );
     if let Err(error) = update.install(bytes) {

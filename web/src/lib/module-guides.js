@@ -500,7 +500,7 @@ export const moduleGuides = {
         id: 'twitch',
         selector: '[data-guide="wheel-twitch"]',
         title: 'Puntos del canal de Twitch',
-        description: 'Activa los canjes de puntos del canal, escribe el nombre de la recompensa y gira la rueda sin descontar el saldo interno de Stream Buddy.',
+        description: 'Activa los canjes de puntos del canal, escribe el nombre de la recompensa y gira la rueda sin descontar el saldo interno de Bambalinas.',
       },
       {
         id: 'challenges',
@@ -549,7 +549,7 @@ export const moduleGuides = {
         id: 'channels',
         selector: '[data-guide="social-channels"]',
         title: 'Lista de redes',
-        description: 'Cada fila es una red. Pulsa para previsualizarla, usa Editar para cambiar su tarjeta, cambia el orden, actívala o elimínala. El banner de Stream Buddy es fijo.',
+        description: 'Cada fila es una red. Pulsa para previsualizarla, usa Editar para cambiar su tarjeta, cambia el orden, actívala o elimínala. El banner de Bambalinas es fijo.',
       },
       {
         id: 'rotation',

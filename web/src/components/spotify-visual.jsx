@@ -66,8 +66,8 @@ export function SpotifyVisual({ playback, config = {}, theme }) {
   if(['shell','amber'].includes(c.playerStyle)) {
     const filled = Math.min(32,Math.max(0,Math.round(playback.duration ? progress / playback.duration * 32 : 0)));
     return <article className={`music-now music-${playerTheme} player-shell music-terminal player-${c.playerStyle}`} style={{'--music-accent':color || c.tintColor}}>
-      <header className="music-terminal-header"><span>root@streambuddy</span><span className="music-terminal-controls" aria-hidden="true">− ▫ <b>×</b></span></header>
-      <div className="music-terminal-body"><div className="music-terminal-command"><span>root@streambuddy&gt;</span> ./music <span>--nowPlaying</span></div>
+      <header className="music-terminal-header"><span>root@bambalinas</span><span className="music-terminal-controls" aria-hidden="true">− ▫ <b>×</b></span></header>
+      <div className="music-terminal-body"><div className="music-terminal-command"><span>root@bambalinas&gt;</span> ./music <span>--nowPlaying</span></div>
         <div className="music-terminal-line"><strong>Title:</strong> <SongTitle playback={playback} local={localTitle} motion={c.titleMotion}/></div>
         <div className="music-terminal-line"><strong>Artist:</strong> <span className="music-artist">{playback.artist}</span></div>
         <div className="music-progress music-terminal-progress" role="progressbar" aria-label="Progreso de la canción" aria-valuemin={0} aria-valuemax={playback.duration} aria-valuenow={progress}>[<span>{'#'.repeat(filled)}</span>{'-'.repeat(32-filled)}]</div>

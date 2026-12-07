@@ -30,12 +30,12 @@ def main():
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for path in (Path("src-tauri/Cargo.toml"), Path("src-tauri/Cargo.lock")):
         content, count = re.subn(
-            r'(?m)^(name = "stream-buddy"\nversion = ")[^"]+(")$',
+            r'(?m)^(name = "bambalinas"\nversion = ")[^"]+(")$',
             lambda match: match[1] + version + match[2],
             path.read_text(encoding="utf-8"),
         )
         if count != 1:
-            raise ValueError(f"Expected one stream-buddy package in {path}")
+            raise ValueError(f"Expected one bambalinas package in {path}")
         path.write_text(content, encoding="utf-8")
     print(version)
 

@@ -182,13 +182,13 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  window.document.querySelector('[aria-label="Mover icono a la derecha"]').click();await pause();assert.equal(window.document.querySelectorAll('.layout-stage .row-icon-name')[1].textContent,'Mi juego');
  await click('Eliminar icono');assert.equal(window.document.querySelectorAll('.layout-stage .row-shortcut').length,5);
  await click('+ Añadir icono');assert.equal(window.document.querySelectorAll('.layout-stage .row-shortcut').length,6);
- stream.onerror();await until(()=>window.document.body.textContent.includes('Sin conexión con Stream Buddy'));
+ stream.onerror();await until(()=>window.document.body.textContent.includes('Sin conexión con Bambalinas'));
 });
 
 test('live output has transparent window interiors in every theme, without editor placeholders', async t => {
  const dom=new JSDOM('<div id="root"></div>',{url:'http://127.0.0.1:17900/?layout-output=1#tiktok.studio',runScripts:'outside-only',pretendToBeVisual:true});t.after(()=>dom.window.close());
  const {window}=dom;let stream,latest=null,polls=0;
- window.__STREAM_BUDDY_POLL_MS__=5;
+ window.__BAMBALINAS_POLL_MS__=5;
  window.EventSource=class{constructor(){stream=this;}close(){}};
  window.ResizeObserver=class{observe(){}disconnect(){}};
  window.fetch=async(url,options={})=>String(url).startsWith('/api/output')?(polls++,{ok:true,status:200,headers:{get:()=>null},json:async()=>structuredClone(latest??{tools:{}})}):{ok:true,json:async()=>({ok:true})};

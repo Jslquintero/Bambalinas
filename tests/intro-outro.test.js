@@ -9,7 +9,7 @@ import { introOutroOutputMatch, introOutroOutputURL } from '../shared/intro-outr
 import { defaultLayout, validateLayout } from '../shared/layout.js';
 
 function setup(t) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stream-buddy-intro-outro-'));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bambalinas-intro-outro-'));
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const context = { dataDir, changed() {}, log() {} };
   return { dataDir, context, module: createIntroOutroModule(context) };

@@ -45,7 +45,7 @@ export function UpdateDialog({ update, phase, progress, error, install, dismiss 
       </span>
       <div className="update-dialog-copy">
         <p className="update-dialog-eyebrow">{failed ? 'No se pudo actualizar' : 'Nueva versión disponible'}</p>
-        <h2 id="update-dialog-title">Stream Buddy {update.version}</h2>
+        <h2 id="update-dialog-title">Bambalinas {update.version}</h2>
         <p className="update-dialog-version">
           Tienes la versión {update.currentVersion}{released ? ` · publicada el ${released}` : ''}.
         </p>
@@ -63,13 +63,13 @@ export function UpdateDialog({ update, phase, progress, error, install, dismiss 
       </div>
       <p className="help">
         {phase === 'installing'
-          ? 'Stream Buddy se cerrará y volverá a abrir al terminar.'
+          ? 'Bambalinas se cerrará y volverá a abrir al terminar.'
           : 'Mantén la aplicación abierta mientras termina la descarga.'}
       </p>
     </div>}
     {failed && <p className="update-dialog-error" role="alert">{error}</p>}
     <p className="update-dialog-note">
-      La instalación cierra Stream Buddy unos segundos; los overlays vuelven a responder al abrirse de nuevo. Si estás en directo, puedes actualizar más tarde.
+      La instalación cierra Bambalinas unos segundos; los overlays vuelven a responder al abrirse de nuevo. Si estás en directo, puedes actualizar más tarde.
     </p>
     <div className="update-dialog-actions">
       {busy

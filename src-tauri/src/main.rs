@@ -8,6 +8,7 @@ use std::{
     collections::hash_map::DefaultHasher,
     fs,
     hash::{Hash, Hasher},
+    io,
     net::TcpListener,
     path::{Path, PathBuf},
     sync::Mutex,
@@ -38,10 +39,10 @@ struct Studio {
 }
 
 fn create_splash(app: &AppHandle) -> Result<(), String> {
-    let url = tauri::Url::parse("streambuddy-splash://localhost/").map_err(|error| error.to_string())?;
+    let url = tauri::Url::parse("bambalinas-splash://localhost/").map_err(|error| error.to_string())?;
     let version = serde_json::to_string(env!("CARGO_PKG_VERSION")).expect("valid package version");
     WebviewWindowBuilder::new(app, "splash", WebviewUrl::CustomProtocol(url))
-        .title("Stream Buddy")
+        .title("Bambalinas")
         .inner_size(460.0, 320.0)
         .resizable(false)
         .maximizable(false)
@@ -64,7 +65,7 @@ fn close_splash(app: &AppHandle) {
 fn message(app: &AppHandle, text: impl Into<String>, kind: MessageDialogKind) {
     app.dialog()
         .message(text)
-        .title("Stream Buddy")
+        .title("Bambalinas")
         .kind(kind)
         .blocking_show();
 }
@@ -77,7 +78,7 @@ fn download_name(filename: &str) -> String {
     let base = Path::new(filename)
         .file_name()
         .and_then(|name| name.to_str())
-        .unwrap_or("stream-buddy");
+        .unwrap_or("bambalinas");
     let mut name: String = base
         .chars()
         .map(|character| {
@@ -90,7 +91,7 @@ fn download_name(filename: &str) -> String {
         .collect();
     name = name.trim_matches(|character| character == ' ' || character == '.').to_string();
     if name.is_empty() {
-        return "stream-buddy".into();
+        return "bambalinas".into();
     }
     let stem = name.split('.').next().unwrap_or_default().to_ascii_uppercase();
     if RESERVED.contains(&stem.as_str()) {
@@ -270,7 +271,7 @@ fn build_output_window(
         }
         return window.set_focus().map_err(|error| error.to_string());
     }
-    let title = if options.is_some() { "Actividad · Stream Buddy" } else { "Salida · Stream Buddy" };
+    let title = if options.is_some() { "Actividad · Bambalinas" } else { "Salida · Bambalinas" };
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(parsed))
         .title(title)
         .inner_size(1280.0, 720.0)
@@ -358,7 +359,7 @@ async fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
 
 fn select_import(app: &AppHandle, local: &std::path::Path) -> Option<PathBuf> {
     while !local.join("data").exists() && app.dialog()
-        .message("Puedes importar los perfiles, ajustes, composiciones y recursos de una instalación anterior de Stream Buddy.")
+        .message("Puedes importar los perfiles, ajustes, composiciones y recursos de una instalación anterior (Stream Buddy o Bambalinas).")
         .title("Importar datos")
         .buttons(MessageDialogButtons::OkCancelCustom("Elegir carpeta".into(), "Empezar sin importar".into()))
         .blocking_show()
@@ -377,7 +378,7 @@ fn launch(app: &AppHandle) -> Result<(), String> {
     fs::create_dir_all(&studio.installation.local).map_err(|error| error.to_string())?;
     if let Err(error) = TcpListener::bind(ADDRESS) {
         return Err(if error.kind() == std::io::ErrorKind::AddrInUse {
-            "El puerto 17900 está ocupado. Cierra el programa que lo utiliza y vuelve a abrir Stream Buddy.".into()
+            "El puerto 17900 está ocupado. Cierra el programa que lo utiliza y vuelve a abrir Bambalinas.".into()
         } else {
             error.to_string()
         });
@@ -391,10 +392,10 @@ fn launch(app: &AppHandle) -> Result<(), String> {
     let popups = app.clone();
     let popup_origin = origin.clone();
     WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
-        .title("Stream Buddy")
+        .title("Bambalinas")
         .inner_size(1280.0, 840.0)
         .visible(false)
-        .initialization_script("window.__STREAM_BUDDY_DESKTOP__ = true;")
+        .initialization_script("window.__BAMBALINAS_DESKTOP__ = true;")
         .data_directory(studio.installation.local.join("webview"))
         .disable_drag_drop_handler()
         .on_navigation(move |url| {
@@ -436,9 +437,43 @@ fn show_panel(app: &AppHandle) {
     }
 }
 
+fn copy_directory(source: &Path, destination: &Path) -> io::Result<()> {
+    fs::create_dir_all(destination)?;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let target = destination.join(entry.file_name());
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            copy_directory(&entry.path(), &target)?;
+        } else if kind.is_file() {
+            fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
+}
+
+/// Migra automáticamente los datos de Stream Buddy la primera vez que se abre
+/// Bambalinas, para que los perfiles y ajustes anteriores sigan disponibles.
+fn migrate_legacy_data(root: &Path, local: &Path) {
+    if local.join("data").exists() {
+        return;
+    }
+    let legacy = root.join("Stream Buddy").join("data");
+    if !legacy.is_dir() {
+        return;
+    }
+    let destination = local.join("data");
+    if let Err(error) = copy_directory(&legacy, &destination) {
+        eprintln!("No se pudieron migrar los datos de Stream Buddy: {error}");
+        let _ = fs::remove_dir_all(&destination);
+    }
+}
+
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let executable = std::env::current_exe()?;
-    let local = app.path().local_data_dir()?.join("Stream Buddy");
+    let local_root = app.path().local_data_dir()?;
+    let local = local_root.join("Bambalinas");
+    migrate_legacy_data(&local_root, &local);
     app.manage(Studio {
         installation: Installation {
             bin: executable
@@ -456,14 +491,14 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         pending_update: Mutex::new(None),
     });
     let tray_menu = MenuBuilder::new(app)
-        .text("show", "Abrir Stream Buddy")
+        .text("show", "Abrir Bambalinas")
         .text("check-updates", "Buscar actualizaciones")
         .separator()
         .text("quit", "Salir")
         .build()?;
     TrayIconBuilder::new()
-        .icon(app.default_window_icon().ok_or("Falta el icono de Stream Buddy")?.clone())
-        .tooltip("Stream Buddy")
+        .icon(app.default_window_icon().ok_or("Falta el icono de Bambalinas")?.clone())
+        .tooltip("Bambalinas")
         .menu(&tray_menu)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
@@ -493,7 +528,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
                 close_splash(&handle);
                 message(
                     &handle,
-                    format!("No se pudo abrir Stream Buddy.\n\n{error}"),
+                    format!("No se pudo abrir Bambalinas.\n\n{error}"),
                     MessageDialogKind::Error,
                 );
                 handle.exit(1);
@@ -539,7 +574,7 @@ fn main() {
         builder
     };
     builder
-        .register_uri_scheme_protocol("streambuddy-splash", |_context, _request| {
+        .register_uri_scheme_protocol("bambalinas-splash", |_context, _request| {
             tauri::http::Response::builder()
                 .header("Content-Type", "text/html; charset=utf-8")
                 .body(SPLASH_HTML.as_bytes().to_vec())
@@ -582,7 +617,7 @@ fn main() {
             _ => {}
         })
         .build(context)
-        .expect("could not initialize Stream Buddy")
+        .expect("could not initialize Bambalinas")
         .run(|app, event| {
             if let RunEvent::Exit = event {
                 drop(
