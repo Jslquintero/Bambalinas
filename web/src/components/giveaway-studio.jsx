@@ -73,6 +73,14 @@ function participantsFromText(value, current = []) {
   return result;
 }
 
+function namesFromText(value) {
+  return participantsFromText(value).map(person => person.name).join('\n');
+}
+
+function prizesFromText(value) {
+  return String(value ?? '').split('\n').map(line => line.trim()).filter(Boolean).join('\n');
+}
+
 function GiveawayAvatar({ person, eager = false }) {
   const [failed, setFailed] = useState('');
   const src = safeAvatar(person?.avatar);
@@ -368,6 +376,24 @@ export function GiveawayStudio({ tool, api, notice, online }) {
   const phase = tool.phase || 'idle';
   const participants = config.participants || [];
   const prizes = config.prizes || [];
+  const participantsText = participants.map(person => person?.name || '').join('\n');
+  const prizesText = prizes.map(name => String(name ?? '')).join('\n');
+  const [participantsDraft, setParticipantsDraft] = useState(participantsText);
+  const [prizesDraft, setPrizesDraft] = useState(prizesText);
+  useEffect(() => {
+    setParticipantsDraft(current => namesFromText(current) === participantsText ? current : participantsText);
+  }, [participantsText]);
+  useEffect(() => {
+    setPrizesDraft(current => prizesFromText(current) === prizesFromText(prizesText) ? current : prizesText);
+  }, [prizesText]);
+  const updateParticipantsText = value => {
+    setParticipantsDraft(value);
+    update('participants', participantsFromText(value, participants));
+  };
+  const updatePrizesText = value => {
+    setPrizesDraft(value);
+    update('prizes', value.split('\n'));
+  };
   const winners = tool.winners || [];
   const substitutes = tool.substitutes || [];
   const drawn = new Set(tool.drawn || []);
@@ -431,7 +457,7 @@ export function GiveawayStudio({ tool, api, notice, online }) {
                     <Button type="button" size="sm" variant="outline" disabled={!online || saving || autoBusy} onClick={autoSelect} title="Reemplaza la lista con los viewers activos de TikTok y Twitch"><Users size={14}/>{autoBusy ? 'Buscando…' : 'Viewers activos'}</Button>
                   </div>
                 </div>
-                <Textarea rows={7} value={participants.map(person => person?.name || '').join('\n')} aria-label="Participantes del sorteo" placeholder={'Ana\nLuis\nMarta'} onChange={event => update('participants', participantsFromText(event.target.value, participants))}/>
+                <Textarea rows={7} value={participantsDraft} aria-label="Participantes del sorteo" placeholder={'Ana\nLuis\nMarta'} onChange={event => updateParticipantsText(event.target.value)}/>
                 {participants.length > 0 && <ul className="giveaway-participant-list" aria-label="Participantes seleccionados">
                   {participants.slice(0, 100).map(person => <li key={person.id || person.name} className={isDrawn(person) ? 'is-drawn' : ''}>
                     <GiveawayAvatar person={person}/>
@@ -448,7 +474,7 @@ export function GiveawayStudio({ tool, api, notice, online }) {
                   <div><h3><Trophy size={15} aria-hidden="true"/> Premios</h3><p className="help">Un premio por línea: el ganador 1 recibe el primero, el 2 el segundo, etc.</p></div>
                   <Badge>{prizes.filter(name => String(name).trim()).length} premios</Badge>
                 </div>
-                <Textarea rows={4} value={prizes.join('\n')} aria-label="Premios del sorteo" placeholder={'Premio principal\nPremio sorpresa'} onChange={event => update('prizes', event.target.value.split('\n'))}/>
+                <Textarea rows={4} value={prizesDraft} aria-label="Premios del sorteo" placeholder={'Premio principal\nPremio sorpresa'} onChange={event => updatePrizesText(event.target.value)}/>
               </div>
             </div>,
           },
