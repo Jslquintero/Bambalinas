@@ -21,7 +21,7 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('STU
 let profiles;
 try {
   const dataDir = process.env.STUDIO_DATA_DIR;
-  if (desktop && (!dataDir || !process.env.STUDIO_TIKTOK_EXE)) throw new Error('Faltan rutas de la instalación de Stream Buddy.');
+  if (desktop && (!dataDir || !process.env.STUDIO_TIKTOK_EXE)) throw new Error('Faltan rutas de la instalación de Bambalinas.');
   if (desktop && process.env.STUDIO_IMPORT_FROM) importStudioData(root, process.env.STUDIO_IMPORT_FROM, dataDir);
   profiles = new StudioProfiles(root, desktop ? { dataDir, desktop: { connector: process.env.STUDIO_TIKTOK_EXE } } : undefined);
 } catch (error) {
@@ -32,7 +32,7 @@ const center = profiles.open();
 const dashboard = createDashboardServer(center, profiles);
 dashboard.server.once('error', async error => {
   if (desktop) console.log('STUDIO_ERROR ' + (error.code === 'EADDRINUSE'
-    ? `El puerto ${port} está ocupado. Cierra el programa que lo utiliza y vuelve a abrir Stream Buddy.`
+    ? `El puerto ${port} está ocupado. Cierra el programa que lo utiliza y vuelve a abrir Bambalinas.`
     : error.message));
   console.error(error.code === 'EADDRINUSE' ? `El puerto ${port} está ocupado. Cierra la versión anterior antes de iniciar Node.` : error.message);
   await close(1);
@@ -40,7 +40,7 @@ dashboard.server.once('error', async error => {
 dashboard.server.listen(port, '127.0.0.1', () => {
   if (desktop) console.log('STUDIO_READY');
   const url = `http://127.0.0.1:${port}`;
-  console.log(`Stream Buddy · Node ${process.versions.node}\n${url}\nCtrl+C para cerrar el centro y sus procesos.`);
+  console.log(`Bambalinas · Node ${process.versions.node}\n${url}\nCtrl+C para cerrar el centro y sus procesos.`);
   center.log('Centro Node iniciado · módulos TTS, Layout y cola de anuncios disponibles');
   void center.poll();
   if (!desktop && !process.argv.includes('--no-browser') && process.platform === 'win32') {
@@ -52,7 +52,7 @@ dashboard.server.listen(port, '127.0.0.1', () => {
 let closing = false;
 async function close(code = 0) {
   if (closing) return; closing = true;
-  console.log('Cerrando Stream Buddy…');
+  console.log('Cerrando Bambalinas…');
   await dashboard.close();
   if (desktop) process.exit(code);
   process.exitCode = code;

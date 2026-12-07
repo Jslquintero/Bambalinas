@@ -30,6 +30,37 @@ export const moduleGuides = {
     ],
   },
 
+  platforms: {
+    title: 'Plataformas del directo',
+    root: '.app-shell',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="platforms-header"]',
+        title: 'Cabecera y estado',
+        description: 'Aquí ves el título y si TikTok y Twitch están conectadas. Cada plataforma guarda sus propios datos por separado: esta pantalla no elige con qué plataformas emites.',
+      },
+      {
+        id: 'tiktok',
+        selector: '[data-guide="platforms-tiktok"]',
+        title: 'TikTok',
+        description: 'Guarda el usuario de TikTok y verifica la cuenta cuando conectes. El código de verificación se escribe en el chat de tu propio LIVE y solo se leerá el chat de esa sala.',
+      },
+      {
+        id: 'twitch',
+        selector: '[data-guide="platforms-twitch"]',
+        title: 'Twitch',
+        description: 'Pega el Client ID de tu aplicación de Twitch y el nombre del canal. El Client ID es público, no es una contraseña y se guarda cifrado en este equipo; nunca escribas el Client Secret. Si no tienes uno, «¿Cómo consigo el Client ID?» explica el registro paso a paso.',
+      },
+      {
+        id: 'selector',
+        selector: '[data-guide="platforms-selector"]',
+        title: 'Elegir plataformas activas',
+        description: 'Usa este menú superior para activar TikTok, Twitch o ambas y conectar las cuentas. La sección de arriba solo configura cada plataforma; el menú decide cuáles se usan en el directo.',
+      },
+    ],
+  },
+
   layout: {
     title: 'Editor de escenas',
     root: '.layout-studio',
@@ -223,7 +254,7 @@ export const moduleGuides = {
         id: 'types',
         selector: '[data-guide="notifications-types"]',
         title: 'Tipo de alerta',
-        description: 'Elige entre seguidor, regalo, compartido, Super Fan, entrada, suscripción o cofre. Cada tipo guarda su propio texto, multimedia, sonido y diseño.',
+        description: 'Elige entre seguidor, regalo o bits, compartido, Super Fan o suscripción, entrada y cofre. Solo aparecen los tipos de tus plataformas activas y cada uno guarda su texto, multimedia, sonido y diseño.',
       },
       {
         id: 'editor',
@@ -254,7 +285,7 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="activity-header"]',
         title: 'Cabecera y enlace',
-        description: 'El título del módulo y el enlace que se añade al directo. «Copiar salida» genera la URL limpia para una fuente o un muelle de OBS. El estado de TikTok indica si la actividad está llegando.',
+        description: 'El título del módulo y el enlace que se añade al directo. «Copiar salida» genera la URL limpia para una fuente o un muelle de OBS. El estado de TikTok y Twitch indica si la actividad está llegando y el badge de cada fila muestra su origen.',
       },
       {
         id: 'toolbar',
@@ -266,7 +297,7 @@ export const moduleGuides = {
         id: 'types',
         selector: '[data-guide="activity-types"]',
         title: 'Tipos de evento',
-        description: 'Activa o desactiva comentarios, seguidores, compartidos, regalos, suscripciones, cofres y entradas. Los contadores siguen registrando la actividad recibida.',
+        description: 'Las secciones se ajustan a las plataformas activas del menú superior: TikTok, Twitch o ambas. En cada una puedes activar o desactivar sus comentarios, seguidores, regalos o bits, suscripciones, cofres y entradas. Los contadores siguen registrando toda la actividad recibida.',
       },
       {
         id: 'design',
@@ -285,6 +316,37 @@ export const moduleGuides = {
         selector: '[data-guide="activity-preview"]',
         title: 'Vista previa',
         description: 'Así se verá la actividad. Si aún no hay eventos reales, la vista usa ejemplos para colocar la fuente en OBS.',
+      },
+    ],
+  },
+
+  chat: {
+    title: 'Chat flotante',
+    root: '.chat-editor',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="chat-header"]',
+        title: 'Cabecera y salida',
+        description: 'El título del módulo, las plataformas conectadas y el enlace que se añade al directo. El overlay muestra un solo chat: TikTok o Twitch, nunca los dos mezclados.',
+      },
+      {
+        id: 'test',
+        selector: '[data-guide="chat-test"]',
+        title: 'Probar y vaciar',
+        description: '«Probar comentario» envía un mensaje de ejemplo a la salida real para colocar la fuente en OBS. «Vaciar pantalla» quita de golpe los comentarios que están en movimiento.',
+      },
+      {
+        id: 'settings',
+        selector: '[data-guide="chat-settings"]',
+        title: 'Ajustes del chat',
+        description: 'La pestaña Chat elige la plataforma, el límite de caracteres y si se ve el nombre. Filtros comparte usuarios ocultos y palabras prohibidas con Chat en voz alta y Comandos. Estilo cambia tipografía, colores, borde, velocidad, carriles y la zona de la pantalla donde aparecen.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="chat-preview"]',
+        title: 'Vista previa',
+        description: 'Así se verán los comentarios deslizándose. La vista previa usa mensajes de ejemplo en bucle para probar el ritmo, la velocidad y los colores sin esperar a que llegue chat real.',
       },
     ],
   },
@@ -346,7 +408,7 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="ranking-header"]',
         title: 'Cabecera y enlace',
-        description: 'El título del módulo y el enlace que se añade al directo. El estado de TikTok indica si los regalos están llegando.',
+        description: 'El título del módulo y el enlace que se añade al directo. El estado de TikTok o Twitch indica si los regalos o bits están llegando.',
       },
       {
         id: 'activation',
@@ -364,7 +426,7 @@ export const moduleGuides = {
         id: 'content',
         selector: '[data-guide="ranking-content"]',
         title: 'Contenido y métrica',
-        description: 'Cambia el título, cuántos usuarios se muestran y si se ve el total recibido. Elige si el ranking cuenta regalos o diamantes.',
+        description: 'Cambia el título, cuántos usuarios se muestran y si se ve el total recibido. La plataforma viene del selector superior; si activas TikTok y Twitch, puedes ajustar el valor de 1 bit para combinar ambos rankings.',
       },
       {
         id: 'appearance',
@@ -376,7 +438,7 @@ export const moduleGuides = {
         id: 'preview',
         selector: '[data-guide="ranking-preview"]',
         title: 'Vista previa',
-        description: 'Así se verá en el directo. Activa «Ver ejemplo» para probar el diseño sin esperar a los primeros regalos; también aparece en la salida para colocar la fuente en TikTok LIVE Studio y desaparece al primer regalo real.',
+        description: 'Así se verá en el directo. Activa «Ver ejemplo» para probar el diseño sin esperar a los primeros regalos o bits; también aparece en la salida para colocar la fuente y desaparece al primer dato real.',
       },
       {
         id: 'count',
@@ -395,13 +457,13 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="points-header"]',
         title: 'Cabecera y salida',
-        description: 'El título del módulo y el enlace del overlay. El estado de TikTok indica si la actividad del directo está llegando.',
+        description: 'El título del módulo y el enlace del overlay. El estado de las plataformas indica si la actividad del directo está llegando.',
       },
       {
         id: 'earn',
         selector: '[data-guide="points-earn"]',
         title: 'Cómo se ganan los puntos',
-        description: 'Activa los puntos y define los puntos por presencia, los comentarios, los likes, los regalos y las bonificaciones. Los cambios se guardan solos.',
+        description: 'Activa los puntos y define los puntos por presencia, comentarios, likes, regalos y bonificaciones. En Twitch también se gana con el chat, los bits, las suscripciones y los follows.',
       },
       {
         id: 'preview',
@@ -426,7 +488,7 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="auction-header"]',
         title: 'Cabecera y salida',
-        description: 'El título y el enlace de la subasta. El estado de TikTok indica si las pujas están llegando.',
+        description: 'El título y el enlace de la subasta. El estado de las plataformas indica si las pujas con regalos o bits están llegando.',
       },
       {
         id: 'design',
@@ -457,13 +519,19 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="wheel-header"]',
         title: 'Cabecera y salida',
-        description: 'El título del módulo y el enlace de la rueda. El estado de TikTok indica si los comandos del chat están llegando.',
+        description: 'El título del módulo y el enlace de la rueda. El estado de las plataformas indica si los comandos del chat o los canjes de Twitch están llegando.',
       },
       {
         id: 'settings',
         selector: '[data-guide="wheel-settings"]',
         title: 'Configuración de la rueda',
         description: 'Activa la rueda, cambia el comando, el coste en puntos y las duraciones. Los cambios se guardan automáticamente.',
+      },
+      {
+        id: 'twitch',
+        selector: '[data-guide="wheel-twitch"]',
+        title: 'Puntos del canal de Twitch',
+        description: 'Activa los canjes de puntos del canal, escribe el nombre de la recompensa y gira la rueda sin descontar el saldo interno de Bambalinas.',
       },
       {
         id: 'challenges',
@@ -492,6 +560,49 @@ export const moduleGuides = {
     ],
   },
 
+  giveaway: {
+    title: 'Sorteo',
+    root: '.giveaway-editor',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="giveaway-header"]',
+        title: 'Cabecera y salida',
+        description: 'El título del módulo y el enlace que se añade al directo. El sorteo funciona sin conectar TikTok ni Twitch.',
+      },
+      {
+        id: 'setup',
+        selector: '[data-guide="giveaway-setup"]',
+        title: 'Configuración y participantes',
+        description: 'Activa el sorteo, elige cuántos ganadores y suplentes habrá y pega un participante por línea. También puedes pulsar «Viewers activos» para cargar a quienes están participando en TikTok y Twitch con su foto y nombre. Al guardar se eliminan los duplicados.',
+      },
+      {
+        id: 'prizes',
+        selector: '[data-guide="giveaway-prizes"]',
+        title: 'Premios',
+        description: 'Escribe un premio por línea. El primer ganador recibe el primer premio, el segundo el segundo, y así sucesivamente.',
+      },
+      {
+        id: 'design',
+        selector: '[data-guide="giveaway-design"]',
+        title: 'Diseño del sorteo',
+        description: 'Elige la posición, los colores, el ancho, el tamaño del texto y el efecto del título. La tragaperras muestra tres rodillos.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="giveaway-preview"]',
+        title: 'Vista previa',
+        description: 'Así se verá el sorteo en el directo. Activa «Ver ejemplo» para colocar la fuente antes del primer sorteo real.',
+      },
+      {
+        id: 'control',
+        selector: '[data-guide="giveaway-control"]',
+        title: 'Control del sorteo',
+        description: 'Pulsa «Sortear ahora» para revelar el ganador. Si un ganador no cumple las reglas, «Sustituir» lo cambia por el siguiente suplente sin repetir el sorteo. «Reiniciar historial» devuelve a todos los participantes.',
+      },
+    ],
+  },
+
   social: {
     title: 'Social Media Rotator',
     root: '.social-editor',
@@ -512,7 +623,7 @@ export const moduleGuides = {
         id: 'channels',
         selector: '[data-guide="social-channels"]',
         title: 'Lista de redes',
-        description: 'Cada fila es una red. Pulsa para previsualizarla, usa Editar para cambiar su tarjeta, cambia el orden, actívala o elimínala. El banner de Stream Buddy es fijo.',
+        description: 'Cada fila es una red. Pulsa para previsualizarla, usa Editar para cambiar su tarjeta, cambia el orden, actívala o elimínala. El banner de Bambalinas es fijo.',
       },
       {
         id: 'rotation',

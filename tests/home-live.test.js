@@ -79,7 +79,7 @@ test('home shows live state, onboarding and typed connection notices', async t =
   const connect = [...doc.querySelectorAll('.first-run button')].find(button => button.textContent.trim() === 'Conectar');
   assert.ok(connect);
   connect.click();
-  await until(() => doc.querySelector('#tiktok-panel'));
+  await until(() => doc.querySelector('#stream-panel'));
 
   const hide = [...doc.querySelectorAll('.first-run button')].find(button => button.textContent.trim() === 'Ocultar guía');
   assert.ok(hide);

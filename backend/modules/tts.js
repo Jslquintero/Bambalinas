@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { validateSettings } from '../settings.js';
 import { TTSResources } from './tts-resources.js';
 import { numbersToSpanishWords } from '../../shared/spanish-numbers.js';
+import { VERIFY_TTL, isVerificationComment, sameOwner, verificationCode } from '../../modules/tiktok/verify.js';
 
 const blockedKey = value => String(value).toLowerCase().replace(/ñ/g, '\u0000').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -61,6 +62,9 @@ export class TTSModule {
     Object.assign(this, { root, dataDir, desktop, settings, processes, log, changed });
     this.queue = []; this.cooldowns = new Map(); this.timeouts = new Map(); this.paused = false;
     this.speaker = null; this.bridge = null; this.installing = false; this.connected = false; this.closing = false; this.stopping = false;
+    // La cuenta solo se lee cuando el dueño de la sala publica el código en su
+    // propio chat; hasta entonces no entra ningún evento en la aplicación.
+    this.verification = null; this.verifyTimer = null; this.owner = ''; this.ownerId = ''; this.room = ''; this.roomStarted = false;
     this.moduleDir = path.join(root, 'modules', 'tts');
     this.resources = new TTSResources({ root, desktop, settings, processes, log, changed: () => { changed(); if (!this.resources?.task?.running) queueMicrotask(() => this.pump()); } });
     this.current = null; this.lastError = null; this.metrics = { accepted: 0, filtered: 0, completed: 0 };
@@ -71,7 +75,17 @@ export class TTSModule {
   state() {
     const now = Date.now();
     for (const [key, until] of this.timeouts) if (until <= now) this.timeouts.delete(key);
-    return { connectorMode: 'euler', queued: this.queue.length, paused: this.paused, speaking: !!this.speaker, connected: this.connected, connecting: !!this.bridge && !this.connected, connector: !!(this.desktop?.connector || this.connectorPython()), installing: this.installing, timeouts: this.timeouts.size, items: this.queue.map(job => ({ id: job.id, user: job.user, text: job.Text, preview: !!job.preview })), current: this.current, lastError: this.lastError, metrics: { ...this.metrics }, resources: this.resources.state() };
+    const verification = this.verification ? {
+      state: this.verification.state,
+      uniqueId: this.verification.uniqueId,
+      code: this.verification.state === 'pending' ? this.verification.code : '',
+      deadline: this.verification.deadline || null,
+      secondsLeft: this.verification.state === 'pending' ? Math.max(0, Math.ceil((this.verification.deadline - now) / 1000)) : 0,
+      message: this.verification.message || '',
+      lastAuthor: this.verification.lastAuthor || '',
+      warning: this.verification.warning || '',
+    } : null;
+    return { connectorMode: 'euler', verified: this.verification?.state === 'verified', verification, queued: this.queue.length, paused: this.paused, speaking: !!this.speaker, connected: this.connected, connecting: !!this.bridge && !this.connected, connector: !!(this.desktop?.connector || this.connectorPython()), installing: this.installing, timeouts: this.timeouts.size, items: this.queue.map(job => ({ id: job.id, user: job.user, text: job.Text, preview: !!job.preview })), current: this.current, lastError: this.lastError, metrics: { ...this.metrics }, resources: this.resources.state() };
   }
   isCommandText(raw) {
     return Boolean(reviewMessage(String(raw ?? ''), this.settings.read()).command);
@@ -129,7 +143,7 @@ export class TTSModule {
     try {
       if (job.Engine === 'PocketTTS') {
         job.PocketExe = this.resources.pocketPath();
-        if (!job.PocketExe) throw new Error(this.desktop ? 'Falta Pocket TTS. Vuelve a instalar Stream Buddy.' : 'Pulsa Reparar voces para instalar el motor de voz.');
+        if (!job.PocketExe) throw new Error(this.desktop ? 'Falta Pocket TTS. Vuelve a instalar Bambalinas.' : 'Pulsa Reparar voces para instalar el motor de voz.');
       }
       fs.writeFileSync(file, JSON.stringify(job), 'utf8');
       fs.rmSync(file + '.error', { force: true });
@@ -167,8 +181,13 @@ export class TTSModule {
     if (this.bridge) throw new Error('Ya hay una conexión activa');
     const executable = this.desktop?.connector || this.connectorPython();
     if (!executable) throw new Error('Instala el conector primero');
-    const username = this.settings.read().Username.trim().replace(/^@/, '').toLowerCase();
+    const settings = this.settings.read();
+    const username = settings.Username.trim().replace(/^@/, '').toLowerCase();
     if (!/^[a-zA-Z0-9_.]{1,64}$/.test(username)) throw new Error('Guarda un usuario de TikTok válido');
+    const saved = settings.TikTokVerification && sameOwner(settings.TikTokVerification, username) ? settings.TikTokVerification : null;
+    this.owner = ''; this.room = ''; this.roomStarted = false;
+    if (saved) this.verification = { state: 'verified', uniqueId: saved.uniqueId, verifiedAt: saved.verifiedAt, code: '', startedAt: 0, deadline: 0, message: '' };
+    else this.beginVerification(username);
     let diagnostic = '';
     const args = this.desktop ? [username] : [path.join(this.moduleDir, 'bridge.py'), username];
     const options = this.desktop ? { env: { ...process.env, STUDIO_BRIDGE_LOG: path.join(this.dataDir, 'bridge-events.jsonl') } } : undefined;
@@ -176,18 +195,16 @@ export class TTSModule {
       if (this.bridge !== child) return;
       try {
         const event = JSON.parse(line);
-        if (event.kind === 'comment' && !this.onComment(event)) this.enqueue(String(event.user || 'usuario'), String(event.text || ''), event);
-        else if (['follow', 'gift', 'share', 'superfan', 'sub', 'chest', 'join', 'like'].includes(event.kind)) this.onLiveEvent(event);
-        else {
-          if (event.kind === 'status') {
-            const wasConnected = this.connected;
-            this.connected = String(event.text).startsWith('Conectado al directo');
-            if (this.connected && !wasConnected) {
-              const room = /\(sala (\d+)\)/.exec(String(event.text))?.[1] || '';
-              try { this.onStreamStart(room); }
-              catch (error) { this.log(error.message); }
-            }
-          }
+        if (event.kind === 'status') {
+          this.noteStatus(event);
+          if (this.bridge !== child) return;
+        } else if (!this.acceptEvent(event)) {
+          // La cuenta todavía no está verificada: no se lee nada del chat.
+        } else if (event.kind === 'comment' && !this.onComment(event)) {
+          this.enqueue(String(event.user || 'usuario'), String(event.text || ''), event);
+        } else if (['follow', 'gift', 'share', 'superfan', 'sub', 'chest', 'join', 'like'].includes(event.kind)) {
+          this.onLiveEvent(event);
+        } else {
           if (event.kind === 'error') this.lastError = String(event.text || 'Error del conector');
           this.log((event.text || '') + (event.detail ? ` — ${event.detail}` : ''));
         }
@@ -203,14 +220,154 @@ export class TTSModule {
           : 'El conector TikTok terminó inesperadamente: ' + (diagnostic || (code instanceof Error ? code.message : `código ${code}`));
         this.log(this.lastError);
       }
-      this.bridge = null; this.connected = false; this.changed();
+      this.bridge = null; this.connected = false; this.roomStarted = false;
+      // El aviso de verificación no debe desaparecer sin explicación: si el
+      // conector se cierra, se muestra el motivo en el propio aviso.
+      if (this.verification?.state === 'pending' && !this.disconnecting && !this.closing) {
+        this.failVerification(this.lastError || 'El conector se cerró antes de verificar la cuenta. Vuelve a intentarlo.');
+      }
+      this.changed();
     };
     child.once('close', finish); child.once('error', finish); this.changed();
+    return { verification: this.state().verification };
+  }
+  verified() { return this.verification?.state === 'verified'; }
+  beginVerification(uniqueId) {
+    const startedAt = Date.now();
+    this.verification = { state: 'pending', uniqueId, verifiedAt: '', code: verificationCode(), startedAt, deadline: startedAt + VERIFY_TTL, message: '', lastAuthor: '' };
+    this.lastError = null;
+    this.startVerifyTimer();
+  }
+  startVerifyTimer() {
+    this.clearVerifyTimer();
+    if (this.verification?.state !== 'pending') return;
+    const wait = Math.max(1000, this.verification.deadline - Date.now());
+    this.verifyTimer = setTimeout(() => {
+      this.verifyTimer = null;
+      if (this.verification?.state !== 'pending') return;
+      this.failVerification('El código de verificación caducó. Vuelve a conectar para generar otro.');
+      void this.disconnect();
+    }, wait);
+    this.verifyTimer.unref?.();
+  }
+  clearVerifyTimer() { if (this.verifyTimer) { clearTimeout(this.verifyTimer); this.verifyTimer = null; } }
+  failVerification(message) {
+    const uniqueId = this.verification?.uniqueId || '';
+    this.verification = { state: 'error', uniqueId, verifiedAt: '', code: '', startedAt: 0, deadline: 0, message };
+    this.clearVerifyTimer();
+    this.lastError = message;
+    this.log(message);
+    this.changed();
+  }
+  // El conector informa del dueño real de la sala. Sin verificación previa solo
+  // se aceptan comentarios del dueño con el código; el resto se descarta.
+  noteStatus(event) {
+    const text = String(event.text || '');
+    if (!text.startsWith('Conectado al directo')) {
+      if (text.startsWith('Desconectado')) { this.connected = false; this.roomStarted = false; }
+      return;
+    }
+    const owner = String(event.owner || '').trim().replace(/^@/, '').toLowerCase();
+    if (owner) this.owner = owner;
+    const ownerId = String(event.ownerId || '').trim();
+    if (ownerId) this.ownerId = ownerId;
+    const room = event.room != null ? String(event.room) : /\(sala (\d+)\)/.exec(text)?.[1] || '';
+    if (room) this.room = room;
+    if (this.verification?.state === 'verified') {
+      if (this.owner && !sameOwner(this.verification, this.owner)) {
+        this.lastError = 'El LIVE de @' + this.owner + ' no pertenece a la cuenta verificada @' + this.verification.uniqueId + '. Desconecta y verifica la cuenta correcta.';
+        this.log(this.lastError);
+        void this.disconnect();
+        return;
+      }
+      this.beginRoom();
+      return;
+    }
+    if (this.verification?.state === 'pending') {
+      if (!this.owner && !this.ownerId) { this.failVerification('Actualiza el conector desde Preparar para verificar que la cuenta es tuya.'); void this.disconnect(); return; }
+      if (this.owner && !sameOwner(this.verification, this.owner)) { this.failVerification('El LIVE abierto es de @' + this.owner + ', no de @' + this.verification.uniqueId + '.'); void this.disconnect(); return; }
+      return;
+    }
+    this.lastError = 'Verifica tu cuenta de TikTok antes de leer el LIVE.';
+    this.log(this.lastError);
+    void this.disconnect();
+  }
+  beginRoom() {
+    if (this.roomStarted) return;
+    this.roomStarted = true;
+    this.connected = true;
+    try { this.onStreamStart(this.room); }
+    catch (error) { this.log(error.message); }
+  }
+  acceptEvent(event) {
+    if (this.verified()) return true;
+    if (event.kind === 'comment') {
+      this.checkVerification(event);
+      // Durante la verificación se muestra quién escribió por última vez, para
+      // saber si el mensaje del host llega al conector o hay que usar la web.
+      if (this.verification?.state === 'pending') {
+        const author = String(event.uniqueId || event.user || '').trim().slice(0, 40);
+        if (author && author !== this.verification.lastAuthor) { this.verification.lastAuthor = author; this.changed(); }
+      }
+      return false;
+    }
+    if (event.kind === 'status') return true;
+    if (event.kind === 'error' || event.kind === 'diagnostic') {
+      // Se muestra en el aviso para saber qué está enviando TikTok mientras se
+      // verifica (p. ej. mensajes del anfitrión que no se pueden leer).
+      if (this.verification?.state === 'pending') {
+        const warning = String(event.text || '').trim().slice(0, 160);
+        if (warning && warning !== this.verification.warning) { this.verification.warning = warning; this.changed(); }
+      }
+      return true;
+    }
+    return false;
+  }
+  checkVerification(event) {
+    const value = this.verification;
+    if (value?.state !== 'pending' || (!this.owner && !this.ownerId)) return false;
+    if (!isVerificationComment(event, this.owner, value.code, value.startedAt, this.ownerId)) return false;
+    const verification = { uniqueId: this.owner || value.uniqueId, verifiedAt: new Date().toISOString(), method: 'chat-code' };
+    this.verification = { state: 'verified', uniqueId: verification.uniqueId, verifiedAt: verification.verifiedAt, code: '', startedAt: 0, deadline: 0, message: '' };
+    this.clearVerifyTimer();
+    this.lastError = null;
+    this.settings.save({ ...this.settings.read(), TikTokVerification: verification });
+    this.log('Cuenta @' + verification.uniqueId + ' verificada. Ya se puede leer tu chat.');
+    this.beginRoom();
+    this.changed();
+    return true;
+  }
+  async restartVerification() {
+    const username = this.settings.read().Username.trim().replace(/^@/, '').toLowerCase();
+    if (!/^[a-z0-9_.]{1,64}$/.test(username)) throw new Error('Guarda un usuario de TikTok válido');
+    if (this.bridge) await this.disconnect();
+    this.verification = null;
+    const { verification } = this.connect();
+    return { verification };
+  }
+  async cancelVerification() {
+    await this.disconnect();
+    if (this.verification?.state !== 'verified') this.verification = null;
+    this.clearVerifyTimer();
+    this.changed();
+  }
+  unverify() {
+    if (this.bridge) throw new Error('Desconecta el LIVE antes de cambiar de cuenta');
+    this.settings.save({ ...this.settings.read(), TikTokVerification: null });
+    this.verification = null;
+    this.lastError = null;
+    this.clearVerifyTimer();
+    this.changed();
   }
   async disconnect() {
     this.disconnecting = true;
+    this.clearVerifyTimer();
     try { await this.processes.stop(this.bridge); }
-    finally { this.disconnecting = false; this.connected = false; this.changed(); }
+    finally {
+      this.disconnecting = false; this.connected = false; this.roomStarted = false;
+      if (this.verification?.state === 'pending') this.verification = null;
+      this.changed();
+    }
   }
   async install() {
     if (this.desktop) return;

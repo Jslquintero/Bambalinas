@@ -15,7 +15,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  window.HTMLElement.prototype.scrollIntoView=function(){};
  const html=fs.readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');const asset=html.match(/src="([^"]+\.js)"/)[1];window.eval(fs.readFileSync(new URL('../dist'+asset,import.meta.url),'utf8'));
  await until(()=>stream);const state={token:'test-token',settings:{...defaults,Username:'usuario'},tools:{layout:{running:false,available:true},ads:{running:true,available:true}},tts:{queued:2,connected:false,connector:true,resources:{voices:[],devices:[],models:[],catalog:[]}},events:[]};
- stream.onmessage({data:JSON.stringify(state)});await until(()=>window.document.body.textContent.includes('@usuario'));
+ stream.onmessage({data:JSON.stringify(state)});await until(()=>window.document.querySelector('.stream-trigger')?.textContent.includes('TikTok'));
  const buttons=()=>Array.from(window.document.querySelectorAll('button'));const click=async text=>{const b=buttons().find(b=>b.textContent.trim()===text);assert.ok(b,'Botón '+text);b.click();await pause();};
  await click('Chat en voz alta');await until(()=>window.document.querySelector('input[type="number"]'));
  const input=window.document.querySelector('input[type="number"]');Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'1.4');input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
@@ -182,13 +182,13 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  window.document.querySelector('[aria-label="Mover icono a la derecha"]').click();await pause();assert.equal(window.document.querySelectorAll('.layout-stage .row-icon-name')[1].textContent,'Mi juego');
  await click('Eliminar icono');assert.equal(window.document.querySelectorAll('.layout-stage .row-shortcut').length,5);
  await click('+ Añadir icono');assert.equal(window.document.querySelectorAll('.layout-stage .row-shortcut').length,6);
- stream.onerror();await until(()=>window.document.body.textContent.includes('Sin conexión con Stream Buddy'));
+ stream.onerror();await until(()=>window.document.body.textContent.includes('Sin conexión con Bambalinas'));
 });
 
 test('live output has transparent window interiors in every theme, without editor placeholders', async t => {
  const dom=new JSDOM('<div id="root"></div>',{url:'http://127.0.0.1:17900/?layout-output=1#tiktok.studio',runScripts:'outside-only',pretendToBeVisual:true});t.after(()=>dom.window.close());
  const {window}=dom;let stream,latest=null,polls=0;
- window.__STREAM_BUDDY_POLL_MS__=5;
+ window.__BAMBALINAS_POLL_MS__=5;
  window.EventSource=class{constructor(){stream=this;}close(){}};
  window.ResizeObserver=class{observe(){}disconnect(){}};
  window.fetch=async(url,options={})=>String(url).startsWith('/api/output')?(polls++,{ok:true,status:200,headers:{get:()=>null},json:async()=>structuredClone(latest??{tools:{}})}):{ok:true,json:async()=>({ok:true})};
@@ -251,7 +251,7 @@ test('direct module routes survive a fresh mount and TikTok connects from the na
   window.eval(script);await until(()=>stream);
   const state={token:'test',settings:{...defaults,Username:'nuevo'},tools:{layout:{running:false,available:true,document:structuredClone(defaultLayout)},ads:{running:false,available:true}},tts:{queued:0,connected:false,connector:true,resources:{pocketSetupAvailable:true}},events:[]};
   stream.onmessage({data:JSON.stringify(state)});
-  await until(()=>window.document.querySelector('.tiktok-trigger')?.textContent.includes('@nuevo'));
+  await until(()=>window.document.querySelector('.stream-trigger')?.textContent.includes('Sin conectar'));
   assert.equal(window.location.pathname,path);
   assert.equal(window.document.querySelector('.nav-item.active').textContent,{'/layout':'Editor de escenas','/tts':'Chat en voz alta','/ads':'Cola de anuncios'}[path]);
   assert.equal(window.document.querySelector('.connection-strip'),null);
@@ -279,24 +279,18 @@ test('direct module routes survive a fresh mount and TikTok connects from the na
    assert.equal(detect(),undefined);
    assert.doesNotMatch(window.document.body.textContent,/Detectar voces y audio/);
   }
-  window.document.querySelector('.tiktok-trigger').click();await pause();
-  assert.equal(window.document.querySelectorAll('#tiktok-panel').length,1);
-  assert.doesNotMatch(window.document.querySelector('#tiktok-panel').textContent, /Conector de comentarios/);
-  window.document.querySelector('#tiktok-panel form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
-  assert.deepEqual(requests.filter(r=>r.url==='/api/settings'||r.url==='/api/connect').map(r=>r.url),['/api/settings','/api/connect']);
-  assert.equal(requests.find(r=>r.url==='/api/settings').body.Username,'nuevo');
-  if (path === '/layout') {
-   state.tts.connector = false;
-   stream.onmessage({data:JSON.stringify(state)});
-   const prepareTikTok = () => [...window.document.querySelectorAll('#tiktok-panel button')].find(button => button.textContent === 'Preparar TikTok');
-   await until(prepareTikTok);
-   prepareTikTok().click();
-   await until(() => requests.some(r => r.url === '/api/install'));
-  }
+  window.document.querySelector('.stream-trigger').click();await pause();
+  assert.equal(window.document.querySelectorAll('#stream-panel').length,1);
+  assert.doesNotMatch(window.document.querySelector('#stream-panel').textContent, /Conector de comentarios/);
+  Array.from(window.document.querySelectorAll('#stream-panel .studio-menu-row')).find(button=>button.textContent.includes('Plataformas')).click();await pause();
+  const connectTikTok=Array.from(window.document.querySelectorAll('#stream-panel button')).find(button=>button.getAttribute('aria-label')==='Conectar TikTok');
+  assert.ok(connectTikTok);
+  connectTikTok.click();await until(()=>requests.some(r=>r.url==='/api/connect'));
+  assert.deepEqual(requests.filter(r=>r.url==='/api/connect').map(r=>r.url),['/api/connect']);
   assert.equal(window.location.pathname,path);
   window.document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await pause();
-  assert.equal(window.document.querySelector('#tiktok-panel'),null);
-  assert.equal(window.document.activeElement,window.document.querySelector('.tiktok-trigger'));
+  assert.equal(window.document.querySelector('#stream-panel'),null);
+  assert.equal(window.document.activeElement,window.document.querySelector('.stream-trigger'));
   const settingsBefore=requests.filter(r=>r.url==='/api/settings').length;
   state.settings.Username='actualizado';stream.onmessage({data:JSON.stringify(state)});await pause();await pause();
   assert.equal(requests.filter(r=>r.url==='/api/settings').length,settingsBefore,'A remote username change must not trigger a save');

@@ -10,7 +10,7 @@ export function FirstRun({ state, online, copied, added, copyName = 'Notificacio
     {
       id: 'connect',
       title: 'Conecta tu TikTok',
-      description: 'Abre el panel de conexión y escribe tu usuario. No necesitas contraseña.',
+      description: 'Pulsa Conectar y escribe el código que aparece en el chat de tu propio LIVE.',
       done: connected,
       action: connecting ? 'Conectando…' : 'Conectar',
       disabled: !online || connecting,

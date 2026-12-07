@@ -1,5 +1,5 @@
 /*
- * Tema claro de Stream Buddy.
+ * Tema claro de Bambalinas.
  * Blanco, gris cálido y negro. Las salidas del directo (Spotify, likes,
  * subasta, social, notificaciones...) conservan sus propios estilos.
  */
@@ -191,32 +191,21 @@ body {
   color: #777770;
 }
 
-.app-shell .update-card {
-  background: linear-gradient(135deg, #ffffff, #f8f8f6);
-  border-color: #e7e7e3;
-  color: var(--studio-text);
+.app-shell .sidebar-bottom {
+  border-top-color: #e7e7e3;
 }
 
-.app-shell .update-card:hover {
-  background: #fafaf8;
-  border-color: #cfcfc9;
-}
-
-.app-shell .update-card strong {
-  color: var(--studio-text);
-}
-
-.app-shell .update-card p {
+.app-shell .sidebar-version {
   color: var(--studio-subtle);
 }
 
-.app-shell .update-card-icon {
-  background: var(--studio-text);
-  color: #ffffff;
+.app-shell .sidebar-social-link {
+  color: #85857f;
 }
 
-.app-shell .sidebar-foot {
-  color: var(--studio-subtle);
+.app-shell .sidebar-social-link:hover {
+  background: #f1f1ee;
+  color: var(--studio-text);
 }
 
 .app-shell .topbar {
@@ -233,6 +222,19 @@ body {
 
 .app-shell .breadcrumb {
   color: var(--studio-subtle);
+}
+
+.app-shell .breadcrumb-crumb {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .app-shell .breadcrumb-crumb {
+    display: none;
+  }
 }
 
 .app-shell .breadcrumb strong {
@@ -292,7 +294,7 @@ body {
   box-shadow: 0 20px 60px #17171626;
 }
 
-.app-shell .tiktok-panel,
+.app-shell .stream-panel,
 .app-shell .network-panel {
   background: #ffffff;
   border-color: var(--studio-border);

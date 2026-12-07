@@ -1,19 +1,25 @@
 import { googleFontId } from '../../shared/google-fonts.js';
+import { appLinks } from '../../shared/app-info.js';
 import { validateTextEffect } from '../../shared/text-effects.js';
 
 export const socialOutputPath = '/?social-output=1#tiktok.studio';
 
-export const streamBuddyChannelId = 'stream-buddy';
-export const streamBuddyUrl = 'https://discord.gg/bt6MUpyXdQ';
+export const bambalinasChannelId = 'bambalinas';
+export const bambalinasUrl = appLinks.discord;
+
+// Identificadores de la versión anterior de la aplicación. Se convierten al
+// cargar configuraciones guardadas para conservar el banner fijo y su estado.
+const legacyChannelId = 'stream-buddy';
+const legacyPlatform = 'streambuddy';
 
 // Banner de apoyo al proyecto: siempre presente y no editable, solo se puede desactivar.
-export function streamBuddyChannel(enabled = true) {
+export function bambalinasChannel(enabled = true) {
   return {
-    id: streamBuddyChannelId,
-    platform: 'streambuddy',
-    label: 'Stream Buddy',
+    id: bambalinasChannelId,
+    platform: 'bambalinas',
+    label: 'Bambalinas',
     handle: 'Discord oficial',
-    url: streamBuddyUrl,
+    url: bambalinasUrl,
     color: '#171716',
     enabled: enabled !== false,
     image: '',
@@ -60,7 +66,7 @@ export const socialPlatforms = [
   { id: 'telegram', name: 'Telegram', color: '#2aabee', placeholder: '@tucanal' },
   { id: 'threads', name: 'Threads', color: '#e7e9ea', placeholder: '@tuusuario' },
   { id: 'website', name: 'Sitio web', color: '#b9f678', placeholder: 'tupagina.com' },
-  { id: 'streambuddy', name: 'Stream Buddy', color: '#171716', placeholder: 'discord.gg/bt6MUpyXdQ' },
+  { id: 'bambalinas', name: 'Bambalinas', color: '#171716', placeholder: 'discord.gg/bt6MUpyXdQ' },
   { id: 'custom', name: 'Personalizada', color: '#a78bfa', placeholder: '@tuusuario' },
   { id: 'qr', name: 'QR', color: '#64748b', placeholder: 'https://tupagina.com' },
   { id: 'linkedin', name: 'LinkedIn', color: '#0a66c2', placeholder: '/tuperfil' },
@@ -227,7 +233,7 @@ export const defaultSocial = {
   enabled: true,
   heading: 'SÍGUEME EN',
   channels: [
-    streamBuddyChannel(),
+    bambalinasChannel(),
     { id: 'instagram', platform: 'instagram', label: 'Instagram', handle: '@tuusuario', url: '', color: '#e1306c', enabled: true, image: '' },
     { id: 'tiktok', platform: 'tiktok', label: 'TikTok', handle: '@tuusuario', url: '', color: '#25f4ee', enabled: true, image: '' },
     { id: 'youtube', platform: 'youtube', label: 'YouTube', handle: '@tucanal', url: '', color: '#ff0033', enabled: true, image: '' },
@@ -313,10 +319,20 @@ export function migrateSocial(input) {
   }
   if (next.cssEnabled === undefined) next.cssEnabled = true;
   if (Array.isArray(next.channels)) {
-    const previous = next.channels.find(channel => channel && typeof channel === 'object' && channel.id === streamBuddyChannelId);
-    const rest = next.channels.filter(channel => !(channel && typeof channel === 'object' && channel.id === streamBuddyChannelId));
+    next.channels = next.channels.map(channel => {
+      if (!channel || typeof channel !== 'object' || Array.isArray(channel)) return channel;
+      const migrated = { ...channel };
+      if (migrated.id === legacyChannelId) migrated.id = bambalinasChannelId;
+      if (migrated.platform === legacyPlatform) {
+        migrated.platform = 'bambalinas';
+        if (migrated.label === 'Stream Buddy') migrated.label = 'Bambalinas';
+      }
+      return migrated;
+    });
+    const previous = next.channels.find(channel => channel && typeof channel === 'object' && channel.id === bambalinasChannelId);
+    const rest = next.channels.filter(channel => !(channel && typeof channel === 'object' && channel.id === bambalinasChannelId));
     // El banner de apoyo siempre existe y va primero; solo se conserva su estado de activación.
-    if (rest.length < 20) next.channels = [streamBuddyChannel(previous?.enabled !== false), ...rest];
+    if (rest.length < 20) next.channels = [bambalinasChannel(previous?.enabled !== false), ...rest];
   }
   return next;
 }
@@ -452,7 +468,7 @@ export function validateSocial(input) {
     ids.add(channel.id);
     const platform = socialPlatform(channel.platform);
     if (platform.id !== channel.platform) throw new Error('Red social inválida');
-    const validateUrl = platform.id === 'website' || platform.id === 'streambuddy' ? validateSocialWebsiteUrl : platform.id === 'qr' ? validateSocialQrUrl : safeUrl;
+    const validateUrl = platform.id === 'website' || platform.id === 'bambalinas' ? validateSocialWebsiteUrl : platform.id === 'qr' ? validateSocialQrUrl : safeUrl;
     const label = channel.label ?? '';
     if (typeof label !== 'string' || label.trim().length > 50 || /[\r\n]/.test(label)) throw new Error('El nombre de la red debe tener hasta 50 caracteres');
     const handle = channel.handle === undefined || channel.handle === null ? '' : channel.handle;

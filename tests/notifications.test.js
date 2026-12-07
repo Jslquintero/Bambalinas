@@ -13,49 +13,70 @@ function fixture(t) {
   return { module, context };
 }
 
-test('Super Fan migrates existing settings, persists customization and respects its toggle', t => {
+test('Super Fan migrates to the shared subscription alert with per-platform text', t => {
   const { module, context } = fixture(t);
   const legacy = structuredClone(defaultNotifications);
-  delete legacy.events.superfan;
+  legacy.schemaVersion = 2;
+  legacy.events.superfan = { ...structuredClone(defaultNotifications.events.sub), enabled: true, title: 'Mi Super Fan', message: '{usuario} es Super Fan' };
+  legacy.events.superfan.audio = '/notification-assets/' + 'd'.repeat(64) + '.wav';
+  legacy.events.superfan.audioName = 'mi-super-fan.wav';
+  legacy.events.superfan.audioDuration = 2;
+  delete legacy.events.sub;
   delete legacy.textShadow;
   legacy.events.follow.title = 'Mi saludo';
   fs.writeFileSync(path.join(context.dataDir, 'notifications.json'), JSON.stringify(legacy));
   const reopened = createNotificationsModule(context); t.after(() => reopened.close());
   const config = reopened.state().config;
+  assert.equal(config.schemaVersion, 3);
   assert.equal(config.events.follow.title, 'Mi saludo');
-  assert.equal(config.events.superfan.enabled, true);
+  assert.equal(config.events.sub.enabled, true);
+  assert.equal(config.events.sub.copy.tiktok.title, 'Mi Super Fan');
+  assert.equal(config.events.sub.copy.tiktok.message, '{usuario} es Super Fan');
+  assert.equal(config.events.sub.audio, '/notification-assets/' + 'd'.repeat(64) + '.wav');
+  assert.equal(config.events.sub.audioName, 'mi-super-fan.wav');
   assert.equal(config.textShadow, false);
-  config.events.superfan.message = '{usuario} es Super Fan';
-  config.events.superfan.appearance = {...notificationDesign(config), animation:'bounce', borderOpacity:0, textShadow:true};
+  config.events.sub.copy.tiktok.message = '{usuario} es Super Fan';
+  config.events.sub.appearance = {...notificationDesign(config), animation:'bounce', borderOpacity:0, textShadow:true};
   reopened.save(config);
   const saved = createNotificationsModule(context); t.after(() => saved.close());
-  assert.equal(saved.enqueue('superfan', {user:'Ana'}), true);
+  assert.equal(saved.enqueue('sub', {user:'Ana', platform:'tiktok'}), true);
   assert.equal(saved.state().current.message, 'Ana es Super Fan');
+  assert.equal(saved.state().current.platform, 'tiktok');
   assert.equal(saved.state().current.style.borderOpacity, 0);
   assert.equal(saved.state().current.style.textShadow, true);
   assert.equal(saved.state().config.textShadow, false);
-  saved.clear(); config.events.superfan.enabled = false; saved.save(config);
-  assert.equal(saved.enqueue('superfan', {user:'Ana'}), false);
+  saved.clear();
+  assert.equal(saved.enqueue('sub', {user:'Ana', platform:'twitch'}), true);
+  assert.equal(saved.state().current.message, 'Ana se suscribió al canal.');
+  saved.clear(); config.events.sub.enabled = false; saved.save(config);
+  assert.equal(saved.enqueue('sub', {user:'Ana', platform:'twitch'}), false);
 });
-test('entry, subscription and chest alerts exist but stay off until enabled', t => {
+test('entry and chest alerts stay off, shared alerts respect their platforms and bits threshold', t => {
   const { module } = fixture(t);
   const config = structuredClone(defaultNotifications);
-  for (const type of ['join', 'sub', 'chest']) {
+  for (const type of ['join', 'chest']) {
     assert.equal(config.events[type].enabled, false);
     assert.equal(module.enqueue(type, { user: 'Ana' }), false);
   }
-  for (const type of ['join', 'sub', 'chest']) config.events[type].enabled = true;
+  assert.equal(module.enqueue('share', { user: 'Ana', platform: 'twitch' }), false);
+  assert.equal(module.enqueue('follow', { user: 'Ana', platform: 'twitch' }), true);
+  module.skip();
+  for (const type of ['join', 'chest']) config.events[type].enabled = true;
   module.save(config);
-  for (const type of ['join', 'sub', 'chest']) {
+  for (const type of ['join', 'chest']) {
     assert.equal(module.enqueue(type, { user: 'Ana' }), true);
     assert.equal(module.state().current.type, type);
     assert.match(module.state().current.message, /Ana/);
     module.skip();
   }
+  config.events.gift.minBits = 100; module.save(config);
+  assert.equal(module.enqueue('gift', { user: 'Ana', count: 50, bits: 50, platform: 'twitch' }), false);
+  assert.equal(module.enqueue('gift', { user: 'Ana', count: 150, bits: 150, platform: 'twitch' }), true);
+  assert.match(module.state().current.message, /150 bits/);
 });
 test('bundled alert sounds are defaults, seeded as local assets and migrate into older settings', t => {
   const { module, context } = fixture(t);
-  for (const type of ['follow', 'gift', 'share', 'superfan']) {
+  for (const type of ['follow', 'gift', 'share', 'sub']) {
     const event = module.state().config.events[type];
     assert.equal(event.audio, defaultAlertAudio[type].audio);
     assert.equal(event.audioName, defaultAlertAudio[type].audioName);
@@ -66,7 +87,7 @@ test('bundled alert sounds are defaults, seeded as local assets and migrate into
   Object.assign(legacy.events.follow, { audio:'', audioName:'', audioDuration:0 });
   fs.writeFileSync(path.join(context.dataDir, 'notifications.json'), JSON.stringify(legacy));
   const migrated = createNotificationsModule(context); t.after(() => migrated.close());
-  assert.equal(migrated.state().config.schemaVersion, 2);
+  assert.equal(migrated.state().config.schemaVersion, 3);
   assert.equal(migrated.state().config.events.follow.audio, defaultAlertAudio.follow.audio);
   assert.equal(migrated.state().config.events.follow.audioDuration, defaultAlertAudio.follow.audioDuration);
   const cleared = structuredClone(defaultNotifications);

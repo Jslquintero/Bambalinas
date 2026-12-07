@@ -28,6 +28,9 @@ test('auction validates design fields, duration and custom CSS',()=>{
   assert.throws(()=>validateAuction({...custom,previewInOutput:'true'}));
   assert.throws(()=>validateAuction({...custom,accent:'gold'}));
   assert.equal(validateAuction({...custom,previewInOutput:true}).previewInOutput,true);
+  assert.throws(()=>validateAuction({...custom,bitsValue:0}));
+  assert.throws(()=>validateAuction({...custom,bitsValue:101}));
+  assert.equal(validateAuction({...custom,bitsValue:2.345}).bitsValue,2.35);
 });
 
 test('auction accepts bids only while live, deduplicates gifts and restores the round after restart',t=>{
@@ -90,4 +93,38 @@ test('auction closes itself when the countdown ends and rejects late bids',t=>{
   assert.throws(()=>reopened.end(),/ya está cerrada/);
   reopened.begin();
   assert.equal(reopened.state().status,'live');assert.equal(reopened.state().round,2);
+});
+
+test('auction accepts Twitch bits and combines both platforms with the bits conversion',t=>{
+  const data=scratch();let active=['twitch'];
+  const module=createAuctionModule({dataDir:data.dir,changed(){},log(){},platforms:()=>active});
+  t.after(()=>{module.close();data.remove();});
+  module.begin();
+  assert.equal(module.receive({platform:'twitch',userId:'t1',user:'Ana',bits:250,count:250,gift:'Bits',messageId:'tw-1'},'canal'),true);
+  assert.equal(module.receive({platform:'twitch',userId:'t1',user:'Ana',bits:250,count:250,gift:'Bits',messageId:'tw-1'},'canal'),false,'Repeated cheers are ignored');
+  let state=module.state();
+  assert.equal(state.source,'twitch');
+  assert.equal(state.channelLabel,'@canal');
+  assert.equal(state.leader.id,'t1');assert.equal(state.leader.bits,250);assert.equal(state.leader.diamonds,0);
+  assert.equal(state.leader.score,500,'Defaults to 1 bit = 2 diamonds');
+  assert.equal(state.total,500);assert.equal(state.totalBits,250);assert.equal(state.totalDiamonds,0);
+  assert.equal(state.ranking[0].lastGift,'Bits');
+  module.end();
+  assert.equal(module.state().winner.name,'Ana');
+  assert.equal(module.state().winner.bits,250);
+  module.next();
+  active=['tiktok','twitch'];
+  module.receive({platform:'twitch',userId:'t1',user:'Ana',bits:100,messageId:'tw-2'},'canal');
+  module.receive({platform:'tiktok',userId:'2',user:'Luis',count:1,diamonds:900,messageId:'tt-1'},'canal');
+  state=module.state();
+  assert.equal(state.source,'both');
+  assert.deepEqual(state.ranking.map(user=>[user.platform,user.id,user.score]),[['tiktok','2',900],['twitch','t1',200]]);
+  assert.equal(state.total,1100);assert.equal(state.totalBits,100);assert.equal(state.totalDiamonds,900);
+  module.save({...state.config,bitsValue:10});
+  assert.deepEqual(module.state().ranking.map(user=>user.id),['t1','2'],'Changing the bits value reorders the combined ranking');
+  module.close();
+  const reopened=createAuctionModule({dataDir:data.dir,changed(){},log(){},platforms:()=>active});
+  t.after(()=>reopened.close());
+  assert.equal(reopened.state().totalBits,100);assert.equal(reopened.state().totalDiamonds,900);
+  assert.equal(reopened.state().ranking[0].bits,100);
 });

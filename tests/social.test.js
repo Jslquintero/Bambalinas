@@ -3,8 +3,24 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createSocialModule } from '../modules/social/index.js';
-import { defaultSocial, migrateSocial, resolveSocialDesign, resolveSocialLayout, streamBuddyChannel, streamBuddyChannelId, validateSocial, socialOutputPath } from '../modules/social/config.js';
+import { defaultSocial, migrateSocial, resolveSocialDesign, resolveSocialLayout, bambalinasChannel, bambalinasChannelId, validateSocial, socialOutputPath } from '../modules/social/config.js';
 import { socialCardCss, socialCustomCss } from '../modules/social/css.js';
+
+test('social migrates the previous support banner identifiers', () => {
+  const legacy = {
+    ...defaultSocial,
+    channels: [
+      { ...bambalinasChannel(), id: 'stream-buddy', platform: 'streambuddy', label: 'Stream Buddy' },
+      { id: 'instagram', platform: 'instagram', label: 'Instagram', handle: '@tuusuario', url: '', color: '#e1306c', enabled: true, image: '' },
+    ],
+  };
+  const migrated = migrateSocial(legacy);
+  assert.equal(migrated.channels[0].id, bambalinasChannelId);
+  assert.equal(migrated.channels[0].platform, 'bambalinas');
+  assert.equal(migrated.channels[0].label, 'Bambalinas');
+  assert.equal(migrated.channels.filter(channel => channel.id === bambalinasChannelId).length, 1);
+  assert.equal(migrated.channels[1].id, 'instagram');
+});
 
 test('social validates channel rotations, platforms and safe links', () => {
   assert.deepEqual(validateSocial(defaultSocial), defaultSocial);
@@ -69,15 +85,15 @@ test('social auto-hide defaults for old configs and validates its ranges', () =>
   assert.equal(validateSocial({ ...migrated, autoHide: true, visibleSeconds: 300, hiddenSeconds: 1 }).hiddenSeconds, 1);
 });
 
-test('social keeps the Stream Buddy support banner first and only preserves its enabled state', () => {
+test('social keeps the Bambalinas support banner first and only preserves its enabled state', () => {
   const legacy = {
     ...defaultSocial,
-    channels: defaultSocial.channels.filter(channel => channel.id !== streamBuddyChannelId),
+    channels: defaultSocial.channels.filter(channel => channel.id !== bambalinasChannelId),
   };
   const migrated = migrateSocial(legacy);
-  assert.equal(migrated.channels[0].id, streamBuddyChannelId);
+  assert.equal(migrated.channels[0].id, bambalinasChannelId);
   assert.equal(migrated.channels[0].enabled, true);
-  assert.equal(migrated.channels[0].label, 'Stream Buddy');
+  assert.equal(migrated.channels[0].label, 'Bambalinas');
   assert.equal(migrated.channels[0].handle, 'Discord oficial');
   assert.equal(migrated.channels[0].url, 'https://discord.gg/bt6MUpyXdQ');
   assert.equal(migrated.channels[0].design.heading, 'APOYA EL PROYECTO');
@@ -86,14 +102,14 @@ test('social keeps the Stream Buddy support banner first and only preserves its 
   const disabled = {
     ...legacy,
     channels: [
-      { ...streamBuddyChannel(false), label: 'Cambiado', design: { heading: 'OTRO TEXTO' } },
+      { ...bambalinasChannel(false), label: 'Cambiado', design: { heading: 'OTRO TEXTO' } },
       ...legacy.channels,
     ],
   };
   const restored = migrateSocial(disabled);
-  assert.equal(restored.channels[0].id, streamBuddyChannelId);
+  assert.equal(restored.channels[0].id, bambalinasChannelId);
   assert.equal(restored.channels[0].enabled, false);
-  assert.equal(restored.channels[0].label, 'Stream Buddy');
+  assert.equal(restored.channels[0].label, 'Bambalinas');
   assert.equal(restored.channels[0].design.heading, 'APOYA EL PROYECTO');
 });
 

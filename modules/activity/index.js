@@ -25,7 +25,8 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
   let error = '';
   let events = [];
   let counters = emptyCounters();
-  let lastRoom = '';
+  const sessionCounters = { tiktok: emptyCounters(), twitch: emptyCounters() };
+  const lastStreams = { tiktok: '', twitch: '' };
   let updatedAt = 0;
   let viewers = 0;
   let peakViewers = 0;
@@ -34,6 +35,14 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
   const seen = new Set();
   const joins = new Map();
   const subs = new Map();
+
+  function totalCounters() {
+    const result = emptyCounters();
+    for (const platformCounters of Object.values(sessionCounters)) {
+      for (const id of activityTypeIds) result[id] += platformCounters[id] || 0;
+    }
+    return result;
+  }
 
   function read(target) {
     const data = JSON.parse(fs.readFileSync(target, 'utf8').replace(/^\uFEFF/, ''));
@@ -100,7 +109,8 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
         for (const [id, time] of subs) if (now - time > 120000) subs.delete(id);
       }
     }
-    counters[clean.type] = (counters[clean.type] || 0) + 1;
+    sessionCounters[clean.platform][clean.type] = (sessionCounters[clean.platform][clean.type] || 0) + 1;
+    counters = totalCounters();
     events.push({ id: randomUUID(), ...clean });
     if (events.length > maxStoredEvents) events.splice(0, events.length - maxStoredEvents);
     updatedAt = Date.now();
@@ -110,6 +120,8 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
 
   function resetState(message) {
     events = [];
+    sessionCounters.tiktok = emptyCounters();
+    sessionCounters.twitch = emptyCounters();
     counters = emptyCounters();
     updatedAt = 0;
     viewers = 0;
@@ -123,7 +135,7 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
 
   function visibleEvents() {
     return events
-      .filter(event => config.types[event.type])
+      .filter(event => config.platformTypes?.[event.platform === 'twitch' ? 'twitch' : 'tiktok']?.[event.type])
       .filter(event => !(config.hideCommands && event.type === 'comment' && event.text.startsWith('!')))
       .slice(-config.maxEvents);
   }
@@ -203,11 +215,31 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
       if (added) updatedAt = Date.now();
       return added;
     },
-    beginStream(room) {
-      const next = typeof room === 'string' && /^\d{1,32}$/.test(room) ? room : '';
-      if (!next || next === lastRoom) return false;
-      lastRoom = next;
-      resetState('Actividad del directo reiniciada: nuevo directo detectado.');
+    beginStream(room, platform = 'tiktok') {
+      const key = platform === 'twitch' ? 'twitch' : 'tiktok';
+      const raw = typeof room === 'string' ? room : '';
+      const next = key === 'twitch'
+        ? (/^[a-z0-9_-]{1,64}$/i.test(raw) ? raw : '')
+        : (/^\d{1,32}$/.test(raw) ? raw : '');
+      if (!next || next === lastStreams[key]) return false;
+      lastStreams[key] = next;
+      events = events.filter(event => event.platform !== key);
+      sessionCounters[key] = emptyCounters();
+      counters = totalCounters();
+      updatedAt = events.length ? Date.now() : 0;
+      // TikTok reinicia la sala completa; Twitch solo retira su propia actividad
+      // para no borrar la lista si ambas plataformas emiten a la vez.
+      if (key === 'tiktok') {
+        viewers = 0;
+        peakViewers = 0;
+        viewersAt = 0;
+        seen.clear();
+        joins.clear();
+        subs.clear();
+      }
+      log?.(key === 'twitch'
+        ? 'Actividad del directo reiniciada: nuevo directo de Twitch detectado.'
+        : 'Actividad del directo reiniciada: nuevo directo detectado.');
       touch();
       return true;
     },

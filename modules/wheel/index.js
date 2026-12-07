@@ -161,6 +161,14 @@ export function createWheelModule({ dataDir, changed, log, charge = null, deny =
     const keyword = (event.text.trim().split(/\s+/)[0] || '').toLowerCase();
     return Boolean(keyword) && keyword === config.command.toLowerCase();
   }
+  function matchesRedemption(event) {
+    if (!config.twitch.enabled || !event || event.kind !== 'redeem') return false;
+    const wanted = config.twitch.reward.trim().toLowerCase();
+    if (!wanted) return false;
+    const id = typeof event.rewardId === 'string' ? event.rewardId.trim().toLowerCase() : '';
+    const title = typeof event.rewardTitle === 'string' ? event.rewardTitle.trim().toLowerCase() : '';
+    return wanted === id || wanted === title;
+  }
   function reject(event, message) {
     try { deny?.(event, message); } catch (e) { log('No se pudo avisar del rechazo de la rueda: ' + e.message); }
   }
@@ -191,6 +199,7 @@ export function createWheelModule({ dataDir, changed, log, charge = null, deny =
     health: async () => { if (advance()) schedule(); },
     start: async () => changed(),
     matchesCommand,
+    matchesRedemption,
     receive(event, owner) {
       if (!matchesCommand(event)) return false;
       const messageId = String(event.messageId || '');
@@ -217,6 +226,35 @@ export function createWheelModule({ dataDir, changed, log, charge = null, deny =
       }
       startSpin({ user: event.user, avatar: event.avatar });
       return true;
+    },
+    receiveTwitch(event, owner) {
+      if (!matchesRedemption(event)) return false;
+      const redemptionId = String(event.redemptionId || '').slice(0, 128);
+      const key = redemptionId ? 'redeem:' + redemptionId : '';
+      if (key && seen.has(key)) return 'duplicate';
+      const nextChannel = String(owner || '').replace(/^@/, '').toLowerCase().slice(0, 80);
+      if (nextChannel && channel !== nextChannel) channel = nextChannel;
+      if (!config.enabled) {
+        remember(key);
+        reject(event, 'La rueda está oculta. Tu canje se ha reembolsado.');
+        schedule();
+        return 'canceled';
+      }
+      if (phase === 'spinning') {
+        remember(key);
+        reject(event, 'La rueda ya está girando. Tu canje se ha reembolsado.');
+        schedule();
+        return 'canceled';
+      }
+      if (config.items.length < 2) {
+        remember(key);
+        reject(event, 'La rueda no tiene desafíos configurados. Tu canje se ha reembolsado.');
+        schedule();
+        return 'canceled';
+      }
+      remember(key);
+      startSpin({ user: event.user, avatar: event.avatar });
+      return 'fulfilled';
     },
     spinManual(body = {}) {
       const viewer = typeof body.user === 'string' && body.user.trim() ? body.user.trim() : 'Streamer';

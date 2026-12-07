@@ -26,12 +26,13 @@ export function createSpotifyLocalReader({ execute = execFile, platform = proces
 }
 
 // Matches the Windows AppUserModelId from src-tauri/tauri.conf.json and any of
-// its variants (`com.jslquintero.streambuddy`, `StreamBuddy.exe`, `…-siw`).
-const ownAppId = /streambuddy/i;
+// its variants (`com.jslquintero.bambalinas`, `Bambalinas.exe`, `…-siw`), plus
+// the identifiers from the previous Stream Buddy installation.
+const ownAppId = /(?:streambuddy|bambalinas)/i;
 export function localPlayback(value, now) {
   if (!value || typeof value.title !== 'string' || !value.title.trim()) return null;
   const title = value.title.trim();
-  if (ownAppId.test(String(value.appId || '')) || (value.source === 'windows' && /Stream\s*Buddy/i.test(title))) return null;
+  if (ownAppId.test(String(value.appId || '')) || (value.source === 'windows' && /(?:Stream\s*Buddy|Bambalinas)/i.test(title))) return null;
   const duration = Number.isFinite(value.duration) ? Math.max(0, value.duration) : 0;
   return {
     ...(['aimp', 'windows'].includes(value.source) ? { source: value.source } : {}),

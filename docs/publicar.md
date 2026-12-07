@@ -1,10 +1,10 @@
-# Compilar y publicar Stream Buddy para Windows
+# Compilar y publicar Bambalinas para Windows
 
 En Windows x64, instala Node.js 22.12 o posterior, Python 3.13 y los requisitos de Tauri con Rust y MSVC. La compilación descarga las dependencias, WebView2 y el modelo de voz. Usa `STUDIO_BUILD_PYTHON` si necesitas indicar la ruta de Python. [Requisitos de Tauri](https://v2.tauri.app/start/prerequisites/)
 
 ## Compilación local
 
-Abre una terminal en la carpeta de Stream Buddy y ejecuta:
+Abre una terminal en la carpeta del proyecto y ejecuta:
 
 ```powershell
 npm ci

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { defaultNotifications, validateNotifications, migrateNotifications, notificationText, eventNames, notificationOutputPath, notificationDesign } from './config.js';
+import { defaultNotifications, validateNotifications, migrateNotifications, notificationText, notificationCopy, eventNames, notificationOutputPath, notificationDesign } from './config.js';
 import { notificationAssets } from './assets.js';
 import { notificationFonts } from './fonts.js';
 
@@ -43,9 +43,13 @@ export function createNotificationsModule({ dataDir, changed, log }) {
       if (!Object.hasOwn(eventNames, type)) throw new Error('Tipo de notificación inválido');
       const style = draft ? validateNotifications(draft) : config;
       if (closed || !style.enabled || !style.events[type].enabled) return false;
+      const platform = data.platform === 'twitch' ? 'twitch' : 'tiktok';
+      const event = style.events[type];
+      if (!event.sources.includes(platform)) return false;
+      if (type === 'gift' && platform === 'twitch' && Math.max(0, Number(data.bits ?? data.count ?? 0)) < (event.minBits || 0)) return false;
       if (queue.length >= 30) return false;
-      const template = style.events[type];
-      queue.push({ id: randomUUID(), type, image: template.image || '', video:template.video||'', videoStart:template.videoStart??0, videoEnd:template.videoEnd??6, videoMuted:template.videoMuted??true, audio: template.audio || '', audioStart:template.audioStart??0, audioEnd:template.audioEnd??0, audioDuration:template.audioDuration??0, volume: template.volume ?? 80, title: notificationText(template.title, data), message: notificationText(template.message, data), style: structuredClone(notificationDesign(style,type)) });
+      const template = notificationCopy(event, platform);
+      queue.push({ id: randomUUID(), type, platform, image: event.image || '', video:event.video||'', videoStart:event.videoStart??0, videoEnd:event.videoEnd??6, videoMuted:event.videoMuted??true, audio: event.audio || '', audioStart:event.audioStart??0, audioEnd:event.audioEnd??0, audioDuration:event.audioDuration??0, volume: event.volume ?? 80, title: notificationText(template.title, data), message: notificationText(template.message, data), style: structuredClone(notificationDesign(style,type)) });
       if (!current) next(); else changed();
       return true;
     },

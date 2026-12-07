@@ -295,30 +295,30 @@
   background: var(--studio-sidebar, #fbfbf9);
   color: var(--studio-text, #171716);
 }
-.social-card.social-platform-streambuddy .social-copy { gap: 0.2em; }
-.social-card.social-platform-streambuddy .social-heading {
+.social-card.social-platform-bambalinas .social-copy { gap: 0.2em; }
+.social-card.social-platform-bambalinas .social-heading {
   color: #171716;
   font-size: 1em;
   font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1.15;
 }
-.social-card.social-platform-streambuddy .social-label { font-size: 1.42em; }
-.social-card.social-platform-streambuddy .social-handle { font-size: 0.84em; }
-.social-card.social-platform-streambuddy .social-glow { display: none; }
-.social-card.social-platform-streambuddy .social-progress { background: #17171614; }
-.social-icon > .social-buddy-icon { width: 74%; height: 74%; }
-.social-buddy-icon .social-buddy-bar {
+.social-card.social-platform-bambalinas .social-label { font-size: 1.42em; }
+.social-card.social-platform-bambalinas .social-handle { font-size: 0.84em; }
+.social-card.social-platform-bambalinas .social-glow { display: none; }
+.social-card.social-platform-bambalinas .social-progress { background: #17171614; }
+.social-icon > .social-bambalinas-icon { width: 74%; height: 74%; }
+.social-bambalinas-icon .social-bambalinas-bar {
   transform-box: fill-box;
   transform-origin: center;
-  animation: social-buddy-bars 1.15s ease-in-out infinite;
+  animation: social-bambalinas-bars 1.15s ease-in-out infinite;
 }
-.social-buddy-icon .social-buddy-bar:nth-child(2) { animation-delay: -0.95s; }
-.social-buddy-icon .social-buddy-bar:nth-child(3) { animation-delay: -0.78s; }
-.social-buddy-icon .social-buddy-bar:nth-child(4) { animation-delay: -0.6s; }
-.social-buddy-icon .social-buddy-bar:nth-child(5) { animation-delay: -0.42s; }
-.social-buddy-icon .social-buddy-bar:nth-child(6) { animation-delay: -0.24s; }
-@keyframes social-buddy-bars {
+.social-bambalinas-icon .social-bambalinas-bar:nth-child(2) { animation-delay: -0.95s; }
+.social-bambalinas-icon .social-bambalinas-bar:nth-child(3) { animation-delay: -0.78s; }
+.social-bambalinas-icon .social-bambalinas-bar:nth-child(4) { animation-delay: -0.6s; }
+.social-bambalinas-icon .social-bambalinas-bar:nth-child(5) { animation-delay: -0.42s; }
+.social-bambalinas-icon .social-bambalinas-bar:nth-child(6) { animation-delay: -0.24s; }
+@keyframes social-bambalinas-bars {
   0%, 100% { transform: scaleY(0.45); }
   50% { transform: scaleY(1); }
 }
@@ -930,7 +930,7 @@ html.social-output #root {
 @media (prefers-reduced-motion: reduce) {
   .social-card,
   .social-copy { animation: none !important; }
-  .social-buddy-icon .social-buddy-bar { animation: none; }
+  .social-bambalinas-icon .social-bambalinas-bar { animation: none; }
   .social-card.social-leaving { opacity: 0 !important; }
   .social-card.social-border-rgb::before,
   .social-card.social-border-glow::before { animation: none; }

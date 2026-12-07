@@ -21,7 +21,7 @@ async function mount(t, route) {
   let stream, latest = null, offline = false, polls = 0;
   const requests = [];
   window.structuredClone = structuredClone;
-  window.__STREAM_BUDDY_POLL_MS__ = 5;
+  window.__BAMBALINAS_POLL_MS__ = 5;
   window.EventSource = class { constructor() { stream = this; } close() {} };
   window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   window.fetch = async (url, options = {}) => {

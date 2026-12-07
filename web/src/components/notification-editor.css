@@ -156,7 +156,6 @@
 .notification-types .button[data-type="follow"] svg { color: #a23a3a; }
 .notification-types .button[data-type="gift"] svg { color: #8a6425; }
 .notification-types .button[data-type="share"] svg { color: #2f5d8a; }
-.notification-types .button[data-type="superfan"] svg { color: #5b4a8a; }
 .notification-types .button[data-type="join"] svg { color: #3f6a5a; }
 .notification-types .button[data-type="sub"] svg { color: #2f6d4f; }
 .notification-types .button[data-type="chest"] svg { color: #8a5a25; }
@@ -197,7 +196,7 @@
 .notification-alert-icon[data-type="follow"] { color: #a23a3a; }
 .notification-alert-icon[data-type="gift"] { color: #8a6425; }
 .notification-alert-icon[data-type="share"] { color: #2f5d8a; }
-.notification-alert-icon[data-type="superfan"] { color: #5b4a8a; }
+.notification-alert-icon[data-type="sub"] { color: #5b4a8a; }
 
 .notification-alert-heading .toggle-row { margin: 0; padding: 0; }
 
@@ -954,7 +953,7 @@
 .notification-preview-chip[data-type="follow"] { color: #8f3535; background: #fdf3f3; border-color: #f1dcdc; }
 .notification-preview-chip[data-type="gift"] { color: #7c5a20; background: #fbf5e8; border-color: #ecdcc6; }
 .notification-preview-chip[data-type="share"] { color: #2f5d8a; background: #eef3f9; border-color: #d8e3ef; }
-.notification-preview-chip[data-type="superfan"] { color: #554584; background: #f2effa; border-color: #e0d9f0; }
+.notification-preview-chip[data-type="sub"] { color: #554584; background: #f2effa; border-color: #e0d9f0; }
 .notification-preview-chip.is-paused { color: #7c5a20; background: #fbf5e8; border-color: #ecdcc6; }
 
 .notifications-monitor .notification-stage {
@@ -1050,4 +1049,52 @@
 @container (max-width: 380px) {
   .notification-section-heading { align-items: flex-start; flex-direction: column; gap: 2px; }
   .notification-section-heading .help { text-align: left; }
+}
+
+/* Plataformas por alerta */
+.notification-type-platforms {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: auto;
+  color: var(--n-muted);
+  opacity: .8;
+}
+.notification-types .button[aria-pressed="true"] .notification-type-platforms { opacity: 1; }
+.notification-types .button .notification-type-platforms svg { color: var(--n-muted); }
+
+.notification-sources-section .notification-form-heading { margin-bottom: 8px; }
+.notification-source-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.notification-platform-switch {
+  display: inline-flex;
+  gap: 4px;
+  margin: 4px 0 10px;
+  padding: 3px;
+  border: 1px solid var(--n-border);
+  border-radius: 9px;
+  background: var(--n-surface-2);
+}
+.notification-platform-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--n-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notification-platform-option:hover { color: var(--n-text); }
+.notification-platform-option[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--n-text);
+  box-shadow: 0 1px 2px #1717161f;
 }

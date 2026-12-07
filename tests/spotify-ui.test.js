@@ -51,10 +51,10 @@ test('Spotify Web API mode explains what it does and opens the developer links i
   const link = doc.querySelector('a[href="https://developer.spotify.com/dashboard"]');
   const event = new f.window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
   link.dispatchEvent(event);
-  await until(() => calls.length === 1);
+  const externalCalls = () => calls.filter(call => call.command === 'open_external_url');
+  await until(() => externalCalls().length === 1);
   assert.equal(event.defaultPrevented, true);
-  assert.equal(calls[0].command, 'open_external_url');
-  assert.equal(calls[0].args.url, 'https://developer.spotify.com/dashboard');
+  assert.equal(externalCalls()[0].args.url, 'https://developer.spotify.com/dashboard');
 });
 test('Spotify CSS is live, isolated, saved per skin and can be reset', async t => {
   const f = await setup(t, '/music'), doc = f.window.document;

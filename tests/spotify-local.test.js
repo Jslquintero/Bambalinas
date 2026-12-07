@@ -58,17 +58,23 @@ test('local metadata validates cover URLs and bounds progress', () => {
   assert.equal(localPlayback({ ...song, progress: 999999 }, 10).progress, song.duration);
   assert.equal(localPlayback({ title: '' }, 10), null);
 });
-test('local metadata ignores Stream Buddy own audio but keeps AIMP playback', () => {
+test('local metadata ignores Bambalinas and legacy Stream Buddy own audio but keeps AIMP playback', () => {
   for (const value of [
+    { ...song, title: 'Bambalinas', source: 'windows' },
+    { ...song, title: 'Vista general · Bambalinas', source: 'windows' },
+    { ...song, title: 'Salida · Bambalinas', source: 'windows' },
+    { ...song, title: 'Bambalinas · Centro de control', source: 'windows' },
+    { ...song, appId: 'com.jslquintero.bambalinas' },
+    { ...song, appId: 'com.jslquintero.bambalinas-siw' },
+    { ...song, appId: 'Bambalinas.exe' },
     { ...song, title: 'Stream Buddy', source: 'windows' },
     { ...song, title: 'Vista general · Stream Buddy', source: 'windows' },
-    { ...song, title: 'Salida · Stream Buddy', source: 'windows' },
-    { ...song, title: 'Stream Buddy · Centro de control', source: 'windows' },
     { ...song, title: 'StreamBuddy', source: 'windows' },
     { ...song, appId: 'com.jslquintero.streambuddy' },
     { ...song, appId: 'com.jslquintero.streambuddy-siw' },
     { ...song, appId: 'StreamBuddy.exe' },
   ]) assert.equal(localPlayback(value, 10), null);
+  assert.equal(localPlayback({ ...song, title: 'Bambalinas', source: 'aimp' }, 10).title, 'Bambalinas');
   assert.equal(localPlayback({ ...song, title: 'Stream Buddy', source: 'aimp' }, 10).title, 'Stream Buddy');
 });
 test('Windows adapter runs hidden, enforces timeout, parses UTF-8 and stops its process', async () => {

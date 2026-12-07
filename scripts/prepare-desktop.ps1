@@ -29,7 +29,7 @@ Push-Location $root
 try {
     $node = Get-Command node.exe -ErrorAction Stop
     $nodeArch = Invoke-Checked $node.Source -p process.arch
-    if ($nodeArch -ne 'x64') { throw 'Stream Buddy requires x64 Node.js for this build.' }
+    if ($nodeArch -ne 'x64') { throw 'Bambalinas requires x64 Node.js for this build.' }
     $python = if ($env:STUDIO_BUILD_PYTHON) { $env:STUDIO_BUILD_PYTHON } else { 'python.exe' }
     if (Test-Path -LiteralPath $app) {
         $resolvedApp = (Resolve-Path -LiteralPath $app).Path
@@ -86,7 +86,7 @@ try {
 
     . "$modules/tts/core.ps1"
     $preview = Join-Path $work 'preview.wav'
-    Invoke-PocketSpeech -Executable "$pocket/pocket-tts.exe" -Voice 'lola' -Text 'Hola, Stream Buddy.' -Wav $preview
+    Invoke-PocketSpeech -Executable "$pocket/pocket-tts.exe" -Voice 'lola' -Text 'Hola, Bambalinas.' -Wav $preview
     Add-WavPlaybackPadding -Path $preview
 } finally {
     Pop-Location

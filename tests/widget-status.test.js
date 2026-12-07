@@ -16,10 +16,22 @@ test('widget status distinguishes disconnected sources, hidden outputs and stopp
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: true, ads: [{}] } }, state, online: true }).label, 'En pantalla');
   assert.equal(widgetStatus({ id: 'activity', tool: { config: { enabled: true } }, state, online: true }).label, 'Sin conectar');
   assert.equal(widgetStatus({ id: 'activity', tool: { config: { enabled: true } }, state: { tts: { connected: true } }, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'notifications', tool: { config: { enabled: true } }, state, online: true }).label, 'Sin conectar');
+  assert.equal(widgetStatus({ id: 'notifications', tool: { config: { enabled: true } }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'points', tool: { config: { enabled: true } }, state, online: true }).label, 'Sin conectar');
+  assert.equal(widgetStatus({ id: 'points', tool: { config: { enabled: true } }, state: { tts: { connected: true } }, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'points', tool: { config: { enabled: true } }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'commands', tool: { config: { enabled: true } }, state, online: true }).label, 'Sin conectar');
+  assert.equal(widgetStatus({ id: 'commands', tool: { config: { enabled: true } }, state: { tts: { connected: true } }, online: true }).label, 'En pantalla');
+  assert.equal(widgetStatus({ id: 'commands', tool: { config: { enabled: true } }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'En pantalla');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'idle' }, state, online: true }).label, 'Sin conectar');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'idle' }, state: { tts: { connected: true } }, online: true }).label, 'Lista');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [{}] }, phase: 'spinning' }, state: { tts: { connected: true } }, online: true }).label, 'Girando');
   assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, items: [] }, phase: 'idle' }, state: { tts: { connected: true } }, online: true }).label, 'Sin desafíos');
+  assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, twitch: { enabled: true }, items: [{}] }, phase: 'idle' }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'Lista');
+  assert.equal(widgetStatus({ id: 'wheel', tool: { config: { enabled: true, twitch: { enabled: false }, items: [{}] }, phase: 'idle' }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'Sin conectar');
+  assert.equal(widgetStatus({ id: 'auction', tool: { config: { enabled: true }, source: 'twitch' }, state: { tts: { connected: false }, twitch: { connected: false } }, online: true }).label, 'Sin conectar');
+  assert.equal(widgetStatus({ id: 'auction', tool: { config: { enabled: true }, source: 'twitch' }, state: { tts: { connected: false }, twitch: { connected: true } }, online: true }).label, 'En pantalla');
   assert.equal(widgetStatus({ id: 'layout', tool: { running: true }, state, online: false }).label, 'Sin conexión');
 });
 
@@ -56,4 +68,7 @@ test('widget summaries read counters and relative activity without inventing dat
   assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [{}] }, phase: 'spinning' }, state: {}, now }), 'Girando la rueda…');
   assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [{}] }, phase: 'result', chosenText: 'Baila' }, state: {}, now }), 'Desafío: Baila');
   assert.equal(widgetSummary({ id: 'introOutro', tool: { mode: 'hidden', intro: { settings: { countdown: { durationMs: 600000 } } } }, state: {}, now }), 'Cuenta regresiva de 10 min · Salida oculta');
+  assert.match(widgetSummary({ id: 'auction', tool: { status: 'live', round: 2, participants: 3, remainingMs: 5000, source: 'twitch', totalBits: 250 }, state: {}, now }), /3 pujas · 250 bits · quedan 5 s/);
+  assert.match(widgetSummary({ id: 'auction', tool: { status: 'live', round: 2, participants: 3, source: 'both', totalBits: 250, totalDiamonds: 900 }, state: {}, now }), /250 bits · 900 ◆/);
+  assert.match(widgetSummary({ id: 'auction', tool: { status: 'idle', round: 0, participants: 0, source: 'tiktok', totalDiamonds: 900 }, state: {}, now }), /0 pujas · 900 ◆/);
 });

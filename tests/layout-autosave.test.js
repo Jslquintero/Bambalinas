@@ -320,7 +320,7 @@ async function fixture(t,fetch,output=false,compositions){
   const path=typeof output==='string'?output:output?'/?layout-output=1':'/';
   const dom=new JSDOM('<div id="root"></div>',{url:'http://127.0.0.1:17900'+path,runScripts:'outside-only',pretendToBeVisual:true});t.after(()=>dom.window.close());
   const {window}=dom;let stream,latest=null,polls=0;
-  window.__STREAM_BUDDY_POLL_MS__=5;
+  window.__BAMBALINAS_POLL_MS__=5;
   window.EventSource=class{constructor(){stream=this;}close(){}};
   window.ResizeObserver=class{observe(){}disconnect(){}};
   const request=fetch;

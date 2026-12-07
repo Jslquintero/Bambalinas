@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const outputPollMs = Number(globalThis.__STREAM_BUDDY_POLL_MS__) || 300;
+const outputPollMs = Number(globalThis.__BAMBALINAS_POLL_MS__) || 300;
 
 export function useStudio(output) {
   const [state, setState] = useState(null);
@@ -47,7 +47,7 @@ export function useStudio(output) {
   }, []);
 
   useEffect(() => {
-    const restart = window.__STREAM_BUDDY_DESKTOP__ ? 'Vuelve a abrir Stream Buddy desde el menú Inicio.' : 'Abre Iniciar.cmd para volver a conectar el panel.';
+    const restart = window.__BAMBALINAS_DESKTOP__ ? 'Vuelve a abrir Bambalinas desde el menú Inicio.' : 'Abre Iniciar.cmd para volver a conectar el panel.';
     if (output) {
       // Las salidas consultan un endpoint ligero en vez de mantener un SSE abierto:
       // así no consumen las 6 conexiones por host del navegador (TikTok/OBS).
@@ -84,7 +84,7 @@ export function useStudio(output) {
           if (failures >= 2 && !offline) {
             offline = true;
             setOnline(false);
-            notice(`Sin conexión con Stream Buddy. ${restart}`, { type: 'error', key: 'connection', sticky: true });
+            notice(`Sin conexión con Bambalinas. ${restart}`, { type: 'error', key: 'connection', sticky: true });
           }
         } finally {
           clearTimeout(timeout);
@@ -125,7 +125,7 @@ export function useStudio(output) {
     stream.onerror = () => {
       disconnected = true;
       setOnline(false);
-      notice(`Sin conexión con Stream Buddy. ${restart}`, { type: 'error', key: 'connection', sticky: true });
+      notice(`Sin conexión con Bambalinas. ${restart}`, { type: 'error', key: 'connection', sticky: true });
     };
     return () => stream.close();
   }, [output, notice]);
@@ -142,7 +142,8 @@ export function useStudio(output) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No se pudo completar la acción.');
-      return ['spotify/connect','ads/refresh-scenes','likes/export','likes/save','gifters/export','gifters/save','auction/export','auction/save','points/export','points/save','points/adjust','wheel/save','wheel/spin','wheel/clear','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename','layout/save','introOutro/save','introOutro/create','introOutro/save-composition','introOutro/rename','introOutro/activate','introOutro/save-settings','introOutro/countdown','introOutro/mode','notifications/upload','notifications/save','notifications/fonts/install','activity/save'].includes(action)?result:true;
+      // Acciones cuyo resultado necesita el panel (por ejemplo, la URL de OAuth).
+      return ['connect','spotify/connect','twitch/connect','ads/refresh-scenes','likes/export','likes/save','gifters/export','gifters/save','auction/export','auction/save','points/export','points/save','points/adjust','wheel/save','wheel/spin','wheel/clear','giveaway/save','giveaway/draw','giveaway/promote','giveaway/auto','giveaway/clear','giveaway/reset','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename','layout/save','introOutro/save','introOutro/create','introOutro/save-composition','introOutro/rename','introOutro/activate','introOutro/save-settings','introOutro/countdown','introOutro/mode','notifications/upload','notifications/save','notifications/fonts/install','activity/save','chat/save'].includes(action)?result:true;
     } catch (error) {
       notice(error.message, { type: 'error' });
       if(options.throwOnError)throw error;

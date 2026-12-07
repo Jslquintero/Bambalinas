@@ -78,7 +78,7 @@ export function WidgetThemeTools({
         <h4>Tema de la comunidad</h4>
         <p className="help">Comparte el CSS y la apariencia. No incluye textos, cuentas, anuncios ni redes.</p>
       </div>
-      <span className="widget-theme-format">.sbtheme.json</span>
+      <span className="widget-theme-format">.bmtheme.json</span>
     </div>
     <div className="widget-theme-tools-row">
       <label className="widget-theme-name">Nombre del tema

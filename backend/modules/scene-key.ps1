@@ -1,6 +1,6 @@
 ﻿param([string]$Chord)
 $ErrorActionPreference = 'Stop'
-Add-Type -Namespace StreamBuddy -Name Keyboard -MemberDefinition @"
+Add-Type -Namespace Bambalinas -Name Keyboard -MemberDefinition @"
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern void keybd_event(byte vk, byte scan, uint flags, System.UIntPtr extra);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -15,11 +15,11 @@ function Send-SceneKey([byte]$key, [uint32]$flags) {
     if ($key -eq 0xC0) {
         # KeyboardEvent.code Backquote identifies the physical key above Tab.
         $scan = 0x29
-        $key = [StreamBuddy.Keyboard]::MapVirtualKey($scan, 1)
+        $key = [Bambalinas.Keyboard]::MapVirtualKey($scan, 1)
     } else {
-        $scan = [StreamBuddy.Keyboard]::MapVirtualKey($key, 0)
+        $scan = [Bambalinas.Keyboard]::MapVirtualKey($key, 0)
     }
-    [StreamBuddy.Keyboard]::keybd_event($key, $scan, $flags, [UIntPtr]::Zero)
+    [Bambalinas.Keyboard]::keybd_event($key, $scan, $flags, [UIntPtr]::Zero)
 }
 try {
     foreach ($key in $keys) {

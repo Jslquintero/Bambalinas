@@ -32,7 +32,7 @@ jobs:
           version=$(python3 scripts/next-release.py)
           git add -- package.json package-lock.json src-tauri/Cargo.toml src-tauri/Cargo.lock
           if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Prepara Stream Buddy $version"
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Prepara Bambalinas $version"
           fi
           git tag "v$version"
           git push --atomic origin "HEAD:refs/heads/$GITHUB_REF_NAME" "refs/tags/v$version"
@@ -138,29 +138,29 @@ jobs:
             throw 'The updater signature does not match the configured public key and release version.'
           }
           $output = New-Item -ItemType Directory -Force -Path .tmp/release
-          Copy-Item -LiteralPath $exe -Destination "$output/StreamBuddy-Setup.exe"
-          Copy-Item -LiteralPath "$exe.sig" -Destination "$output/StreamBuddy-Setup.exe.sig"
+          Copy-Item -LiteralPath $exe -Destination "$output/Bambalinas-Setup.exe"
+          Copy-Item -LiteralPath "$exe.sig" -Destination "$output/Bambalinas-Setup.exe.sig"
           @{
             version = $version
             pub_date = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
             platforms = @{
               'windows-x86_64' = @{
                 signature = $signature
-                url = "https://github.com/$env:RELEASE_REPOSITORY/releases/download/$tag/StreamBuddy-Setup.exe"
+                url = "https://github.com/$env:RELEASE_REPOSITORY/releases/download/$tag/Bambalinas-Setup.exe"
               }
             }
           } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$output/latest.json" -Encoding utf8
 
           $draft = gh release view $tag --repo $env:RELEASE_REPOSITORY --json isDraft --jq .isDraft
           if ($LASTEXITCODE -ne 0) {
-            $createArgs = @('release', 'create', $tag, '--repo', $env:RELEASE_REPOSITORY, '--draft', '--title', "Stream Buddy $version", '--generate-notes')
+            $createArgs = @('release', 'create', $tag, '--repo', $env:RELEASE_REPOSITORY, '--draft', '--title', "Bambalinas $version", '--generate-notes')
             if ($env:RELEASE_REPOSITORY -eq $env:GITHUB_REPOSITORY) { $createArgs += '--verify-tag' }
             gh @createArgs
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } elseif ($draft -ne 'true') {
             throw "Release $tag is already published."
           }
-          gh release upload $tag --repo $env:RELEASE_REPOSITORY --clobber "$output/StreamBuddy-Setup.exe" "$output/StreamBuddy-Setup.exe.sig" "$output/latest.json"
+          gh release upload $tag --repo $env:RELEASE_REPOSITORY --clobber "$output/Bambalinas-Setup.exe" "$output/Bambalinas-Setup.exe.sig" "$output/latest.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           gh release edit $tag --repo $env:RELEASE_REPOSITORY --draft=false --latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -18,10 +18,10 @@ function scratch(t){
   return dataDir;
 }
 
-function fixture(t,now=100000){
+function fixture(t,now=100000,options={}){
   t.mock.timers.enable({apis:['setTimeout','Date'],now});
   const dataDir=scratch(t),spoke=[];
-  const module=createPointsModule({dataDir,changed(){},log(){},speak:(user,text)=>spoke.push({user,text})});
+  const module=createPointsModule({dataDir,changed(){},log(){},speak:(user,text)=>spoke.push({user,text}),...options});
   t.after(()=>module.close());
   return {module,dataDir,spoke};
 }
@@ -32,6 +32,8 @@ test('points configuration validates commands, rates and overlay',()=>{
   assert.throws(()=>validatePoints({...defaultPoints,checkin:{...defaultPoints.checkin,balanceCommand:'!puntos'}}));
   assert.throws(()=>validatePoints({...defaultPoints,rates:{...defaultPoints.rates,comment:{...defaultPoints.rates.comment,cooldown:-1}}}));
   assert.throws(()=>validatePoints({...defaultPoints,rates:{...defaultPoints.rates,gift:{...defaultPoints.rates.gift,mode:'coins'}}}));
+  assert.throws(()=>validatePoints({...defaultPoints,rates:{...defaultPoints.rates,bits:{...defaultPoints.rates.bits,every:0}}}));
+  assert.throws(()=>validatePoints({...defaultPoints,rates:{...defaultPoints.rates,sub:{...defaultPoints.rates.sub,pointsTier3:0}}}));
   assert.throws(()=>validatePoints({...defaultPoints,overlay:{...defaultPoints.overlay,style:'unknown'}}));
   assert.throws(()=>validatePoints({...defaultPoints,overlay:{...defaultPoints.overlay,width:10}}));
   assert.throws(()=>validatePointsOverlay({...defaultPoints.overlay,customCss:'.points-board {'}));
@@ -164,8 +166,77 @@ test('points reset balances on a new live only when configured and keep the same
 test('points fall back to the viewer name when the connector has no numeric id',t=>{
   const {module}=fixture(t);
   module.receive({kind:'comment',user:'Ana',text:'!puntos'},'canal');
-  assert.equal(module.state().ranking[0].id,'name:ana');
+  assert.equal(module.state().ranking[0].id,'tiktok:name:ana');
   assert.equal(module.state().ranking[0].balance,10);
   module.receive({kind:'comment',user:'Ana',text:'!saldo'},'canal');
   assert.equal(module.state().banner.kind,'balance');
+});
+
+test('points accrue on Twitch from chat, bits, subs and follows with platform identities',t=>{
+  const replies=[];
+  const {module}=fixture(t,100000,{platforms:()=>['tiktok','twitch'],reply:(event,text)=>replies.push({platform:event?.platform,text})});
+  const say=(kind,extra={})=>module.receive({kind,platform:'twitch',userId:'9',user:'TwitchAna',...extra},'canal-twitch');
+  say('comment',{text:'hola',messageId:'chat-1'});
+  assert.equal(module.state().ranking[0].id,'twitch:9');
+  assert.equal(module.state().ranking[0].balance,1,'Twitch chat awards comment points');
+  say('gift',{bits:100,count:100,gift:'Bits',messageId:'bits-1'});
+  assert.equal(module.state().ranking[0].balance,11,'100 bits at 10 bits per point');
+  say('sub',{tier:'2000',subKind:'subscribe',messageId:'sub-1'});
+  assert.equal(module.state().ranking[0].balance,511,'A tier 2 subscription uses its own rate');
+  say('follow',{messageId:'follow-1'});
+  assert.equal(module.state().ranking[0].balance,536);
+  say('sub',{tier:'1000',subKind:'gift',isGift:true,messageId:'sub-recipient'});
+  assert.equal(module.state().ranking[0].balance,536,'Gifted recipients are not paid twice');
+  say('sub',{tier:'1000',subKind:'gift',bulk:true,count:2,messageId:'sub-gift-2'});
+  assert.equal(module.state().ranking[0].balance,1036,'The gifter earns for both gifted subs');
+  assert.equal(module.state().ranking[0].counters.bits,100);
+  assert.equal(module.state().ranking[0].counters.subs,3);
+  say('comment',{text:'!saldo',messageId:'balance-1'});
+  assert.equal(replies.at(-1).platform,'twitch');
+  assert.match(replies.at(-1).text,/TwitchAna tiene 1036 puntos/);
+  module.chargeCommand({kind:'comment',platform:'twitch',userId:'9',user:'TwitchAna'},9999,'Comando');
+  assert.match(replies.at(-1).text,/Te faltan 8963 puntos/);
+});
+
+test('points keep TikTok and Twitch separate but combine them when both are active',t=>{
+  const {module}=fixture(t,100000,{platforms:()=>['tiktok','twitch']});
+  module.receive({kind:'comment',userId:'1',user:'Ana',text:'!puntos'},'canal');
+  module.receive({kind:'comment',platform:'twitch',userId:'1',user:'Ana',text:'!puntos'},'canal');
+  assert.equal(module.state().source,'both');
+  assert.equal(module.state().ranking.length,2);
+  assert.equal(module.state().bySource.tiktok.participants,1);
+  assert.equal(module.state().bySource.twitch.participants,1);
+  assert.deepEqual(module.state().ranking.map(user=>user.id).sort(),['tiktok:1','twitch:1']);
+  assert.equal(module.state().totalPoints,20);
+});
+
+test('points migrate old viewer ids to the TikTok namespace',t=>{
+  const {module,dataDir}=fixture(t);
+  module.receive({kind:'comment',userId:'1',user:'Ana',text:'!puntos'},'canal');
+  module.close();
+  const file=path.join(dataDir,'points.json');
+  const data=JSON.parse(fs.readFileSync(file,'utf8'));
+  assert.equal(data.users[0].id,'tiktok:1');
+  data.users[0].id='1';
+  delete data.users[0].platform;
+  fs.writeFileSync(file,JSON.stringify(data));
+  const reopened=createPointsModule({dataDir,changed(){},log(){}});
+  t.after(()=>reopened.close());
+  assert.equal(reopened.state().viewers[0].id,'tiktok:1');
+  assert.equal(reopened.state().viewers[0].balance,10);
+});
+
+test('a new Twitch stream resets only Twitch per-stream counters',t=>{
+  const {module}=fixture(t,100000,{platforms:()=>['tiktok','twitch']});
+  module.receive({kind:'comment',userId:'1',user:'Ana',text:'hola',messageId:'tt-1'},'canal');
+  module.receive({kind:'comment',platform:'twitch',userId:'1',user:'Ana',text:'hola',messageId:'tw-1'},'canal-twitch');
+  assert.equal(module.beginStream('stream-9','twitch'),true);
+  const tiktok=module.state().viewers.find(user=>user.id==='tiktok:1');
+  const twitch=module.state().viewers.find(user=>user.id==='twitch:1');
+  assert.equal(twitch.stream.comments,0,'The Twitch stream counters reset');
+  assert.equal(tiktok.stream.comments,1,'TikTok counters survive');
+  t.mock.timers.tick(60000);
+  module.receive({kind:'comment',platform:'twitch',userId:'1',user:'Ana',text:'otra',messageId:'tw-2'},'canal-twitch');
+  assert.equal(twitch.stream.comments,1);
+  assert.equal(module.state().totalPoints,3);
 });

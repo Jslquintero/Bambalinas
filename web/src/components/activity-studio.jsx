@@ -4,12 +4,15 @@ import { createPortal } from 'react-dom';
 import {
   Code2,
   Copy,
+  Crown,
   Eye,
+  Gem,
   Gift,
   Lock,
   LockOpen,
   LogIn,
   MessageCircle,
+  MessageSquare,
   Monitor,
   PackageOpen,
   Palette,
@@ -21,11 +24,13 @@ import {
   Share2,
   Star,
   Trash2,
+  UserCheck,
   UserPlus,
   Users,
   X,
 } from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from './ui';
+import { SocialPlatformIcon } from './social-icons';
 import { Field, NumberSettings, Toggle, ToggleRow, WidthSetting } from './fields';
 import { EditorTabs } from './editor-tabs';
 import { ModuleHeader } from './module-header';
@@ -41,6 +46,9 @@ import {
   activityAnimations,
   activityFonts,
   activityOutputPath,
+  activityPlatforms,
+  activityPlatformTypeIds,
+  activityPlatformTypeMeta,
   activitySourcePath,
   activitySamples,
   activityTypeMeta,
@@ -57,6 +65,13 @@ import boardCSS from './activity.css?raw';
 const storage = { key: 'live-studio.activity.pending.v1', validate: validateActivity, migrate: migrateActivity, action: 'activity/save' };
 const windowStorage = { key: 'live-studio.activity.window.v1', validate: validateActivity, migrate: migrateActivity, action: 'activity/save', restore: false };
 const typeIcons = { comment: MessageCircle, follow: UserPlus, share: Share2, gift: Gift, sub: Star, chest: PackageOpen, join: LogIn };
+// Twitch usa iconos distintos para que su actividad se reconozca de un vistazo:
+// chat cuadrado, follow con check, bits como gema y suscripción con corona.
+const twitchTypeIcons = { comment: MessageSquare, follow: UserCheck, gift: Gem, sub: Crown };
+
+function activityIcon(type, platform) {
+  return (platform === 'twitch' ? twitchTypeIcons[type] : typeIcons[type]) || MessageCircle;
+}
 const positionLabels = {
   'top-left': 'Arriba · izquierda',
   'top-center': 'Arriba · centro',
@@ -113,15 +128,30 @@ function timeLabel(timestamp, format = '24') {
   }
 }
 
-function sampleEvents() {
-  const now = Date.now();
-  return Object.entries(activitySamples).map(([type, sample], index) => ({
-    id: 'sample-' + type,
-    type,
+function sampleEvents(platforms) {
+  const both = platforms.length > 1;
+  const make = (type, platform) => {
+    const sample = { ...activitySamples[type], platform };
+    // Cada plataforma enseña su vocabulario propio en la vista previa.
+    if (type === 'gift' && platform === 'twitch') Object.assign(sample, { gift: 'Bits', count: 250 });
+    if (type === 'sub' && platform === 'tiktok') sample.subKind = 'superfan';
+    return { type, ...sample };
+  };
+  const entries = both
+    ? [
+        make('comment', 'tiktok'), make('comment', 'twitch'),
+        make('gift', 'tiktok'), make('gift', 'twitch'),
+        make('follow', 'tiktok'), make('follow', 'twitch'),
+        make('sub', 'tiktok'), make('sub', 'twitch'),
+        make('share', 'tiktok'), make('chest', 'tiktok'), make('join', 'tiktok'),
+      ]
+    : (activityPlatformTypeIds[platforms[0]] || []).map(type => make(type, platforms[0]));
+  return entries.map((sample, index) => ({
     ...sample,
-    userId: 'sample-' + type,
+    id: 'sample-' + sample.type + '-' + sample.platform + '-' + index,
+    userId: 'sample-' + sample.type + '-' + sample.platform,
     avatar: '',
-    createdAt: now - (Object.keys(activitySamples).length - index) * 6000,
+    createdAt: Date.now() - (entries.length - index) * 6000,
   }));
 }
 
@@ -146,26 +176,46 @@ function ActivityAvatar({ event, showAvatars }) {
   if (src && failed !== src) {
     return <span className="activity-avatar"><img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed(src)}/></span>;
   }
-  const Icon = typeIcons[event.type] || MessageCircle;
+  const Icon = activityIcon(event.type, event.platform);
   return <span className="activity-avatar is-icon" style={{ '--activity-type-color': activityTypeMeta[event.type]?.color }}><Icon size={14} aria-hidden="true"/></span>;
+}
+
+function subText(event) {
+  if (event.subKind === 'superfan') return <>{' '}se hizo <em>Super Fan</em></>;
+  if (event.subKind === 'gift') {
+    const count = Number(event.count) || 1;
+    return <>{' '}regaló <em>{count > 1 ? count + ' suscripciones' : 'una suscripción'}</em></>;
+  }
+  if (event.subKind === 'resub') {
+    const months = Number(event.months) || 0;
+    return <>{' '}renovó su suscripción{months > 1 && <em>{months} meses</em>}</>;
+  }
+  return <>{' '}se suscribió</>;
 }
 
 function ActivityRow({ event, config }) {
   const meta = activityTypeMeta[event.type] || activityTypeMeta.comment;
-  const Icon = typeIcons[event.type] || MessageCircle;
+  const platform = event.platform === 'twitch' ? 'twitch' : 'tiktok';
+  const Icon = activityIcon(event.type, platform);
   const showAvatar = config.showAvatars && safeAvatar(event.avatar);
+  const platformName = platform === 'twitch' ? 'Twitch' : 'TikTok';
   return <li className={'activity-row activity-row-' + event.type} data-type={event.type} style={{ '--activity-type-color': meta.color }}>
     {config.showIcons && !showAvatar && <span className="activity-icon" style={{ '--activity-type-color': meta.color }}><Icon size={14} aria-hidden="true"/></span>}
     {showAvatar && <ActivityAvatar event={event} showAvatars/>}
     <div className="activity-copy">
+      {config.showPlatform !== false && <span className="activity-platform" data-platform={platform} role="img" aria-label={platformName} title={platformName}>
+        <SocialPlatformIcon platform={platform} size={12}/>
+      </span>}
       <span className="activity-name">{event.user}</span>
       {event.type === 'comment'
         ? <span className="activity-text">: {event.text}</span>
         : <span className="activity-text">
-            {' '}{event.type === 'gift' ? 'envió' : event.type === 'chest' ? 'abrió un cofre' : event.type === 'sub' ? (event.subKind === 'superfan' ? 'se hizo' : 'se suscribió') : meta.label}
-            {event.type === 'gift' && <em>{event.gift}{event.count > 1 ? ' ×' + event.count : ''}</em>}
-            {event.type === 'chest' && event.coins > 0 && <em>+{event.coins}</em>}
-            {event.type === 'sub' && event.subKind === 'superfan' && <em>Super Fan</em>}
+            {event.type === 'gift' && (platform === 'twitch' && event.gift === 'Bits'
+              ? <> envió <em>{Number(event.count || 1).toLocaleString('es')} bits</em></>
+              : <> envió <em>{event.gift}{event.count > 1 ? ' ×' + event.count : ''}</em></>)}
+            {event.type === 'sub' && subText(event)}
+            {event.type === 'chest' && <> abrió un cofre{event.coins > 0 && <em>+{event.coins}</em>}</>}
+            {!['gift', 'sub', 'chest'].includes(event.type) && <> {meta.label}</>}
           </span>}
       {config.showTime && <time dateTime={new Date(event.createdAt).toISOString()}>{timeLabel(event.createdAt, config.timeFormat)}</time>}
     </div>
@@ -211,7 +261,7 @@ export function ActivityBoard({ config: source, events = [], counters = {}, view
   if (!config.enabled && !preview) return null;
   const recent = events.slice(-config.maxEvents);
   const rows = config.order === 'top' ? [...recent].reverse() : recent;
-  const enabledTypes = activityTypes.filter(([id]) => config.types?.[id]);
+  const enabledTypes = activityTypes.filter(([id]) => activityPlatforms.some(([platform]) => config.platformTypes?.[platform]?.[id]));
   const vars = activityCssProperties(config, width);
   // La ventana flotante se arrastra desde cualquier zona del panel, sin depender del marco de Windows.
   const dragWindow = event => {
@@ -387,12 +437,23 @@ function SampleSwitch({ showSample, setShowSample, hasEvents }) {
   </div>;
 }
 
-export function ActivityStudio({ tool, fonts, api, notice, online, connected, token }) {
+export function ActivityStudio({ tool, fonts, api, notice, online, connected, twitchConnected = false, platforms = ['tiktok'], token }) {
   const outputOrigin = useOutputOrigin();
+  const activePlatforms = Array.isArray(platforms) && platforms.length ? platforms : ['tiktok'];
+  const connections = activePlatforms.map(id => ({
+    id,
+    name: id === 'twitch' ? 'Twitch' : 'TikTok',
+    connected: id === 'twitch' ? Boolean(twitchConnected) : Boolean(connected),
+  }));
+  const liveConnected = connections.some(item => item.connected);
+  const connectedNames = connections.filter(item => item.connected).map(item => item.name);
+  const visiblePlatforms = activityPlatforms.filter(([id]) => activePlatforms.includes(id));
+  const platformsKey = activePlatforms.join(',');
   const { config, setConfig, dirty, saving, error } = useNotificationSettings(tool.config, tool.revision, api, online, storage);
   const [tab, setTab] = useState('view');
   const [testType, setTestType] = useState('comment');
   const [showSample, setShowSample] = useState(false);
+  const [previewTick, setPreviewTick] = useState(2);
   const [working, setWorking] = useState('');
   const url = new URL(tool.url ?? activityOutputPath, outputOrigin).href;
   const sourceUrl = new URL(tool.sourceUrl ?? activitySourcePath, outputOrigin).href;
@@ -402,18 +463,43 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
     return target.href;
   }, [url, token]);
   const desktop = isDesktopApp();
-  const samples = useMemo(() => sampleEvents(), []);
+  const samples = useMemo(() => sampleEvents(activePlatforms), [platformsKey]);
   const hasEvents = Boolean(tool.events?.length);
-  const rows = showSample || !hasEvents ? samples : tool.events;
-  const counters = showSample || !hasEvents
+  const previewMode = showSample || !hasEvents;
+  // La vista de ejemplo va añadiendo eventos para explicar cómo se mueve la lista.
+  useEffect(() => {
+    if (!previewMode) return;
+    setPreviewTick(2);
+    const timer = window.setInterval(() => setPreviewTick(value => value + 1), 2400);
+    return () => window.clearInterval(timer);
+  }, [previewMode, platformsKey]);
+  const previewEvents = useMemo(() => {
+    if (!samples.length) return [];
+    const size = Math.min(Math.max(1, Number(config.maxEvents) || defaultActivity.maxEvents), samples.length);
+    const head = Math.max(0, previewTick);
+    const now = Date.now();
+    const list = [];
+    for (let index = Math.max(0, head - size + 1); index <= head; index++) {
+      list.push({ ...samples[index % samples.length], id: 'sample-' + index, createdAt: now - (head - index) * 6000 });
+    }
+    return list;
+  }, [samples, previewTick, config.maxEvents]);
+  const rows = previewMode ? previewEvents : tool.events;
+  const counters = previewMode
     ? Object.fromEntries(activityTypes.map(([id]) => [id, rows.filter(row => row.type === id).length]))
     : tool.counters;
-  const viewers = showSample || !hasEvents ? 128 : Math.max(0, Number(tool.viewers) || 0);
-  const peakViewers = showSample || !hasEvents ? 342 : Math.max(0, Number(tool.peakViewers) || 0);
+  const viewers = previewMode ? 128 : Math.max(0, Number(tool.viewers) || 0);
+  const peakViewers = previewMode ? 342 : Math.max(0, Number(tool.peakViewers) || 0);
   const windowOptions = { ...config.window, decorated: false };
 
   const update = (key, value) => setConfig(current => ({ ...current, [key]: value }));
-  const updateType = (id, value) => setConfig(current => ({ ...current, types: { ...current.types, [id]: value } }));
+  const updateType = (platform, id, value) => setConfig(current => ({
+    ...current,
+    platformTypes: {
+      ...current.platformTypes,
+      [platform]: { ...current.platformTypes?.[platform], [id]: value },
+    },
+  }));
 
   async function openWindow() {
     if (!desktop) {
@@ -458,11 +544,11 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
     if (await api('activity/reset')) notice('Contadores de actividad reiniciados.');
   }
 
-  const preview = <ActivityBoard config={config} events={rows} counters={counters} viewers={viewers} peakViewers={peakViewers} live={connected} preview previewWidth={720}/>;
+  const preview = <ActivityBoard config={config} events={rows} counters={counters} viewers={viewers} peakViewers={peakViewers} live={liveConnected} preview previewWidth={720}/>;
 
   return <div className="activity-editor editor-workspace">
-    <ModuleHeader module="activity" guide="activity-header" connected={connected}
-      subtitle="Chat y eventos del directo en una sola lista, con salida para OBS."
+    <ModuleHeader module="activity" guide="activity-header" connections={connections}
+      subtitle="Chat y eventos de TikTok y Twitch en una sola lista, con salida para OBS."
       actions={<>
         <Badge className={dirty ? 'warn' : 'success'}>{saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado'}</Badge>
         <ModuleTourButton module="activity"/>
@@ -495,6 +581,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
               <Toggle name="showCounters" label="Mostrar contadores" settings={config} update={update}/>
               <Toggle name="showIcons" label="Mostrar iconos" settings={config} update={update}/>
               <Toggle name="showAvatars" label="Fotos de usuario" settings={config} update={update}/>
+              <Toggle name="showPlatform" label="Mostrar plataforma" settings={config} update={update}/>
               <Toggle name="showTime" label="Mostrar hora" settings={config} update={update}/>
               <Toggle name="hideCommands" label="Ocultar comandos (!)" settings={config} update={update}/>
             </div>
@@ -502,14 +589,26 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
           </div> },
           { id: 'events', label: 'Eventos', icon: Users, content: <div className="activity-tab-panel">
             <h2>Qué aparece en la lista</h2>
-            <p className="help">Desactiva el tipo que no quieras mostrar. Los contadores siguen contando la actividad recibida.</p>
-            <div className="activity-type-list" data-guide="activity-types">
-              {activityTypes.map(([id, label, description]) => {
-                const Icon = typeIcons[id] || MessageCircle;
-                return <div className="activity-type-row" key={id}>
-                  <span className="activity-type-icon" style={{ '--activity-type-color': activityTypeMeta[id]?.color }}><Icon size={16}/></span>
-                  <ToggleRow label={label} description={description} checked={config.types?.[id] !== false} onCheckedChange={value => updateType(id, value)}/>
-                </div>;
+            <p className="help">Desactiva el tipo que no quieras mostrar en cada plataforma. Los contadores siguen contando la actividad recibida.</p>
+            <div className="activity-type-groups" data-guide="activity-types">
+              {visiblePlatforms.map(([platform, platformLabel]) => {
+                const ids = activityPlatformTypeIds[platform] || [];
+                return <section className="activity-type-group" data-platform={platform} key={platform}>
+                  <div className="activity-type-group-head">
+                    <SocialPlatformIcon platform={platform} size={14}/>
+                    <strong>{platformLabel}</strong>
+                  </div>
+                  <div className="activity-type-list">
+                    {activityTypes.filter(([id]) => ids.includes(id)).map(([id, label, description]) => {
+                      const Icon = activityIcon(id, platform);
+                      const platformType = activityPlatformTypeMeta[platform]?.[id];
+                      return <div className="activity-type-row" key={id}>
+                        <span className="activity-type-icon" style={{ '--activity-type-color': activityTypeMeta[id]?.color }}><Icon size={16}/></span>
+                        <ToggleRow label={platformType?.label || label} description={platformType?.description || description} checked={config.platformTypes?.[platform]?.[id] !== false} onCheckedChange={value => updateType(platform, id, value)}/>
+                      </div>;
+                    })}
+                  </div>
+                </section>;
               })}
             </div>
             <div className="activity-test-row">
@@ -554,7 +653,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
             <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
               enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
               selector=".activity-board" properties={activityCssProperties(config, resolveWidth(config, 720))}
-              selectors={['.activity-header', '.activity-heading', '.activity-status', '.activity-viewers', '.activity-counters', '.activity-feed', '.activity-row', '.activity-icon', '.activity-avatar', '.activity-copy', '.activity-name', '.activity-text', '.activity-empty']}
+              selectors={['.activity-header', '.activity-heading', '.activity-status', '.activity-viewers', '.activity-counters', '.activity-feed', '.activity-row', '.activity-icon', '.activity-avatar', '.activity-copy', '.activity-platform', '.activity-name', '.activity-text', '.activity-empty']}
               extraVariables={['--activity-type-color']}
               widget="activity" style="default" appearance={widgetThemeAppearance('activity', config)} notice={notice}
               onImportTheme={theme => setConfig(current => applyActivityWidgetTheme(current, theme))}/>
@@ -564,12 +663,12 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
       </Card>
       <Card className="activity-monitor">
         <div className="activity-preview-head">
-          <div><h2>Vista previa</h2><p className="help">{connected ? 'TikTok conectado. Los eventos reales llegan a la salida.' : 'Sin conectar: la vista usa eventos de ejemplo.'}</p></div>
+          <div><h2>Vista previa</h2><p className="help">{connectedNames.length ? connectedNames.join(' y ') + (connectedNames.length === 1 ? ' conectado. Los eventos reales llegan a la salida.' : ' conectados. Los eventos reales llegan a la salida.') : 'Sin conectar: la vista usa eventos de ejemplo.'}</p></div>
           <SampleSwitch showSample={showSample} setShowSample={setShowSample} hasEvents={hasEvents}/>
         </div>
         <div className="activity-preview-stage" data-guide="activity-preview">{preview}</div>
         <div className="activity-preview-meta">
-          <span><Radio size={13}/>{connected ? 'En directo' : 'Sin conexión'}</span>
+          <span><Radio size={13}/>{liveConnected ? 'En directo' : 'Sin conexión'}</span>
           {peakViewers > 0 && <span>Pico: {peakViewers.toLocaleString('es')}</span>}
           <span>{tool.events?.length || 0} eventos guardados</span>
         </div>

@@ -1,9 +1,13 @@
-import { AudioLines, Bell, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, Monitor, Music2, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, MessageSquare, Monitor, Music2, PartyPopper, Plug, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
 import { Badge } from './ui';
+import { SocialPlatformIcon } from './social-icons';
+import { compatiblePlatforms, compatibilityLabel, platformNames } from '../lib/platform-scope';
+import { useActivePlatforms } from '../hooks/use-active-platforms';
 import './module-header.css';
 
 const moduleMeta = {
   tts: { icon: AudioLines, tone: 'mint', title: 'Estudio de voz' },
+  platforms: { icon: Plug, tone: 'mint', title: 'Plataformas del directo' },
   layout: { icon: Monitor, tone: 'violet', title: 'Escena principal' },
   introOutro: { icon: CirclePlay, tone: 'violet', title: 'Intro y Outro' },
   riot: { icon: Trophy, tone: 'mint', title: 'Tarjeta de rango' },
@@ -11,32 +15,55 @@ const moduleMeta = {
   banners: { icon: GalleryHorizontal, tone: 'violet', title: 'Ad Banner Rotator' },
   notifications: { icon: Bell, tone: 'mint', title: 'Notificaciones' },
   activity: { icon: Radio, tone: 'mint', title: 'Actividad del directo' },
+  chat: { icon: MessageSquare, tone: 'pink', title: 'Chat flotante' },
   likes: { icon: Heart, tone: 'pink', title: 'Top likes' },
   gifters: { icon: Gift, tone: 'amber', title: 'Top gifters' },
   points: { icon: Coins, tone: 'violet', title: 'Puntos del canal' },
   auction: { icon: Gavel, tone: 'orange', title: 'Subasta' },
   wheel: { icon: Dices, tone: 'violet', title: 'Rueda de desafíos' },
+  giveaway: { icon: PartyPopper, tone: 'orange', title: 'Sorteo' },
   social: { icon: Share2, tone: 'violet', title: 'Social Media Rotator' },
   commands: { icon: Sparkles, tone: 'violet', title: 'Comandos de chat' },
   spotify: { icon: Music2, tone: 'mint', title: 'Música en directo' },
 };
 
-export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connected, statusText, actions, className = '' }) {
+export function ModulePlatformCompatibility({ module }) {
+  const active = useActivePlatforms();
+  const compatible = compatiblePlatforms(module, active);
+  if (!compatible.length) return null;
+  const label = compatibilityLabel(compatible);
+  return <span className="module-compat" title={`Compatible con ${label}`}>
+    <span className="module-compat-label">Compatible con</span>
+    {compatible.map((platform, index) => <span key={platform} className="module-compat-platform">
+      {index > 0 && <span className="module-compat-sep">y</span>}
+      <span className={`module-compat-icon is-${platform}`} aria-hidden="true"><SocialPlatformIcon platform={platform} size={13}/></span>
+      <span className="module-compat-name">{platformNames[platform]}</span>
+    </span>)}
+  </span>;
+}
+
+export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connected, connections, statusText, actions, compatibility = true, className = '' }) {
   const meta = moduleMeta[module] ?? {};
   const Icon = meta.icon;
-  return <header className={['module-header', className].filter(Boolean).join(' ')} data-guide={guide}>
+  const status = Array.isArray(connections)
+    ? connections.map(item => <Badge key={item.id} className={item.connected ? 'success' : ''}>{item.name} {item.connected ? 'conectado' : 'sin conectar'}</Badge>)
+    : connected !== undefined ? <Badge className={connected ? 'success' : ''}>{connected ? 'TikTok conectado' : 'TikTok sin conectar'}</Badge> : null;
+  return <header className={['module-header', className].filter(Boolean).join(' ')} data-guide={guide} data-tone={meta.tone}>
     <div className="module-header-title">
       {Icon && <span className={`module-header-icon is-${meta.tone}`} aria-hidden="true"><Icon size={22}/></span>}
       <div className="module-header-copy">
         {eyebrow && <p className="module-header-eyebrow">{eyebrow}</p>}
         <h1 className="module-header-heading">{title ?? meta.title}</h1>
         {subtitle && <p className="module-header-subtitle">{subtitle}</p>}
-        {connected !== undefined && <div className="module-header-status">
-          <Badge className={connected ? 'success' : ''}>{connected ? 'TikTok conectado' : 'TikTok sin conectar'}</Badge>
+        {status && <div className="module-header-status">
+          {status}
           {statusText && <span className="module-header-status-text">{statusText}</span>}
         </div>}
       </div>
     </div>
-    {actions && <div className="module-header-actions">{actions}</div>}
+    {(actions || compatibility) && <div className="module-header-actions">
+      {compatibility && <ModulePlatformCompatibility module={module}/>}
+      {actions}
+    </div>}
   </header>;
 }

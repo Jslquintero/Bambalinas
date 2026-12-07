@@ -9,12 +9,12 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 const mimeTypes = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
-const outputTools = new Set(['ads', 'riot', 'spotify', 'likes', 'gifters', 'auction', 'points', 'wheel', 'notifications', 'activity', 'commands', 'layout', 'introOutro', 'social', 'banners']);
+const outputTools = new Set(['ads', 'riot', 'spotify', 'likes', 'gifters', 'auction', 'points', 'wheel', 'giveaway', 'notifications', 'activity', 'chat', 'commands', 'layout', 'introOutro', 'social', 'banners']);
 const outputStreamLifetime = 3000;
-const widgetNames = { ads: 'Cola de anuncios', riot: 'Tarjeta de rango', layout: 'Escenas', introOutro: 'Intro y Outro', banners: 'Ad Banner Rotator', notifications: 'Notificaciones', activity: 'Actividad del directo', likes: 'Top likes', gifters: 'Top gifters', auction: 'Subasta', points: 'Puntos del canal', wheel: 'Rueda de desafíos', social: 'Social Media Rotator', commands: 'Comandos de chat', 'commands-list': 'Lista de comandos', spotify: 'Canción actual' };
+const widgetNames = { ads: 'Cola de anuncios', riot: 'Tarjeta de rango', layout: 'Escenas', introOutro: 'Intro y Outro', banners: 'Ad Banner Rotator', notifications: 'Notificaciones', activity: 'Actividad del directo', chat: 'Chat flotante', likes: 'Top likes', gifters: 'Top gifters', auction: 'Subasta', points: 'Puntos del canal', wheel: 'Rueda de desafíos', giveaway: 'Sorteo', social: 'Social Media Rotator', commands: 'Comandos de chat', 'commands-list': 'Lista de comandos', spotify: 'Canción actual' };
 const directory = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Widgets · Stream Buddy</title><style>body{font:1rem/1.5 system-ui;background:#17191c;color:#f4f5f6;max-width:44rem;margin:8vh auto;padding:0 1rem}ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.6rem;list-style:none;padding:0}a{display:block;padding:.8rem 1rem;background:#282c30;color:#d5efbd;border-radius:.6rem}a:hover,a:focus-visible{background:#384135}</style>
-<h1>Widgets de Stream Buddy</h1><p>Abre un widget o copia su enlace para usarlo en TikTok LIVE Studio.</p><ul>${Object.entries(widgetNames).map(([id, name]) => {
+<title>Widgets · Bambalinas</title><style>body{font:1rem/1.5 system-ui;background:#17191c;color:#f4f5f6;max-width:44rem;margin:8vh auto;padding:0 1rem}ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.6rem;list-style:none;padding:0}a{display:block;padding:.8rem 1rem;background:#282c30;color:#d5efbd;border-radius:.6rem}a:hover,a:focus-visible{background:#384135}</style>
+<h1>Widgets de Bambalinas</h1><p>Abre un widget o copia su enlace para usarlo en TikTok LIVE Studio.</p><ul>${Object.entries(widgetNames).map(([id, name]) => {
   const path = id === 'riot' ? rankCardOutputPath : id === 'spotify' ? songOutputPath : id === 'layout' ? '/output/layout' : id === 'introOutro' ? '/output/intro-outro' : (id.startsWith('commands') ? '/commands' : '/') + '?' + id + '-output=1';
   return '<li><a href="' + path + '#tiktok.studio">' + name + '</a></li>';
 }).join('')}</ul></html>`;
@@ -106,9 +106,14 @@ export function createDashboardServer(center, profiles) {
     const address = req.socket.localAddress;
     const remoteOutput = address !== '127.0.0.1' && address !== '::ffff:127.0.0.1';
     if (remoteOutput && address !== sharedAddress) return json(res, 403, { error: 'Acceso de red desactivado' });
-    const host = `${remoteOutput ? address : '127.0.0.1'}:${server.address().port}`;
-    const origin = `http://${host}`;
-    if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== origin)) return json(res, 403, { error: 'Solicitud no autorizada' });
+    const port = server.address().port;
+    // En local se acepta tanto 127.0.0.1 como localhost: Twitch solo admite
+    // HTTP para localhost, así que el panel puede abrirse con cualquiera.
+    const host = `${remoteOutput ? address : '127.0.0.1'}:${port}`;
+    const localHosts = remoteOutput ? [host] : [host, `localhost:${port}`];
+    if (!localHosts.includes(req.headers.host)) return json(res, 403, { error: 'Solicitud no autorizada' });
+    const origin = `http://${req.headers.host}`;
+    if (req.headers.origin && req.headers.origin !== origin) return json(res, 403, { error: 'Solicitud no autorizada' });
     try {
       const url = new URL(req.url, origin);
       if (req.method === 'GET' && url.pathname === '/output/cancion-actual') {
@@ -141,6 +146,11 @@ export function createDashboardServer(center, profiles) {
         if (url.pathname === '/api/spotify/callback') {
           await center.spotify.callback(url.searchParams);
           res.writeHead(303, { Location: routes.spotify, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+          return res.end();
+        }
+        if (url.pathname === '/api/twitch/callback') {
+          await center.twitch.callback(url.searchParams);
+          res.writeHead(303, { Location: routes.home, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
           return res.end();
         }
         if (url.pathname.startsWith('/ad-videos/')) {
@@ -278,7 +288,7 @@ export function createDashboardServer(center, profiles) {
       let bytes = 0; const chunks = [];
       for await (const chunk of req) {
         bytes += chunk.length;
-        if (bytes > (url.pathname==='/api/notifications/upload'||url.pathname==='/api/banners/upload'||url.pathname==='/api/social/upload'?43000000:['/api/layout/save','/api/layout/create','/api/layout/save-composition','/api/introOutro/save','/api/introOutro/create','/api/introOutro/save-composition'].includes(url.pathname)?8000000:url.pathname==='/api/spotify/save'?850000:url.pathname==='/api/commands/save'?600000:url.pathname==='/api/social/save'?19000000:url.pathname==='/api/banners/save'?80000:url.pathname==='/api/activity/save'?60000:url.pathname==='/api/auction/save'?80000:url.pathname==='/api/points/save'?200000:url.pathname==='/api/wheel/save'?100000:20000)) { json(res, 413, { error: 'Solicitud demasiado grande' }); return; }
+        if (bytes > (url.pathname==='/api/notifications/upload'||url.pathname==='/api/banners/upload'||url.pathname==='/api/social/upload'?43000000:['/api/layout/save','/api/layout/create','/api/layout/save-composition','/api/introOutro/save','/api/introOutro/create','/api/introOutro/save-composition'].includes(url.pathname)?8000000:url.pathname==='/api/spotify/save'?850000:url.pathname==='/api/commands/save'?600000:url.pathname==='/api/social/save'?19000000:url.pathname==='/api/banners/save'?80000:url.pathname==='/api/activity/save'?60000:url.pathname==='/api/auction/save'?80000:url.pathname==='/api/points/save'?200000:url.pathname==='/api/wheel/save'?100000:url.pathname==='/api/giveaway/save'?100000:20000)) { json(res, 413, { error: 'Solicitud demasiado grande' }); return; }
         chunks.push(chunk);
       }
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
@@ -321,7 +331,7 @@ export function createDashboardServer(center, profiles) {
       let result;
       try { result = await command; } finally { commands.delete(command); }
       if (!result) return json(res, 404, { error: 'No encontrado' });
-      json(res, 200, { ok: true, ...(['spotify/connect','ads/refresh-scenes','notifications/upload','notifications/fonts/install','activity/save','likes/save','likes/export','gifters/save','gifters/export','auction/save','auction/export','points/save','points/export','points/adjust','wheel/save','wheel/spin','wheel/clear','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename','introOutro/save','introOutro/create','introOutro/save-composition','introOutro/rename','introOutro/activate','introOutro/save-settings','introOutro/countdown','introOutro/mode'].includes(action)?result:{}), ...(action==='notifications/save'?{notificationRevision:activeCenter.notifications.state().revision}:{}), ...(action==='layout/save'?{layoutRevision:activeCenter.tools.layout.state().revision}:{}) });
+      json(res, 200, { ok: true, ...(['connect','spotify/connect','twitch/connect','ads/refresh-scenes','notifications/upload','notifications/fonts/install','activity/save','chat/save','likes/save','likes/export','gifters/save','gifters/export','auction/save','auction/export','points/save','points/export','points/adjust','wheel/save','wheel/spin','wheel/clear','giveaway/save','giveaway/draw','giveaway/promote','giveaway/auto','giveaway/clear','giveaway/reset','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename','introOutro/save','introOutro/create','introOutro/save-composition','introOutro/rename','introOutro/activate','introOutro/save-settings','introOutro/countdown','introOutro/mode'].includes(action)?result:{}), ...(action==='notifications/save'?{notificationRevision:activeCenter.notifications.state().revision}:{}), ...(action==='layout/save'?{layoutRevision:activeCenter.tools.layout.state().revision}:{}) });
     } catch (error) {
       if (!res.headersSent) json(res, 400, { error: error.message });
       else res.end();

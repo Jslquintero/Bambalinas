@@ -41,7 +41,7 @@ $running = Get-Process -ErrorAction SilentlyContinue | Where-Object {
 }
 if ($running) {
     $names = ($running | Select-Object -ExpandProperty ProcessName -Unique) -join ', '
-    throw "Cierra Stream Buddy antes de compilar para liberar los archivos del build ($names)."
+    throw "Cierra Bambalinas antes de compilar para liberar los archivos del build ($names)."
 }
 
 if ($Check) {

@@ -9,9 +9,10 @@ import { defaultSocial, resolveSocialDesign, socialStyles, validateSocial } from
 import { appearanceDefaults, playerStyles, validateSpotifyConfig } from './spotify.js';
 import { rankFormats, rankThemes, statLabels } from './riot-rank.js';
 
-export const widgetThemeFormat = 'stream-buddy-widget-theme';
+export const widgetThemeFormat = 'bambalinas-widget-theme';
+export const legacyWidgetThemeFormat = 'stream-buddy-widget-theme';
 export const widgetThemeVersion = 1;
-export const widgetThemeAccept = '.json,.css,.sbtheme,application/json,text/css';
+export const widgetThemeAccept = '.json,.css,.bmtheme,.sbtheme,application/json,text/css';
 export const maxWidgetThemeFileSize = 200000;
 
 const styleIds = list => list.map(item => Array.isArray(item) ? item[0] : item);
@@ -128,7 +129,7 @@ const specs = {
     styleLabels: { default: 'Clásico' },
     styleKey: 'style',
     defaultStyle: 'default',
-    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'gap', 'padding', 'background', 'color', 'accent', 'userColor', 'opacity', 'contentOpacity', 'borderOpacity', 'borderWidth', 'radius', 'fontFamily', 'position', 'animation', 'showHeader', 'showStatus', 'showCounters', 'showIcons', 'showAvatars', 'showTime', 'timeFormat', 'hideCommands', 'maxEvents', 'order'],
+    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'gap', 'padding', 'background', 'color', 'accent', 'userColor', 'opacity', 'contentOpacity', 'borderOpacity', 'borderWidth', 'radius', 'fontFamily', 'position', 'animation', 'showHeader', 'showStatus', 'showCounters', 'showIcons', 'showAvatars', 'showPlatform', 'showTime', 'timeFormat', 'hideCommands', 'maxEvents', 'order'],
     validate: validateActivity,
     validateAppearance: value => validateActivity({ ...defaultActivity, ...value }),
   },
@@ -249,8 +250,8 @@ export function createWidgetTheme({ widget, name, style, css, appearance } = {})
 
 export function validateWidgetTheme(value, { expectedWidget, fallbackName, fallbackStyle } = {}) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('El archivo de tema no es válido.');
-  if (value.format !== widgetThemeFormat) throw new Error('El archivo no es un tema de widget de Stream Buddy.');
-  if (value.version !== widgetThemeVersion) throw new Error('La versión del tema no es compatible con esta versión de Stream Buddy.');
+  if (value.format !== widgetThemeFormat && value.format !== legacyWidgetThemeFormat) throw new Error('El archivo no es un tema de widget de Bambalinas.');
+  if (value.version !== widgetThemeVersion) throw new Error('La versión del tema no es compatible con esta versión de Bambalinas.');
   const widget = value.widget || expectedWidget;
   if (!widget) throw new Error('El tema no indica a qué widget pertenece.');
   const spec = widgetThemeSpec(widget);
@@ -306,7 +307,7 @@ export function parseWidgetTheme(text, { widget, style, name } = {}) {
 
 export function widgetThemeFileName(theme) {
   const spec = widgetThemeSpec(theme?.widget);
-  return spec.id + '-' + slug(theme.style || spec.defaultStyle) + '-' + slug(theme.name) + '.sbtheme.json';
+  return spec.id + '-' + slug(theme.style || spec.defaultStyle) + '-' + slug(theme.name) + '.bmtheme.json';
 }
 
 export function applyPointsWidgetTheme(config, theme) {

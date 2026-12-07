@@ -1,4 +1,5 @@
-const needsTikTok = new Set(['notifications', 'activity', 'likes', 'gifters', 'points', 'auction', 'wheel', 'commands']);
+import { tiktokEventModules, platformNames } from './platform-scope.js';
+
 const statusText = { idle: 'Sin iniciar', live: 'En vivo', ended: 'Cerrada' };
 
 export function formatNumber(value) {
@@ -40,6 +41,11 @@ export function widgetStatus({ id, tool, state, online }) {
 
   if (tool.config?.enabled === false) return { label: 'Oculto', tone: 'muted' };
 
+  if (id === 'chat') {
+    const connected = tool.config?.platform === 'twitch' ? state?.twitch?.connected : state?.tts?.connected;
+    return connected ? { label: 'En pantalla', tone: 'live' } : { label: 'Sin conectar', tone: 'warn' };
+  }
+
   if (id === 'banners' && !tool.config?.ads?.length) return { label: 'Sin anuncios', tone: 'warn' };
 
   if (id === 'riot' && !tool.rank) return { label: tool.pending ? 'Consultando' : 'Sin rango', tone: 'warn' };
@@ -50,13 +56,33 @@ export function widgetStatus({ id, tool, state, online }) {
     return { label: 'Sin conectar', tone: 'warn' };
   }
 
-  if (needsTikTok.has(id) && !state?.tts?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id === 'notifications' && !state?.tts?.connected && !state?.twitch?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id === 'activity' && !state?.tts?.connected && !state?.twitch?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id === 'gifters' || id === 'auction') {
+    const connected = tool.source === 'twitch'
+      ? state?.twitch?.connected
+      : tool.source === 'both' ? state?.tts?.connected || state?.twitch?.connected : state?.tts?.connected;
+    if (!connected) return { label: 'Sin conectar', tone: 'warn' };
+    return { label: 'En pantalla', tone: 'live' };
+  }
+  if (id !== 'notifications' && id !== 'wheel' && tiktokEventModules.has(id) && !state?.tts?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id === 'points' && !state?.tts?.connected && !state?.twitch?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id === 'commands' && !state?.tts?.connected && !state?.twitch?.connected) return { label: 'Sin conectar', tone: 'warn' };
 
   if (id === 'wheel') {
+    const twitchReady = Boolean(tool.config?.twitch?.enabled && state?.twitch?.connected);
+    if (!state?.tts?.connected && !twitchReady) return { label: 'Sin conectar', tone: 'warn' };
     if (!tool.config?.items?.length) return { label: 'Sin desafíos', tone: 'warn' };
     if (tool.phase === 'spinning') return { label: 'Girando', tone: 'live' };
     if (tool.phase === 'result') return { label: 'Mostrando desafío', tone: 'live' };
     return { label: 'Lista', tone: 'live' };
+  }
+
+  if (id === 'giveaway') {
+    if (!tool.config?.participants?.length) return { label: 'Sin participantes', tone: 'warn' };
+    if (tool.phase === 'spinning') return { label: 'Sorteando', tone: 'live' };
+    if (tool.phase === 'result') return { label: 'Mostrando ganador', tone: 'live' };
+    return { label: 'Listo', tone: 'live' };
   }
 
   return { label: 'En pantalla', tone: 'live' };
@@ -91,13 +117,21 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     return events + (events === 1 ? ' evento guardado' : ' eventos guardados');
   }
 
+  if (id === 'chat') {
+    const count = Number(tool.comments?.length) || 0;
+    const platform = platformNames[tool.config?.platform] || 'TikTok';
+    return count + (count === 1 ? ' comentario · ' : ' comentarios · ') + platform;
+  }
+
   if (id === 'likes') {
     if (!tool.updatedAt) return 'Esperando likes.';
     return formatNumber(tool.participants) + ' usuarios · ' + formatNumber(tool.total) + ' likes · ' + relativeTime(tool.updatedAt, now);
   }
 
   if (id === 'gifters') {
-    if (!tool.updatedAt) return 'Esperando regalos.';
+    if (!tool.updatedAt) return tool.source === 'twitch' ? 'Esperando bits.' : tool.source === 'both' ? 'Esperando regalos y bits.' : 'Esperando regalos.';
+    if (tool.source === 'twitch') return formatNumber(tool.participants) + ' usuarios · ' + formatNumber(tool.totalBits) + ' bits · ' + relativeTime(tool.updatedAt, now);
+    if (tool.source === 'both') return formatNumber(tool.participants) + ' usuarios · ' + formatNumber(tool.totalBits) + ' bits · ' + formatNumber(tool.totalDiamonds) + ' ◆ · ' + relativeTime(tool.updatedAt, now);
     return formatNumber(tool.participants) + ' usuarios · ' + formatNumber(tool.totalGifts) + ' regalos · ' + formatNumber(tool.totalDiamonds) + ' ◆';
   }
 
@@ -112,7 +146,12 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     const remaining = tool.status === 'live' && tool.remainingMs > 0
       ? ' · quedan ' + Math.ceil(tool.remainingMs / 1000) + ' s'
       : '';
-    return (statusText[tool.status] || 'Sin iniciar') + round + ' · ' + formatNumber(participants) + ' pujas' + remaining;
+    const amount = tool.source === 'twitch'
+      ? formatNumber(tool.totalBits) + ' bits'
+      : tool.source === 'both'
+        ? formatNumber(tool.totalBits) + ' bits · ' + formatNumber(tool.totalDiamonds) + ' ◆'
+        : formatNumber(tool.totalDiamonds ?? tool.total) + ' ◆';
+    return (statusText[tool.status] || 'Sin iniciar') + round + ' · ' + formatNumber(participants) + ' pujas · ' + amount + remaining;
   }
 
   if (id === 'wheel') {
@@ -121,6 +160,15 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     const items = tool.config?.items?.length || 0;
     const cost = Number(tool.config?.cost) || 0;
     return formatNumber(items) + ' desafíos · ' + (cost > 0 ? formatNumber(cost) + ' puntos por giro' : 'giro gratis');
+  }
+
+  if (id === 'giveaway') {
+    if (tool.phase === 'spinning') return 'Sorteando…';
+    if (tool.phase === 'result' && tool.winners?.length) return 'Ganador: ' + tool.winners.map(person => person.name).join(', ');
+    const participants = tool.config?.participants?.length || 0;
+    const winners = Number(tool.config?.winnerCount) || 1;
+    const substitutes = Number(tool.config?.substituteCount) || 0;
+    return formatNumber(participants) + ' participantes · ' + winners + (winners === 1 ? ' ganador' : ' ganadores') + ' · ' + substitutes + ' suplentes';
   }
 
   if (id === 'social') {
@@ -163,5 +211,5 @@ export function visibleCount(widgets, tools) {
 }
 
 export function lastActivityAt(tools) {
-  return Math.max(0, ...['likes', 'gifters', 'points', 'auction', 'wheel'].map(id => Number(tools?.[id]?.updatedAt) || 0));
+  return Math.max(0, ...['likes', 'gifters', 'points', 'auction', 'wheel', 'giveaway'].map(id => Number(tools?.[id]?.updatedAt) || 0));
 }

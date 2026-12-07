@@ -39,7 +39,7 @@ import {
   socialOutputPath,
   socialPlatforms,
   socialPlatform,
-  streamBuddyChannelId,
+  bambalinasChannelId,
   socialQrPalettes,
   socialLayouts,
   resolveSocialLayout,
@@ -49,7 +49,7 @@ import { socialCardProperties, socialCustomCss } from '../../../modules/social/c
 import { applySocialWidgetTheme } from '../../../shared/widget-themes';
 import { SocialCssEditor } from './social-css-editor';
 import { SocialFormatSettings, SocialIconSettings, SocialImageSettings, SocialQrSettings, SocialStyleSettings, SocialTextSettings, socialPhotoCovers, socialPhotoLayouts } from './social-channel-design';
-import { SocialPlatformIcon, streamBuddyBars } from './social-icons';
+import { SocialPlatformIcon, bambalinasBars } from './social-icons';
 import './editor-workspace.css';
 import './social-editor.css';
 
@@ -105,24 +105,24 @@ function qrUrl(channel) {
   }
 }
 
-const streamBuddyLogoDelays = ['0s', '-0.95s', '-0.78s', '-0.6s', '-0.42s', '-0.24s'];
+const bambalinasLogoDelays = ['0s', '-0.95s', '-0.78s', '-0.6s', '-0.42s', '-0.24s'];
 
-function streamBuddyQrLogo(modules, background) {
+function bambalinasQrLogo(modules, background) {
   const size = modules * 0.26;
   const scale = size / 41;
   const offset = (modules - size) / 2;
-  const bars = streamBuddyBars.map(([x, y, height], index) =>
-    `<g transform="translate(${x + 1} ${y + height / 2})"><rect x="-1" y="${-height / 2}" width="2" height="${height}" rx="1" fill="#ffffff"><animateTransform attributeName="transform" type="scale" values="1 0.45;1 1;1 0.45" dur="1.15s" begin="${streamBuddyLogoDelays[index] ?? '0s'}" repeatCount="indefinite"/></rect></g>`
+  const bars = bambalinasBars.map(([x, y, height], index) =>
+    `<g transform="translate(${x + 1} ${y + height / 2})"><rect x="-1" y="${-height / 2}" width="2" height="${height}" rx="1" fill="#ffffff"><animateTransform attributeName="transform" type="scale" values="1 0.45;1 1;1 0.45" dur="1.15s" begin="${bambalinasLogoDelays[index] ?? '0s'}" repeatCount="indefinite"/></rect></g>`
   ).join('');
-  return `<g class="social-qr-buddy" transform="translate(${offset} ${offset}) scale(${scale})">`
+  return `<g class="social-qr-bambalinas" transform="translate(${offset} ${offset}) scale(${scale})">`
     + `<rect x="-2.5" y="-2.5" width="46" height="46" rx="13" fill="${background}"/>`
     + `<rect x="1.5" y="0" width="38" height="41" rx="11" fill="#171716"/>`
     + bars + '</g>';
 }
 
-function SocialQr({ url, palette, shape, preferredSize, buddy = false }) {
+function SocialQr({ url, palette, shape, preferredSize, support = false }) {
   const { modules, squarePath, roundedPath } = useMemo(() => {
-    const code = qrcode(0, buddy ? 'H' : 'M');
+    const code = qrcode(0, support ? 'H' : 'M');
     code.addData(url);
     code.make();
     const count = code.getModuleCount();
@@ -142,14 +142,14 @@ function SocialQr({ url, palette, shape, preferredSize, buddy = false }) {
       }
     }
     return { modules: count + 8, squarePath: squares.join(''), roundedPath: rounded.join('') };
-  }, [url, shape, buddy]);
+  }, [url, shape, support]);
   const { foreground, background } = socialQrPalettes.find(({ id }) => id === palette) ?? socialQrPalettes[0];
   const src = useMemo(() => {
     const rounded = roundedPath ? `<path d="${roundedPath}" fill="${foreground}" stroke="${foreground}" stroke-width=".24" stroke-linejoin="round"/>` : '';
-    const logo = buddy ? streamBuddyQrLogo(modules, background) : '';
+    const logo = support ? bambalinasQrLogo(modules, background) : '';
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${modules} ${modules}"><rect width="100%" height="100%" fill="${background}"/><path d="${squarePath}" fill="${foreground}" shape-rendering="crispEdges"/>${rounded}${logo}</svg>`;
     return 'data:image/svg+xml,' + encodeURIComponent(svg);
-  }, [modules, squarePath, roundedPath, foreground, background, buddy]);
+  }, [modules, squarePath, roundedPath, foreground, background, support]);
   const size = Math.max(preferredSize, modules * 2);
   return <img className="social-qr" src={src} width={size} height={size} alt="Código QR para abrir el enlace"/>;
 }
@@ -157,7 +157,7 @@ function SocialQr({ url, palette, shape, preferredSize, buddy = false }) {
 export function useSocialRotation(config, { auto = true, requireQrUrl = false } = {}) {
   const settings = config ?? defaultSocial;
   const channels = (settings.channels ?? []).filter(channel =>
-    channel?.enabled && (!requireQrUrl || (channel.platform !== 'qr' && channel.platform !== 'streambuddy') || qrUrl(channel)));
+    channel?.enabled && (!requireQrUrl || (channel.platform !== 'qr' && channel.platform !== 'bambalinas') || qrUrl(channel)));
   const signature = JSON.stringify(channels.map(channel => channel.id));
   const [index, setIndex] = useState(0);
   const [cycle, setCycle] = useState(0);
@@ -252,11 +252,11 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
   const imageCover = socialPhotoCovers.includes(layout);
   const image = socialPhotoLayouts.includes(layout) && (channel.image || settings.image);
   const label = channel.label?.trim();
-  const isBuddy = channel.platform === 'streambuddy';
-  const qr = channel.platform === 'qr' || isBuddy ? qrUrl(channel) : '';
+  const isBambalinas = channel.platform === 'bambalinas';
+  const qr = channel.platform === 'qr' || isBambalinas ? qrUrl(channel) : '';
   const style = Object.fromEntries(Object.entries(socialCardProperties(settings, channel))
     .map(([name, value]) => [name.replace('--social-', '--social-config-'), value]));
-  return <article className={'social-card social-platform-' + (channel.platform || 'custom') + (channel.id === streamBuddyChannelId ? ' social-support-banner' : '') + ' social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
+  return <article className={'social-card social-platform-' + (channel.platform || 'custom') + (channel.id === bambalinasChannelId ? ' social-support-banner' : '') + ' social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
     aria-label={[label, channel.handle].filter(Boolean).join(', ') || undefined} data-cycle={cycle} data-border-style={settings.borderStyle} data-text-effect={settings.textEffect || 'solid'}>
     <NotificationFontResource family={settings.fontFamily}/>
     {image && <span className={'social-media' + (imageCover ? ' social-media-background' : '')} aria-hidden="true">
@@ -264,7 +264,7 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
       {imageCover && <span className="social-media-scrim"/>}
     </span>}
     <span className="social-glow" aria-hidden="true"/>
-    {qr && <SocialQr url={qr} palette={settings.qrPalette} shape={settings.qrShape} preferredSize={settings.qrSize} buddy={isBuddy}/>}
+    {qr && <SocialQr url={qr} palette={settings.qrPalette} shape={settings.qrShape} preferredSize={settings.qrSize} support={isBambalinas}/>}
     {settings.showIcon && (!qr || channel.icon) && <span className="social-icon" data-shape={settings.iconShape}
       data-backdrop={settings.showIconBackdrop ? settings.iconBackdropStyle : 'none'}>
       <SocialPlatformIcon platform={channel.platform} icon={channel.icon} url={channel.url} size={38}/>
@@ -349,7 +349,7 @@ function ChannelRow({ channel, format, index, count, active, online, locked, onP
   const meta = socialPlatform(channel.platform);
   const label = channel.label || meta.name;
   const showPlatform = label.trim().toLowerCase() !== meta.name.toLowerCase();
-  const lockTitle = locked ? 'El banner de apoyo a Stream Buddy solo se puede desactivar.' : undefined;
+  const lockTitle = locked ? 'El banner de apoyo a Bambalinas solo se puede desactivar.' : undefined;
   return <article className="social-channel-row" data-active={active ? 'true' : 'false'} data-disabled={channel.enabled ? 'false' : 'true'}>
     <span className="social-channel-order" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
     <button type="button" className="social-channel-main" onClick={() => onPreview(channel)} aria-label={'Seleccionar ' + label + ' en la vista previa'}>
@@ -400,15 +400,15 @@ function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fo
     const timer = window.setTimeout(() => first.current?.focus(), 40);
     return () => window.clearTimeout(timer);
   }, [open, channel?.id]);
-  if (!channel || channel.id === streamBuddyChannelId) return null;
+  if (!channel || channel.id === bambalinasChannelId) return null;
   const meta = socialPlatform(channel.platform);
   const label = channel.label || meta.name;
   const isQr = channel.platform === 'qr';
-  const isBuddy = channel.platform === 'streambuddy';
+  const isBambalinas = channel.platform === 'bambalinas';
   const isWebsite = channel.platform === 'website';
-  const urlLabel = isQr ? 'URL del código QR' : isBuddy ? 'Invitación de Discord' : isWebsite ? 'URL del sitio web' : 'Enlace (opcional)';
+  const urlLabel = isQr ? 'URL del código QR' : isBambalinas ? 'Invitación de Discord' : isWebsite ? 'URL del sitio web' : 'Enlace (opcional)';
   const urlHint = isQr ? 'Introduce una URL con https:// o http:// para generar el código.'
-    : isBuddy ? 'Enlace que se convierte en el QR de la tarjeta.'
+    : isBambalinas ? 'Enlace que se convierte en el QR de la tarjeta.'
     : isWebsite ? 'Favicon.im busca el icono a partir del dominio. Si subes tu propio icono, se usará ese.'
     : 'Solo como referencia; la tarjeta no lo muestra.';
   const color = safeColor(channel.color, meta.color);
@@ -457,7 +457,7 @@ function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fo
               <Field label={isQr ? 'Texto adicional' : 'Usuario o texto'} hint={isQr ? undefined : 'Ej.: ' + meta.placeholder}>{id => <Input id={id} value={channel.handle ?? ''} maxLength={80} placeholder={isQr ? undefined : meta.placeholder}
                 onChange={event => onEdit(channel.id, { handle: event.target.value })}/>}</Field>
               <Field label={urlLabel} hint={urlHint}>{id =>
-                <Input id={id} type={isWebsite || isBuddy ? 'text' : 'url'} inputMode="url" value={channel.url ?? ''} maxLength={2048} placeholder={isQr || isWebsite || isBuddy ? meta.placeholder : 'https://...'}
+                <Input id={id} type={isWebsite || isBambalinas ? 'text' : 'url'} inputMode="url" value={channel.url ?? ''} maxLength={2048} placeholder={isQr || isWebsite || isBambalinas ? meta.placeholder : 'https://...'}
                   onChange={event => onEdit(channel.id, { url: event.target.value })}/>}</Field>
             </div>
             <SocialIconSettings channel={channel} uploading={uploading} onUpload={onUpload}
@@ -651,19 +651,19 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   }
 
   function moveChannel(id, direction) {
-    if (id === streamBuddyChannelId) return;
+    if (id === bambalinasChannelId) return;
     const index = config.channels.findIndex(channel => channel.id === id);
     const target = index + direction;
     if (index < 0 || target < 0 || target >= config.channels.length) return;
-    if (config.channels[target]?.id === streamBuddyChannelId) return;
+    if (config.channels[target]?.id === bambalinasChannelId) return;
     const next = [...config.channels];
     [next[index], next[target]] = [next[target], next[index]];
     update('channels', next);
   }
 
   function removeChannel(id) {
-    if (id === streamBuddyChannelId) {
-      notice('El banner de apoyo a Stream Buddy no se puede eliminar. Puedes desactivarlo.', { type: 'info' });
+    if (id === bambalinasChannelId) {
+      notice('El banner de apoyo a Bambalinas no se puede eliminar. Puedes desactivarlo.', { type: 'info' });
       return;
     }
     if (config.channels.length <= 1) {
@@ -701,8 +701,8 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   }
 
   function openChannelEditor(id) {
-    if (id === streamBuddyChannelId) {
-      notice('El banner de apoyo a Stream Buddy solo se puede desactivar. No se puede editar.', { type: 'info' });
+    if (id === bambalinasChannelId) {
+      notice('El banner de apoyo a Bambalinas solo se puede desactivar. No se puede editar.', { type: 'info' });
       return;
     }
     rotation.select(id);
@@ -716,8 +716,8 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
 
   function previewChannel(channel) {
     if (!channel.enabled) {
-      if (channel.id === streamBuddyChannelId) {
-        notice('El banner de apoyo a Stream Buddy está desactivado. Actívalo para verlo.', { type: 'info' });
+      if (channel.id === bambalinasChannelId) {
+        notice('El banner de apoyo a Bambalinas está desactivado. Actívalo para verlo.', { type: 'info' });
         return;
       }
       openChannelEditor(channel.id);
@@ -792,7 +792,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
               format={layoutLabel(resolveSocialLayout(config, channel))}
               active={previewed?.id === channel.id}
               online={online}
-              locked={channel.id === streamBuddyChannelId}
+              locked={channel.id === bambalinasChannelId}
               onPreview={previewChannel}
               onEdit={openChannelEditor}
               onDelete={setRemovingId}

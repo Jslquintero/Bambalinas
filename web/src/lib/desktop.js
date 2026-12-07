@@ -6,7 +6,7 @@ function invoke(command, args) {
 
 export function isDesktopApp() {
   return typeof window !== 'undefined'
-    && Boolean(window.__STREAM_BUDDY_DESKTOP__)
+    && Boolean(window.__BAMBALINAS_DESKTOP__)
     && typeof window.__TAURI_INTERNALS__?.invoke === 'function';
 }
 
@@ -29,6 +29,25 @@ export async function closeCurrentOutputWindow() {
 
 export async function saveDownloadFile(filename, content) {
   return invoke('save_download_file', { filename, content: String(content) });
+}
+
+export async function checkUpdate(manual = false) {
+  if (!isDesktopApp()) return null;
+  return invoke('check_updates', { manual });
+}
+
+export async function installUpdate() {
+  return invoke('install_update');
+}
+
+// Rust no puede usar la API de eventos oficial sin añadir @tauri-apps/api al
+// frontend, así que el splash y las actualizaciones usan CustomEvent.
+export function onDesktopEvent(name, handler) {
+  if (typeof window === 'undefined') return () => {};
+  const event = 'bambalinas:' + name;
+  const listener = message => handler(message.detail);
+  window.addEventListener(event, listener);
+  return () => window.removeEventListener(event, listener);
 }
 
 export function outputPreviewURL(url) {

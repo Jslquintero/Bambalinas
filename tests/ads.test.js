@@ -145,7 +145,7 @@ test('pressing a draft binding normalizes it and reports invalid shortcuts', asy
 });
 
 test('local ad queue persists edits and returns to the home scene once per break', async t => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stream-buddy-ads-'));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bambalinas-ads-'));
   const keys = [];
   const context = { dataDir, changed() {}, press: async key => keys.push(key) };
   const ads = createAdsModule(context);
@@ -217,7 +217,7 @@ test('a duplicate upload is recognized against an entry saved without a hash', a
 test('ad uploads use authenticated streaming and support media range requests', async t => {
   const { Center } = await import('../backend/center.js');
   const { createDashboardServer } = await import('../backend/http.js');
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stream-buddy-ads-http-'));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bambalinas-ads-http-'));
   const center = new Center({ root: process.cwd(), dataDir, legacyFile: null });
   const dashboard = createDashboardServer(center);
   await new Promise(resolve => dashboard.server.listen(0, '127.0.0.1', resolve));
@@ -238,7 +238,7 @@ test('ad uploads use authenticated streaming and support media range requests', 
 });
 
 test('output test plays the whole queue without scene keys and preserves a pending schedule', async t => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stream-buddy-ads-test-'));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bambalinas-ads-test-'));
   const keys = [];
   const ads = createAdsModule({ dataDir, changed() {}, press: async key => keys.push(key) });
   t.after(async () => { await ads.stop(); fs.rmSync(dataDir, {recursive:true, force:true}); });
@@ -276,7 +276,7 @@ test('output test plays the whole queue without scene keys and preserves a pendi
 });
 
 test('shuffle plays each video once and a playback error restores the starting scene', async t => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stream-buddy-shuffle-'));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bambalinas-shuffle-'));
   const keys = [];
   const ads = createAdsModule({ dataDir, changed() {}, press: async key => keys.push(key) });
   t.after(async () => { await ads.stop(); fs.rmSync(dataDir, { recursive: true, force: true }); });

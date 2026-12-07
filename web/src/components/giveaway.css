@@ -1,0 +1,345 @@
+/* Salida y tablero del Sorteo. */
+
+.giveaway-output,
+.giveaway-output body,
+.giveaway-output #root {
+  background: transparent !important;
+  color-scheme: normal !important;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.giveaway-stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.giveaway-stage.top-left { align-items: flex-start; justify-content: flex-start; }
+.giveaway-stage.top-center { align-items: flex-start; justify-content: center; }
+.giveaway-stage.top-right { align-items: flex-start; justify-content: flex-end; }
+.giveaway-stage.bottom-left { align-items: flex-end; justify-content: flex-start; }
+.giveaway-stage.bottom-center { align-items: flex-end; justify-content: center; }
+.giveaway-stage.bottom-right { align-items: flex-end; justify-content: flex-end; }
+
+.giveaway-stage .giveaway-board {
+  flex-shrink: 1;
+  max-height: 100%;
+}
+
+.giveaway-board {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: var(--giveaway-width, 520px);
+  max-width: 100%;
+  padding: 1em;
+  border: 2px solid var(--giveaway-border, #ffb3478c);
+  border-radius: var(--giveaway-radius, 24px);
+  background: var(--giveaway-background, #171b24);
+  color: var(--giveaway-color, #fff);
+  font-family: Inter, 'Segoe UI', sans-serif;
+  font-size: var(--giveaway-font-size, 24px);
+  line-height: 1.25;
+  text-align: center;
+  text-shadow: 0 2px 3px #000, 0 0 8px #0007;
+  box-shadow: 0 18px 48px #0008, inset 0 1px #ffffff24;
+  animation: giveaway-pop .35s cubic-bezier(.2, 1.2, .3, 1) both;
+  --sb-fx-1: var(--giveaway-text-effect-color, var(--giveaway-color, #fff));
+  --sb-fx-2: var(--giveaway-text-effect-color-2, var(--giveaway-accent, #ffb347));
+  --sb-fx-3: var(--giveaway-text-effect-color-3, #7eeaff);
+  --sb-fx-4: var(--giveaway-text-effect-color-4, #b7a3ff);
+  --sb-fx-5: var(--giveaway-text-effect-color-5, #ffd166);
+}
+
+.giveaway-board * { box-sizing: border-box; }
+
+.giveaway-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  margin-bottom: .45em;
+}
+
+.giveaway-head > svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: 0 0 auto;
+  color: var(--giveaway-accent, #ffb347);
+  filter: drop-shadow(0 2px 3px #0008);
+}
+
+.giveaway-title {
+  font-size: .82em;
+  font-weight: 900;
+  letter-spacing: .08em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.giveaway-machine {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .45em;
+  padding: .5em;
+  border: 1px solid var(--giveaway-border, #ffb3478c);
+  border-radius: calc(var(--giveaway-radius, 24px) * .62);
+  background: #00000042;
+  box-shadow: inset 0 2px 12px #0008;
+}
+
+.giveaway-reel {
+  --giveaway-reel-height: 3em;
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: var(--giveaway-reel-height);
+  overflow: hidden;
+  border: 1px solid #ffffff26;
+  border-radius: .5em;
+  background:
+    linear-gradient(180deg, #00000066 0%, #00000000 28%, #00000000 72%, #00000066 100%),
+    linear-gradient(180deg, #ffffff12, #ffffff04);
+  box-shadow: inset 0 1px #ffffff26, inset 0 0 14px #00000059;
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.giveaway-reel::before,
+.giveaway-reel::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: 30%;
+  pointer-events: none;
+}
+
+.giveaway-reel::before { top: 0; background: linear-gradient(#0000008c, transparent); }
+.giveaway-reel::after { bottom: 0; background: linear-gradient(transparent, #0000008c); }
+
+.giveaway-reel-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(.5em - 1px);
+}
+
+.giveaway-reel-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+
+.giveaway-reel-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35em;
+  height: var(--giveaway-reel-height);
+  min-width: 0;
+  padding: .2em .3em;
+}
+
+.giveaway-reel-text {
+  position: relative;
+  z-index: 2;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: inherit;
+  font-size: .82em;
+  font-weight: 900;
+  letter-spacing: .01em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.giveaway-reel .giveaway-avatar {
+  position: relative;
+  z-index: 2;
+  width: 1.55em;
+  height: 1.55em;
+  border-color: #ffffff33;
+  background: #ffffff12;
+}
+
+.giveaway-avatar {
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--giveaway-border, #ffb3478c);
+  border-radius: 50%;
+  background: #ffffff18;
+  color: var(--giveaway-accent, #ffb347);
+  font-weight: 800;
+}
+
+.giveaway-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.giveaway-avatar > span {
+  font-size: .7em;
+  line-height: 1;
+}
+
+.giveaway-reel.is-landed,
+.giveaway-machine[data-state="result"] .giveaway-reel {
+  border-color: #ffd166;
+  background:
+    linear-gradient(180deg, #ffd1662e 0%, #ffd16605 35%, #ffd16605 65%, #ffd1662e 100%),
+    linear-gradient(180deg, #ffffff12, #ffffff04);
+  box-shadow: inset 0 1px #ffffff40, 0 0 18px #ffd16655;
+}
+
+.giveaway-machine[data-state="result"] .giveaway-reel {
+  animation: giveaway-lock .5s cubic-bezier(.2, 1.25, .3, 1) both;
+}
+
+.giveaway-machine[data-state="result"] .giveaway-reel:nth-child(2) { animation-delay: .08s; }
+.giveaway-machine[data-state="result"] .giveaway-reel:nth-child(3) { animation-delay: .16s; }
+
+.giveaway-machine[data-state="result"] .giveaway-reel-text {
+  color: #fff8df;
+  text-shadow: 0 0 12px #ffd166aa, 0 2px 3px #000;
+}
+
+.giveaway-status {
+  margin: .55em 0 0;
+  font-size: .58em;
+  font-weight: 700;
+  letter-spacing: .04em;
+  opacity: .86;
+}
+
+.giveaway-result {
+  display: grid;
+  gap: .22em;
+  margin-top: .7em;
+  padding: .62em .72em;
+  border: 1px solid #ffd16673;
+  border-radius: calc(var(--giveaway-radius, 24px) * .5);
+  background: linear-gradient(180deg, #ffd1661f, #ffd16608);
+  animation: giveaway-result-pop .42s cubic-bezier(.2, 1.25, .3, 1) both;
+}
+
+.giveaway-result-label {
+  font-size: .44em;
+  font-weight: 800;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  opacity: .72;
+}
+
+.giveaway-result-prize {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3em;
+  font-size: .85em;
+  font-weight: 900;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.giveaway-result-prize svg {
+  width: .9em;
+  height: .9em;
+  flex: 0 0 auto;
+  color: #ffd166;
+}
+
+.giveaway-other-winners {
+  display: grid;
+  gap: .18em;
+  margin: .25em 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .6em;
+}
+
+.giveaway-other-winners li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35em;
+  min-width: 0;
+}
+
+.giveaway-other-winners .giveaway-avatar {
+  width: 1.35em;
+  height: 1.35em;
+  border-color: #ffffff2e;
+}
+
+.giveaway-other-winners li > span { opacity: .62; font-weight: 700; }
+.giveaway-other-winners li > strong { overflow-wrap: anywhere; }
+.giveaway-other-winners li > small { opacity: .75; }
+
+.giveaway-substitutes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .25em .55em;
+  margin: .25em 0 0;
+  font-size: .5em;
+  font-weight: 700;
+  opacity: .78;
+}
+
+.giveaway-substitute {
+  display: inline-flex;
+  align-items: center;
+  gap: .25em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.giveaway-substitute .giveaway-avatar {
+  width: 1.45em;
+  height: 1.45em;
+  border-color: #ffffff2e;
+}
+
+@keyframes giveaway-pop {
+  from { opacity: 0; transform: scale(.86) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes giveaway-lock {
+  0% { transform: translateY(-18%) scale(.96); opacity: .5; }
+  70% { transform: translateY(2%) scale(1.03); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes giveaway-result-pop {
+  from { opacity: 0; transform: translateY(10px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .giveaway-board,
+  .giveaway-result,
+  .giveaway-machine[data-state="result"] .giveaway-reel {
+    animation: none;
+  }
+}

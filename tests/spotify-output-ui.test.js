@@ -9,11 +9,16 @@ test('Spotify output renders song, hides pauses and clears immediately on connec
   assert.equal(doc.querySelector('.music-title').textContent, 'Canción de prueba');
   assert.ok(doc.documentElement.classList.contains('spotify-output')); assert.equal(doc.querySelector('.sidebar'), null);
   f.spotify.playback.playing = false; await f.publish(); await until(() => !doc.querySelector('.music-now'));
-  f.spotify.config.hideWhenPaused = false; await f.publish(); assert.ok(doc.querySelector('.music-now'));
-  f.getStream().onerror(); await pause(); assert.equal(doc.querySelector('.music-now'), null);
-  await f.publish(); assert.ok(doc.querySelector('.music-now'));
-  f.spotify.error = 'Sin conexión con Spotify'; await f.publish(); assert.equal(doc.querySelector('.music-now'), null);
-  f.spotify.error = ''; f.spotify.playback = null; await f.publish(); assert.equal(doc.querySelector('.music-now'), null);
+  f.spotify.config.hideWhenPaused = false; await f.publish(); await until(() => doc.querySelector('.music-now'));
+  assert.ok(doc.querySelector('.music-now'));
+  f.getStream().onerror(); await pause(); await until(() => !doc.querySelector('.music-now'));
+  assert.equal(doc.querySelector('.music-now'), null);
+  await f.publish(); await until(() => doc.querySelector('.music-now'));
+  assert.ok(doc.querySelector('.music-now'));
+  f.spotify.error = 'Sin conexión con Spotify'; await f.publish(); await until(() => !doc.querySelector('.music-now'));
+  assert.equal(doc.querySelector('.music-now'), null);
+  f.spotify.error = ''; f.spotify.playback = null; await f.publish(); await until(() => !doc.querySelector('.music-now'));
+  assert.equal(doc.querySelector('.music-now'), null);
 });
 
 for (const source of ['aimp', 'windows']) test(`Local output shows artwork without naming the ${source} source`, async t => {

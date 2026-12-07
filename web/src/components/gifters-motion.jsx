@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-export const giftersSample=[{id:'a',name:'María',gifts:18,diamonds:2500},{id:'b',name:'Carlos',gifts:14,diamonds:1800},{id:'c',name:'Ana',gifts:9,diamonds:950},{id:'d',name:'José',gifts:7,diamonds:830},{id:'e',name:'Sofía',gifts:4,diamonds:420}];
+export const giftersSample=[{id:'a',name:'María',gifts:18,diamonds:2500,bits:5200},{id:'b',name:'Carlos',gifts:14,diamonds:1800,bits:3100},{id:'c',name:'Ana',gifts:9,diamonds:950,bits:1750},{id:'d',name:'José',gifts:7,diamonds:830,bits:1200},{id:'e',name:'Sofía',gifts:4,diamonds:420,bits:650}];
 export function GiftersCount({value}){
   const [shown,setShown]=useState(value),current=useRef(value),previous=useRef(value),[gain,setGain]=useState(null);
   useEffect(()=>{
@@ -37,20 +37,29 @@ export function useGiftersMotion(signature){
   useEffect(()=>()=>{for(const animation of animations.current.values())animation.cancel();positions.current.clear();animations.current.clear();},[]);
   return list;
 }
-export function useGiftersDemo(active,initial){
+export function useGiftersDemo(active,initial,metric='diamonds',bitsValue=2){
   const [rows,setRows]=useState(initial);
   useEffect(()=>{
-    setRows(initial);if(!active)return;
+    const key=metric==='bits'?'bits':metric==='gifts'?'gifts':'diamonds';
+    const weight=Number(bitsValue)>0?Number(bitsValue):2;
+    const value=row=>metric==='combined'
+      ?(row.platform==='twitch'?Number(row.bits||0)*weight:Number(row.diamonds||0))
+      :Number(row[key])||0;
+    if(!active){setRows(initial);return;}
+    setRows([...initial].sort((a,b)=>value(b)-value(a)));
     let step=0;
     const timer=setInterval(()=>{
       setRows(previous=>{
-        const sorted=[...previous].sort((a,b)=>b.diamonds-a.diamonds);
+        const sorted=[...previous].sort((a,b)=>value(b)-value(a));
         const target=step++%3===2?sorted[sorted.length-1]:sorted[1];
-        const boost=Math.max(90,sorted[0].diamonds-target.diamonds+150);
-        return sorted.map(row=>row.id===target.id?{...row,gifts:row.gifts+1,diamonds:row.diamonds+boost}:row).sort((a,b)=>b.diamonds-a.diamonds);
+        if(!target)return previous;
+        const boost=Math.max(90,value(sorted[0])-value(target)+150);
+        const rowKey=metric==='combined'?(target.platform==='twitch'?'bits':'diamonds'):key;
+        const increment=rowKey==='gifts'?1:rowKey==='bits'?Math.max(10,Math.round(boost/(metric==='combined'?weight:1))):boost;
+        return sorted.map(row=>row.id===target.id?{...row,[rowKey]:Number(row[rowKey]||0)+increment}:row).sort((a,b)=>value(b)-value(a));
       });
     },2000);
     return()=>clearInterval(timer);
-  },[active,initial]);
+  },[active,initial,metric,bitsValue]);
   return rows;
 }

@@ -99,6 +99,9 @@ export function RankingEditor({
   notice,
   online,
   connected,
+  connections,
+  source,
+  texts,
   config,
   setConfig,
   dirty,
@@ -109,7 +112,7 @@ export function RankingEditor({
   previewWidth,
 }) {
   const outputOrigin = useOutputOrigin();
-  const meta = variants[variant];
+  const meta = { ...variants[variant], ...texts };
   const [mobileView, setMobileView] = useState('editor');
   const [reset, setReset] = useState(false);
   const [designTab, setDesignTab] = useState('size');
@@ -122,6 +125,7 @@ export function RankingEditor({
   return <div className={`${variant}-editor editor-workspace ranking-editor`} style={{ '--ranking-accent': config.accent }}>
     <ModuleHeader module={variant} guide="ranking-header" title={meta.title} subtitle={meta.subtitle}
       connected={connected}
+      connections={connections}
       statusText={connected ? meta.connectedText : meta.offlineText}
       actions={<>
         <ModuleTourButton module={variant}/>
@@ -170,10 +174,21 @@ export function RankingEditor({
             <div className="ranking-field-full">
               <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
             </div>
-            {meta.metrics && <Field label="Métrica">{id => <Select id={id} value={config.metric} onChange={event => update('metric', event.target.value)}>
+            {meta.metrics && source !== 'twitch' && source !== 'both' && <Field label="Métrica">{id => <Select id={id} value={config.metric} onChange={event => update('metric', event.target.value)}>
               {meta.metrics.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>}</Field>}
+            {source === 'twitch' && <Field label="Métrica">{id => <Select id={id} value="bits" disabled>
+              <option value="bits">Bits enviados</option>
+            </Select>}</Field>}
+            {source === 'both' && <>
+              <Field label="Métrica">{id => <Select id={id} value="diamonds" disabled>
+                <option value="diamonds">Diamantes + bits</option>
+              </Select>}</Field>
+              <Field label="Valor de 1 bit · diamantes">{id => <Input id={id} type="number" min="0.1" max="100" step="0.1" value={config.bitsValue} onChange={event => update('bitsValue', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+            </>}
             <NumberSettings fields={[['limit', 'Usuarios visibles', 1, 20]]} settings={config} update={update}/>
+            {source && source !== 'both' && <p className="help ranking-field-full">La plataforma se toma del selector superior de tu estudio.</p>}
+            {source === 'both' && <p className="help ranking-field-full">El selector superior tiene TikTok y Twitch activos. El top ordena por ◆ diamantes + ✦ bits × valor de 1 bit; cada fila conserva la unidad original de su plataforma.</p>}
           </div>
           <div className="ranking-toggles">
             <Toggle name="showTitle" label="Mostrar título" settings={defaults} update={update}/>
@@ -271,7 +286,7 @@ export function RankingEditor({
               <p className="help">Así se verá en el directo.</p>
             </div>
             <Toggle name="previewInOutput" label="Ver ejemplo" settings={config} update={update}
-              description="También se muestra en la salida hasta que llegue el primer dato real. Útil para colocar la fuente en TikTok LIVE Studio."/>
+              description="También se muestra en la salida hasta que llegue el primer dato real. Útil para colocar la fuente en tu programa de transmisión."/>
           </div>
           <AutoFitPreview width={Number(previewWidth) || Number(config.width) || 420}
             className={`${variant}-preview ${variant}-preview-${side} ranking-preview ranking-preview-${side}`}>
@@ -300,7 +315,7 @@ export function RankingEditor({
               </div>;
             })}
           </div>
-          <p className="ranking-live-line">{tool.channel && '@' + tool.channel + ' · '}{tool.updatedAt ? 'Último ' + meta.eventLabel + ' a las ' + new Date(tool.updatedAt).toLocaleTimeString('es') : 'Esperando ' + meta.eventPlural}</p>
+          <p className="ranking-live-line">{tool.channelLabel ? tool.channelLabel + ' · ' : tool.channel ? '@' + tool.channel + ' · ' : ''}{tool.updatedAt ? 'Último ' + meta.eventLabel + ' a las ' + new Date(tool.updatedAt).toLocaleTimeString('es') : 'Esperando ' + meta.eventPlural}</p>
           {tool.error && <p className="error">{tool.error}</p>}
           <div className="ranking-toggles ranking-toggles-single">
             <Toggle name="resetOnNewStream" label="Reiniciar en cada directo" settings={defaults} update={update}

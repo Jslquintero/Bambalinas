@@ -1,0 +1,142 @@
+.tiktok-verify {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 121;
+  display: grid;
+  gap: 12px;
+  width: min(400px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid #dfe6cf;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #171716;
+  box-shadow: 0 18px 48px #1717162e;
+  animation: tiktok-verify-in .18s ease-out;
+}
+
+.tiktok-verify-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.tiktok-verify-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.tiktok-verify-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #23251f;
+  color: #b9f678;
+}
+
+.tiktok-verify h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.tiktok-verify p {
+  margin: 4px 0 0;
+  color: #5d6068;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tiktok-verify-code-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tiktok-verify-code {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px dashed #b9c19f;
+  border-radius: 9px;
+  background: #f6f8ef;
+  color: #171716;
+  font: 700 20px/1.24 Consolas, "Segoe UI Mono", monospace;
+  letter-spacing: 1.5px;
+  text-align: center;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.tiktok-verify-timer {
+  margin: 0;
+  color: #7a5a1f;
+  font-size: 11px;
+}
+
+.tiktok-verify-hint {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid #eef0e6;
+  color: #5d6068;
+  font-size: 11px;
+}
+
+.tiktok-verify-warning {
+  margin: 0;
+  color: #8a6425;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.tiktok-verify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tiktok-verify-actions .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tiktok-verify.is-verified {
+  border-color: #cfe3c0;
+  background: #f7fbf2;
+}
+
+.tiktok-verify.is-verified .tiktok-verify-icon {
+  background: #b9f678;
+  color: #23251f;
+}
+
+/* Los avisos normales se apartan para no tapar el código. */
+body.has-tiktok-verify .toast-region {
+  bottom: 268px;
+}
+
+@keyframes tiktok-verify-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 760px) {
+  .tiktok-verify {
+    right: 12px;
+    bottom: 12px;
+    width: calc(100vw - 24px);
+  }
+
+  body.has-tiktok-verify .toast-region {
+    bottom: 290px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiktok-verify { animation: none; }
+}

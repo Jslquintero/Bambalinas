@@ -28,7 +28,7 @@ export function Home({ widgets, state, online, open, notice }) {
     writeOnboarding(next);
     return next;
   }), []);
-  const notificationUrl = state?.tools?.notifications?.url;
+  const notificationUrl = widgets.some(module => module.id === 'notifications') ? state?.tools?.notifications?.url : null;
   const copyTarget = notificationUrl
     ? { name: 'Notificaciones', url: new URL(notificationUrl, outputOrigin).href }
     : { name: 'Escenas', url: layoutOutputURL(outputOrigin) };

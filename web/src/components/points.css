@@ -241,6 +241,17 @@
   paint-order: stroke fill;
 }
 
+.points-board .points-platform {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  opacity: .92;
+}
+
+.points-board .points-platform[data-platform="tiktok"] { color: #25f4ee; }
+.points-board .points-platform[data-platform="twitch"] { color: #a970ff; }
+.points-board .points-platform svg { width: .95em; height: .95em; }
+
 .points-score {
   grid-column: 3;
   grid-row: 2;

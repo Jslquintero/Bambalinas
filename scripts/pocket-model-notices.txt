@@ -6,5 +6,5 @@ https://creativecommons.org/licenses/by/4.0/
 Lola is derived from Spanish Mozilla Common Voice (CC0).
 https://huggingface.co/kyutai/tts-voices
 
-Stream Buddy adapts Kyutai's spanish.yaml to reference the installed weights
+Bambalinas adapts Kyutai's spanish.yaml to reference the installed weights
 and tokenizer locally. The model weights, tokenizer and embedding are unmodified.

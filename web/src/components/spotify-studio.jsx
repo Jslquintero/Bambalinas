@@ -73,7 +73,7 @@ function SpotifySource({ tool, config, setDraft, online, api, notice, save, savi
           </Select>
         </label>
         {local ? <p className="help spotify-local-help">Reproduce una canción en tu navegador o reproductor. También puedes usar Spotify o AIMP.</p> : <>
-          <p className="help">Muestra la canción que suena en tu cuenta de Spotify desde cualquier dispositivo: el móvil, la tablet, otro PC o un altavoz. Solo se lee el título, el artista y la carátula; Stream Buddy no reproduce ni controla tu música.</p>
+          <p className="help">Muestra la canción que suena en tu cuenta de Spotify desde cualquier dispositivo: el móvil, la tablet, otro PC o un altavoz. Solo se lee el título, el artista y la carátula; Bambalinas no reproduce ni controla tu música.</p>
           <label>Client ID
             <div className="spotify-secret">
               <Input type={showClientId ? 'text' : 'password'} value={config.clientId || ''} disabled={Boolean(action)} maxLength={32} autoComplete="off" spellCheck={false} placeholder="Client ID de tu app de Spotify" onChange={event => {

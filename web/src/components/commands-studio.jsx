@@ -527,8 +527,21 @@ function modelCooldown(value, fallback = 20) {
   return Number.isFinite(number) ? number : fallback;
 }
 
-export function CommandsStudio({ tool, api, notice, online, connected }) {
+export function CommandsStudio({ tool, api, notice, online, connected, twitchConnected = false, platforms = [] }) {
   const outputOrigin = useOutputOrigin();
+  const activePlatforms = (Array.isArray(platforms) && platforms.length ? platforms : ['tiktok']).filter(id => id === 'tiktok' || id === 'twitch');
+  const platformList = activePlatforms.length ? activePlatforms : ['tiktok'];
+  const source = platformList.includes('tiktok') && platformList.includes('twitch') ? 'both' : platformList.includes('twitch') ? 'twitch' : 'tiktok';
+  const connections = platformList.map(id => ({ id, name: id === 'twitch' ? 'Twitch' : 'TikTok', connected: id === 'twitch' ? Boolean(twitchConnected) : Boolean(connected) }));
+  const live = source === 'both' ? Boolean(connected || twitchConnected) : source === 'twitch' ? Boolean(twitchConnected) : Boolean(connected);
+  const statusText = live
+    ? source === 'both' ? 'Recibiendo mensajes de TikTok y Twitch.' : `Recibiendo mensajes de ${source === 'twitch' ? 'Twitch' : 'TikTok'}.`
+    : source === 'both' ? 'Conecta TikTok o Twitch para recibir comandos.' : source === 'twitch' ? 'Conecta Twitch para recibir comandos.' : 'Conecta TikTok para recibir comandos.';
+  const subtitle = source === 'both'
+    ? 'GIF, clips, sonidos y texto que tu comunidad activa desde TikTok o Twitch.'
+    : source === 'twitch'
+      ? 'GIF, clips, sonidos y texto que tu comunidad activa desde el chat de Twitch.'
+      : 'GIF, clips y sonidos que tu comunidad activa con una palabra.';
   const [config, setConfig] = useState(tool.config);
   const [saved, setSaved] = useState(tool.config);
   const [busy, setBusy] = useState(false);
@@ -658,9 +671,9 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
 
   return <div className="commands-editor editor-workspace">
     <ModuleHeader module="commands" guide="commands-header" title="Comandos de chat"
-      subtitle="GIF, clips y sonidos que tu comunidad activa con una palabra."
-      connected={connected}
-      statusText={connected ? 'Recibiendo mensajes del LIVE.' : 'Conecta TikTok para recibir comandos.'}
+      subtitle={subtitle}
+      connections={connections}
+      statusText={statusText}
       actions={<>
         <ModuleTourButton module="commands"/>
         <OutputLinks notice={notice} url={url} message="Salida de comandos copiada." fallback="Salida" size="sm" iconSize={15}/>
@@ -769,7 +782,7 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
           <div className="commands-panel-heading">
             <div>
               <h2>Lista en el directo</h2>
-              <p className="help">Escribe la palabra para mostrar los comandos activos.</p>
+              <p className="help">Escribe la palabra para mostrar los comandos activos.{platformList.includes('twitch') ? ' También puedes probarla escribiendo en tu propio chat de Twitch.' : ''}</p>
             </div>
             <Badge className={config.listAlwaysVisible ? 'success' : ''}>{config.listAlwaysVisible ? 'Siempre visible' : 'Bajo demanda'}</Badge>
           </div>
@@ -785,6 +798,12 @@ export function CommandsStudio({ tool, api, notice, online, connected }) {
             <div><dt>Cooldown global</dt><dd>{listGlobalCooldown === 0 ? 'Sin espera' : listGlobalCooldown + ' s'}</dd></div>
             <div><dt>Comandos activos</dt><dd>{activeCount}</dd></div>
           </dl>
+          <p className="inline-note" role="status">
+            <span className={tool.list ? 'online-dot' : 'offline-dot'}/>
+            {tool.list
+              ? 'Mostrando la lista ahora: ' + tool.list.help.length + (tool.list.help.length === 1 ? ' comando' : ' comandos') + (tool.list.expiresAt ? '.' : ' (siempre visible).')
+              : 'La lista aún no se ha mostrado en el directo.'}
+          </p>
           <p className="help">La lista muestra 6 comandos por página. Añade un número al final para abrir otra página.</p>
           <div className="actions commands-live-actions">
             <OutputLinks notice={notice} url={listUrl} message="Salida de la lista copiada." fallback="Salida de la lista" copyLabel="Copiar lista" openLabel="Abrir lista" size="sm"/>

@@ -7,6 +7,7 @@ import { LocalTikTokClient } from '../modules/tiktok/local-client.js';
 import { commandHelpMessages } from '../modules/commands/chat-help.js';
 import { validateSession } from '../modules/tiktok/session.js';
 import { chatInputState } from '../modules/tiktok/page.js';
+import { isVerificationComment, sameOwner, verificationCode } from '../modules/tiktok/verify.js';
 import { JSDOM } from 'jsdom';
 const varint = value => { let n=BigInt(value); const out=[]; do { let byte=Number(n&127n); n>>=7n; if(n)byte|=128;out.push(byte); } while(n); return Buffer.from(out); };
 const integer = (key,value) => Buffer.concat([varint(key*8),varint(value)]);
@@ -85,8 +86,24 @@ test('browser integration restricts automation and observed traffic to the selec
   assert.ok(isWebcastURL('wss://webcast-ws.tiktok.com/webcast/im/push/v2/'));
   assert.equal(isWebcastURL('https://eulerstream.com/webcast/im/push/'),false);
 });
-test('help splits long command lists without truncating commands or unicode', () => {
-  const config={enabled:true,commands:Array.from({length:10},(_,i)=>({enabled:true,command:'!c'+i,cost:50}))};
+test('la prueba de control exige un código publicado por el dueño de la sala', () => {
+  assert.match(verificationCode(), /^SB-[A-Z0-9]{6}$/);
+  assert.equal(verificationCode(() => 0), 'SB-AAAAAA');
+  assert.equal(verificationCode(() => .999999), 'SB-999999');
+  const code = 'SB-7F3A9C';
+  assert.equal(isVerificationComment({ uniqueId:'ana', text:'mi código es sb 7f3a9c' }, 'ana', code), true);
+  assert.equal(isVerificationComment({ user:'ANA', text:code }, '@ana', code), true, 'usa el nombre único cuando falta uniqueId');
+  assert.equal(isVerificationComment({ uniqueId:'viewer', text:code }, 'ana', code), false, 'un espectador no verifica');
+  assert.equal(isVerificationComment({ uniqueId:'ana', text:'hola' }, 'ana', code), false);
+  assert.equal(isVerificationComment({ uniqueId:'ana', text:code, createdAt:10 }, 'ana', code, 20), false, 'un comentario anterior no vale');
+  assert.equal(isVerificationComment({ uniqueId:'ana', text:code }, '', code), false, 'sin dueño conocido no hay prueba');
+  assert.equal(isVerificationComment({ userId:'42', user:'ana', text:code }, '', code, 0, '42'), true, 'vale el id numérico del dueño');
+  assert.equal(isVerificationComment({ userId:'43', text:code }, 'ana', code, 0, '42'), false);
+  assert.equal(sameOwner({ uniqueId:'ANA' }, '@ana'), true);
+  assert.equal(sameOwner({ uniqueId:'ana' }, 'otra'), false);
+  assert.equal(sameOwner(null, 'ana'), false);
+});
+test('help splits long command lists without truncating commands or unicode', () => {  const config={enabled:true,commands:Array.from({length:10},(_,i)=>({enabled:true,command:'!c'+i,cost:50}))};
   const messages=commandHelpMessages(config);assert.ok(messages.every(text=>[...text].length<=150));
   for(const row of config.commands)assert.ok(messages.some(text=>text.includes(row.command+' ('+row.cost+' pts)')));
   assert.throws(()=>commandHelpMessages({...config,enabled:false}));

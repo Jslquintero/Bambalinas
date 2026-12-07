@@ -1,24 +1,29 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, Radio, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
-import { Badge, Button, Card } from './components/ui';
+import { AudioLines, Bell, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, MessageSquare, Monitor, Music2, PartyPopper, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
+import { siDiscord, siGithub } from 'simple-icons';
+import { appLinks } from '../../shared/app-info';
+import { Button, Card } from './components/ui';
 import { useRoute } from './hooks/use-route';
 import { useExternalLinks } from './hooks/use-external-links';
-import { TikTokConnection } from './components/tiktok-connection';
-import { NetworkAccess } from './components/network-access';
+import { StreamPlatform } from './components/stream-platform';
+import { PlatformsStudio } from './components/platforms-studio';
 import { useStudio } from './hooks/use-studio';
+import { ActivePlatformsProvider } from './hooks/use-active-platforms';
 import { VoiceStudio } from './components/voice-studio';
 import { LayoutStudio } from './components/layout-studio';
 import { IntroOutroStudio } from './components/intro-outro-studio';
 import { NotificationsStudio } from './components/notifications-studio';
 import { ActivityStudio } from './components/activity-studio';
+import { ChatStudio } from './components/chat-studio';
 import { CommandsStudio } from './components/commands-studio';
 import { LikesStudio } from './components/likes-studio';
 import { GiftersStudio } from './components/gifters-studio';
 import { PointsStudio } from './components/points-studio';
 import { AuctionStudio } from './components/auction-studio';
 import { WheelStudio } from './components/wheel-studio';
+import { GiveawayStudio } from './components/giveaway-studio';
 import { RiotStudio } from './components/riot-studio';
 import { SocialStudio } from './components/social-studio';
 import { BannersStudio } from './components/banners-studio';
@@ -27,8 +32,11 @@ import { Home } from './components/home';
 import { ModuleTour } from './components/module-tour';
 import { guideFor } from './lib/module-guides';
 import { ToastRegion } from './components/toast';
-import { ProfilePicker } from './components/profile-picker';
+import { TikTokVerifyDialog } from './components/tiktok-verify-dialog';
+import { UpdateDialog } from './components/update-dialog';
+import { useUpdateCheck } from './hooks/use-update-check';
 import { StudioProfileContext } from './hooks/use-studio-profile';
+import { availableModules, hiddenWithoutTikTok, normalizePlatforms } from './lib/platform-scope';
 
 // Oculta la Tarjeta de rango del menú y de «Salidas del directo» hasta contar
 // con una API key oficial de Riot. Cambia a true para volver a mostrarla.
@@ -40,14 +48,16 @@ const allWidgets = [
   { id: 'ads', title: 'Cola de anuncios', description: 'Cola de videos para anuncios.', icon: Clapperboard, color: 'orange', action: 'Gestionar anuncios' },
   { id: 'banners', title: 'Anuncios rotativos', description: 'Espacio publicitario con imágenes y SVG animados.', icon: GalleryHorizontal, color: 'violet', action: 'Configurar banners' },
   { id: 'notifications', title: 'Alertas del directo', description: 'Alertas de seguidores, regalos y más.', icon: Bell, color: 'mint', action: 'Configurar alertas' },
-  { id: 'activity', title: 'Actividad del directo', description: 'Chat, seguidores, regalos y entradas en una lista.', icon: Radio, color: 'mint', action: 'Configurar actividad' },
+  { id: 'activity', title: 'Actividad del directo', description: 'Chat y eventos de TikTok y Twitch en una sola lista.', icon: Radio, color: 'mint', action: 'Configurar actividad' },
+  { id: 'chat', title: 'Chat flotante', description: 'Comentarios deslizándose al estilo NicoNico Douga.', icon: MessageSquare, color: 'violet', action: 'Configurar chat' },
   { id: 'likes', title: 'Quién da más «Me gusta»', description: 'Clasificación de likes en directo.', icon: Heart, color: 'orange', action: 'Configurar Top likes' },
   { id: 'gifters', title: 'Quién envía más regalos', description: 'Clasificación de regalos en directo.', icon: Gift, color: 'mint', action: 'Configurar Top gifters' },
-  { id: 'points', title: 'Puntos del canal', description: 'Premia a tu audiencia por participar y canjear recompensas.', icon: Coins, color: 'violet', action: 'Configurar puntos' },
+  { id: 'points', title: 'Puntos del canal', description: 'Premia la participación en TikTok y Twitch y gástalos en comandos.', icon: Coins, color: 'violet', action: 'Configurar puntos' },
   { id: 'auction', title: 'Subasta con regalos', description: 'Host live auctions where viewers bid with gifts to reach the top.', icon: Gavel, color: 'orange', action: 'Configurar subasta' },
   { id: 'social', title: 'Mostrar redes sociales', description: 'Highlight your social channels with eye-catching pop-up rotations.', icon: Share2, color: 'violet', action: 'Configurar redes' },
-  { id: 'commands', title: 'Comandos de chat', description: 'GIF, sonidos y lista de comandos.', icon: Sparkles, color: 'violet', action: 'Configurar comandos' },
-  { id: 'wheel', title: 'Rueda de desafíos', description: 'Haz que el chat gaste puntos para girar una rueda de retos.', icon: Dices, color: 'violet', action: 'Configurar rueda' },
+  { id: 'commands', title: 'Comandos de chat', description: 'GIF, sonidos y lista de comandos en TikTok y Twitch.', icon: Sparkles, color: 'violet', action: 'Configurar comandos' },
+  { id: 'wheel', title: 'Rueda de desafíos', description: 'Haz que tu comunidad gaste puntos o canjee una recompensa de Twitch para girar la rueda.', icon: Dices, color: 'violet', action: 'Configurar rueda' },
+  { id: 'giveaway', title: 'Sorteo', description: 'Elige ganadores y suplentes con un sorteo visual de tragaperras.', icon: PartyPopper, color: 'orange', action: 'Configurar sorteo' },
   { id: 'spotify', title: 'Canción actual', description: 'Canción actual, artista y carátula.', icon: Music2, color: 'mint', action: 'Configurar música' },
 ];
 const widgets = allWidgets.filter(({ id }) => RIOT_RANK_VISIBLE || id !== 'riot');
@@ -71,8 +81,23 @@ const navigationGroups = [
   { id: 'widgets', title: 'Herramientas del directo', items: widgetItems },
 ];
 const navigationItems = navigationGroups.flatMap(group => group.items.flatMap(item => item.items ?? [item]));
+function navigationTrail(view, compositions = []){
+  if (view === 'platforms') return ['General', 'Plataformas'];
+  for (const group of navigationGroups) {
+    for (const item of group.items) {
+      if (item.id === view) return [group.title, item.title];
+      if (item.id === 'layout' && view?.startsWith('layout:')) {
+        const name = compositions.find(composition => 'layout:' + composition.id === view)?.name;
+        return name ? [group.title, item.title, name] : [group.title, item.title];
+      }
+      const child = item.items?.find(child => child.id === view);
+      if (child) return [group.title, item.title, child.title];
+    }
+  }
+  return [];
+}
 export default function App(){
- const {state,notice,toasts,dismissToast,online,api}=useStudio();const [view,setView]=useRoute(),[menu,setMenu]=useState(false); const discovered=useRef(null);
+ const {state,notice,toasts,dismissToast,online,api}=useStudio();const updateCheck=useUpdateCheck();const [view,setView]=useRoute(),[menu,setMenu]=useState(false); const discovered=useRef(null);
  useExternalLinks(notice);
  const appShell = useRef(null);
  const profileId = state?.profiles?.activeId ?? 'default';
@@ -85,62 +110,63 @@ export default function App(){
  }, [view, state, setView]);
  const compositions=state?.tools.layout.compositions ?? [];
  const currentTitle=navigationItems.find(item=>item.id===view)?.title
-   ?? compositions.find(composition=>'layout:'+composition.id===view)?.name;
- useEffect(()=>{document.title=currentTitle?currentTitle+' · Stream Buddy':'Stream Buddy';},[currentTitle]);
+   ?? compositions.find(composition=>'layout:'+composition.id===view)?.name
+   ?? (view === 'platforms' ? 'Plataformas' : undefined);
+ const currentTrail=navigationTrail(view, compositions);
+ useEffect(()=>{document.title=currentTitle?currentTitle+' · Bambalinas':'Bambalinas';},[currentTitle]);
  useEffect(()=>{document.documentElement.scrollTop=0;document.body.scrollTop=0;},[view]);
- const go=id=>{setView(id);setMenu(false);}; const open=async id=>{go(id);if(id!=='tts')await api('start',{tool:id});};
+ const go=(id,options)=>{setView(id,options);setMenu(false);}; const open=async id=>{go(id);if(id!=='tts')await api('start',{tool:id});};
  const t=state?.tts;
+ const platforms = normalizePlatforms(state?.settings?.Platforms);
+ const platformKey = platforms.join(',');
+ const visibleWidgets = availableModules(widgets, platforms);
+ const visibleNavigationGroups = availableModules(navigationGroups, platforms);
+ useEffect(() => {
+   if (!view || platforms.includes('tiktok') || !hiddenWithoutTikTok.has(view)) return;
+   notice('Esa herramienta requiere TikTok. Te llevamos a Vista general.', { type: 'info' });
+   setView('home', { replace: true });
+ }, [view, platformKey, setView, notice]);
  const tourModule = view?.startsWith('layout:') ? 'layout' : (guideFor(view) ? view : null);
- return <div className="app-shell" ref={appShell}><aside className={menu?'sidebar mobile-open':'sidebar'}><a className="brand" href="/" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('home');}}} aria-label="Stream Buddy inicio"><span className="brand-mark"><AudioLines/></span><span>stream<span className="brand-light"> buddy</span><small>CENTRO DE DIRECTO</small></span></a>
- {state?.profiles ? <ProfilePicker key={profileId} profiles={state.profiles} online={online} connected={Boolean(t?.connected || t?.connecting)} api={api} notice={notice} dialogRoot={appShell}/>
-   : <div className="workspace"><span className="avatar">SB</span><span>Mi espacio de trabajo<small>Personal · Local</small></span><Badge>LOCAL</Badge></div>}
- <SidebarNavigation view={view} go={go}/><div className="sidebar-bottom"><UpdateCard notice={notice}/><span className="sidebar-foot"><CircleHelp size={16}/> Stream Buddy <small>v{__APP_VERSION__}</small></span></div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
- <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><div className="topbar-actions"><NetworkAccess state={state} online={online} api={api} notice={notice}/><TikTokConnection key={profileId} state={state} online={online} api={api}/></div></header>
+ return <div className="app-shell" ref={appShell}><aside className={menu?'sidebar mobile-open':'sidebar'}><a className="brand" href="/" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('home');}}} aria-label="Bambalinas inicio"><span className="brand-mark"><AudioLines/></span><span>Bamba<span className="brand-light">linas</span><small>CENTRO DE DIRECTO</small></span></a>
+ <SidebarNavigation groups={visibleNavigationGroups} view={view} go={go}/><div className="sidebar-bottom">
+   <div className="sidebar-footer">
+     <div className="sidebar-social" aria-label="Enlaces oficiales">
+       <a className="sidebar-social-link" href={appLinks.website} target="_blank" rel="noopener noreferrer" title="Web oficial" aria-label="Web oficial"><Globe size={16} aria-hidden="true"/></a>
+       <a className="sidebar-social-link" href={appLinks.repository} target="_blank" rel="noopener noreferrer" title="Repositorio en GitHub" aria-label="Repositorio en GitHub"><BrandIcon icon={siGithub}/></a>
+       <a className="sidebar-social-link" href={appLinks.discord} target="_blank" rel="noopener noreferrer" title="Discord oficial" aria-label="Discord oficial"><BrandIcon icon={siDiscord}/></a>
+     </div>
+     <span className="sidebar-version">Bambalinas <small>v{__APP_VERSION__}</small></span>
+   </div>
+  </div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
+ <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button>{currentTrail.map((crumb,index)=>index===currentTrail.length-1?<strong key={`${crumb}-${index}`}>{crumb}</strong>:<span className="breadcrumb-crumb" key={`${crumb}-${index}`}>{crumb}<ChevronRight size={14} aria-hidden="true"/></span>)}</div><div className="topbar-actions"><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice} navigate={go} profiles={state?.profiles}/></div></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
- <OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
- {view==='home'&&<Home widgets={widgets} state={state} online={online} open={open} notice={notice}/>}
+ <ActivePlatformsProvider platforms={platforms}><OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'platforms' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'chat' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'giveaway' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
+ {view==='home'&&<Home widgets={visibleWidgets} state={state} online={online} open={open} notice={notice}/>}
+ <div hidden={view!=='platforms'}>{state?<PlatformsStudio state={state} online={online} api={api} notice={notice}/>:view==='platforms'&&<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='tts'}>{state?<VoiceStudio state={state} api={api} notice={notice} online={online}/>:<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='layout'}>{state&&<LayoutStudio tool={state.tools.layout} api={api} notice={notice} open={go}/>}</div>
-  <div hidden={view!=='introOutro'}>{state?.tools.introOutro?<IntroOutroStudio tool={state.tools.introOutro} api={api} notice={notice} online={online}/>:view==='introOutro'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar Intro y Outro.':'Conectando con tu estudio…'}</Card>}</div>
+  <div hidden={view!=='introOutro'}>{state?.tools.introOutro?<IntroOutroStudio tool={state.tools.introOutro} api={api} notice={notice} online={online}/>:view==='introOutro'&&<Card className="loading" role="status">{state?'Reinicia Bambalinas para cargar Intro y Outro.':'Conectando con tu estudio…'}</Card>}</div>
  {state?.tools.layout.compositions?.map(composition=><div key={composition.id} hidden={view!=='layout:'+composition.id}><CompositionEditor active={view==='layout:'+composition.id} tool={state.tools.layout} compositionId={composition.id} api={api} notice={notice} open={go}/></div>)}
  {view==='riot' && state?.tools.riot && <RiotStudio tool={state.tools.riot} fonts={state.tools.notifications?.fonts} online={online} api={api} notice={notice}/>}
  {view==='ads'&&state?.tools.ads?.config && <AdsStudio outputConnected={state.adsOutputConnected} tool={state.tools.ads} token={state.token} api={api} notice={notice}/>}
- <div hidden={view!=='notifications'}>{state?.tools.notifications?<NotificationsStudio tool={state.tools.notifications} api={api} notice={notice} connected={online&&t?.connected} online={online}/>:view==='notifications'&&<Card className="loading">{state?'Reinicia Stream Buddy para cargar el módulo de notificaciones.':'Conectando con tu estudio…'}</Card>}</div>
- <div hidden={view!=='activity'}>{state?.tools.activity?<ActivityStudio tool={state.tools.activity} fonts={state.tools.notifications?.fonts} api={api} notice={notice} connected={online&&t?.connected} online={online} token={state.token}/>:view==='activity'&&<Card className="loading">{state?'Reinicia Stream Buddy para cargar Actividad del directo.':'Conectando con tu estudio…'}</Card>}</div>
- <div hidden={view!=='likes'}>{state?.tools.likes?<LikesStudio tool={state.tools.likes} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='likes'&&<Card>Reinicia Stream Buddy para cargar Top likes.</Card>}</div>
- <div hidden={view!=='gifters'}>{state?.tools.gifters?<GiftersStudio tool={state.tools.gifters} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='gifters'&&<Card>Reinicia Stream Buddy para cargar Top gifters.</Card>}</div>
-  <div hidden={view!=='points'}>{state?.tools.points?<PointsStudio tool={state.tools.points} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='points'&&<Card>Reinicia Stream Buddy para cargar Puntos del canal.</Card>}</div>
- <div hidden={view!=='auction'}>{state?.tools.auction?<AuctionStudio tool={state.tools.auction} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='auction'&&<Card>Reinicia Stream Buddy para cargar Subasta.</Card>}</div>
- <div hidden={view!=='wheel'}>{state?.tools.wheel?<WheelStudio tool={state.tools.wheel} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='wheel'&&<Card>Reinicia Stream Buddy para cargar la Rueda de desafíos.</Card>}</div>
- <div hidden={view!=='social'}>{state?.tools.social?<SocialStudio tool={state.tools.social} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online}/>:view==='social'&&<Card>Reinicia Stream Buddy para cargar Social Media Rotator.</Card>}</div>
- <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Stream Buddy para cargar Ad Banner Rotator.</Card>}</div>
- <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected}/>}</div>
- <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
- <footer><span><span className="online-dot"/> Hecho para tu próximo directo.</span><span>Stream Buddy <span className="footer-separator">/</span> Tu producción, bajo control.</span></footer></main></OutputOriginProvider></StudioProfileContext.Provider></div><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
+ <div hidden={view!=='notifications'}>{state?.tools.notifications?<NotificationsStudio tool={state.tools.notifications} api={api} notice={notice} connected={online&&t?.connected} online={online} platforms={state?.settings?.Platforms} twitchConnected={Boolean(state?.twitch?.connected)}/>:view==='notifications'&&<Card className="loading">{state?'Reinicia Bambalinas para cargar el módulo de notificaciones.':'Conectando con tu estudio…'}</Card>}</div>
+ <div hidden={view!=='activity'}>{state?.tools.activity?<ActivityStudio tool={state.tools.activity} fonts={state.tools.notifications?.fonts} api={api} notice={notice} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms} online={online} token={state.token}/>:view==='activity'&&<Card className="loading">{state?'Reinicia Bambalinas para cargar Actividad del directo.':'Conectando con tu estudio…'}</Card>}</div>
+ <div hidden={view!=='chat'}>{state?.tools.chat?<ChatStudio tool={state.tools.chat} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online} tiktokConnected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms} active={view==='chat'}/>:view==='chat'&&<Card className="loading">{state?'Reinicia Bambalinas para cargar el Chat flotante.':'Conectando con tu estudio…'}</Card>}</div>
+ <div hidden={view!=='likes'}>{state?.tools.likes?<LikesStudio tool={state.tools.likes} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='likes'&&<Card>Reinicia Bambalinas para cargar Top likes.</Card>}</div>
+ <div hidden={view!=='gifters'}>{state?.tools.gifters?<GiftersStudio tool={state.tools.gifters} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='gifters'&&<Card>Reinicia Bambalinas para cargar Top gifters.</Card>}</div>
+  <div hidden={view!=='points'}>{state?.tools.points?<PointsStudio tool={state.tools.points} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='points'&&<Card>Reinicia Bambalinas para cargar Puntos del canal.</Card>}</div>
+ <div hidden={view!=='auction'}>{state?.tools.auction?<AuctionStudio tool={state.tools.auction} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='auction'&&<Card>Reinicia Bambalinas para cargar Subasta.</Card>}</div>
+ <div hidden={view!=='wheel'}>{state?.tools.wheel?<WheelStudio tool={state.tools.wheel} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='wheel'&&<Card>Reinicia Bambalinas para cargar la Rueda de desafíos.</Card>}</div>
+ <div hidden={view!=='giveaway'}>{state?.tools.giveaway?<GiveawayStudio tool={state.tools.giveaway} api={api} notice={notice} online={online}/>:view==='giveaway'&&<Card>Reinicia Bambalinas para cargar Sorteo.</Card>}</div>
+  <div hidden={view!=='social'}>{state?.tools.social?<SocialStudio tool={state.tools.social} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online}/>:view==='social'&&<Card>Reinicia Bambalinas para cargar Social Media Rotator.</Card>}</div>
+ <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Bambalinas para cargar Ad Banner Rotator.</Card>}</div>
+ <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>}</div>
+ <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Bambalinas para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
+ </main></OutputOriginProvider></ActivePlatformsProvider></StudioProfileContext.Provider></div><TikTokVerifyDialog state={state} online={online} api={api} notice={notice}/><UpdateDialog {...updateCheck}/><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
 }
 
-function UpdateCard({notice}) {
- const [checking,setChecking]=useState(false);
- const desktop=typeof window!=='undefined'&&Boolean(window.__STREAM_BUDDY_DESKTOP__);
- const check=async()=>{
-  if(checking)return;
-  const invoke=window.__TAURI_INTERNALS__?.invoke;
-  if(!desktop||typeof invoke!=='function'){
-   notice('Las actualizaciones se buscan desde la aplicación de Windows de Stream Buddy.',{type:'info'});
-   return;
-  }
-  setChecking(true);
-  try{await invoke('check_updates');}
-  catch(error){notice(error?.message||String(error)||'No se pudieron buscar actualizaciones.',{type:'error'});}
-  finally{setChecking(false);}
- };
- return <button type="button" className="local-card update-card" onClick={check} disabled={checking} aria-busy={checking} aria-label="Buscar actualización">
-  <span className="update-card-icon" aria-hidden="true"><RefreshCw size={17}/></span>
-  <span className="update-card-copy">
-   <strong>{checking?'Buscando actualizaciones…':'Buscar actualización'}</strong>
-   <p>{desktop?(checking?'Revisando el canal de versiones.':'Comprueba si hay una versión nueva.'):'Disponible en la app de Windows.'}</p>
-  </span>
- </button>;
+function BrandIcon({ icon, size = 16 }) {
+ return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true"><path d={icon.path}/></svg>;
 }
 
 function CompositionEditor({active,...props}) {
@@ -168,14 +194,14 @@ function writeCollapsedGroups(groups) {
   }
 }
 
-function SidebarNavigation({ view, go }) {
+function SidebarNavigation({ groups, view, go }) {
   const [collapsed, setCollapsed] = useState(readCollapsedGroups);
   const previousView = useRef(view);
 
   useEffect(() => {
     if (previousView.current === view) return;
     previousView.current = view;
-    const open = navigationGroups.flatMap(group => {
+    const open = groups.flatMap(group => {
       const topLevel = group.items.some(item =>
         item.id === view || (item.id === 'layout' && view?.startsWith('layout:')));
       if (topLevel) return [group.id];
@@ -190,7 +216,7 @@ function SidebarNavigation({ view, go }) {
       writeCollapsedGroups(next);
       return next;
     });
-  }, [view]);
+  }, [view, groups]);
 
   function toggleGroup(id) {
     setCollapsed(current => {
@@ -212,7 +238,7 @@ function SidebarNavigation({ view, go }) {
   };
 
   return <nav aria-label="Menú principal">
-    {navigationGroups.map(group => <section className="nav-category" key={group.id} aria-labelledby={`nav-${group.id}`}>
+    {groups.map(group => <section className="nav-category" key={group.id} aria-labelledby={`nav-${group.id}`}>
       <h2 className="nav-label" id={`nav-${group.id}`}>
         <button type="button" className="nav-category-toggle" aria-expanded={!collapsed.has(group.id)}
           aria-controls={`nav-${group.id}-items`} onClick={() => toggleGroup(group.id)}>

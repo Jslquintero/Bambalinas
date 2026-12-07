@@ -15,6 +15,8 @@ import { createLayoutModule } from '../backend/modules/layout.js';
 import { defaultLayout } from '../shared/layout.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Sello que solo se obtiene publicando el código en el propio LIVE.
+const verified = uniqueId => ({ uniqueId, verifiedAt: new Date().toISOString(), method: 'chat-code' });
 function scratch(t) {
   const dir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`);
   fs.mkdirSync(dir);
@@ -62,6 +64,29 @@ test('TikTok usernames are normalized to the lowercase unique id', () => {
   assert.equal(validateSettings({ ...defaults, Username: ' @ZunSeekS ' }).Username, 'zunseeks');
   assert.equal(validateSettings({ ...defaults, Username: '' }).Username, '');
 });
+test('el sello de verificación solo vale para la cuenta que lo consiguió', () => {
+  const seal = { uniqueId: 'Ana', verifiedAt: '2026-01-01T00:00:00.000Z', method: 'chat-code' };
+  const verified = validateSettings({ ...defaults, Username: 'ana', TikTokVerification: seal });
+  assert.deepEqual(verified.TikTokVerification, { uniqueId: 'ana', verifiedAt: '2026-01-01T00:00:00.000Z', method: 'chat-code' });
+  assert.equal(validateSettings({ ...verified, Username: 'otra' }).TikTokVerification, null, 'cambiar de usuario invalida la prueba');
+  assert.throws(() => validateSettings({ ...defaults, TikTokVerification: { ...seal, method: 'login' } }));
+  assert.throws(() => validateSettings({ ...defaults, TikTokVerification: { uniqueId: 'ana', verifiedAt: 'ayer', method: 'chat-code' } }));
+  assert.equal(validateSettings({ ...defaults, TikTokVerification: null }).TikTokVerification, null);
+});
+test('stream platform settings accept one or both platforms and keep the Client ID out of settings', () => {
+  assert.deepEqual(validateSettings({ ...defaults, Platforms: ['twitch'] }).Platforms, ['twitch']);
+  assert.deepEqual(validateSettings({ ...defaults, Platforms: ['twitch', 'tiktok'] }).Platforms, ['tiktok', 'twitch']);
+  assert.deepEqual(validateSettings({ ...defaults, Platforms: ['Twitch', 'TIKTOK'] }).Platforms, ['tiktok', 'twitch']);
+  assert.deepEqual(validateSettings({ ...defaults, Platforms: ['tiktok', 'tiktok'] }).Platforms, ['tiktok']);
+  assert.throws(() => validateSettings({ ...defaults, Platforms: [] }));
+  assert.throws(() => validateSettings({ ...defaults, Platforms: ['youtube'] }));
+  assert.equal(validateSettings({ ...defaults, TwitchClientId: 'a'.repeat(30) }).TwitchClientId, undefined);
+  assert.equal(validateSettings({ ...defaults, TwitchChannel: ' @MiCanal ' }).TwitchChannel, 'micanal');
+  assert.throws(() => validateSettings({ ...defaults, TwitchChannel: 'canal con espacios' }));
+  const legacy = { ...defaults, Platform: 'twitch' };
+  delete legacy.Platforms;
+  assert.deepEqual(validateSettings(legacy).Platforms, ['twitch']);
+});
 test('existing UTF-8 BOM configuration is loaded without rewriting; saves are atomic', t => {
   const dir = scratch(t), file = path.join(dir, 'tts.json');
   const original = '\uFEFF' + JSON.stringify({ ...defaults, Username: 'usuario', Engine: 'Piper', Model: 'missing', PiperExe: 'missing' });
@@ -73,6 +98,17 @@ test('existing UTF-8 BOM configuration is loaded without rewriting; saves are at
   settings.save({ ...settings.read(), Engine: 'Windows', Volume: 55 });
   assert.equal(new SettingsStore(dir).read().Volume, 55);
   assert.equal(fs.existsSync(file + '.tmp'), false);
+});
+test('a legacy single Platform setting migrates to Platforms and is removed from disk', t => {
+  const dir = scratch(t), file = path.join(dir, 'tts.json');
+  const legacy = { ...defaults, Platform: 'twitch' };
+  delete legacy.Platforms;
+  fs.writeFileSync(file, JSON.stringify(legacy));
+  const settings = new SettingsStore(dir);
+  assert.deepEqual(settings.read().Platforms, ['twitch']);
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(Object.hasOwn(saved, 'Platform'), false);
+  assert.deepEqual(saved.Platforms, ['twitch']);
 });
 test('cooldowns and maximum queue length are enforced', t => {
   const { module, settings } = ttsFixture(t, { Cooldown: 5 }); module.paused = true;
@@ -97,7 +133,7 @@ test('stop clears queued messages and prevents an unintended next speech', async
   assert.equal(processes.starts.length, 1); assert.equal(module.queue.length, 0); assert.equal(module.speaker, null);
 });
 test('connector forwards chat to the queue and resets state after exit', async t => {
-  const { module, processes } = ttsFixture(t, { Username: 'test' }); module.paused = true;
+  const { module, processes } = ttsFixture(t, { Username: 'test', TikTokVerification: verified('test') }); module.paused = true;
   const alerts=[];module.onLiveEvent=event=>alerts.push(event);
   module.connectorPython = () => 'fake-python';
   module.connect(); const child = processes.starts[0].child;
@@ -111,7 +147,7 @@ test('connector forwards chat to the queue and resets state after exit', async t
 });
 test('connector announces each new live room without repeating the active one', t => {
   const dataDir=scratch(t), settings=new SettingsStore(dataDir);
-  settings.save({ ...defaults, Username:'test' });
+  settings.save({ ...defaults, Username:'test', TikTokVerification: verified('test') });
   const processes=new FakeProcesses(), rooms=[];
   const module=new TTSModule({ root, dataDir, settings, processes, log(){}, changed(){}, onStreamStart: room => rooms.push(room) });
   t.after(()=>module.close());
@@ -136,7 +172,7 @@ test('a new live room clears rankings configured to restart each stream', async 
     }
     fs.rmdirSync(dataDir);
   });
-  center.settings.save({ ...center.settings.read(), Username:'test' });
+  center.settings.save({ ...center.settings.read(), Username:'test', TikTokVerification: verified('test') });
   center.tts.connectorPython=()=> 'fake-python';
   center.likes.receive({userId:'1',user:'Ana',count:12},'test');
   center.gifters.receive({userId:'1',user:'Ana',count:3,diamonds:30,gift:'Rosa'},'test');
@@ -162,6 +198,48 @@ test('a new live room clears rankings configured to restart each stream', async 
   assert.equal(center.gifters.state().total,0);
   assert.equal(center.activity.state().total,0);
 });
+test('Twitch events feed alerts without mixing bits into TikTok rankings', async t => {
+  const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
+  const center = new Center({ root, dataDir, processes: new FakeProcesses(), legacyFile: path.join(dataDir, 'absent') });
+  t.after(async () => {
+    await center.close();
+    for (const name of fs.readdirSync(dataDir)) {
+      const target = path.join(dataDir, name);
+      if (fs.statSync(target).isDirectory()) fs.rmSync(target, { recursive: true });
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  center.onLiveEvent({ kind: 'follow', platform: 'twitch', user: 'Ana', userId: 'tw-follow', messageId: 'tw-follow' });
+  assert.equal(center.notifications.state().current.type, 'follow');
+  assert.equal(center.notifications.state().current.platform, 'twitch');
+  center.onLiveEvent({ kind: 'gift', platform: 'twitch', user: 'Luis', gift: 'Bits', count: 250, bits: 250, userId: 'tw-gift', messageId: 'tw-gift' });
+  assert.equal(center.notifications.state().queued, 1);
+  center.onLiveEvent({ kind: 'sub', platform: 'twitch', user: 'Sofía', subKind: 'subscribe', userId: 'tw-sub', messageId: 'tw-sub' });
+  assert.equal(center.notifications.state().queued, 2);
+  assert.equal(center.gifters.state().total, 0, 'Los bits no se suman a los diamantes de TikTok');
+  assert.equal(center.activity.state().counters.follow, 1);
+  assert.equal(center.activity.state().counters.gift, 1);
+  assert.equal(center.activity.state().counters.sub, 1);
+  center.onLiveEvent({ kind: 'comment', platform: 'twitch', user: 'Ana', text: 'Hola', userId: 'tw-comment', messageId: 'tw-comment' });
+  assert.equal(center.activity.state().counters.comment, 1);
+  // Las suscripciones regaladas individuales no duplican el resumen del regalo masivo.
+  center.onLiveEvent({ kind: 'sub', platform: 'twitch', user: 'Receptor', subKind: 'gift', isGift: true, userId: 'gift-recipient', messageId: 'gift-recipient' });
+  assert.equal(center.activity.state().counters.sub, 1);
+  center.onLiveEvent({ kind: 'sub', platform: 'twitch', user: 'Donante', subKind: 'gift', bulk: true, count: 5, userId: 'gift-sender', messageId: 'gift-sender' });
+  assert.equal(center.activity.state().counters.sub, 2);
+  center.onLiveEvent({ kind: 'stream', platform: 'twitch', live: true, streamId: 'tw-stream' });
+  assert.equal(center.activity.state().total, 0, 'Un directo nuevo de Twitch reinicia solo la actividad de Twitch');
+  center.notifications.clear();
+  center.onLiveEvent({ kind: 'superfan', user: 'María' });
+  assert.equal(center.notifications.state().current.type, 'sub');
+  assert.match(center.notifications.state().current.message, /Super Fan/);
+  center.notifications.clear();
+  center.onLiveEvent({ kind: 'sub', user: 'Sofía', userId: 's1' });
+  assert.equal(center.notifications.state().current.type, 'sub');
+  center.onLiveEvent({ kind: 'superfan', user: 'Sofía', userId: 's1' });
+  assert.equal(center.notifications.state().queued, 0, 'La misma suscripción no se anuncia dos veces');
+});
 test('tool reuses external instances and never takes ownership of them', async () => {
   const processes = new FakeProcesses();
   const tool = new LocalToolModule({ id: 'test', name: 'Test', url: 'http://127.0.0.1:1', requiredFile: root, processes, changed() {}, log() {} });
@@ -172,7 +250,7 @@ test('tool reuses external instances and never takes ownership of them', async (
 });
 
 test('connector reports missing Python and preserves explicit TikTok errors', t => {
-  const {module,processes}=ttsFixture(t,{Username:'test'});
+  const {module,processes}=ttsFixture(t,{Username:'test',TikTokVerification:verified('test')});
   module.connectorPython=()=> 'fake-python';module.connect();
   const child=processes.starts[0].child;
   child.onLine("did not find executable at 'old/python.exe'");child.onLine('');child.emit('close',1);
@@ -212,7 +290,7 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   await new Promise(resolve => dashboard.server.listen(0, '127.0.0.1', resolve));
   t.after(() => dashboard.close());
   const base = `http://127.0.0.1:${dashboard.server.address().port}`;
-  assert.match(await (await fetch(base)).text(), /<title>Stream Buddy<\/title>/);
+  assert.match(await (await fetch(base)).text(), /<title>Bambalinas<\/title>/);
   const html = await (await fetch(base)).text();
   for (const route of ['/tts', '/layout', '/layout/', '/output/layout', '/intro-outro', '/output/intro-outro', '/ads', '/notifications', '/activity', '/likes', '/gifters', '/auction', '/wheel', '/banners']) {
     const page = await fetch(base + route);
@@ -263,6 +341,9 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   assert.equal((await fetch(base + '/assets/missing.js')).status, 404);
   assert.equal((await fetch(base + '/assets/%2e%2e%2f%2e%2e%2fpackage.json')).status, 404);
   const state = await (await fetch(base + '/api/state')).json(); assert.equal(state.backend, 'node');
+  assert.deepEqual(state.twitch.platforms, ['tiktok']);
+  assert.equal(state.twitch.connected, false);
+  assert.equal(state.twitch.connecting, false);
   const post = (action, body, headers = {}) => fetch(base + '/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
   assert.equal((await post('settings', defaults)).status, 403);
   assert.equal((await post('settings', defaults, { 'X-Studio': state.token, Origin: 'https://example.com' })).status, 403);
@@ -517,7 +598,7 @@ test('points read every comment before the voice queue and consume their own com
     }
     fs.rmdirSync(dataDir);
   });
-  center.settings.save({ ...center.settings.read(), Username: 'test', ReadAll: true, Cooldown: 0 });
+  center.settings.save({ ...center.settings.read(), Username: 'test', TikTokVerification: verified('test'), ReadAll: true, Cooldown: 0 });
   center.points.save({ ...center.points.state().config, announce: { checkin: false, balance: false } });
   center.tts.paused = true;
   center.tts.connectorPython = () => 'fake-python';
@@ -551,6 +632,85 @@ test('points read every comment before the voice queue and consume their own com
   assert.equal(center.tts.queue.length, queued + 1);
 });
 
+test('wheel spins from a Twitch channel points redemption without charging internal points', async t => {
+  const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
+  const center = new Center({ root, dataDir, processes: new FakeProcesses(), legacyFile: path.join(dataDir, 'absent') });
+  t.after(async () => {
+    await center.close();
+    for (const name of fs.readdirSync(dataDir)) {
+      const target = path.join(dataDir, name);
+      if (fs.statSync(target).isDirectory()) fs.rmSync(target, { recursive: true });
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  const fulfilled = [], canceled = [];
+  center.twitch.fulfillRedemption = async event => { fulfilled.push(event.redemptionId); return true; };
+  center.twitch.cancelRedemption = async event => { canceled.push(event.redemptionId); return true; };
+  center.points.receive({ kind: 'comment', userId: '1', user: 'Ana', text: 'hola' }, 'test');
+  center.points.adjust({ userId: '1', delta: 100, reason: 'Prueba de canje' });
+  center.wheel.save({ ...center.wheel.state().config, cost: 40, duration: 5, twitch: { enabled: true, reward: 'Girar la rueda' } });
+  const before = center.points.state().ranking[0].balance;
+  center.onLiveEvent({ platform: 'twitch', kind: 'redeem', redemptionId: 'red-1', rewardId: 'rw-1', rewardTitle: 'Girar la rueda', cost: 300, userId: '7', user: 'Luis' });
+  assert.equal(center.wheel.state().phase, 'spinning');
+  assert.equal(center.wheel.state().user, 'Luis');
+  assert.equal(center.points.state().ranking[0].balance, before, 'Twitch points do not touch the internal balance');
+  assert.deepEqual(fulfilled, ['red-1']);
+  center.onLiveEvent({ platform: 'twitch', kind: 'redeem', redemptionId: 'red-2', rewardId: 'rw-1', rewardTitle: 'Girar la rueda', cost: 300, userId: '8', user: 'Eva' });
+  assert.deepEqual(canceled, ['red-2']);
+  center.wheel.clearResult();
+});
+
+test('Twitch chat feeds points, commands and the wheel through the shared pipeline', async t => {
+  const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
+  const center = new Center({ root, dataDir, processes: new FakeProcesses(), legacyFile: path.join(dataDir, 'absent') });
+  t.after(async () => {
+    await center.close();
+    for (const name of fs.readdirSync(dataDir)) {
+      const target = path.join(dataDir, name);
+      if (fs.statSync(target).isDirectory()) fs.rmSync(target, { recursive: true });
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  center.wheel.save({ ...center.wheel.state().config, cost: 5, duration: 5 });
+  const sent = [];
+  center.twitch.sendChat = async message => { sent.push(message); return true; };
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!puntos', messageId: 'tw-1' });
+  const luis = center.points.state().viewers.find(user => user.id === 'twitch:9');
+  assert.equal(luis.balance, 10);
+  assert.equal(center.points.state().banner.kind, 'checkin');
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: 'hola', messageId: 'tw-2' });
+  assert.equal(luis.balance, 11, 'A normal Twitch message also awards points');
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!saldo', messageId: 'tw-2b' });
+  assert.match(sent.at(-1), /Luis tiene 11 puntos/);
+  const queued = center.tts.queue.length;
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!rueda', messageId: 'tw-3' });
+  assert.equal(center.wheel.state().phase, 'spinning');
+  assert.equal(luis.balance, 6);
+  assert.equal(center.tts.queue.length, queued, 'The wheel command is not read aloud');
+  const commands = center.commands.state().config;
+  center.commands.save({ ...commands, listCooldown: 0, commands: commands.commands.map(row => row.id === 'aatrox' ? { ...row, enabled: true, text: 'Aatrox' } : row) });
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!aatrox', messageId: 'tw-4' });
+  assert.equal(center.commands.state().visual.text, 'Aatrox');
+  assert.equal(center.tts.queue.length, queued, 'The Twitch command is not read aloud');
+  const selfBalance = luis.balance, selfReplies = sent.length;
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!comandos', messageId: 'tw-self', self: true });
+  assert.equal(sent.length, selfReplies, 'A self message is ignored');
+  assert.equal(luis.balance, selfBalance, 'A self message does not award points');
+  assert.equal(center.tts.queue.length, queued, 'A self message is not read aloud');
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!comandos', messageId: 'tw-5' });
+  assert.match(sent.at(-1), /Comandos:/);
+  assert.match(sent.at(-1), /!Aatrox/);
+  assert.equal(center.tts.queue.length, queued, 'The help list is not read aloud');
+  const paid = center.commands.state().config;
+  center.commands.save({ ...paid, commands: paid.commands.map(row => row.id === 'aatrox' ? { ...row, cost: 500 } : row) });
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!aatrox', messageId: 'tw-6' });
+  assert.match(sent.at(-1), /!Aatrox cuesta 500 puntos/);
+  assert.equal(center.commands.state().visual, null, 'A denied command does not run');
+  center.wheel.clearResult();
+});
+
 test('wheel spends points before spinning and never reaches the voice queue', async t => {
   const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
   const processes = new FakeProcesses();
@@ -576,4 +736,37 @@ test('wheel spends points before spinning and never reaches the voice queue', as
   assert.equal(center.tts.onComment({ kind: 'comment', userId: '1', user: 'Ana', text: '!rueda', messageId: 'wheel-2' }), true);
   assert.equal(center.points.state().ranking[0].balance, before - 40, 'A busy wheel does not charge again');
   center.wheel.clearResult();
+});
+
+test('Twitch does not treat the bot own replies as commands', async t => {
+  const dataDir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`); fs.mkdirSync(dataDir);
+  const center = new Center({ root, dataDir, processes: new FakeProcesses(), legacyFile: path.join(dataDir, 'absent') });
+  t.after(async () => {
+    await center.close();
+    for (const name of fs.readdirSync(dataDir)) {
+      const target = path.join(dataDir, name);
+      if (fs.statSync(target).isDirectory()) fs.rmSync(target, { recursive: true });
+      else fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dataDir);
+  });
+  const sent = [];
+  center.twitch.sendChat = async message => { sent.push(message); return true; };
+  // Un espectador sin puntos intenta el comando de texto en pantalla (20 puntos).
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!escribir hola', messageId: 'tw-echo-1' });
+  assert.equal(sent.length, 1, 'The denial is sent once');
+  assert.match(sent[0], /^!escribir cuesta 20 puntos\. Te faltan 20 puntos\.$/);
+  assert.equal(center.commands.state().visual, null, 'The paid command does not run');
+  // Twitch entrega la respuesta como si la hubiera escrito el propio canal.
+  for (let i = 0; i < 3; i++) {
+    center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: sent[0], messageId: 'tw-echo-self-' + i, self: true });
+  }
+  assert.equal(sent.length, 1, 'The bot echo must not trigger the command again');
+  assert.equal(center.commands.state().visual, null);
+  // Aunque perdiera la marca de mensaje propio, su eco tampoco es un comando.
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '8', user: 'Otra', text: sent[0], messageId: 'tw-echo-plain' });
+  assert.equal(sent.length, 1, 'A reply echoed without the self flag is also ignored');
+  // Los mensajes escritos desde el propio canal se ignoran por completo.
+  center.onLiveEvent({ platform: 'twitch', kind: 'comment', userId: '9', user: 'Luis', text: '!comandos', messageId: 'tw-manual', self: true });
+  assert.equal(sent.length, 1, 'Self messages are ignored');
 });

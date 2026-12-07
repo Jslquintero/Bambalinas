@@ -8,6 +8,7 @@ import { defaultLikes } from '../modules/likes/config.js';
 import { defaultGifters } from '../modules/gifters/config.js';
 import { defaultAuction } from '../modules/auction/config.js';
 import { defaultWheel } from '../modules/wheel/config.js';
+import { defaultGiveaway } from '../modules/giveaway/config.js';
 import { defaultSocial } from '../modules/social/config.js';
 import { defaultBanners } from '../modules/banners/config.js';
 import { defaultCommands } from '../modules/commands/config.js';
@@ -25,6 +26,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
       gifters: { config: defaultGifters, url: '/?gifters-output=1#tiktok.studio' },
       auction: { config: defaultAuction, url: '/?auction-output=1#tiktok.studio' },
       wheel: { config: defaultWheel, url: '/?wheel-output=1#tiktok.studio' },
+      giveaway: { config: defaultGiveaway, url: '/?giveaway-output=1#tiktok.studio' },
       social: { config: defaultSocial, url: '/?social-output=1#tiktok.studio' },
       banners: { config: defaultBanners, url: '/?banners-output=1#tiktok.studio' },
       commands: {
@@ -55,12 +57,12 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   const menuItems = id => [...doc.querySelectorAll(`#nav-${id}-items > .nav-item`)].map(button => button.textContent);
   assert.deepEqual(menuItems('general'), ['Vista general', 'Chat en voz alta']);
   assert.deepEqual(menuItems('scenes'), ['Editor de escenas', 'Intro y Outro']);
-  assert.deepEqual(menuItems('widgets'), ['Alertas del directo', 'Actividad del directo', 'Mostrar redes sociales', 'Comandos de chat', 'Rueda de desafíos', 'Canción actual']);
+  assert.deepEqual(menuItems('widgets'), ['Alertas del directo', 'Actividad del directo', 'Chat flotante', 'Mostrar redes sociales', 'Comandos de chat', 'Rueda de desafíos', 'Sorteo', 'Canción actual']);
   assert.deepEqual(menuItems('rankings'), ['Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos']);
   assert.deepEqual([...doc.querySelectorAll('#nav-publicidad-items > .nav-item')].map(button => button.textContent), ['Cola de anuncios', 'Anuncios rotativos']);
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-rankings"]'));
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-publicidad"]'));
-  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Editor de escenas', 'Intro y Outro', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Actividad del directo', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Rueda de desafíos', 'Canción actual']);
+  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Editor de escenas', 'Intro y Outro', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Actividad del directo', 'Chat flotante', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Rueda de desafíos', 'Sorteo', 'Canción actual']);
   assert.equal(doc.querySelector('.home button[aria-label="Copiar URL de Tarjeta de rango"]'), null);
   const widgetsToggle = doc.querySelector('[aria-labelledby="nav-widgets"] .nav-category-toggle');
   widgetsToggle.click(); await pause();
@@ -80,6 +82,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   await copy('Copiar URL de Quién envía más regalos', origin + '/?gifters-output=1#tiktok.studio');
   await copy('Copiar URL de Subasta con regalos', origin + '/?auction-output=1#tiktok.studio');
   await copy('Copiar URL de Rueda de desafíos', origin + '/?wheel-output=1#tiktok.studio');
+  await copy('Copiar URL de Sorteo', origin + '/?giveaway-output=1#tiktok.studio');
   await copy('Copiar URL de Mostrar redes sociales', origin + '/?social-output=1#tiktok.studio');
   await copy('Copiar URL de Anuncios rotativos', origin + '/?banners-output=1#tiktok.studio');
   await copy('Copiar URL de Comandos de chat', origin + '/commands?commands-output=1#tiktok.studio');
@@ -90,7 +93,7 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   clipboardAvailable = false;
   spotifyCopy.click();
   await until(() => doc.querySelector('.home-copy-fallback code')?.textContent === origin + '/output/music#tiktok.studio');
-  assert.equal(doc.querySelectorAll('.home .home-copy-actions button').length, 12);
+  assert.equal(doc.querySelectorAll('.home .home-copy-actions button').length, 13);
   assert.equal(window.location.pathname, '/');
   assert.equal(requests.length, 0);
 
@@ -714,9 +717,9 @@ test('Wheel route edits the command, adds challenges, spins and saves the exampl
   await until(()=>requests.some(r=>r.url==='/api/wheel/save'&&r.body.previewInOutput===true));
 });
 
-test('Super Fan editor restores older pending settings and sends a customized preview', async t => {
+test('the subscription editor restores older pending settings and sends a customized preview', async t => {
   const {window,requests,publish}=await mount(t,'/notifications');
-  const legacy=structuredClone(defaultNotifications);delete legacy.events.superfan;
+  const legacy=structuredClone(defaultNotifications);
   legacy.events.follow.title='Mi saludo pendiente';
   window.localStorage.setItem('live-studio.notifications.pending.v1',JSON.stringify({config:legacy}));
   publish({token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},notifications:{config:structuredClone(defaultNotifications),queued:0,current:null}}});
@@ -731,16 +734,30 @@ test('Super Fan editor restores older pending settings and sends a customized pr
   Array.from(window.document.querySelectorAll('button')).find(b=>b.textContent==='Enviar prueba al directo').click();
   await until(()=>requests.some(r=>r.url==='/api/notifications/test'));
   const preview=requests.find(r=>r.url==='/api/notifications/test').body;
-  assert.equal(preview.type,'superfan');assert.equal(preview.config.events.superfan.title,'Bienvenido {usuario}');
+  assert.equal(preview.type,'sub');assert.equal(preview.config.events.sub.copy.tiktok.title,'Bienvenido {usuario}');
   await until(()=>requests.some(r=>r.url==='/api/notifications/save'));
   assert.equal(requests.find(r=>r.url==='/api/notifications/save').body.events.follow.title,'Mi saludo pendiente');
+});
+test('shared alert platform switches can turn a source off', async t => {
+  const { window, requests, publish } = await mount(t, '/notifications');
+  const state = {
+    token: 'test', settings: { ...defaults, Platforms: ['tiktok', 'twitch'] },
+    tts: { resources: {}, queued: 0 }, events: [],
+    tools: { layout: {}, ads: {}, notifications: { config: structuredClone(defaultNotifications), queued: 0, current: null } },
+  };
+  publish(state);
+  await until(() => window.document.querySelector('.notification-source-toggles'));
+  const label = [...window.document.querySelectorAll('.notification-source-toggles label')].find(element => element.textContent === 'Avisar en Twitch');
+  assert.ok(label);
+  window.document.getElementById(label.htmlFor).click();
+  await until(() => requests.some(request => request.url === '/api/notifications/save' && request.body.events.follow.sources.length === 1 && request.body.events.follow.sources[0] === 'tiktok'));
 });
 async function until(check,attempts=80) { for(let i=0;i<attempts;i++){if(check())return;await pause();}assert.ok(check()); }
 async function mount(t, route) {
   const dom = new JSDOM('<div id="root"></div>', {url:'http://127.0.0.1:17900'+route,runScripts:'outside-only',pretendToBeVisual:true});
   t.after(()=>dom.window.close()); const {window}=dom; let stream, latest=null, offline=false, polls=0; const requests=[];
   window.structuredClone=structuredClone;
-  window.__STREAM_BUDDY_POLL_MS__=5;
+  window.__BAMBALINAS_POLL_MS__=5;
   window.HTMLMediaElement.prototype.play=function(){this.playCalls=(this.playCalls||0)+1;return Promise.resolve();};
   window.HTMLMediaElement.prototype.pause=function(){this.pauseCalls=(this.pauseCalls||0)+1;};
   window.HTMLMediaElement.prototype.load=function(){};
@@ -761,7 +778,7 @@ test('the alert editor opens a live server from an older version without the new
   for(const type of ['join','sub','chest'])delete legacy.events[type];
   publish({token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},notifications:{config:legacy,queued:0,current:null}}});
   await until(()=>window.document.querySelector('.notification-types'));
-  assert.deepEqual([...window.document.querySelectorAll('.notification-types button')].map(button=>button.textContent),['Nuevo seguidor','Regalo','Compartido','Super Fan','Nueva entrada','Suscripción','Cofre']);
+  assert.deepEqual([...window.document.querySelectorAll('.notification-types button')].map(button=>button.textContent),['Nuevo seguidor','Regalo','Compartido','Super Fan','Nueva entrada','Cofre']);
   assert.equal(window.document.querySelector('.notification-banner strong').textContent,'¡Gracias por seguirme!');
 });
 test('notification editor preserves drafts, saves configuration and sends explicit previews',async t=>{
