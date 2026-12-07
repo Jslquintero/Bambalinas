@@ -114,6 +114,25 @@ test('notification settings persist and invalid updates preserve the saved confi
   assert.deepEqual(module.state().config,config);
   assert.equal(notificationText('{usuario} {cantidad} {regalo}', { user: '{regalo}', count: 4, gift: '<script>' }), '{regalo} 4 <script>');
 });
+test('custom CSS validates, persists and follows the shared or per-alert design', t => {
+  const { module, context } = fixture(t);
+  const config = structuredClone(defaultNotifications);
+  const css = '.notification-banner { outline: 2px solid lime; }';
+  config.customCss = css;
+  config.events.follow.appearance = { ...notificationDesign(config, 'follow'), customCss: '.notification-copy { color: red; }' };
+  module.save(config);
+  const reopened = createNotificationsModule(context); t.after(() => reopened.close());
+  assert.equal(reopened.state().config.customCss, css);
+  assert.equal(reopened.state().config.events.follow.appearance.customCss, '.notification-copy { color: red; }');
+  assert.equal(notificationDesign(reopened.state().config, 'follow').customCss, '.notification-copy { color: red; }');
+  assert.equal(notificationDesign(reopened.state().config, 'gift').customCss, css);
+  assert.equal(notificationDesign(reopened.state().config, 'gift').cssEnabled, true);
+  assert.throws(() => validateNotifications({ ...config, customCss: '.notification-banner {' }), /CSS/);
+  assert.throws(() => validateNotifications({ ...config, cssEnabled: 'true' }), /CSS personalizado/);
+  assert.throws(() => validateNotifications({ ...config, customCss: 'x'.repeat(20001) }), /20\.000/);
+  config.cssEnabled = false;
+  assert.equal(validateNotifications(config).cssEnabled, false);
+});
 test('alerts serialize, expire, respect disabled events and clear on disable', t => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const { module } = fixture(t);

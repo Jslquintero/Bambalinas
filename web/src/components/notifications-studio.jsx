@@ -18,6 +18,7 @@ import { SocialPlatformIcon } from './social-icons';
 import { normalizePlatforms } from '../lib/platform-scope';
 import { NotificationDesign } from './notification-design';
 import { EditorViewSwitch } from './editor-view-switch';
+import { validateThemeCSS } from '../../../shared/custom-themes';
 import './editor-workspace.css';
 import './notification-editor.css';
 
@@ -87,7 +88,8 @@ export function NotificationVisual({ notification, live = false, bannerRef }) {
   const { type, title, message, image } = notification;
   const style = { ...designExtras, ...notification.style };
   const Icon = icons[type] || Bell;
-  return <div className={'notification-position ' + style.position}><NotificationFontResource family={style.fontFamily}/>
+  let css = ''; try { if (style.cssEnabled) css = validateThemeCSS(style.customCss); } catch {}
+  return <div className={'notification-position ' + style.position}><NotificationFontResource family={style.fontFamily}/><style>{css}</style>
     <div ref={bannerRef} className={'notification-banner layout-' + style.layout + ' animate-' + style.animation} data-text-effect={style.textEffect || 'solid'} style={{ background: style.background + Math.round(style.backgroundOpacity*2.55).toString(16).padStart(2,'0'), color: style.color, '--alert-accent': style.accent, '--sb-fx-1': style.textEffectColor || style.color, '--sb-fx-2': style.textEffectColor2 || style.accent, '--sb-fx-3': style.textEffectColor3 || '#7eeaff', '--sb-fx-4': style.textEffectColor4 || '#b7a3ff', '--sb-fx-5': style.textEffectColor5 || '#ffd166', fontSize: style.fontSize + 'px', borderRadius: style.radius + 'px', width:style.width+'px', padding:style.padding+'px', borderWidth:style.borderWidth+'px', boxShadow:style.shadow?undefined:'none', textAlign:style.textAlign, fontFamily:notificationFontStack(style.fontFamily),borderColor:style.accent+Math.round((style.borderOpacity??100)*2.55).toString(16).padStart(2,'0'),animationDuration:(style.animationSpeed??500)+'ms' }}>
       {isLocalNotificationAsset('video',notification.video)?<VideoClip src={notification.video} start={notification.videoStart} end={notification.videoEnd} muted={!live||!!notification.audio||notification.videoMuted} volume={notification.volume} fit={style.imageFit} autoPlay expiresAt={notification.expiresAt} duration={style.duration} style={{width:style.imageSize+'px',height:style.imageSize+'px',maxWidth:'100%',borderRadius:style.imageRadius+'px',overflow:'hidden'}}/>:isLocalNotificationAsset('image',image)?<img className="notification-image" src={image} alt={style.layout==='image-only'?title:''} style={{width:style.imageSize+'px',height:style.imageSize+'px',objectFit:style.imageFit,borderRadius:style.imageRadius+'px'}}/>:<span className="notification-symbol"><Icon aria-hidden="true"/></span>}
       {style.layout !== 'image-only' && <div className="notification-copy" style={{textShadow: style.textShadow ? '0 1px 2px #000, 0 2px 6px #000c' : undefined}}>
@@ -336,7 +338,7 @@ export function NotificationsStudio({ tool, api, notice, connected, online, plat
             <div className={'notification-custom-design' + (event.appearance ? ' is-active' : '')}>
               <Toggle name="custom" label="Diseño propio para esta alerta" description={event.appearance?'Solo cambia '+typeLabel(type)+'.':'Estás editando el diseño compartido.'} settings={{custom:!!event.appearance}} update={(_,value)=>updateEvent('appearance',value?notificationDesign(config,type):null)}/>
             </div>
-            <NotificationDesign design={design} update={updateDesign} resize={values=>setConfig(s=>s.events[type].appearance?{...s,events:{...s.events,[type]:{...s.events[type],appearance:{...s.events[type].appearance,...values}}}}:{...s,...values})} fonts={tool.fonts} api={api} online={online}/>
+            <NotificationDesign design={design} update={updateDesign} resize={values=>setConfig(s=>s.events[type].appearance?{...s,events:{...s.events,[type]:{...s.events[type],appearance:{...s.events[type].appearance,...values}}}}:{...s,...values})} fonts={tool.fonts} api={api} online={online} custom={Boolean(event.appearance)}/>
             </> },
           ]}
         />

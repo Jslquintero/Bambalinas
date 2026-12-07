@@ -1,4 +1,5 @@
 import { validateTextEffect } from '../../shared/text-effects.js';
+import { validateThemeCSS } from '../../shared/custom-themes.js';
 
 export const platformNames = { tiktok: 'TikTok', twitch: 'Twitch' };
 // Cada alerta declara de qué plataformas puede recibir eventos. Las alertas
@@ -21,7 +22,7 @@ const localMedia = {
 export function isLocalNotificationAsset(kind, path) {
   return typeof path === 'string' && localMedia[kind].test(path);
 }
-export const designExtras = { layout: 'left', imageSize: 96, imageRadius: 0, imageFit: 'contain', width: 680, padding: 24, backgroundOpacity: 100, borderOpacity:100, animationSpeed:500, borderWidth: 2, shadow: true, textShadow: false, textEffect: 'solid', textEffectColor: '#ffffff', textEffectColor2: '#b9f678', textEffectColor3: '#7eeaff', textEffectColor4: '#b7a3ff', textEffectColor5: '#ffd166', fontFamily: 'sans', textAlign: 'left', fontWeight: '700' };
+export const designExtras = { layout: 'left', imageSize: 96, imageRadius: 0, imageFit: 'contain', width: 680, padding: 24, backgroundOpacity: 100, borderOpacity:100, animationSpeed:500, borderWidth: 2, shadow: true, textShadow: false, textEffect: 'solid', textEffectColor: '#ffffff', textEffectColor2: '#b9f678', textEffectColor3: '#7eeaff', textEffectColor4: '#b7a3ff', textEffectColor5: '#ffd166', fontFamily: 'sans', textAlign: 'left', fontWeight: '700', customCss: '', cssEnabled: true };
 export const defaultAlertAudio = {
   follow: { audio: '/notification-assets/f7e9b490992f1bae23ea8b03c22895eae704f7dee6678fa9481a6710187c251f.mp3', audioName: 'alerta_1_seguidor.mp3', audioDuration: 4.8 },
   gift: { audio: '/notification-assets/3857d3f78a157b396a9e0e4cbc405adcca355dbeb1a57293127f0870a0551c94.mp3', audioName: 'alerta_2_regalo.mp3', audioDuration: 3.448 },
@@ -188,6 +189,9 @@ function validateDesign(input) {
   result.shadow = value.shadow;
   if (typeof value.textShadow !== 'boolean') throw new Error('Sombra del texto inválida');
   result.textShadow = value.textShadow;
+  if (typeof value.cssEnabled !== 'boolean') throw new Error('Estado del CSS personalizado inválido');
+  result.cssEnabled = value.cssEnabled;
+  result.customCss = value.customCss ? validateThemeCSS(value.customCss, { maxLength: 20000 }) : '';
   Object.assign(result, validateTextEffect(value, designExtras));
   return result;
 }

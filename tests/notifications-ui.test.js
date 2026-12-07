@@ -805,7 +805,7 @@ test('notification editor preserves drafts, saves configuration and sends explic
   designTab.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
   await until(() => designTab.getAttribute('aria-selected') === 'true');
   assert.equal(window.document.querySelector('[data-panel="content"]').hidden,true);
-  assert.deepEqual([...window.document.querySelectorAll('.notification-design-tabs [role="tab"]')].map(tab => tab.textContent), ['Estructura', 'Colores', 'Medidas', 'Tipografía']);
+  assert.deepEqual([...window.document.querySelectorAll('.notification-design-tabs [role="tab"]')].map(tab => tab.textContent), ['Estructura', 'Colores', 'Medidas', 'Tipografía', 'CSS']);
   assert.equal(window.document.querySelector('.notification-design-tabs [role="tab"][aria-selected="true"]').textContent, 'Estructura');
   const custom=Array.from(window.document.querySelectorAll('.notifications-settings label')).find(label=>label.textContent==='Diseño propio para esta alerta');
   window.document.getElementById(custom.htmlFor).click();await pause();

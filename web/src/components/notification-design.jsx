@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LayoutTemplate, Palette, Ruler, Type } from 'lucide-react';
+import { Code2, LayoutTemplate, Palette, Ruler, Type } from 'lucide-react';
 import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
 import { Input, Button, Select } from './ui';
 import { EditorTabs } from './editor-tabs';
@@ -7,8 +7,18 @@ import { resizeNotification } from '../../../modules/notifications/size';
 import { notificationAnimations } from '../../../modules/notifications/config';
 import { systemFonts, googleFontOptions, NotificationFonts } from './notification-fonts';
 import { TextEffectSettings } from './text-effects';
+import { WidgetCssEditor } from './css-reference';
 
-export function NotificationDesign({ design, update, resize, fonts, api, online }) {
+const notificationCssProperties = design => ({
+  '--alert-accent': design.accent,
+  '--sb-fx-1': design.textEffectColor || design.color,
+  '--sb-fx-2': design.textEffectColor2 || design.accent,
+  '--sb-fx-3': design.textEffectColor3 || '#7eeaff',
+  '--sb-fx-4': design.textEffectColor4 || '#b7a3ff',
+  '--sb-fx-5': design.textEffectColor5 || '#ffd166',
+});
+
+export function NotificationDesign({ design, update, resize, fonts, api, online, custom = false }) {
   const [tab, setTab] = useState('structure');
   const select = (key,label,options) => <Field key={key} label={label}>{id => <Select id={id} value={design[key]} onChange={e => update(key,e.target.value)}>{options.map(([value,text]) => <option key={value} value={value}>{text}</option>)}</Select>}</Field>;
   return <EditorTabs
@@ -75,6 +85,19 @@ export function NotificationDesign({ design, update, resize, fonts, api, online 
             <NotificationFonts fonts={fonts} api={api} online={online} select={value=>update('fontFamily',value)}/>
           </div>
           <TextEffectSettings settings={design} update={update} hint="Se aplica al título y al mensaje de la alerta."/>
+        </>,
+      },
+      {
+        id: 'css',
+        label: 'CSS',
+        icon: Code2,
+        content: <>
+          <p className="help notification-tab-hint">{custom ? 'Se aplica solo a esta alerta, en la vista previa y en la salida.' : 'Se aplica a todas las alertas que usan el diseño compartido, en la vista previa y en la salida.'}</p>
+          <WidgetCssEditor css={design.customCss} change={value => update('customCss', value)}
+            enabled={design.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
+            selector=".notification-banner" properties={notificationCssProperties(design)}
+            selectors={['.notification-position', '.notification-image', '.notification-symbol', '.notification-copy', '.alert-video-wrap']}
+            maxLength={20000}/>
         </>,
       },
     ]}
