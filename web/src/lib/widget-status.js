@@ -78,6 +78,13 @@ export function widgetStatus({ id, tool, state, online }) {
     return { label: 'Lista', tone: 'live' };
   }
 
+  if (id === 'giveaway') {
+    if (!tool.config?.participants?.length) return { label: 'Sin participantes', tone: 'warn' };
+    if (tool.phase === 'spinning') return { label: 'Sorteando', tone: 'live' };
+    if (tool.phase === 'result') return { label: 'Mostrando ganador', tone: 'live' };
+    return { label: 'Listo', tone: 'live' };
+  }
+
   return { label: 'En pantalla', tone: 'live' };
 }
 
@@ -155,6 +162,15 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     return formatNumber(items) + ' desafíos · ' + (cost > 0 ? formatNumber(cost) + ' puntos por giro' : 'giro gratis');
   }
 
+  if (id === 'giveaway') {
+    if (tool.phase === 'spinning') return 'Sorteando…';
+    if (tool.phase === 'result' && tool.winners?.length) return 'Ganador: ' + tool.winners.map(person => person.name).join(', ');
+    const participants = tool.config?.participants?.length || 0;
+    const winners = Number(tool.config?.winnerCount) || 1;
+    const substitutes = Number(tool.config?.substituteCount) || 0;
+    return formatNumber(participants) + ' participantes · ' + winners + (winners === 1 ? ' ganador' : ' ganadores') + ' · ' + substitutes + ' suplentes';
+  }
+
   if (id === 'social') {
     const channels = (tool.config?.channels || []).filter(channel => channel?.enabled).length;
     const interval = Number(tool.config?.interval) || 6;
@@ -195,5 +211,5 @@ export function visibleCount(widgets, tools) {
 }
 
 export function lastActivityAt(tools) {
-  return Math.max(0, ...['likes', 'gifters', 'points', 'auction', 'wheel'].map(id => Number(tools?.[id]?.updatedAt) || 0));
+  return Math.max(0, ...['likes', 'gifters', 'points', 'auction', 'wheel', 'giveaway'].map(id => Number(tools?.[id]?.updatedAt) || 0));
 }

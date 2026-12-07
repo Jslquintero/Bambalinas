@@ -560,6 +560,49 @@ export const moduleGuides = {
     ],
   },
 
+  giveaway: {
+    title: 'Sorteo',
+    root: '.giveaway-editor',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="giveaway-header"]',
+        title: 'Cabecera y salida',
+        description: 'El título del módulo y el enlace que se añade al directo. El sorteo funciona sin conectar TikTok ni Twitch.',
+      },
+      {
+        id: 'setup',
+        selector: '[data-guide="giveaway-setup"]',
+        title: 'Configuración y participantes',
+        description: 'Activa el sorteo, elige cuántos ganadores y suplentes habrá y pega un participante por línea. También puedes pulsar «Viewers activos» para cargar a quienes están participando en TikTok y Twitch con su foto y nombre. Al guardar se eliminan los duplicados.',
+      },
+      {
+        id: 'prizes',
+        selector: '[data-guide="giveaway-prizes"]',
+        title: 'Premios',
+        description: 'Escribe un premio por línea. El primer ganador recibe el primer premio, el segundo el segundo, y así sucesivamente.',
+      },
+      {
+        id: 'design',
+        selector: '[data-guide="giveaway-design"]',
+        title: 'Diseño del sorteo',
+        description: 'Elige la posición, los colores, el ancho, el tamaño del texto y el efecto del título. La tragaperras muestra tres rodillos.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="giveaway-preview"]',
+        title: 'Vista previa',
+        description: 'Así se verá el sorteo en el directo. Activa «Ver ejemplo» para colocar la fuente antes del primer sorteo real.',
+      },
+      {
+        id: 'control',
+        selector: '[data-guide="giveaway-control"]',
+        title: 'Control del sorteo',
+        description: 'Pulsa «Sortear ahora» para revelar el ganador. Si un ganador no cumple las reglas, «Sustituir» lo cambia por el siguiente suplente sin repetir el sorteo. «Reiniciar historial» devuelve a todos los participantes.',
+      },
+    ],
+  },
+
   social: {
     title: 'Social Media Rotator',
     root: '.social-editor',

@@ -1,7 +1,7 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, MessageSquare, Monitor, Music2, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, MessageSquare, Monitor, Music2, PartyPopper, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
 import { siDiscord, siGithub } from 'simple-icons';
 import { appLinks } from '../../shared/app-info';
 import { Button, Card } from './components/ui';
@@ -23,6 +23,7 @@ import { GiftersStudio } from './components/gifters-studio';
 import { PointsStudio } from './components/points-studio';
 import { AuctionStudio } from './components/auction-studio';
 import { WheelStudio } from './components/wheel-studio';
+import { GiveawayStudio } from './components/giveaway-studio';
 import { RiotStudio } from './components/riot-studio';
 import { SocialStudio } from './components/social-studio';
 import { BannersStudio } from './components/banners-studio';
@@ -56,6 +57,7 @@ const allWidgets = [
   { id: 'social', title: 'Mostrar redes sociales', description: 'Highlight your social channels with eye-catching pop-up rotations.', icon: Share2, color: 'violet', action: 'Configurar redes' },
   { id: 'commands', title: 'Comandos de chat', description: 'GIF, sonidos y lista de comandos en TikTok y Twitch.', icon: Sparkles, color: 'violet', action: 'Configurar comandos' },
   { id: 'wheel', title: 'Rueda de desafíos', description: 'Haz que tu comunidad gaste puntos o canjee una recompensa de Twitch para girar la rueda.', icon: Dices, color: 'violet', action: 'Configurar rueda' },
+  { id: 'giveaway', title: 'Sorteo', description: 'Elige ganadores y suplentes con un sorteo visual de tragaperras.', icon: PartyPopper, color: 'orange', action: 'Configurar sorteo' },
   { id: 'spotify', title: 'Canción actual', description: 'Canción actual, artista y carátula.', icon: Music2, color: 'mint', action: 'Configurar música' },
 ];
 const widgets = allWidgets.filter(({ id }) => RIOT_RANK_VISIBLE || id !== 'riot');
@@ -138,7 +140,7 @@ export default function App(){
   </div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
  <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button>{currentTrail.map((crumb,index)=>index===currentTrail.length-1?<strong key={`${crumb}-${index}`}>{crumb}</strong>:<span className="breadcrumb-crumb" key={`${crumb}-${index}`}>{crumb}<ChevronRight size={14} aria-hidden="true"/></span>)}</div><div className="topbar-actions"><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice} navigate={go} profiles={state?.profiles}/></div></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
- <ActivePlatformsProvider platforms={platforms}><OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'platforms' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'chat' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
+ <ActivePlatformsProvider platforms={platforms}><OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'platforms' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'chat' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'giveaway' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
  {view==='home'&&<Home widgets={visibleWidgets} state={state} online={online} open={open} notice={notice}/>}
  <div hidden={view!=='platforms'}>{state?<PlatformsStudio state={state} online={online} api={api} notice={notice}/>:view==='platforms'&&<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='tts'}>{state?<VoiceStudio state={state} api={api} notice={notice} online={online}/>:<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
@@ -155,7 +157,8 @@ export default function App(){
   <div hidden={view!=='points'}>{state?.tools.points?<PointsStudio tool={state.tools.points} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='points'&&<Card>Reinicia Bambalinas para cargar Puntos del canal.</Card>}</div>
  <div hidden={view!=='auction'}>{state?.tools.auction?<AuctionStudio tool={state.tools.auction} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='auction'&&<Card>Reinicia Bambalinas para cargar Subasta.</Card>}</div>
  <div hidden={view!=='wheel'}>{state?.tools.wheel?<WheelStudio tool={state.tools.wheel} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='wheel'&&<Card>Reinicia Bambalinas para cargar la Rueda de desafíos.</Card>}</div>
- <div hidden={view!=='social'}>{state?.tools.social?<SocialStudio tool={state.tools.social} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online}/>:view==='social'&&<Card>Reinicia Bambalinas para cargar Social Media Rotator.</Card>}</div>
+ <div hidden={view!=='giveaway'}>{state?.tools.giveaway?<GiveawayStudio tool={state.tools.giveaway} api={api} notice={notice} online={online}/>:view==='giveaway'&&<Card>Reinicia Bambalinas para cargar Sorteo.</Card>}</div>
+  <div hidden={view!=='social'}>{state?.tools.social?<SocialStudio tool={state.tools.social} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online}/>:view==='social'&&<Card>Reinicia Bambalinas para cargar Social Media Rotator.</Card>}</div>
  <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Bambalinas para cargar Ad Banner Rotator.</Card>}</div>
  <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>}</div>
  <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Bambalinas para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>

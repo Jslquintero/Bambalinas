@@ -421,6 +421,16 @@ export function createPointsModule({dataDir,changed,log,speak=()=>{},platforms=(
         total:total(rows,'balance'),participants:rows.length,updatedAt,banner:visibleBanner(),error,url:pointsOutputPath,
       };
     },
+    activeViewers({withinMs=30*60*1000,limit=500}={}){
+      const now=Date.now(),cutoff=Math.max(now-Math.max(60000,Number(withinMs)||0),streamStartedAt||0);
+      const active=activePlatforms();
+      const max=Math.max(1,Math.min(2000,Number(limit)||500));
+      return [...users.values()]
+        .filter(user=>user.platform!=='manual'&&active.includes(user.platform)&&user.lastSeen>=cutoff&&user.name)
+        .sort((a,b)=>b.lastSeen-a.lastSeen||a.name.localeCompare(b.name))
+        .slice(0,max)
+        .map(user=>({id:user.id,platform:user.platform,name:user.name,avatar:user.avatar,lastSeen:user.lastSeen}));
+    },
     export(){
       const rows=ranked('both');
       return {

@@ -187,6 +187,30 @@ export class TwitchService {
     return user;
   }
 
+  // Fotos de perfil para los viewers del sorteo. Helix admite hasta 100 IDs
+  // por consulta, así que se piden por lotes y se ignora cualquier fallo.
+  async profileImages(ids = []) {
+    const wanted = [...new Set((Array.isArray(ids) ? ids : [])
+      .map(value => String(value ?? '').trim())
+      .filter(value => /^\d{1,32}$/.test(value)))];
+    if (!wanted.length || !this.session?.accessToken) return {};
+    const images = {};
+    for (let index = 0; index < wanted.length; index += 100) {
+      const query = new URLSearchParams();
+      for (const id of wanted.slice(index, index + 100)) query.append('id', id);
+      try {
+        const { response, body } = await this.request(helixUrl + '/users?' + query, { headers: this.headers() });
+        if (!response.ok) continue;
+        for (const user of body?.data || []) {
+          if (user?.id && user?.profile_image_url) images[String(user.id)] = user.profile_image_url;
+        }
+      } catch (error) {
+        this.log('Twitch: ' + error.message);
+      }
+    }
+    return images;
+  }
+
   setLive(live, streamId = '', startedAt = 0) {
     const next = Boolean(live);
     this.live = next;

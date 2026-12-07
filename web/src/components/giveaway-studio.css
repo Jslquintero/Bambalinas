@@ -1,0 +1,206 @@
+.giveaway-editor .giveaway-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 8px;
+}
+
+.giveaway-editor .giveaway-editor-heading h2 { margin: 0; }
+.giveaway-editor .giveaway-editor-heading .help { margin: 2px 0 0; }
+.giveaway-editor .toggle-row { margin: 0; padding: 0; border: 0; gap: 8px; }
+.giveaway-editor .toggle-row label { font-size: 12px; }
+
+.giveaway-tab-body { display: grid; gap: 10px; }
+.giveaway-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; align-items: end; }
+.giveaway-fields .field { margin: 0; min-width: 0; gap: 4px; }
+.giveaway-fields .input { min-height: 32px; padding: 5px 8px; font-size: 13px; }
+
+.giveaway-tab-body .form-row { gap: 8px; }
+.giveaway-tab-body .field > label { font-size: 12px; }
+.giveaway-tab-body .text-effect-settings { margin-bottom: 0; }
+.giveaway-toggles { display: flex; flex-wrap: wrap; gap: 0 18px; }
+
+.giveaway-list-block {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 179, 71, .22);
+  border-radius: 12px;
+  background: rgba(255, 179, 71, .05);
+}
+
+.giveaway-list-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.giveaway-list-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.giveaway-list-head h3 svg { color: var(--giveaway-accent, #ffb347); }
+.giveaway-list-head .help { margin: 2px 0 0; }
+.giveaway-list-block textarea.input { min-height: 84px; resize: vertical; font-size: 13px; line-height: 1.45; }
+
+.giveaway-list-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.giveaway-participant-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 5px;
+  max-height: 220px;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+}
+
+.giveaway-participant-list > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid #ffffff12;
+  border-radius: 8px;
+  background: #ffffff05;
+}
+
+.giveaway-participant-list .giveaway-avatar {
+  width: 26px;
+  height: 26px;
+  border-color: #ffffff20;
+  font-size: 12px;
+}
+
+.giveaway-participant-list > li.is-drawn { opacity: .52; }
+.giveaway-participant-list > li > div { display: grid; min-width: 0; gap: 0; }
+.giveaway-participant-list strong { overflow: hidden; font-size: 12px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.giveaway-participant-list span { color: #bdb7ca; font-size: 10px; line-height: 1.25; }
+
+.giveaway-preview {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  background: repeating-conic-gradient(#242832 0% 25%, #1b1e25 0% 50%) 0 / 24px 24px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.giveaway-preview-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.giveaway-preview .giveaway-board { margin: 0 auto; }
+
+.giveaway-winners {
+  display: grid;
+  gap: 7px;
+  padding: 9px 11px;
+  margin: 8px 0 10px;
+  border: 1px solid #ffffff1a;
+  border-radius: 9px;
+  background: #ffffff07;
+}
+
+.giveaway-winners-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: #bdb7ca;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.giveaway-winners-title span { opacity: .75; text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+.giveaway-winner-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.giveaway-winner-list > li {
+  display: grid;
+  grid-template-columns: 1.45em auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 6px;
+  border: 1px solid #ffffff14;
+  border-radius: 8px;
+  background: #ffffff05;
+}
+
+.giveaway-winner-list .giveaway-avatar {
+  width: 30px;
+  height: 30px;
+  border-color: #ffffff20;
+  font-size: 13px;
+}
+
+.giveaway-winner-index {
+  display: grid;
+  place-items: center;
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: 50%;
+  background: #ffd16624;
+  color: #ffd166;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.giveaway-winner-list > li > div { display: grid; gap: 1px; min-width: 0; }
+.giveaway-winner-list strong { font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+.giveaway-winner-list div span { color: #bdb7ca; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
+.giveaway-winner-list .button { padding: 0 7px; height: 28px; font-size: 11px; }
+
+.giveaway-substitute-list {
+  margin: 0;
+  color: #bdb7ca;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.giveaway-eligible {
+  margin: 8px 0 0;
+  padding: 7px 9px;
+  border: 1px dashed #ffffff20;
+  border-radius: 8px;
+  color: #c8c3d8;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.giveaway-controls { margin: 10px 0 8px; gap: 8px; flex-wrap: wrap; }
+
+@container (max-width: 520px) {
+  .giveaway-winner-list > li { grid-template-columns: 1.45em auto minmax(0, 1fr); }
+  .giveaway-winner-list .button { grid-column: 3; justify-self: start; }
+  .giveaway-list-head { align-items: stretch; }
+  .giveaway-list-actions { justify-content: space-between; }
+}

@@ -22,6 +22,7 @@ import { createSocialModule } from '../modules/social/index.js';
 import { createBannersModule } from '../modules/banners/index.js';
 import { createPointsModule } from '../modules/points/index.js';
 import { createWheelModule } from '../modules/wheel/index.js';
+import { createGiveawayModule } from '../modules/giveaway/index.js';
 
 import { createRiotModule } from '../modules/riot/index.js';
 
@@ -56,6 +57,7 @@ export class Center extends EventEmitter {
     this.banners = createBannersModule(context);
     this.points = createPointsModule({ ...context, platforms: () => this.settings.read().Platforms, speak: (user, text) => this.tts.enqueue(user, text), reply: (target, message) => this.replyToChat(target, message) });
     this.wheel = createWheelModule({ ...context, charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
+    this.giveaway = createGiveawayModule({ ...context, activeViewers: () => this.activeViewers() });
     this.commands = createCommandsModule({ ...context, reply: (target, message) => this.replyToChat(target, message), charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
     this.tts = new TTSModule({ ...context, charge: (event, cost) => this.points.chargeTts(event, cost), onComment: event => {
       return this.handleComment(event, this.settings.read().Username);
@@ -68,7 +70,7 @@ export class Center extends EventEmitter {
     this.twitch.onEvent(event => this.onLiveEvent(event));
     this.riot = createRiotModule(context);
     this.introOutro = createIntroOutroModule(context);
-    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, activity: this.activity, chat: this.chat, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
+    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, activity: this.activity, chat: this.chat, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, giveaway:this.giveaway, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
   }
   log(text) {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
@@ -114,6 +116,62 @@ export class Center extends EventEmitter {
     if (this.commands.matches(event)) return this.commands.receive(event, owner);
     if (this.tts.isCommandText(event.text)) return false;
     return this.points.receive(event, owner);
+  }
+  // Viewers con actividad reciente de TikTok o Twitch para el sorteo automático.
+  // Puntos aporta su última actividad y avatar; la actividad del directo cubre
+  // también a quien solo aparece en el chat sin sumar puntos.
+  async activeViewers(withinMs = 30 * 60 * 1000) {
+    const cutoff = Date.now() - Math.max(60000, Number(withinMs) || 0);
+    const viewers = new Map();
+    const add = (platform, id, name, avatar, lastSeen) => {
+      const target = platform === 'twitch' ? 'twitch' : 'tiktok';
+      const cleanName = String(name ?? '').trim().slice(0, 80);
+      if (!cleanName) return;
+      const cleanId = String(id ?? '').startsWith(target + ':')
+        ? String(id).slice(0, 160)
+        : target + ':name:' + cleanName.toLocaleLowerCase('es').slice(0, 100);
+      const cleanAvatar = typeof avatar === 'string' && avatar.length <= 4096 ? avatar : '';
+      const current = viewers.get(cleanId);
+      if (!current) {
+        viewers.set(cleanId, { id: cleanId, platform: target, name: cleanName, avatar: cleanAvatar, lastSeen });
+        return;
+      }
+      if (lastSeen > current.lastSeen) {
+        current.lastSeen = lastSeen;
+        current.name = cleanName;
+        current.platform = target;
+      }
+      if (!current.avatar && cleanAvatar) current.avatar = cleanAvatar;
+    };
+    for (const person of this.points.activeViewers?.({ withinMs }) ?? []) {
+      add(person.platform, person.id, person.name, person.avatar, person.lastSeen);
+    }
+    for (const event of this.activity.state().events || []) {
+      const lastSeen = Number(event?.createdAt) || 0;
+      if (!event?.user || lastSeen < cutoff) continue;
+      const platform = event.platform === 'twitch' ? 'twitch' : 'tiktok';
+      add(platform, event.userId ? platform + ':' + event.userId : '', event.user, event.avatar, lastSeen);
+    }
+    const twitchIds = [...viewers.values()]
+      .filter(person => person.platform === 'twitch' && !person.avatar)
+      .map(person => person.id.startsWith('twitch:') ? person.id.slice('twitch:'.length) : '')
+      .filter(id => /^\d{1,32}$/.test(id));
+    if (twitchIds.length && typeof this.twitch.profileImages === 'function') {
+      try {
+        const images = await this.twitch.profileImages(twitchIds);
+        for (const person of viewers.values()) {
+          if (person.platform !== 'twitch' || person.avatar || !person.id.startsWith('twitch:')) continue;
+          const image = images[person.id.slice('twitch:'.length)];
+          if (image) person.avatar = image;
+        }
+      } catch (error) {
+        this.log('No se pudieron cargar las fotos de Twitch: ' + error.message);
+      }
+    }
+    return [...viewers.values()]
+      .sort((a, b) => b.lastSeen - a.lastSeen || a.name.localeCompare(b.name))
+      .slice(0, 500)
+      .map(({ lastSeen, ...person }) => person);
   }
   // Los eventos de Twitch llegan ya normalizados (comment, follow, sub, gift).
   // Puntos y la rueda consumen los mismos eventos que en TikTok, cada uno con
@@ -229,6 +287,12 @@ export class Center extends EventEmitter {
       case 'wheel/save': this.wheel.save(body);return {notificationRevision:this.wheel.state().revision};
       case 'wheel/spin': this.wheel.spinManual(body);break;
       case 'wheel/clear': this.wheel.clearResult();break;
+      case 'giveaway/save': this.giveaway.save(body);return {notificationRevision:this.giveaway.state().revision};
+      case 'giveaway/draw': this.giveaway.draw();break;
+      case 'giveaway/promote': this.giveaway.promote(body.index);break;
+      case 'giveaway/auto': return this.giveaway.autoParticipants();
+      case 'giveaway/clear': this.giveaway.clearResult();break;
+      case 'giveaway/reset': this.giveaway.reset();break;
       case 'social/save': this.social.save(body);return {notificationRevision:this.social.state().revision};
       case 'social/upload': return this.social.assets.upload(body);
       case 'banners/save': this.banners.save(body);return {notificationRevision:this.banners.state().revision};
@@ -332,6 +396,7 @@ export class Center extends EventEmitter {
     this.auction.close();
     this.points.close();
     this.wheel.close();
+    this.giveaway.close();
     this.social.close();
     this.banners.close();
     this.commands.close();
