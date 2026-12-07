@@ -4,6 +4,7 @@ import { Badge, Button, Card, Dialog } from './ui';
 import { SocialPlatformIcon } from './social-icons';
 import { CopyLinkButton } from './output-controls';
 import { ModuleHeader } from './module-header';
+import { ModuleTourButton } from './module-tour';
 import { TikTokConnectionPanel } from './tiktok-connection';
 import { TwitchConnectionPanel } from './twitch-connection';
 import twitchRegisterApp from '../assets/twitch-register-app.png';
@@ -45,10 +46,11 @@ export function PlatformsStudio({ state, online, api, notice }) {
   }, [alertOpen]);
 
   return <div className="platforms-studio editor-workspace">
-    <ModuleHeader module="platforms" title="Plataformas del directo" subtitle="Configura TikTok y Twitch por separado. Para elegir con qué plataformas emites, usa el menú de conexión superior."
-      connections={connections} statusText="Cada sección guarda sus propios datos."/>
+    <ModuleHeader module="platforms" guide="platforms-header" title="Plataformas del directo" subtitle="Configura TikTok y Twitch por separado. Para elegir con qué plataformas emites, usa el menú de conexión superior."
+      connections={connections} statusText="Cada sección guarda sus propios datos."
+      actions={<ModuleTourButton module="platforms"/>}/>
     <div className="platforms-grid">
-      <Card className="platforms-card">
+      <Card className="platforms-card" data-guide="platforms-tiktok">
         <div className="platforms-card-heading">
           <div className="platforms-card-title">
             <span className="platforms-card-icon tiktok" aria-hidden="true"><SocialPlatformIcon platform="tiktok" size={21}/></span>
@@ -62,7 +64,7 @@ export function PlatformsStudio({ state, online, api, notice }) {
         {!tiktokActive && <p className="inline-note platforms-inactive-note">Actívala desde el menú de conexión superior para usarla en el directo.</p>}
         <TikTokConnectionPanel state={state} online={online} api={api} notice={notice}/>
       </Card>
-      <Card className="platforms-card">
+      <Card className="platforms-card" data-guide="platforms-twitch">
         <div className="platforms-card-heading">
           <div className="platforms-card-title">
             <span className="platforms-card-icon twitch" aria-hidden="true"><SocialPlatformIcon platform="twitch" size={21}/></span>

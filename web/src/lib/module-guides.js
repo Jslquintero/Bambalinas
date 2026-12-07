@@ -30,6 +30,37 @@ export const moduleGuides = {
     ],
   },
 
+  platforms: {
+    title: 'Plataformas del directo',
+    root: 'body',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="platforms-header"]',
+        title: 'Cabecera y estado',
+        description: 'Aquí ves el título y si TikTok y Twitch están conectadas. Cada plataforma guarda sus propios datos por separado: esta pantalla no elige con qué plataformas emites.',
+      },
+      {
+        id: 'tiktok',
+        selector: '[data-guide="platforms-tiktok"]',
+        title: 'TikTok',
+        description: 'Guarda el usuario de TikTok y verifica la cuenta cuando conectes. El código de verificación se escribe en el chat de tu propio LIVE y solo se leerá el chat de esa sala.',
+      },
+      {
+        id: 'twitch',
+        selector: '[data-guide="platforms-twitch"]',
+        title: 'Twitch',
+        description: 'Pega el Client ID de tu aplicación de Twitch y el nombre del canal. El Client ID es público, no es una contraseña y se guarda cifrado en este equipo; nunca escribas el Client Secret. Si no tienes uno, «¿Cómo consigo el Client ID?» explica el registro paso a paso.',
+      },
+      {
+        id: 'selector',
+        selector: '.stream-trigger',
+        title: 'Elegir plataformas activas',
+        description: 'Usa este menú superior para activar TikTok, Twitch o ambas y conectar las cuentas. La sección de arriba solo configura cada plataforma; el menú decide cuáles se usan en el directo.',
+      },
+    ],
+  },
+
   layout: {
     title: 'Editor de escenas',
     root: '.layout-studio',
