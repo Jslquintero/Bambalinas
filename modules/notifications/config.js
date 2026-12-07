@@ -23,12 +23,12 @@ export function isLocalNotificationAsset(kind, path) {
 }
 export const designExtras = { layout: 'left', imageSize: 96, imageRadius: 0, imageFit: 'contain', width: 680, padding: 24, backgroundOpacity: 100, borderOpacity:100, animationSpeed:500, borderWidth: 2, shadow: true, textShadow: false, textEffect: 'solid', textEffectColor: '#ffffff', textEffectColor2: '#b9f678', textEffectColor3: '#7eeaff', textEffectColor4: '#b7a3ff', textEffectColor5: '#ffd166', fontFamily: 'sans', textAlign: 'left', fontWeight: '700' };
 export const defaultAlertAudio = {
-  follow: { audio: '/notification-assets/c1a22ef5e341bc139316ac93a7d8d610cb2ea08ec4bdd959325765247e71e20e.wav', audioName: 'alerta_1_nuevo_seguidor.wav', audioDuration: 1.05 },
-  gift: { audio: '/notification-assets/e7e58d5855eec4ed9a9e8f01365b66ae125141f6cd61694185c42ccf1af7d665.wav', audioName: 'alerta_2_regalo.wav', audioDuration: 1.6 },
-  share: { audio: '/notification-assets/3fe0f002e2b5bedec2126992e3ac0ca6b544d74ea128575ae7be24c75ee7322c.wav', audioName: 'alerta_3_compartido.wav', audioDuration: 0.7 },
-  sub: { audio: '/notification-assets/f070af15503dff5771fb5f99e1ecc6f0088039007642de50c997877802c6ebd6.wav', audioName: 'alerta_4_super_fan.wav', audioDuration: 2 },
+  follow: { audio: '/notification-assets/f7e9b490992f1bae23ea8b03c22895eae704f7dee6678fa9481a6710187c251f.mp3', audioName: 'alerta_1_seguidor.mp3', audioDuration: 4.8 },
+  gift: { audio: '/notification-assets/3857d3f78a157b396a9e0e4cbc405adcca355dbeb1a57293127f0870a0551c94.mp3', audioName: 'alerta_2_regalo.mp3', audioDuration: 3.448 },
+  share: { audio: '/notification-assets/af834a0c61249a65400447567dc5606ecbf19b1a4b9f308bc22ac3e755627afb.mp3', audioName: 'alerta_3_compartido.mp3', audioDuration: 3.631 },
+  sub: { audio: '/notification-assets/1b8dd7e6c4ba215832ae15ae38944440fccdc463c85a1baabc92f4f633a91ff1.mp3', audioName: 'alerta_4_super_fan.mp3', audioDuration: 3.37 },
   // Sonido histórico de Super Fan: se conserva para migrar configuraciones v2.
-  superfan: { audio: '/notification-assets/f070af15503dff5771fb5f99e1ecc6f0088039007642de50c997877802c6ebd6.wav', audioName: 'alerta_4_super_fan.wav', audioDuration: 2 },
+  superfan: { audio: '/notification-assets/1b8dd7e6c4ba215832ae15ae38944440fccdc463c85a1baabc92f4f633a91ff1.mp3', audioName: 'alerta_4_super_fan.mp3', audioDuration: 3.37 },
 };
 export const defaultNotifications = {
   ...designExtras,
