@@ -439,3 +439,17 @@
   padding-top: 12px;
   border-top: 1px solid var(--studio-border, #e3e3df);
 }
+
+.tiktok-verify-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--studio-border, #e3e3df);
+}
+
+.tiktok-verify-state .inline-note {
+  margin: 0;
+}

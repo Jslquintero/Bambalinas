@@ -186,3 +186,68 @@ test('el menú superior elige y conecta ambas plataformas y /platforms las confi
   assert.match(sidebarText(), /Plataformas/);
   assert.match(sidebarText(), /Vista general/);
 });
+
+test('conectar TikTok pide un código en el panel y Twitch espera a la verificación', async t => {
+  const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900/', runScripts: 'outside-only', pretendToBeVisual: true });
+  t.after(() => dom.window.close());
+  const { window } = dom;
+  const doc = window.document;
+  window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  const requests = [];
+  const verification = { state: 'pending', uniqueId: 'ana', code: 'SB-7F3A9C', deadline: Date.now() + 300000, secondsLeft: 300, message: '' };
+  window.fetch = async (url, options) => {
+    const action = String(url).replace('/api/', '');
+    const body = options?.method === 'POST' ? JSON.parse(options.body) : null;
+    if (options?.method === 'POST') requests.push({ action, body });
+    if (action === 'connect') return { ok: true, json: async () => ({ ok: true, verification }) };
+    return { ok: true, json: async () => ({ ok: true }) };
+  };
+  let stream;
+  window.EventSource = class { constructor() { stream = this; } close() {} };
+  const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  window.eval(fs.readFileSync(new URL('../dist' + html.match(/src="([^"]+\.js)"/)[1], import.meta.url), 'utf8'));
+  await until(() => stream);
+
+  const state = {
+    token: 'test',
+    settings: { ...defaults, Username: 'ana', Platforms: ['tiktok', 'twitch'], TwitchChannel: 'micanal' },
+    twitch: { clientId: 'a'.repeat(30), configured: true, error: '', channel: 'micanal', platforms: ['tiktok', 'twitch'], connected: false, connecting: false },
+    tts: { connected: false, connecting: false, connector: true, resources: {}, queued: 0, verification: null, verified: false },
+    network: { address: '', port: 17900 },
+    events: [],
+    tools: { layout: { running: true, compositions: [] } },
+  };
+  const publish = value => stream.onmessage({ data: JSON.stringify(value) });
+  publish(state);
+
+  await until(() => doc.querySelector('.stream-trigger'));
+  doc.querySelector('.stream-trigger').click();
+  await until(() => doc.querySelector('#stream-panel'));
+  assert.match(doc.querySelector('.stream-panel-status').textContent, /verifica que la cuenta es tuya/);
+  doc.querySelector('.stream-primary-action').click();
+  await until(() => requests.some(request => request.action === 'connect'));
+  assert.deepEqual(requests.find(request => request.action === 'connect').body, {});
+  assert.equal(requests.some(request => request.action === 'twitch/connect'), false, 'Twitch espera a que TikTok quede verificado');
+
+  state.tts = { ...state.tts, connecting: true, verification };
+  publish(state);
+  await until(() => doc.querySelector('.tiktok-verify'));
+  const card = doc.querySelector('.tiktok-verify');
+  assert.match(card.querySelector('.tiktok-verify-code').textContent, /SB-7F3A9C/);
+  assert.match(card.textContent, /dueño de la sala/);
+  assert.match(card.textContent, /Nunca compartas este código/);
+  assert.match(doc.querySelector('.stream-primary-action').textContent, /Esperando código/);
+  assert.equal(doc.querySelector('.stream-primary-action').disabled, true);
+
+  const showCode = [...doc.querySelectorAll('#stream-panel button')].find(button => /Ver código/.test(button.textContent));
+  assert.ok(showCode, 'El menú permite recuperar el código');
+  doc.querySelector('.tiktok-verify button[aria-label="Ocultar verificación"]').click();
+  await until(() => !doc.querySelector('.tiktok-verify'));
+  showCode.click();
+  await until(() => doc.querySelector('.tiktok-verify'));
+
+  state.tts = { ...state.tts, connecting: false, connected: true, verified: true, verification: { ...verification, state: 'verified', code: '', deadline: null, secondsLeft: 0 } };
+  publish(state);
+  await until(() => /Cuenta verificada/.test(doc.body.textContent));
+  await until(() => requests.some(request => request.action === 'twitch/connect'));
+});

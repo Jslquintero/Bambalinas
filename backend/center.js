@@ -287,7 +287,10 @@ export class Center extends EventEmitter {
       case 'pause': this.tts.pause(); break;
       case 'skip': await this.tts.stop(false); break;
       case 'stop': await this.tts.stop(true); break;
-      case 'connect': this.tts.connect(); break;
+      case 'connect': return this.tts.connect();
+      case 'verify/restart': return this.tts.restartVerification();
+      case 'verify/cancel': await this.tts.cancelVerification(); break;
+      case 'tiktok/unverify': this.tts.unverify(); break;
       case 'disconnect': await this.tts.disconnect(); break;
       case 'install':
         if (this.tts.bridge) throw new Error('Desconecta el LIVE antes de instalar');

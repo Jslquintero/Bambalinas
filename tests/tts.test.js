@@ -274,3 +274,82 @@ test('a failed Pocket preparation reports the error and cleans unpublished files
   assert.equal(settings.read().Engine, 'Windows');
   assert.deepEqual(fs.readdirSync(path.dirname(resources.pocketDirectory)), []);
 });
+
+// El chat de un LIVE solo se lee cuando el dueño de la sala demuestra que la
+// cuenta es suya publicando el código en su propio chat.
+function verifyFixture(t) {
+  const { module, settings } = fixture(t);
+  module.paused = true;
+  settings.save({ ...defaults, Username: 'ana', Cooldown: 0, ReadAll: true, TikTokVerification: null });
+  let onLine = null;
+  const child = new EventEmitter();
+  module.processes = { start: (_command, _args, line) => { onLine = line; return child; }, stop: async () => { child.emit('close', 0); }, run: async () => {} };
+  module.connectorPython = () => 'fake-python';
+  return { module, settings, line: value => onLine(JSON.stringify(value)) };
+}
+
+test('un LIVE sin verificar no entrega comentarios hasta que el dueño escribe el código', async t => {
+  const { module, settings, line } = verifyFixture(t);
+  const opened = module.connect();
+  assert.equal(opened.verification.state, 'pending');
+  assert.match(opened.verification.code, /^SB-[A-Z0-9]{6}$/);
+  assert.equal(module.state().verified, false);
+
+  line({ kind: 'status', text: 'Conectado al directo @ana (sala 7)', owner: 'ana', room: '7' });
+  assert.equal(module.connected, false, 'Sin verificar no se da por conectado');
+  line({ kind: 'comment', uniqueId: 'ana', user: 'ana', text: 'hola a todos' });
+  line({ kind: 'comment', uniqueId: 'viewer', user: 'viewer', text: opened.verification.code });
+  assert.equal(module.state().verified, false, 'El código de un espectador no verifica');
+  assert.equal(module.queue.length, 0, 'Sin verificar no se lee el chat');
+
+  line({ kind: 'comment', uniqueId: 'ana', user: 'ana', text: 'mi código es ' + opened.verification.code });
+  assert.equal(module.state().verified, true);
+  assert.equal(settings.read().TikTokVerification.uniqueId, 'ana');
+  assert.equal(settings.read().TikTokVerification.method, 'chat-code');
+  assert.equal(module.queue.length, 0, 'El comentario de verificación no se lee en voz alta');
+  assert.equal(module.connected, true);
+
+  line({ kind: 'comment', uniqueId: 'viewer', user: 'viewer', text: 'hola' });
+  assert.equal(module.queue.length, 1);
+  await module.disconnect();
+});
+
+test('una sala que no pertenece a la cuenta verificada se rechaza', async t => {
+  const { module, line } = verifyFixture(t);
+  module.connect();
+  line({ kind: 'status', text: 'Conectado al directo @ana (sala 7)', owner: 'ana', room: '7' });
+  line({ kind: 'comment', uniqueId: 'ana', user: 'ana', text: module.verification.code });
+  assert.equal(module.state().verified, true);
+  line({ kind: 'status', text: 'Conectado al directo @otra (sala 9)', owner: 'otra', room: '9' });
+  assert.match(module.lastError, /no pertenece a la cuenta verificada/);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(module.bridge, null, 'Se cierra la conexión con la sala ajena');
+});
+
+test('el conector antiguo sin dueño de sala no permite verificar', async t => {
+  const { module, line } = verifyFixture(t);
+  module.connect();
+  line({ kind: 'status', text: 'Conectado al directo @ana (sala 7)' });
+  assert.equal(module.verification.state, 'error');
+  assert.match(module.verification.message, /Actualiza el conector/);
+  assert.equal(module.connected, false);
+  await module.disconnect();
+});
+
+test('si el conector se cierra durante la verificación el aviso no desaparece', async t => {
+  const { module, settings } = fixture(t);
+  module.paused = true;
+  settings.save({ ...defaults, Username: 'ana', TikTokVerification: null });
+  const child = new EventEmitter();
+  module.processes = { start: () => child, stop: async () => { child.emit('close', 0); }, run: async () => {} };
+  module.connectorPython = () => 'fake-python';
+  module.connect();
+  assert.equal(module.verification.state, 'pending');
+  child.emit('close', 1);
+  assert.equal(module.verification.state, 'error', 'el aviso sigue visible con el motivo');
+  assert.ok(module.verification.message.length > 0);
+  assert.equal(module.state().verified, false);
+  await module.cancelVerification();
+  assert.equal(module.verification, null);
+});
+

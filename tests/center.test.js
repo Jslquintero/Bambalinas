@@ -15,6 +15,8 @@ import { createLayoutModule } from '../backend/modules/layout.js';
 import { defaultLayout } from '../shared/layout.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Sello que solo se obtiene publicando el código en el propio LIVE.
+const verified = uniqueId => ({ uniqueId, verifiedAt: new Date().toISOString(), method: 'chat-code' });
 function scratch(t) {
   const dir = path.join(root, 'tests', `scratch-${crypto.randomUUID()}`);
   fs.mkdirSync(dir);
@@ -61,6 +63,15 @@ test('settings reject invalid ranges, unsupported engines and voices, booleans a
 test('TikTok usernames are normalized to the lowercase unique id', () => {
   assert.equal(validateSettings({ ...defaults, Username: ' @ZunSeekS ' }).Username, 'zunseeks');
   assert.equal(validateSettings({ ...defaults, Username: '' }).Username, '');
+});
+test('el sello de verificación solo vale para la cuenta que lo consiguió', () => {
+  const seal = { uniqueId: 'Ana', verifiedAt: '2026-01-01T00:00:00.000Z', method: 'chat-code' };
+  const verified = validateSettings({ ...defaults, Username: 'ana', TikTokVerification: seal });
+  assert.deepEqual(verified.TikTokVerification, { uniqueId: 'ana', verifiedAt: '2026-01-01T00:00:00.000Z', method: 'chat-code' });
+  assert.equal(validateSettings({ ...verified, Username: 'otra' }).TikTokVerification, null, 'cambiar de usuario invalida la prueba');
+  assert.throws(() => validateSettings({ ...defaults, TikTokVerification: { ...seal, method: 'login' } }));
+  assert.throws(() => validateSettings({ ...defaults, TikTokVerification: { uniqueId: 'ana', verifiedAt: 'ayer', method: 'chat-code' } }));
+  assert.equal(validateSettings({ ...defaults, TikTokVerification: null }).TikTokVerification, null);
 });
 test('stream platform settings accept one or both platforms and keep the Client ID out of settings', () => {
   assert.deepEqual(validateSettings({ ...defaults, Platforms: ['twitch'] }).Platforms, ['twitch']);
@@ -122,7 +133,7 @@ test('stop clears queued messages and prevents an unintended next speech', async
   assert.equal(processes.starts.length, 1); assert.equal(module.queue.length, 0); assert.equal(module.speaker, null);
 });
 test('connector forwards chat to the queue and resets state after exit', async t => {
-  const { module, processes } = ttsFixture(t, { Username: 'test' }); module.paused = true;
+  const { module, processes } = ttsFixture(t, { Username: 'test', TikTokVerification: verified('test') }); module.paused = true;
   const alerts=[];module.onLiveEvent=event=>alerts.push(event);
   module.connectorPython = () => 'fake-python';
   module.connect(); const child = processes.starts[0].child;
@@ -136,7 +147,7 @@ test('connector forwards chat to the queue and resets state after exit', async t
 });
 test('connector announces each new live room without repeating the active one', t => {
   const dataDir=scratch(t), settings=new SettingsStore(dataDir);
-  settings.save({ ...defaults, Username:'test' });
+  settings.save({ ...defaults, Username:'test', TikTokVerification: verified('test') });
   const processes=new FakeProcesses(), rooms=[];
   const module=new TTSModule({ root, dataDir, settings, processes, log(){}, changed(){}, onStreamStart: room => rooms.push(room) });
   t.after(()=>module.close());
@@ -161,7 +172,7 @@ test('a new live room clears rankings configured to restart each stream', async 
     }
     fs.rmdirSync(dataDir);
   });
-  center.settings.save({ ...center.settings.read(), Username:'test' });
+  center.settings.save({ ...center.settings.read(), Username:'test', TikTokVerification: verified('test') });
   center.tts.connectorPython=()=> 'fake-python';
   center.likes.receive({userId:'1',user:'Ana',count:12},'test');
   center.gifters.receive({userId:'1',user:'Ana',count:3,diamonds:30,gift:'Rosa'},'test');
@@ -228,7 +239,7 @@ test('tool reuses external instances and never takes ownership of them', async (
 });
 
 test('connector reports missing Python and preserves explicit TikTok errors', t => {
-  const {module,processes}=ttsFixture(t,{Username:'test'});
+  const {module,processes}=ttsFixture(t,{Username:'test',TikTokVerification:verified('test')});
   module.connectorPython=()=> 'fake-python';module.connect();
   const child=processes.starts[0].child;
   child.onLine("did not find executable at 'old/python.exe'");child.onLine('');child.emit('close',1);
@@ -576,7 +587,7 @@ test('points read every comment before the voice queue and consume their own com
     }
     fs.rmdirSync(dataDir);
   });
-  center.settings.save({ ...center.settings.read(), Username: 'test', ReadAll: true, Cooldown: 0 });
+  center.settings.save({ ...center.settings.read(), Username: 'test', TikTokVerification: verified('test'), ReadAll: true, Cooldown: 0 });
   center.points.save({ ...center.points.state().config, announce: { checkin: false, balance: false } });
   center.tts.paused = true;
   center.tts.connectorPython = () => 'fake-python';

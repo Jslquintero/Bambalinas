@@ -349,7 +349,7 @@ test('shared connector executes commands with TTS disabled and preserves ordinar
   const center = new Center({ root: process.cwd(), dataDir: options.dataDir, processes, tools: {} });
   t.after(() => center.close());
   center.commands.save({ enabled: true, commands: [row('a')] });
-  center.settings.save({ ...center.settings.read(), Username: 'test', Enabled: false });
+  center.settings.save({ ...center.settings.read(), Username: 'test', TikTokVerification: { uniqueId: 'test', verifiedAt: new Date().toISOString(), method: 'chat-code' }, Enabled: false });
   center.tts.connectorPython = () => 'fake'; center.tts.connect();
   onLine(JSON.stringify({ kind: 'comment', text: '!a', user: 'Ana' }));
   assert.equal(center.commands.state().visual.text, 'a'); assert.equal(center.tts.queue.length, 0);

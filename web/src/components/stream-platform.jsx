@@ -16,12 +16,18 @@ export function StreamPlatform({ state, online, api, notice, navigate }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pendingTwitch, setPendingTwitch] = useState(false);
+  const sawPending = useRef(false);
   const root = useRef(null), trigger = useRef(null);
   const selected = normalizePlatforms(state?.settings?.Platforms);
   const platformsSelected = selected.length ? selected : ['tiktok'];
   const hasTikTok = platformsSelected.includes('tiktok');
   const hasTwitch = platformsSelected.includes('twitch');
   const t = state?.tts;
+  const verification = t?.verification;
+  const tiktokPending = verification?.state === 'pending';
+  const tiktokFailed = verification?.state === 'error';
+  const tiktokVerified = Boolean(t?.verified);
   const tiktokConnected = Boolean(online && t?.connected);
   const tiktokConfigured = Boolean(state?.settings?.Username);
   const tiktokNeedsPreparation = Boolean(t && (!t.connector || t.lastError?.startsWith('El entorno Python del conector')));
@@ -42,7 +48,7 @@ export function StreamPlatform({ state, online, api, notice, navigate }) {
   const missing = platformsSelected.filter(id => !isConnected(id));
 
   const tiktokStatus = !online ? 'Sin conexión'
-    : t?.connected ? 'Conectado' : t?.connecting ? 'Conectando…' : t?.installing ? 'Preparando…' : 'Sin conectar';
+    : t?.connected ? 'Conectado' : tiktokPending ? 'Verificando…' : t?.connecting ? 'Conectando…' : t?.installing ? 'Preparando…' : 'Sin conectar';
   const twitchStatus = !online ? 'Sin conexión'
     : twitchConnected ? (state?.twitch?.live ? 'En directo' : 'Conectado') : twitchConnecting ? 'Conectando…' : twitchConfigured ? 'Listo para conectar' : 'Falta Client ID';
   const status = !online ? 'Sin conexión'
@@ -58,16 +64,22 @@ export function StreamPlatform({ state, online, api, notice, navigate }) {
       ? platformsSelected.filter(id => !isReady(id)).map(id => id === 'tiktok'
         ? (tiktokNeedsPreparation ? 'Prepara el conector de TikTok' : 'Falta el usuario de TikTok')
         : 'Falta el Client ID de Twitch').join(' · ')
-      : allConnected ? 'Las plataformas seleccionadas están conectadas.'
-        : `Listo para conectar ${missing.map(id => platformNames[id]).join(' y ')}.`;
+      : hasTikTok && !tiktokVerified
+        ? tiktokPending ? 'Escribe el código en el chat de tu propio LIVE para verificar la cuenta.'
+          : tiktokFailed ? 'No se pudo verificar la cuenta. Pulsa Conectar para generar otro código.'
+            : 'Pulsa Conectar y verifica que la cuenta es tuya con un código en tu LIVE.'
+        : allConnected ? 'Las plataformas seleccionadas están conectadas.'
+          : `Listo para conectar ${missing.map(id => platformNames[id]).join(' y ')}.`;
 
   const primaryLabel = busy
     ? (allConnected ? 'Desconectando…' : 'Conectando…')
-    : needsConfig ? 'Configurar cuentas'
-      : allConnected ? (activeCount === 2 ? 'Desconectar ambas' : 'Desconectar')
-        : activeCount === 2 ? 'Conectar ambas' : `Conectar ${hasTikTok ? 'TikTok' : 'Twitch'}`;
+    : tiktokPending ? 'Esperando código…'
+      : needsConfig ? 'Configurar cuentas'
+        : allConnected ? (activeCount === 2 ? 'Desconectar ambas' : 'Desconectar')
+          : activeCount === 2 ? 'Conectar ambas' : `Conectar ${hasTikTok ? 'TikTok' : 'Twitch'}`;
   const primaryAria = busy ? primaryLabel
-    : needsConfig ? 'Configurar cuentas'
+    : tiktokPending ? 'Esperando el código de verificación de TikTok'
+      : needsConfig ? 'Configurar cuentas'
       : allConnected ? 'Desconectar plataformas'
         : `Conectar ${missing.map(id => platformNames[id]).join(' y ')}`;
 
@@ -106,7 +118,7 @@ export function StreamPlatform({ state, online, api, notice, navigate }) {
   }
 
   async function connectAll() {
-    if (busy || !online) return;
+    if (busy || !online || tiktokPending) return;
     if (needsConfig) { configure(); return; }
     if (allConnected) {
       setBusy(true);
@@ -118,13 +130,45 @@ export function StreamPlatform({ state, online, api, notice, navigate }) {
     }
     setBusy(true);
     try {
-      if (hasTikTok && !tiktokConnected) await api('connect');
+      if (hasTikTok && !tiktokConnected) {
+        const result = await api('connect');
+        if (result === false) return;
+        // Twitch espera: su OAuth recarga la página y perdería el código.
+        if (result?.verification?.state === 'pending') {
+          sawPending.current = false;
+          if (hasTwitch && !twitchConnected) setPendingTwitch(true);
+          return;
+        }
+      }
       if (hasTwitch && !twitchConnected) {
         const result = await api('twitch/connect', {}, { throwOnError: true });
         if (result?.authorizationUrl) window.location.assign(result.authorizationUrl);
       }
     } finally { setBusy(false); }
   }
+
+  // Twitch se conecta en cuanto la cuenta de TikTok queda verificada.
+  useEffect(() => {
+    if (!pendingTwitch) return;
+    if (verification?.state === 'pending') { sawPending.current = true; return; }
+    if (!sawPending.current) return;
+    if (verification?.state === 'verified') {
+      sawPending.current = false;
+      setPendingTwitch(false);
+      void (async () => {
+        try {
+          const result = await api('twitch/connect', {}, { throwOnError: true });
+          if (result?.authorizationUrl) window.location.assign(result.authorizationUrl);
+        } catch { /* el aviso ya se mostró */ }
+      })();
+      return;
+    }
+    if (!verification || verification.state === 'error') {
+      sawPending.current = false;
+      setPendingTwitch(false);
+      notice?.('Twitch no se conectó porque cancelaste la verificación de TikTok.', { type: 'warning' });
+    }
+  }, [pendingTwitch, verification, api, notice]);
 
   useEffect(() => {
     const openPanel = () => {
@@ -183,7 +227,8 @@ export function StreamPlatform({ state, online, api, notice, navigate }) {
         })}
       </div>
       <p className="stream-panel-status" role="status">{statusLine}</p>
-      <Button className="stream-primary-action" disabled={!online || busy || saving} aria-label={primaryAria} onClick={() => void connectAll()}>{primaryLabel}</Button>
+      <Button className="stream-primary-action" disabled={!online || busy || saving || tiktokPending} aria-label={primaryAria} onClick={() => void connectAll()}>{primaryLabel}</Button>
+      {tiktokPending && <Button variant="ghost" size="sm" className="stream-configure-link" onClick={() => window.dispatchEvent(new Event('live-studio:verify'))}>Ver código de verificación</Button>}
       {!needsConfig && <Button variant="ghost" size="sm" className="stream-configure-link" onClick={configure}>
         <Settings2 size={15} aria-hidden="true"/>Configurar cuentas
       </Button>}

@@ -37,9 +37,38 @@ def comment_data(event):
         display = (getattr(user, 'unique_id', None) or getattr(user, 'display_id', None)
                    or getattr(user, 'id', None) or getattr(user, 'nickname', None))
     text = getattr(event, 'content', None) or getattr(event, 'comment', None)
+    if not isinstance(text, str):
+        # Algunos mensajes del anfitrion llegan como texto enriquecido.
+        text = getattr(text, 'default_pattern', None) or getattr(text, 'text', None)
     if not isinstance(text, str) or not text.strip():
         raise ValueError('TikTok envio un comentario sin texto legible.')
-    return dict(userId=identity(user), user=str(display or 'usuario'), text=text, avatar=avatar_url(user))
+    return dict(userId=identity(user), user=str(display or 'usuario'), text=text,
+                uniqueId=normalize_unique_id(getattr(user, 'unique_id', None)), avatar=avatar_url(user))
+
+
+def normalize_unique_id(value):
+    if not isinstance(value, str):
+        return ''
+    return value.strip().lstrip('@').lower()[:64]
+
+
+def room_owner(client, event):
+    unique = normalize_unique_id(getattr(event, 'unique_id', None))
+    numeric = ''
+    try:
+        info = getattr(client, 'room_info', None) or {}
+    except Exception:
+        info = {}
+    if isinstance(info, dict):
+        # TikTokLive expone la sala cargada; la forma cambia entre versiones.
+        for candidate in (info.get('owner'), (info.get('data') or {}).get('owner')):
+            if not isinstance(candidate, dict):
+                continue
+            unique = unique or normalize_unique_id(candidate.get('uniqueId'))
+            numeric = str(candidate.get('idStr') or candidate.get('id_str') or candidate.get('id') or '').strip()
+            if unique:
+                break
+    return unique, numeric[:32]
 
 
 def avatar_url(user):
@@ -135,7 +164,9 @@ async def main():
         @client.on(ConnectEvent)
         async def connected(event):
             stats['connected'] = True
-            emit('status', text=f'Conectado al directo @{event.unique_id} (sala {event.room_id})')
+            owner, owner_id = room_owner(client, event)
+            emit('status', text=f'Conectado al directo @{event.unique_id} (sala {event.room_id})',
+                 owner=owner, ownerId=owner_id, room=str(getattr(event, 'room_id', '') or ''))
 
         @client.on(DisconnectEvent)
         async def disconnected(event):

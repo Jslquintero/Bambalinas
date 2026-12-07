@@ -3,7 +3,19 @@ import path from 'node:path';
 import { defaultPocketVoice, migratePocketVoice, migrateVoiceEngine, pocketVoices } from '../shared/pocket-voices.js';
 import { defaultBlocked } from '../shared/blocked-words.js';
 
-export const defaults = { Username: '', Platforms: ['tiktok'], TwitchChannel: '', Command: '!', ReadAll: false, ReadByPoints: false, PointsCost: 10, Engine: 'Windows', Voice: '', PocketVoice: defaultPocketVoice, Speed: 1, Volume: 80, Cooldown: 8, MaxLength: 200, Blocked: [...defaultBlocked], TimeoutOnBlocked: true, TimeoutMinutes: 10, Enabled: true, AudioDevice: '', MaxQueue: 50, BlockLinks: true, BlockedUsers: [] };
+export const defaults = { Username: '', TikTokVerification: null, Platforms: ['tiktok'], TwitchChannel: '', Command: '!', ReadAll: false, ReadByPoints: false, PointsCost: 10, Engine: 'Windows', Voice: '', PocketVoice: defaultPocketVoice, Speed: 1, Volume: 80, Cooldown: 8, MaxLength: 200, Blocked: [...defaultBlocked], TimeoutOnBlocked: true, TimeoutMinutes: 10, Enabled: true, AudioDevice: '', MaxQueue: 50, BlockLinks: true, BlockedUsers: [] };
+// Sello de la cuenta cuyo LIVE se puede leer: solo se escribe cuando el dueño
+// de la sala publica el código de verificación en su propio chat.
+function validateVerification(input) {
+  if (input === null || input === undefined || input === '') return null;
+  if (typeof input !== 'object' || Array.isArray(input)) throw new Error('La verificación de TikTok no es válida');
+  const uniqueId = typeof input.uniqueId === 'string' ? input.uniqueId.trim().replace(/^@/, '').toLowerCase() : '';
+  if (!/^[a-z0-9_.]{1,64}$/.test(uniqueId)) throw new Error('La verificación de TikTok no es válida');
+  if (input.method !== 'chat-code') throw new Error('La verificación de TikTok no es válida');
+  const verifiedAt = typeof input.verifiedAt === 'string' ? Date.parse(input.verifiedAt) : NaN;
+  if (!Number.isInteger(verifiedAt)) throw new Error('La verificación de TikTok no es válida');
+  return { uniqueId, verifiedAt: new Date(verifiedAt).toISOString(), method: 'chat-code' };
+}
 export function validateSettings(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Configuración inválida');
   const s = { ...defaults, ...Object.fromEntries(Object.keys(defaults).filter(key => Object.hasOwn(input, key)).map(key => [key, input[key]])) };
@@ -21,6 +33,9 @@ export function validateSettings(input) {
   // Los unique_id de TikTok se resuelven en minúsculas: la API devuelve
   // user_not_found si se consulta "Zunseeks" en vez de "zunseeks".
   s.Username = s.Username.trim().replace(/^@/, '').toLowerCase();
+  s.TikTokVerification = validateVerification(s.TikTokVerification);
+  // Cambiar de usuario invalida el sello: hay que volver a demostrar el control.
+  if (s.TikTokVerification && s.TikTokVerification.uniqueId !== s.Username) s.TikTokVerification = null;
   if (!Object.hasOwn(input, 'Platforms') && Object.hasOwn(input, 'Platform')) {
     s.Platforms = input.Platform === 'twitch' ? ['twitch'] : ['tiktok'];
   }
