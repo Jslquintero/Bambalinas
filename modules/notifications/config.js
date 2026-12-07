@@ -30,6 +30,12 @@ export const defaultAlertAudio = {
   // Sonido histórico de Super Fan: se conserva para migrar configuraciones v2.
   superfan: { audio: '/notification-assets/1b8dd7e6c4ba215832ae15ae38944440fccdc463c85a1baabc92f4f633a91ff1.mp3', audioName: 'alerta_4_super_fan.mp3', audioDuration: 3.37 },
 };
+export const defaultAlertImages = {
+  follow: { image: '/notification-assets/0535d7a26c5a82d3c465e70643280349fb80a71710f6c7e6fdad90e868d51420.webp', imageName: 'alerta_1_seguidor.webp' },
+  gift: { image: '/notification-assets/ed22d120a7725079186076941f17ddc325b970fc08373485e2603401318f9579.webp', imageName: 'alerta_2_regalo.webp' },
+  share: { image: '/notification-assets/e7b3b56f551ef3d2f43a4e7652f4c80c8920c88107ab83b08ce9f2dd8c72393a.webp', imageName: 'alerta_3_compartido.webp' },
+  sub: { image: '/notification-assets/79fba8598f9ad8eaa8b0eba2d3af7ea0cd4dfe908a2fabcfdbe6ae018ffe53dc.webp', imageName: 'alerta_4_super_fan.webp' },
+};
 export const defaultNotifications = {
   ...designExtras,
   schemaVersion: 3, enabled: true, duration: 6, position: 'top-center', animation: 'slide',
@@ -43,7 +49,7 @@ export const defaultNotifications = {
     chest: { enabled: false, title: '¡Cofre en el directo!', message: '{usuario} abrió un cofre.', sources: ['tiktok'], copy: null },
   },
 };
-for (const [type,event] of Object.entries(defaultNotifications.events)) { event.image = ''; event.appearance = null; event.volume = 80; event.imageName = ''; event.audioStart = 0; event.audioEnd = 0; Object.assign(event, defaultAlertAudio[type] || { audio: '', audioName: '', audioDuration: 0 }); }
+for (const [type,event] of Object.entries(defaultNotifications.events)) { event.image = ''; event.appearance = null; event.volume = 80; event.imageName = ''; event.audioStart = 0; event.audioEnd = 0; Object.assign(event, defaultAlertImages[type] || {}); Object.assign(event, defaultAlertAudio[type] || { audio: '', audioName: '', audioDuration: 0 }); }
 for(const event of Object.values(defaultNotifications.events)){event.video='';event.videoName='';event.videoStart=0;event.videoEnd=6;event.videoDuration=6;event.videoMuted=true;}
 export function notificationDesign(config, type) {
   const merged = { ...designExtras, ...config, ...config.events?.[type]?.appearance };

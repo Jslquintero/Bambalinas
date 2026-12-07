@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createNotificationsModule } from '../modules/notifications/index.js';
-import { defaultAlertAudio, defaultNotifications, migrateNotifications, notificationText, validateNotifications, notificationDesign } from '../modules/notifications/config.js';
+import { defaultAlertAudio, defaultAlertImages, defaultNotifications, migrateNotifications, notificationText, validateNotifications, notificationDesign } from '../modules/notifications/config.js';
 
 function fixture(t) {
   const dataDir = fs.mkdtempSync(new URL('./scratch-notifications-', import.meta.url));
@@ -74,13 +74,16 @@ test('entry and chest alerts stay off, shared alerts respect their platforms and
   assert.equal(module.enqueue('gift', { user: 'Ana', count: 150, bits: 150, platform: 'twitch' }), true);
   assert.match(module.state().current.message, /150 bits/);
 });
-test('bundled alert sounds are defaults, seeded as local assets and migrate into older settings', t => {
+test('bundled alert sounds and images are defaults, seeded as local assets and migrate into older settings', t => {
   const { module, context } = fixture(t);
   for (const type of ['follow', 'gift', 'share', 'sub']) {
     const event = module.state().config.events[type];
     assert.equal(event.audio, defaultAlertAudio[type].audio);
     assert.equal(event.audioName, defaultAlertAudio[type].audioName);
     assert.ok(module.assets.read(path.basename(event.audio)).bytes.length > 1000);
+    assert.equal(event.image, defaultAlertImages[type].image);
+    assert.equal(event.imageName, defaultAlertImages[type].imageName);
+    assert.ok(module.assets.read(path.basename(event.image)).bytes.length > 1000);
   }
   const legacy = structuredClone(defaultNotifications);
   delete legacy.schemaVersion;
@@ -157,7 +160,7 @@ test('GIF uploads preserve bytes, persist across restart and reject unsafe forma
   reopened.enqueue('gift');assert.equal(reopened.state().current.image,uploaded.image);
   assert.equal(reopened.state().current.style.duration,12);assert.equal(reopened.state().current.style.layout,'top');
   reopened.clear();reopened.enqueue('follow');assert.equal(reopened.state().current.style.duration,6);
-  assert.equal(reopened.state().current.image,'');
+  assert.equal(reopened.state().current.image,defaultAlertImages.follow.image);
   assert.throws(()=>module.assets.upload({data:'data:image/svg+xml;base64,PHN2Zz4='}));
   assert.throws(()=>module.assets.upload({data:'data:image/gif;base64,PGh0bWw+'}));
   assert.throws(()=>module.assets.upload({data:'data:image/gif;base64,'+'A'.repeat(7100001)}));
@@ -176,7 +179,7 @@ test('audio and video assets persist with per-event volume and bounded trims',t=
   assert.deepEqual(module.assets.read(path.basename(audio)).bytes,wav);
   assert.equal(module.assets.read(path.basename(video)).mime,'video/mp4');
   const config=structuredClone(defaultNotifications);
-  Object.assign(config.events.gift,{audio,video,volume:35,videoStart:12,videoEnd:18,videoDuration:60,videoMuted:false,audioStart:2,audioEnd:8,audioDuration:20});
+  Object.assign(config.events.gift,{audio,video,image:'',imageName:'',volume:35,videoStart:12,videoEnd:18,videoDuration:60,videoMuted:false,audioStart:2,audioEnd:8,audioDuration:20});
   module.save(config);module.enqueue('gift');
   assert.equal(module.state().current.audio,audio);assert.equal(module.state().current.volume,35);
   assert.equal(module.state().current.videoStart,12);assert.equal(module.state().current.videoEnd,18);

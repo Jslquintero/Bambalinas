@@ -9,7 +9,7 @@ export function createNotificationsModule({ dataDir, changed, log }) {
   const file = path.join(dataDir, 'notifications.json');
   const fonts=notificationFonts(dataDir,changed);
   const assets=notificationAssets(dataDir);
-  try { assets.seed(); } catch (e) { log('No se pudieron preparar los sonidos de alerta: ' + e.message); }
+  try { assets.seed(); } catch (e) { log('No se pudieron preparar los recursos de alerta: ' + e.message); }
   let revision=Date.now();
   let config = structuredClone(defaultNotifications), error = '', current = null, timer = null, closed = false;
   const queue = [];

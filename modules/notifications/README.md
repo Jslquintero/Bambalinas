@@ -5,6 +5,7 @@ Módulo integrado de alertas para seguidores, regalos, compartidos, Super Fan, e
 - `index.js`: persistencia, validación y cola de reproducción compartida entre las salidas.
 - `config.js`: valores iniciales, plantillas y opciones visuales.
 - `sounds/`: sonidos WAV predeterminados. Al iniciar, el módulo los copia a `data/notification-assets/` con su hash y las alertas nuevas o sin audio los usan; un audio personalizado nunca se reemplaza.
+- `images/`: imágenes WebP predeterminadas de cada alerta. Al iniciar, el módulo las copia a `data/notification-assets/` con su hash y las alertas nuevas las usan; una imagen personalizada nunca se reemplaza.
 - La configuración del usuario se guarda en `data/notifications.json`.
 - El editor guarda automáticamente tras una pausa de escritura, serializa las solicitudes y reintenta los fallos. Cada cambio pendiente tiene una copia inmediata en el navegador para recuperarse al recargar antes de completar el guardado. El servidor devuelve una revisión para que una actualización antigua no reemplace los cambios nuevos. `notifications.json.bak` conserva una copia válida y los formatos anteriores se migran al cargar.
 - El borde tiene opacidad independiente (0 % es transparente). Las animaciones incluyen entradas desde cuatro direcciones, desvanecimiento, zoom, rebote, giro, rodar e impulso, con duración configurable; se respeta la preferencia de movimiento reducido.

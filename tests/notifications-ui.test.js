@@ -799,7 +799,7 @@ test('notification editor preserves drafts, saves configuration and sends explic
   const fileInput=window.document.querySelector('.notifications-settings input[type=file]');
   Object.defineProperty(fileInput,'files',{value:[new window.File(['GIF89a'],'alert.gif',{type:'image/gif'})]});
   fileInput.dispatchEvent(new window.Event('change',{bubbles:true}));
-  await until(()=>window.document.querySelector('.notification-banner img'));
+  await until(()=>requests.some(r=>r.url==='/api/notifications/upload'));
   assert.match(requests.find(r=>r.url==='/api/notifications/upload').body.data,/^data:image\/gif;base64,/);
   const designTab = [...window.document.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === 'Diseño');
   designTab.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
@@ -812,7 +812,7 @@ test('notification editor preserves drafts, saves configuration and sends explic
   const layoutLabel=Array.from(window.document.querySelectorAll('.notifications-settings label')).find(label=>label.textContent==='Distribución');
   const layout=window.document.getElementById(layoutLabel.htmlFor);layout.value='top';layout.dispatchEvent(new window.Event('change',{bubbles:true}));await pause();
   assert.ok(window.document.querySelector('.notification-banner.layout-top'));
-  await click('Regalo');assert.equal(window.document.querySelector('.notification-banner img'),null);
+  await click('Regalo');assert.ok(window.document.querySelector('.notification-banner img'));
   assert.ok(window.document.querySelector('.notification-banner.layout-left'));
   await click('Nuevo seguidor');assert.ok(window.document.querySelector('.notification-banner.layout-top img'));
   await click('Enviar prueba al directo');
