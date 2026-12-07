@@ -114,15 +114,15 @@ test('custom list keyword and per-command cooldowns persist and remain independe
   send('!AYUDA'); const list = module.state().list;
   send('!ayuda'); assert.equal(module.state().list, list);
   send('!Faker'); const first = module.state().visual;
-  send('!Faker'); assert.equal(module.state().visual, first);
-  send('!Faker', 'Luis'); assert.notEqual(module.state().visual, first);
-  send('!b'); const second = module.state().visual;
-  send('!b'); assert.notEqual(module.state().visual, second);
+  send('!Faker'); assert.equal(module.state().visual, first, 'The same user is on cooldown');
+  send('!Faker', 'Luis'); assert.equal(module.state().visual, first, 'A different user waits in the queue');
+  assert.equal(module.state().queued, 1);
   now += 3000; send('!ayuda'); assert.notEqual(module.state().list, list);
+  assert.notEqual(module.state().visual, first, 'The queued command starts when the previous one ends');
   const before = module.state().visual;
-  send('!Faker'); assert.equal(module.state().visual, before);
+  send('!Faker'); assert.equal(module.state().visual, before, 'Ana is still on cooldown');
   now += 7000; send('!Faker'); assert.equal(module.state().visual.text, 'Faker');
-  send('!comandos'); assert.equal(module.state().visual.text, 'comandos');
+  now += 1000; send('!comandos'); assert.equal(module.state().visual.text, 'comandos');
   for (const settings of [{ listCommand: '!b' }, { listCommand: '' }, { listCooldown: -1 }, { listCooldown: '20' }, { commands: [row('a', { cooldown: 3601 })] }]) {
     assert.throws(() => validateCommands({ ...module.state().config, ...settings }));
   }
@@ -152,7 +152,8 @@ test('costs default to zero, legacy descriptions are ignored and the built-in co
 test('commands charge their point cost, expose matches and show dynamic screen text', t => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-commands-cost-'));
   const calls = [];
-  let allow = true;
+  let allow = true, now = 100000;
+  t.mock.method(Date, 'now', () => now);
   const module = createCommandsModule({
     dataDir, changed() {},
     charge(event, cost, label) { calls.push({ cost, label, user: event.user }); return allow ? { ok: true } : { ok: false, message: 'Sin puntos' }; },
@@ -165,6 +166,7 @@ test('commands charge their point cost, expose matches and show dynamic screen t
   assert.equal(module.matches({ kind: 'comment', text: 'hola' }), false);
   assert.equal(send('!free'), true);
   assert.equal(calls.length, 0, 'Free commands are not charged');
+  now += 1000;
   assert.equal(send('!paid'), true);
   assert.deepEqual(calls[0], { cost: 50, label: '!paid', user: 'Ana' });
   assert.equal(module.state().visual.text, 'paid');
@@ -176,9 +178,11 @@ test('commands charge their point cost, expose matches and show dynamic screen t
   allow = true;
   calls.length = 0;
   assert.equal(module.matches({ kind: 'comment', text: '!escribir Hola mundo' }), true);
+  now += 1000;
   assert.equal(send('!escribir Hola mundo'), true);
   assert.equal(module.state().visual.text, 'Hola mundo');
   assert.equal(calls.at(-1).cost, 20, 'The built-in screen text charges its configured cost');
+  now += 10000;
   assert.equal(module.showText({ text: 'Hola pantalla', user: 'Ana', duration: 99, effect: { textEffect: 'neon', textEffectColor: '#00ffff' } }), true);
   assert.equal(module.state().visual.text, 'Hola pantalla');
   assert.equal(module.state().visual.textEffect, 'neon');
@@ -190,7 +194,8 @@ test('commands charge their point cost, expose matches and show dynamic screen t
 test('screen text reuses the voice chat blocked words without spending points', t => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-commands-blocked-'));
   const calls = [], denials = [];
-  let blockedWords = ['malísima', 'tonto'];
+  let blockedWords = ['malísima', 'tonto'], now = 100000;
+  t.mock.method(Date, 'now', () => now);
   const settings = { read: () => ({ Blocked: blockedWords }) };
   const module = createCommandsModule({
     dataDir, changed() {}, settings,
@@ -212,6 +217,7 @@ test('screen text reuses the voice chat blocked words without spending points', 
   assert.equal(module.state().visual.text, 'malisimas cosas', 'A blocked message keeps the previous visual');
   assert.equal(calls.length, 1);
   blockedWords = [];
+  now += 10000;
   assert.equal(send('!escribir otra vez'), true);
   assert.equal(module.state().visual.text, 'otra vez', 'The shared list is read live');
 });
@@ -241,24 +247,27 @@ test('global cooldown blocks every viewer and keeps per-user cooldowns independe
   const { module } = fixture(t);
   let now = 100000;
   t.mock.method(Date, 'now', () => now);
-  module.save({ enabled: true, listGlobalCooldown: 4, commands: [row('a', { cooldown: 2, globalCooldown: 5 })] });
+  module.save({ enabled: true, listGlobalCooldown: 4, commands: [row('a', { cooldown: 2, globalCooldown: 5, duration: 120 })] });
   const send = (user, text = '!a') => module.receive({ kind: 'comment', user, text });
   assert.equal(send('Ana'), true);
   const first = module.state().visual;
   assert.equal(send('Luis'), true);
   assert.equal(module.state().visual, first);
+  assert.equal(module.state().queued, 0, 'The global cooldown blocks the viewer');
   now += 4000;
   assert.equal(send('Luis'), true);
   assert.equal(module.state().visual, first);
+  assert.equal(module.state().queued, 0);
   now += 1000;
   assert.equal(send('Luis'), true);
-  assert.notEqual(module.state().visual, first);
-  const second = module.state().visual;
+  assert.equal(module.state().visual, first, 'The running command keeps playing');
+  assert.equal(module.state().queued, 1, 'The allowed command waits in the queue');
   assert.equal(send('Ana'), true);
-  assert.equal(module.state().visual, second);
+  assert.equal(module.state().visual, first, 'The global cooldown also blocks Ana');
+  assert.equal(module.state().queued, 1);
   now += 5000;
   assert.equal(send('Ana'), true);
-  assert.notEqual(module.state().visual, second);
+  assert.equal(module.state().queued, 2, 'Ana can queue again when her cooldown ends');
   assert.equal(send('Ana', '!comandos'), true);
   const list = module.state().list;
   assert.equal(send('Luis', '!comandos'), true);
@@ -311,17 +320,51 @@ test('commands validate duplicate names, unsafe resources and incomplete enabled
     assert.throws(() => validateCommands({ enabled: true, commands }));
   }
 });
-test('latest visual and audio replace their channels independently; repeated commands restart', t => {
+test('commands wait in a FIFO queue instead of replacing the running one', t => {
   const { module } = fixture(t);
+  let now = 100000;
+  t.mock.method(Date, 'now', () => now);
   module.save({ enabled: true, commands: [row('Aatrox'), row('Sion', { text: '', audio: 'https://example.com/sion.mp3' }), row('other', { audio: 'https://example.com/other.mp3' })] });
   const send = text => module.receive({ kind: 'comment', user: 'Ana', text });
   assert.equal(send('!aatrox extra'), false); assert.equal(send('!aatroxx'), false);
   assert.equal(send(' !AATROX '), true); const first = module.state().visual.id;
-  send('!aatrox'); assert.notEqual(module.state().visual.id, first);
-  send('!sion'); assert.equal(module.state().visual.text, 'Aatrox');
-  const audio = module.state().audio.id;
-  send('!other'); assert.notEqual(module.state().audio.id, audio); assert.equal(module.state().visual.text, 'other');
-  module.clear(); assert.equal(module.state().visual, null); assert.equal(module.state().audio, null);
+  assert.equal(send('!aatrox'), true);
+  assert.equal(module.state().visual.id, first, 'A new command does not replace the running one');
+  assert.equal(module.state().queued, 1);
+  assert.equal(send('!sion'), true);
+  assert.equal(module.state().queued, 2, 'Audio-only commands also wait');
+  assert.equal(module.state().visual.id, first);
+  now += 1000;
+  const second = module.state().visual;
+  assert.notEqual(second.id, first, 'The next command starts when the previous one ends');
+  assert.equal(module.state().queued, 1);
+  now += 1000;
+  assert.equal(module.state().visual, null, 'The audio-only command has no visual');
+  assert.equal(module.state().audio.src, 'https://example.com/sion.mp3');
+  assert.equal(send('!other'), true);
+  assert.equal(module.state().audio.src, 'https://example.com/sion.mp3', 'The running audio is not replaced');
+  assert.equal(module.state().queued, 1);
+  module.clear();
+  assert.equal(module.state().visual, null);
+  assert.equal(module.state().audio, null);
+  assert.equal(module.state().queued, 0);
+});
+test('commands are not charged when the queue is full', t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-commands-queue-cap-'));
+  let charges = 0;
+  const module = createCommandsModule({
+    dataDir, changed() {},
+    charge() { charges++; return { ok: true }; },
+  });
+  t.after(() => { module.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  module.save({ enabled: true, commands: [row('a', { duration: 120 }), row('paid', { duration: 120, cost: 10 })] });
+  module.receive({ kind: 'comment', text: '!a', userId: '1' });
+  for (let i = 0; i < 10; i++) module.receive({ kind: 'comment', text: '!paid', userId: 'user-' + i });
+  assert.equal(module.state().queued, 10);
+  assert.equal(charges, 10);
+  module.receive({ kind: 'comment', text: '!paid', userId: 'user-full' });
+  assert.equal(module.state().queued, 10, 'The queue stops growing at its limit');
+  assert.equal(charges, 10, 'A command rejected by a full queue is not charged');
 });
 test('configuration persists, runtime does not, and disabled commands do not execute', t => {
   const { module, options } = fixture(t);
@@ -333,14 +376,17 @@ test('configuration persists, runtime does not, and disabled commands do not exe
   restored.save({ ...restored.state().config, enabled: false });
   assert.equal(restored.receive({ kind: 'comment', text: '!a' }), false);
 });
-test('replacement timer cannot erase a newer visual', async t => {
+test('queued commands start after the current one finishes and expire on their own', async t => {
   const { module } = fixture(t);
   module.save({ enabled: true, commands: [row('a'), row('b', { duration: 2 })] });
   module.receive({ kind: 'comment', text: '!a' });
   module.receive({ kind: 'comment', text: '!b' });
+  assert.equal(module.state().visual.text, 'a');
   await new Promise(resolve => setTimeout(resolve, 1100));
   assert.equal(module.state().visual.text, 'b');
   await new Promise(resolve => setTimeout(resolve, 1000));
+  assert.equal(module.state().visual.text, 'b', 'The queued command is still playing');
+  await new Promise(resolve => setTimeout(resolve, 1100));
   assert.equal(module.state().visual, null);
 });
 test('shared connector executes commands with TTS disabled and preserves ordinary chat', async t => {
