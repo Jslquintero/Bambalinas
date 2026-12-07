@@ -32,6 +32,9 @@ struct Studio {
     server: Mutex<Option<Server>>,
     output_windows: Mutex<()>,
     checking_updates: std::sync::atomic::AtomicBool,
+    installing_update: std::sync::atomic::AtomicBool,
+    last_update_check: std::sync::atomic::AtomicU64,
+    pending_update: Mutex<Option<updates::UpdateInfo>>,
 }
 
 fn create_splash(app: &AppHandle) -> Result<(), String> {
@@ -448,9 +451,13 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         server: Mutex::new(None),
         output_windows: Mutex::new(()),
         checking_updates: false.into(),
+        installing_update: false.into(),
+        last_update_check: std::sync::atomic::AtomicU64::new(0),
+        pending_update: Mutex::new(None),
     });
     let tray_menu = MenuBuilder::new(app)
         .text("show", "Abrir Stream Buddy")
+        .text("check-updates", "Buscar actualizaciones")
         .separator()
         .text("quit", "Salir")
         .build()?;
@@ -473,7 +480,6 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         let started = Instant::now();
         match launch(&handle) {
             Ok(()) => {
-                updates::check_at_startup(&handle);
                 if let Some(remaining) = SPLASH_MINIMUM.checked_sub(started.elapsed()) {
                     thread::sleep(remaining);
                 }
@@ -498,8 +504,16 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[tauri::command]
-async fn check_updates(app: AppHandle) -> Result<(), String> {
-    updates::check_now(&app, true, false).await
+async fn check_updates(
+    app: AppHandle,
+    manual: Option<bool>,
+) -> Result<updates::UpdateStatus, String> {
+    updates::check(&app, manual.unwrap_or(false)).await
+}
+
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<bool, String> {
+    updates::install(&app).await
 }
 
 fn main() {
@@ -533,6 +547,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             check_updates,
+            install_update,
             save_download_file,
             open_output_window,
             update_output_window,
@@ -554,6 +569,15 @@ fn main() {
         })
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => show_panel(app),
+            "check-updates" => {
+                show_panel(app);
+                let handle = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(error) = updates::check_manual(&handle).await {
+                        message(&handle, error, MessageDialogKind::Warning);
+                    }
+                });
+            }
             "quit" => app.exit(0),
             _ => {}
         })

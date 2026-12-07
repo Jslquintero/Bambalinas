@@ -1,0 +1,174 @@
+.dialog-backdrop.update-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: #17171666;
+}
+
+/* theme.css ajusta el fondo de todos los diálogos del panel con la misma
+   especificidad; esta regla mantiene el velo de la actualización. */
+.app-shell .dialog-backdrop.update-dialog-backdrop {
+  background: #17171666;
+}
+
+.update-dialog {
+  width: min(100%, 470px);
+  max-height: min(90dvh, 720px);
+  overflow: auto;
+  padding: 22px 22px 18px;
+  border: 1px solid var(--studio-border);
+  border-radius: 18px;
+  background: var(--studio-surface);
+  color: var(--studio-text);
+  box-shadow: 0 28px 80px #17171633;
+}
+
+.update-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.update-dialog-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--studio-accent-soft);
+  color: var(--studio-text);
+}
+
+.update-dialog-icon.is-error {
+  background: var(--studio-danger-soft);
+  color: var(--studio-danger);
+}
+
+.update-dialog-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.update-dialog-eyebrow {
+  margin: 0 0 3px;
+  color: var(--studio-subtle);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+.update-dialog-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -.6px;
+}
+
+.update-dialog-version {
+  margin: 5px 0 0;
+  color: var(--studio-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.update-dialog-notes {
+  max-height: 170px;
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--studio-border);
+  border-radius: 10px;
+  background: var(--studio-surface-2);
+  color: var(--studio-muted);
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.update-dialog-progress {
+  margin-top: 18px;
+}
+
+.update-dialog-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  color: var(--studio-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.update-dialog-progress-head strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.update-dialog-bar {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--studio-surface-3);
+}
+
+.update-dialog-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--studio-text);
+  transition: width .2s ease;
+}
+
+.update-dialog-progress .help {
+  margin: 8px 0 0;
+}
+
+.update-dialog-error {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #f0c9c9;
+  border-radius: 9px;
+  background: var(--studio-danger-soft);
+  color: var(--studio-danger);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.update-dialog-note {
+  margin: 18px 0 0;
+  color: var(--studio-subtle);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.update-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+@media (max-width: 520px) {
+  .update-dialog {
+    padding: 18px 16px 14px;
+    border-radius: 14px;
+  }
+
+  .update-dialog-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .update-dialog-actions .button {
+    justify-content: center;
+  }
+}

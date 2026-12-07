@@ -31,6 +31,25 @@ export async function saveDownloadFile(filename, content) {
   return invoke('save_download_file', { filename, content: String(content) });
 }
 
+export async function checkUpdate(manual = false) {
+  if (!isDesktopApp()) return null;
+  return invoke('check_updates', { manual });
+}
+
+export async function installUpdate() {
+  return invoke('install_update');
+}
+
+// Rust no puede usar la API de eventos oficial sin añadir @tauri-apps/api al
+// frontend, así que el splash y las actualizaciones usan CustomEvent.
+export function onDesktopEvent(name, handler) {
+  if (typeof window === 'undefined') return () => {};
+  const event = 'stream-buddy:' + name;
+  const listener = message => handler(message.detail);
+  window.addEventListener(event, listener);
+  return () => window.removeEventListener(event, listener);
+}
+
 export function outputPreviewURL(url) {
   const target = new URL(url, window.location.href);
   const panel = new URL(window.location.href);

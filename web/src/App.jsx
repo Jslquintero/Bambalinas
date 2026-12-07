@@ -1,7 +1,7 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, Radio, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
 import { siDiscord, siGithub } from 'simple-icons';
 import { appLinks } from '../../shared/app-info';
 import { Button, Card } from './components/ui';
@@ -31,6 +31,8 @@ import { ModuleTour } from './components/module-tour';
 import { guideFor } from './lib/module-guides';
 import { ToastRegion } from './components/toast';
 import { TikTokVerifyDialog } from './components/tiktok-verify-dialog';
+import { UpdateDialog } from './components/update-dialog';
+import { useUpdateCheck } from './hooks/use-update-check';
 import { StudioProfileContext } from './hooks/use-studio-profile';
 import { availableModules, hiddenWithoutTikTok, normalizePlatforms } from './lib/platform-scope';
 
@@ -91,7 +93,7 @@ function navigationTrail(view, compositions = []){
   return [];
 }
 export default function App(){
- const {state,notice,toasts,dismissToast,online,api}=useStudio();const [view,setView]=useRoute(),[menu,setMenu]=useState(false); const discovered=useRef(null);
+ const {state,notice,toasts,dismissToast,online,api}=useStudio();const updateCheck=useUpdateCheck();const [view,setView]=useRoute(),[menu,setMenu]=useState(false); const discovered=useRef(null);
  useExternalLinks(notice);
  const appShell = useRef(null);
  const profileId = state?.profiles?.activeId ?? 'default';
@@ -123,7 +125,6 @@ export default function App(){
  const tourModule = view?.startsWith('layout:') ? 'layout' : (guideFor(view) ? view : null);
  return <div className="app-shell" ref={appShell}><aside className={menu?'sidebar mobile-open':'sidebar'}><a className="brand" href="/" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('home');}}} aria-label="Stream Buddy inicio"><span className="brand-mark"><AudioLines/></span><span>stream<span className="brand-light"> buddy</span><small>CENTRO DE DIRECTO</small></span></a>
  <SidebarNavigation groups={visibleNavigationGroups} view={view} go={go}/><div className="sidebar-bottom">
-   <UpdateCard notice={notice}/>
    <div className="sidebar-footer">
      <div className="sidebar-social" aria-label="Enlaces oficiales">
        <a className="sidebar-social-link" href={appLinks.website} target="_blank" rel="noopener noreferrer" title="Web oficial" aria-label="Web oficial"><Globe size={16} aria-hidden="true"/></a>
@@ -155,35 +156,11 @@ export default function App(){
  <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Stream Buddy para cargar Ad Banner Rotator.</Card>}</div>
  <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>}</div>
  <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
- <footer><span><span className="online-dot"/> Hecho para tu próximo directo.</span><span>Stream Buddy <span className="footer-separator">/</span> Tu producción, bajo control.</span></footer></main></OutputOriginProvider></ActivePlatformsProvider></StudioProfileContext.Provider></div><TikTokVerifyDialog state={state} online={online} api={api} notice={notice}/><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
+ <footer><span><span className="online-dot"/> Hecho para tu próximo directo.</span><span>Stream Buddy <span className="footer-separator">/</span> Tu producción, bajo control.</span></footer></main></OutputOriginProvider></ActivePlatformsProvider></StudioProfileContext.Provider></div><TikTokVerifyDialog state={state} online={online} api={api} notice={notice}/><UpdateDialog {...updateCheck}/><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
 }
 
 function BrandIcon({ icon, size = 16 }) {
  return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true"><path d={icon.path}/></svg>;
-}
-
-function UpdateCard({notice}) {
- const [checking,setChecking]=useState(false);
- const desktop=typeof window!=='undefined'&&Boolean(window.__STREAM_BUDDY_DESKTOP__);
- const check=async()=>{
-  if(checking)return;
-  const invoke=window.__TAURI_INTERNALS__?.invoke;
-  if(!desktop||typeof invoke!=='function'){
-   notice('Las actualizaciones se buscan desde la aplicación de Windows de Stream Buddy.',{type:'info'});
-   return;
-  }
-  setChecking(true);
-  try{await invoke('check_updates');}
-  catch(error){notice(error?.message||String(error)||'No se pudieron buscar actualizaciones.',{type:'error'});}
-  finally{setChecking(false);}
- };
- return <button type="button" className="local-card update-card" onClick={check} disabled={checking} aria-busy={checking} aria-label="Buscar actualización">
-  <span className="update-card-icon" aria-hidden="true"><RefreshCw size={17}/></span>
-  <span className="update-card-copy">
-   <strong>{checking?'Buscando actualizaciones…':'Buscar actualización'}</strong>
-   <p>{desktop?(checking?'Revisando el canal de versiones.':'Comprueba si hay una versión nueva.'):'Disponible en la app de Windows.'}</p>
-  </span>
- </button>;
 }
 
 function CompositionEditor({active,...props}) {
