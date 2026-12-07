@@ -320,6 +320,37 @@ export const moduleGuides = {
     ],
   },
 
+  chat: {
+    title: 'Chat flotante',
+    root: '.chat-editor',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="chat-header"]',
+        title: 'Cabecera y salida',
+        description: 'El título del módulo, las plataformas conectadas y el enlace que se añade al directo. El overlay muestra un solo chat: TikTok o Twitch, nunca los dos mezclados.',
+      },
+      {
+        id: 'test',
+        selector: '[data-guide="chat-test"]',
+        title: 'Probar y vaciar',
+        description: '«Probar comentario» envía un mensaje de ejemplo a la salida real para colocar la fuente en OBS. «Vaciar pantalla» quita de golpe los comentarios que están en movimiento.',
+      },
+      {
+        id: 'settings',
+        selector: '[data-guide="chat-settings"]',
+        title: 'Ajustes del chat',
+        description: 'La pestaña Chat elige la plataforma, el límite de caracteres y si se ve el nombre. Filtros comparte usuarios ocultos y palabras prohibidas con Chat en voz alta y Comandos. Estilo cambia tipografía, colores, borde, velocidad, carriles y la zona de la pantalla donde aparecen.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="chat-preview"]',
+        title: 'Vista previa',
+        description: 'Así se verán los comentarios deslizándose. La vista previa usa mensajes de ejemplo en bucle para probar el ritmo, la velocidad y los colores sin esperar a que llegue chat real.',
+      },
+    ],
+  },
+
   likes: {
     title: 'Top likes',
     root: '.ranking-editor',

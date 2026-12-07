@@ -10,6 +10,7 @@ import { createIntroOutroModule } from './modules/intro-outro.js';
 import { createAdsModule } from './modules/ads.js';
 import { createNotificationsModule } from '../modules/notifications/index.js';
 import { createActivityModule } from '../modules/activity/index.js';
+import { createChatModule } from '../modules/chat/index.js';
 import { createLikesModule } from '../modules/likes/index.js';
 import { createGiftersModule } from '../modules/gifters/index.js';
 import { createAuctionModule } from '../modules/auction/index.js';
@@ -46,6 +47,7 @@ export class Center extends EventEmitter {
     const context = { root, dataDir, desktop, settings: this.settings, twitch: this.twitch, processes: this.processes, log: text => this.log(text), changed: () => this.changed() };
     this.notifications = createNotificationsModule(context);
     this.activity = createActivityModule({ ...context, isLive: () => Boolean(this.tts?.connected) });
+    this.chat = createChatModule(context);
     this.spotify = createSpotifyModule(context);
     this.likes = createLikesModule(context);
     this.gifters = createGiftersModule({ ...context, platforms: () => this.settings.read().Platforms });
@@ -66,7 +68,7 @@ export class Center extends EventEmitter {
     this.twitch.onEvent(event => this.onLiveEvent(event));
     this.riot = createRiotModule(context);
     this.introOutro = createIntroOutroModule(context);
-    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, activity: this.activity, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
+    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, activity: this.activity, chat: this.chat, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
   }
   log(text) {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
@@ -105,6 +107,7 @@ export class Center extends EventEmitter {
     // El eco del propio bot puede empezar por un comando («!escribir cuesta…»).
     // Se ignora para que la respuesta de error no se responda a sí misma.
     if (event.platform === 'twitch' && this.isSentChat(event.text)) return true;
+    this.chat.receive(event);
     if (event.platform !== 'twitch') this.activity.receive(event);
     if (this.wheel.matchesCommand(event)) return this.wheel.receive(event, owner);
     if (this.points.matchesCommand(event)) return this.points.receive(event, owner);
@@ -234,6 +237,11 @@ export class Center extends EventEmitter {
         break;
       case 'activity/clear': this.activity.clear(); break;
       case 'activity/reset': this.activity.reset(); break;
+      case 'chat/save': this.chat.save(body); return { notificationRevision: this.chat.state().revision };
+      case 'chat/test':
+        if (!this.chat.test()) throw new Error('No se pudo enviar el comentario de prueba');
+        break;
+      case 'chat/clear': this.chat.clear(); break;
       case 'notifications/test':
         if (!this.notifications.enqueue(body.type, { user: 'Usuario de prueba', gift: 'Rosa', count: 3, bits: 100, tier: 1, platform: body.platform }, body.config)) throw new Error('Activa esta notificación o libera espacio en la cola');
         break;
@@ -312,6 +320,7 @@ export class Center extends EventEmitter {
     this.spotify.close();
     this.notifications.close();
     this.activity.close();
+    this.chat.close();
     this.introOutro.close();
     this.likes.close();
     this.gifters.close();

@@ -55,12 +55,12 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   const menuItems = id => [...doc.querySelectorAll(`#nav-${id}-items > .nav-item`)].map(button => button.textContent);
   assert.deepEqual(menuItems('general'), ['Vista general', 'Chat en voz alta']);
   assert.deepEqual(menuItems('scenes'), ['Editor de escenas', 'Intro y Outro']);
-  assert.deepEqual(menuItems('widgets'), ['Alertas del directo', 'Actividad del directo', 'Mostrar redes sociales', 'Comandos de chat', 'Rueda de desafíos', 'Canción actual']);
+  assert.deepEqual(menuItems('widgets'), ['Alertas del directo', 'Actividad del directo', 'Chat flotante', 'Mostrar redes sociales', 'Comandos de chat', 'Rueda de desafíos', 'Canción actual']);
   assert.deepEqual(menuItems('rankings'), ['Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos']);
   assert.deepEqual([...doc.querySelectorAll('#nav-publicidad-items > .nav-item')].map(button => button.textContent), ['Cola de anuncios', 'Anuncios rotativos']);
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-rankings"]'));
   assert.ok(doc.querySelector('#nav-widgets-items .nav-subcategory[aria-labelledby="nav-publicidad"]'));
-  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Editor de escenas', 'Intro y Outro', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Actividad del directo', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Rueda de desafíos', 'Canción actual']);
+  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Editor de escenas', 'Intro y Outro', 'Cola de anuncios', 'Anuncios rotativos', 'Alertas del directo', 'Actividad del directo', 'Chat flotante', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Mostrar redes sociales', 'Comandos de chat', 'Rueda de desafíos', 'Canción actual']);
   assert.equal(doc.querySelector('.home button[aria-label="Copiar URL de Tarjeta de rango"]'), null);
   const widgetsToggle = doc.querySelector('[aria-labelledby="nav-widgets"] .nav-category-toggle');
   widgetsToggle.click(); await pause();

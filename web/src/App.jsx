@@ -1,7 +1,7 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, MessageSquare, Monitor, Music2, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
 import { siDiscord, siGithub } from 'simple-icons';
 import { appLinks } from '../../shared/app-info';
 import { Button, Card } from './components/ui';
@@ -16,6 +16,7 @@ import { LayoutStudio } from './components/layout-studio';
 import { IntroOutroStudio } from './components/intro-outro-studio';
 import { NotificationsStudio } from './components/notifications-studio';
 import { ActivityStudio } from './components/activity-studio';
+import { ChatStudio } from './components/chat-studio';
 import { CommandsStudio } from './components/commands-studio';
 import { LikesStudio } from './components/likes-studio';
 import { GiftersStudio } from './components/gifters-studio';
@@ -47,6 +48,7 @@ const allWidgets = [
   { id: 'banners', title: 'Anuncios rotativos', description: 'Espacio publicitario con imágenes y SVG animados.', icon: GalleryHorizontal, color: 'violet', action: 'Configurar banners' },
   { id: 'notifications', title: 'Alertas del directo', description: 'Alertas de seguidores, regalos y más.', icon: Bell, color: 'mint', action: 'Configurar alertas' },
   { id: 'activity', title: 'Actividad del directo', description: 'Chat, seguidores, regalos y entradas en una lista.', icon: Radio, color: 'mint', action: 'Configurar actividad' },
+  { id: 'chat', title: 'Chat flotante', description: 'Comentarios deslizándose al estilo NicoNico Douga.', icon: MessageSquare, color: 'violet', action: 'Configurar chat' },
   { id: 'likes', title: 'Quién da más «Me gusta»', description: 'Clasificación de likes en directo.', icon: Heart, color: 'orange', action: 'Configurar Top likes' },
   { id: 'gifters', title: 'Quién envía más regalos', description: 'Clasificación de regalos en directo.', icon: Gift, color: 'mint', action: 'Configurar Top gifters' },
   { id: 'points', title: 'Puntos del canal', description: 'Premia la participación en TikTok y Twitch y gástalos en comandos.', icon: Coins, color: 'violet', action: 'Configurar puntos' },
@@ -136,7 +138,7 @@ export default function App(){
   </div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
  <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button>{currentTrail.map((crumb,index)=>index===currentTrail.length-1?<strong key={`${crumb}-${index}`}>{crumb}</strong>:<span className="breadcrumb-crumb" key={`${crumb}-${index}`}>{crumb}<ChevronRight size={14} aria-hidden="true"/></span>)}</div><div className="topbar-actions"><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice} navigate={go} profiles={state?.profiles}/></div></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
- <ActivePlatformsProvider platforms={platforms}><OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'platforms' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
+ <ActivePlatformsProvider platforms={platforms}><OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'platforms' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'chat' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
  {view==='home'&&<Home widgets={visibleWidgets} state={state} online={online} open={open} notice={notice}/>}
  <div hidden={view!=='platforms'}>{state?<PlatformsStudio state={state} online={online} api={api} notice={notice}/>:view==='platforms'&&<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='tts'}>{state?<VoiceStudio state={state} api={api} notice={notice} online={online}/>:<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
@@ -147,6 +149,7 @@ export default function App(){
  {view==='ads'&&state?.tools.ads?.config && <AdsStudio outputConnected={state.adsOutputConnected} tool={state.tools.ads} token={state.token} api={api} notice={notice}/>}
  <div hidden={view!=='notifications'}>{state?.tools.notifications?<NotificationsStudio tool={state.tools.notifications} api={api} notice={notice} connected={online&&t?.connected} online={online} platforms={state?.settings?.Platforms} twitchConnected={Boolean(state?.twitch?.connected)}/>:view==='notifications'&&<Card className="loading">{state?'Reinicia Bambalinas para cargar el módulo de notificaciones.':'Conectando con tu estudio…'}</Card>}</div>
  <div hidden={view!=='activity'}>{state?.tools.activity?<ActivityStudio tool={state.tools.activity} fonts={state.tools.notifications?.fonts} api={api} notice={notice} connected={online&&t?.connected} online={online} token={state.token}/>:view==='activity'&&<Card className="loading">{state?'Reinicia Bambalinas para cargar Actividad del directo.':'Conectando con tu estudio…'}</Card>}</div>
+ <div hidden={view!=='chat'}>{state?.tools.chat?<ChatStudio tool={state.tools.chat} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online} tiktokConnected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms} active={view==='chat'}/>:view==='chat'&&<Card className="loading">{state?'Reinicia Bambalinas para cargar el Chat flotante.':'Conectando con tu estudio…'}</Card>}</div>
  <div hidden={view!=='likes'}>{state?.tools.likes?<LikesStudio tool={state.tools.likes} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='likes'&&<Card>Reinicia Bambalinas para cargar Top likes.</Card>}</div>
  <div hidden={view!=='gifters'}>{state?.tools.gifters?<GiftersStudio tool={state.tools.gifters} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='gifters'&&<Card>Reinicia Bambalinas para cargar Top gifters.</Card>}</div>
   <div hidden={view!=='points'}>{state?.tools.points?<PointsStudio tool={state.tools.points} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='points'&&<Card>Reinicia Bambalinas para cargar Puntos del canal.</Card>}</div>

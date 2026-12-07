@@ -1,4 +1,4 @@
-import { tiktokEventModules } from './platform-scope.js';
+import { tiktokEventModules, platformNames } from './platform-scope.js';
 
 const statusText = { idle: 'Sin iniciar', live: 'En vivo', ended: 'Cerrada' };
 
@@ -40,6 +40,11 @@ export function widgetStatus({ id, tool, state, online }) {
   }
 
   if (tool.config?.enabled === false) return { label: 'Oculto', tone: 'muted' };
+
+  if (id === 'chat') {
+    const connected = tool.config?.platform === 'twitch' ? state?.twitch?.connected : state?.tts?.connected;
+    return connected ? { label: 'En pantalla', tone: 'live' } : { label: 'Sin conectar', tone: 'warn' };
+  }
 
   if (id === 'banners' && !tool.config?.ads?.length) return { label: 'Sin anuncios', tone: 'warn' };
 
@@ -102,6 +107,12 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     const events = Number(tool.events?.length) || 0;
     if (!events) return 'Esperando actividad del directo.';
     return events + (events === 1 ? ' evento guardado' : ' eventos guardados');
+  }
+
+  if (id === 'chat') {
+    const count = Number(tool.comments?.length) || 0;
+    const platform = platformNames[tool.config?.platform] || 'TikTok';
+    return count + (count === 1 ? ' comentario · ' : ' comentarios · ') + platform;
   }
 
   if (id === 'likes') {

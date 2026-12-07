@@ -4,7 +4,7 @@ export function rankCardUrl(id) {
   return rankCardOutputPath + design + '#tiktok.studio';
 }
 export const songOutputPath = '/output/music';
-export const routes = { riot: '/rank-card', home: '/', tts: '/tts', platforms: '/platforms', layout: '/layout', introOutro: '/intro-outro', ads: '/ads', notifications: '/notifications', activity: '/activity', likes:'/likes', gifters:'/gifters', auction:'/auction', points:'/points', wheel:'/wheel', commands:'/commands', spotify:'/music', social:'/social', banners:'/banners' };
+export const routes = { riot: '/rank-card', home: '/', tts: '/tts', platforms: '/platforms', layout: '/layout', introOutro: '/intro-outro', ads: '/ads', notifications: '/notifications', activity: '/activity', chat: '/chat', likes:'/likes', gifters:'/gifters', auction:'/auction', points:'/points', wheel:'/wheel', commands:'/commands', spotify:'/music', social:'/social', banners:'/banners' };
 export function viewForPath(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/riot') return 'riot';
