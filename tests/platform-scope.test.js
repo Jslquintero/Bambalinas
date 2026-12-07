@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { availableModules, hiddenWithoutTikTok, normalizePlatforms, tiktokEventModules } from '../web/src/lib/platform-scope.js';
+import { availableModules, compatiblePlatforms, compatibilityLabel, hiddenWithoutTikTok, normalizePlatforms, supportedPlatforms, tiktokEventModules } from '../web/src/lib/platform-scope.js';
 
 test('normaliza las plataformas activas con TikTok por defecto', () => {
   assert.deepEqual(normalizePlatforms(['tiktok']), ['tiktok']);
@@ -34,6 +34,28 @@ test('distingue los módulos de eventos de TikTok de los que se ocultan con Twit
   assert.equal(hiddenWithoutTikTok.has('notifications'), false);
   assert.equal(hiddenWithoutTikTok.has('tts'), false);
   assert.equal(hiddenWithoutTikTok.has('ads'), false);
+});
+
+test('la compatibilidad de cabecera respeta la plataforma activa', () => {
+  assert.deepEqual(supportedPlatforms('activity'), ['tiktok']);
+  assert.deepEqual(supportedPlatforms('likes'), ['tiktok']);
+  assert.deepEqual(supportedPlatforms('notifications'), ['tiktok', 'twitch']);
+  assert.deepEqual(supportedPlatforms('spotify'), ['tiktok', 'twitch']);
+  assert.deepEqual(supportedPlatforms('platforms'), []);
+
+  assert.deepEqual(compatiblePlatforms('activity', ['tiktok', 'twitch']), ['tiktok']);
+  assert.deepEqual(compatiblePlatforms('notifications', ['tiktok', 'twitch']), ['tiktok', 'twitch']);
+  assert.deepEqual(compatiblePlatforms('notifications', ['twitch']), ['twitch']);
+  assert.deepEqual(compatiblePlatforms('layout', ['twitch']), ['twitch']);
+  assert.deepEqual(compatiblePlatforms('platforms', ['tiktok', 'twitch']), []);
+  assert.deepEqual(compatiblePlatforms('desconocido', ['twitch']), ['twitch']);
+});
+
+test('la etiqueta de compatibilidad nombra una o ambas plataformas', () => {
+  assert.equal(compatibilityLabel([]), '');
+  assert.equal(compatibilityLabel(['tiktok']), 'TikTok');
+  assert.equal(compatibilityLabel(['twitch']), 'Twitch');
+  assert.equal(compatibilityLabel(['tiktok', 'twitch']), 'TikTok y Twitch');
 });
 
 test('con TikTok o ambas plataformas conserva toda la navegación', () => {

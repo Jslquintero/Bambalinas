@@ -28,7 +28,7 @@ import {
 import { Badge, Button, Card, Input, Select } from './ui';
 import { Field, NumberSettings, Toggle, ToggleRow, WidthSetting } from './fields';
 import { EditorTabs } from './editor-tabs';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { CopyLinkButton } from './output-controls';
 import { WidgetCssEditor } from './css-reference';
@@ -461,10 +461,11 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, to
   const preview = <ActivityBoard config={config} events={rows} counters={counters} viewers={viewers} peakViewers={peakViewers} live={connected} preview previewWidth={720}/>;
 
   return <div className="activity-editor editor-workspace">
-    <ModuleHeader module="activity" guide="activity-header" connected={connected}
+    <ModuleHeader module="activity" guide="activity-header" connected={connected} compatibility={false}
       subtitle="Chat y eventos del directo en una sola lista, con salida para OBS."
       actions={<>
         <Badge className={dirty ? 'warn' : 'success'}>{saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado'}</Badge>
+        <ModulePlatformCompatibility module="activity"/>
         <ModuleTourButton module="activity"/>
         <CopyLinkButton url={sourceUrl} notice={notice} message="Salida de Actividad copiada." fallback="Salida de Actividad" size="sm" title={'URL para OBS: ' + sourceUrl} aria-label={'Copiar salida de Actividad: ' + sourceUrl}>
           <Copy size={15}/>Copiar salida

@@ -1,5 +1,8 @@
 import { AudioLines, Bell, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, Monitor, Music2, Plug, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
 import { Badge } from './ui';
+import { SocialPlatformIcon } from './social-icons';
+import { compatiblePlatforms, compatibilityLabel, platformNames } from '../lib/platform-scope';
+import { useActivePlatforms } from '../hooks/use-active-platforms';
 import './module-header.css';
 
 const moduleMeta = {
@@ -22,7 +25,22 @@ const moduleMeta = {
   spotify: { icon: Music2, tone: 'mint', title: 'Música en directo' },
 };
 
-export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connected, connections, statusText, actions, className = '' }) {
+export function ModulePlatformCompatibility({ module }) {
+  const active = useActivePlatforms();
+  const compatible = compatiblePlatforms(module, active);
+  if (!compatible.length) return null;
+  const label = compatibilityLabel(compatible);
+  return <span className="module-compat" title={`Compatible con ${label}`}>
+    <span className="module-compat-label">Compatible con</span>
+    {compatible.map((platform, index) => <span key={platform} className="module-compat-platform">
+      {index > 0 && <span className="module-compat-sep">y</span>}
+      <span className={`module-compat-icon is-${platform}`} aria-hidden="true"><SocialPlatformIcon platform={platform} size={13}/></span>
+      <span className="module-compat-name">{platformNames[platform]}</span>
+    </span>)}
+  </span>;
+}
+
+export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connected, connections, statusText, actions, compatibility = true, className = '' }) {
   const meta = moduleMeta[module] ?? {};
   const Icon = meta.icon;
   const status = Array.isArray(connections)
@@ -41,6 +59,9 @@ export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connecte
         </div>}
       </div>
     </div>
-    {actions && <div className="module-header-actions">{actions}</div>}
+    {(actions || compatibility) && <div className="module-header-actions">
+      {compatibility && <ModulePlatformCompatibility module={module}/>}
+      {actions}
+    </div>}
   </header>;
 }

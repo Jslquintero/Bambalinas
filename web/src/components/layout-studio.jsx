@@ -1,7 +1,7 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { FilePicker } from './ui/file-picker';
 import { OutputLinks } from './output-controls';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { LayoutLibrary } from './layout-library';
@@ -530,11 +530,12 @@ export function LayoutStudio({
   const gridStepChange = event => {const next=Number(event.target.value);if(Number.isFinite(next))setGridSize(Math.min(128,Math.max(1,Math.round(next))));};
 
   return <div className="layout-studio layout-editor" onKeyDown={deleteKey}>
-    <ModuleHeader module={module} guide="layout-header" className="layout-header" eyebrow={eyebrow}
+    <ModuleHeader module={module} guide="layout-header" className="layout-header" eyebrow={eyebrow} compatibility={false}
       title={<span className="layout-scene-title">{activeSceneName}{composition && <Button className="layout-scene-rename" variant="ghost" size="icon" aria-label="Renombrar escena" title="Renombrar escena" disabled={sceneWorking} onClick={startRename}><Pencil size={13}/></Button>}</span>}
       subtitle={subtitle ?? ((composition ? 'Escena guardada · ' : '') + 'Diseña el fondo y las ventanas que verá tu audiencia. La salida se actualiza sola.')}
       actions={<>
         <span className={'layout-status is-'+saveState} role="status"><span className="layout-status-dot"/>{saveLabel}</span>
+        <ModulePlatformCompatibility module={module}/>
         <ModuleTourButton module={module}/>
         <Button size="icon" variant="ghost" disabled={!canUndo} onClick={undoChange} aria-label="Deshacer" title="Deshacer · Ctrl+Z"><Undo2 size={16}/></Button>
         <Button size="icon" variant="ghost" disabled={!canRedo} onClick={redoChange} aria-label="Rehacer" title="Rehacer · Ctrl+Shift+Z"><Redo2 size={16}/></Button>
