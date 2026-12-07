@@ -125,7 +125,7 @@ export default function App(){
    setView('home', { replace: true });
  }, [view, platformKey, setView, notice]);
  const tourModule = view?.startsWith('layout:') ? 'layout' : (guideFor(view) ? view : null);
- return <div className="app-shell" ref={appShell}><aside className={menu?'sidebar mobile-open':'sidebar'}><a className="brand" href="/" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('home');}}} aria-label="Bambalinas inicio"><span className="brand-mark"><AudioLines/></span><span>bamba<span className="brand-light">linas</span><small>CENTRO DE DIRECTO</small></span></a>
+ return <div className="app-shell" ref={appShell}><aside className={menu?'sidebar mobile-open':'sidebar'}><a className="brand" href="/" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('home');}}} aria-label="Bambalinas inicio"><span className="brand-mark"><AudioLines/></span><span>Bamba<span className="brand-light">linas</span><small>CENTRO DE DIRECTO</small></span></a>
  <SidebarNavigation groups={visibleNavigationGroups} view={view} go={go}/><div className="sidebar-bottom">
    <div className="sidebar-footer">
      <div className="sidebar-social" aria-label="Enlaces oficiales">
