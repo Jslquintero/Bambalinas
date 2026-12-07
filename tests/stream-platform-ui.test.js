@@ -84,6 +84,7 @@ test('el menú superior elige y conecta ambas plataformas y Plataformas las conf
   doc.querySelector('.stream-primary-action').click();
   await until(() => window.location.pathname === '/platforms' && doc.querySelector('.platforms-studio'));
   assert.match(doc.querySelector('.platforms-studio .module-header').textContent, /Plataformas del directo/);
+  assert.match(doc.querySelector('.breadcrumb').textContent, /Plataformas/);
   assert.equal(doc.querySelectorAll('.platforms-studio .platforms-card').length, 2, 'La página se divide en TikTok y Twitch');
   assert.ok(doc.querySelector('.tiktok-connection-panel'));
   assert.ok(doc.querySelector('.twitch-connection-panel'));
@@ -199,7 +200,7 @@ test('el menú superior elige y conecta ambas plataformas y Plataformas las conf
   assert.equal(requests.filter(request => request.action === 'stream/save').length, before);
 
   const navigationText = () => doc.querySelector('.sidebar nav').textContent;
-  assert.match(navigationText(), /Plataformas/);
+  assert.doesNotMatch(navigationText(), /Plataformas/);
   assert.match(navigationText(), /Vista general/);
   assert.doesNotMatch(doc.querySelector('.sidebar').textContent, /Ajustes/);
 });

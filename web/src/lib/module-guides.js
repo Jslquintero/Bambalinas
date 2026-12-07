@@ -32,7 +32,7 @@ export const moduleGuides = {
 
   platforms: {
     title: 'Plataformas del directo',
-    root: 'body',
+    root: '.app-shell',
     elements: [
       {
         id: 'header',
@@ -54,7 +54,7 @@ export const moduleGuides = {
       },
       {
         id: 'selector',
-        selector: '.stream-trigger',
+        selector: '[data-guide="platforms-selector"]',
         title: 'Elegir plataformas activas',
         description: 'Usa este menú superior para activar TikTok, Twitch o ambas y conectar las cuentas. La sección de arriba solo configura cada plataforma; el menú decide cuáles se usan en el directo.',
       },

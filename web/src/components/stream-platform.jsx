@@ -216,7 +216,7 @@ export function StreamPlatform({ state, online, api, notice, navigate, profiles 
   }, [open]);
 
   return <div className="stream-platform" ref={root}>
-    <Button ref={trigger} variant="outline" className="stream-trigger studio-menu-trigger" aria-expanded={open} aria-controls="stream-panel" title={`${profileName}. ${platformLabel}: ${status}.`} onClick={() => setOpen(!open)}>
+    <Button ref={trigger} variant="outline" className="stream-trigger studio-menu-trigger" data-guide="platforms-selector" aria-expanded={open} aria-controls="stream-panel" title={`${profileName}. ${platformLabel}: ${status}.`} onClick={() => setOpen(!open)}>
       <span className="studio-menu-avatar" aria-hidden="true">{profileInitials}</span>
       <span className="studio-menu-trigger-copy">
         <strong>{profileName}</strong>
