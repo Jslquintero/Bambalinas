@@ -830,6 +830,21 @@ test('notification editor preserves drafts, saves configuration and sends explic
   assert.equal(window.document.querySelector('.notifications-settings .save-bar span').textContent,'Configuración guardada');
   assert.equal(window.document.querySelector('.notifications-studio .module-header a').href,'http://127.0.0.1:17900/?notifications-output=1#tiktok.studio');
 });
+test('media pickers restore the bundled default image and audio',async t=>{
+  const {window,publish}=await mount(t,'/notifications');
+  publish({token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},notifications:{config:structuredClone(defaultNotifications),queued:0,current:null}}});
+  await until(()=>window.document.querySelector('.notifications-settings'));
+  const click=async text=>{const button=Array.from(window.document.querySelectorAll('button')).find(b=>b.textContent===text);assert.ok(button,text);button.click();await pause();};
+  await click('Quitar imagen');
+  assert.equal(window.document.querySelector('.notification-banner img'),null);
+  await click('Reiniciar imagen');
+  assert.match(window.document.querySelector('.notification-banner img').getAttribute('src'),/\/0535d7a26c5a82d3c465e70643280349fb80a71710f6c7e6fdad90e868d51420\.webp$/);
+  const sound=()=>Array.from(window.document.querySelectorAll('.notification-media-summary-copy')).map(node=>node.textContent).find(text=>text.startsWith('Sonido'));
+  await click('Quitar audio');
+  assert.match(sound(),/Sin sonido/);
+  await click('Reiniciar audio');
+  assert.match(sound(),/alerta_1_seguidor\.mp3/);
+});
 test('notification output is empty when idle, renders escaped events and clears expired or disconnected alerts',async t=>{
   const {window,publish,disconnect}=await mount(t,'/?notifications-output=1');
   const state={tools:{notifications:{current:null}}};publish(state);await pause();

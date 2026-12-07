@@ -4,12 +4,12 @@ import { Field } from './fields';
 import { Button, Input } from './ui';
 import { Pause, Play } from 'lucide-react';
 
-export function MediaPicker({kind,src,name,busy,disabled,onFile,onRemove}) {
+export function MediaPicker({kind,src,name,busy,disabled,onFile,onRemove,onReset}) {
   const [fileError,setFileError]=useState('');
   const pickFile=async file=>{setFileError('');try{await onFile(file);}catch(error){setFileError(error.message);}};
   const audio=kind==='audio',video=kind==='video';
   const title=audio?'Sonido':video?'Video':'Imagen o GIF';
-  return <MediaFileField className={'alert-media-picker alert-media-' + kind} kind={kind} title={title} name={name} compact compactPreview src={src} busy={busy} disabled={disabled} onFile={pickFile} onRemove={onRemove} removeLabel={'Quitar '+(audio?'audio':video?'video':'imagen')}>
+  return <MediaFileField className={'alert-media-picker alert-media-' + kind} kind={kind} title={title} name={name} compact compactPreview src={src} busy={busy} disabled={disabled} onFile={pickFile} onRemove={onRemove} removeLabel={'Quitar '+(audio?'audio':video?'video':'imagen')} onReset={onReset} resetLabel={'Reiniciar '+(audio?'audio':'imagen')}>
     {fileError&&<p className="error" role="alert">{fileError}</p>}
     {busy&&<p className="help" role="status">Cargando y comprobando el archivo…</p>}
   </MediaFileField>;

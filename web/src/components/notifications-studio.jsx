@@ -13,7 +13,7 @@ import { Badge, Button, Card, Dialog, Input, Textarea } from './ui';
 import { Field, Toggle } from './fields';
 import { EditorTabs } from './editor-tabs';
 import { useStudio } from '../hooks/use-studio';
-import { eventNames, eventPlatforms, platformNames, migrateNotifications, notificationText, notificationCopy, notificationOutputPath, notificationDesign, designExtras, isLocalNotificationAsset } from '../../../modules/notifications/config';
+import { eventNames, eventPlatforms, platformNames, migrateNotifications, notificationText, notificationCopy, notificationOutputPath, notificationDesign, designExtras, isLocalNotificationAsset, defaultAlertAudio, defaultAlertImages } from '../../../modules/notifications/config';
 import { SocialPlatformIcon } from './social-icons';
 import { normalizePlatforms } from '../lib/platform-scope';
 import { NotificationDesign } from './notification-design';
@@ -178,6 +178,13 @@ export function NotificationsStudio({ tool, api, notice, connected, online, plat
     if (kind === 'audio') Object.assign(patch, { audioStart:0, audioEnd:0, audioDuration:0 });
     setConfig(s => ({...s, events:{...s.events, [target]:{...s.events[target], ...patch}}}));
   };
+  // Vuelve a colocar el archivo predeterminado del módulo para esta alerta.
+  const resetMedia = kind => setConfig(s => {
+    const defaults = kind === 'image' ? defaultAlertImages[type] : defaultAlertAudio[type];
+    if (!defaults) return s;
+    const patch = { ...defaults, ...(kind === 'image' ? { video:'', videoName:'' } : { audioStart:0, audioEnd:0 }) };
+    return { ...s, events: { ...s.events, [type]: { ...s.events[type], ...patch } } };
+  });
   const addVariable = name => updateText('message', (text.message || '') + (text.message && !/\s$/.test(text.message) ? ' ' : '') + '{' + name + '}');
   const visualName = event.video ? event.videoName : event.imageName;
   const hasMedia = Boolean(event.image || event.video || event.audio);
@@ -305,11 +312,11 @@ export function NotificationsStudio({ tool, api, notice, connected, online, plat
                 <div className="notification-media-dialog-body">
                   <div className="notification-attachments">
                     <div className="notification-media-visual">
-                      <MediaPicker kind="image" src={event.image} name={event.imageName} busy={uploading==='image'} disabled={!!uploading||!online} onFile={file=>upload(file,'image')} onRemove={()=>setMedia(type,'image','','')}/>
+                      <MediaPicker kind="image" src={event.image} name={event.imageName} busy={uploading==='image'} disabled={!!uploading||!online} onFile={file=>upload(file,'image')} onRemove={()=>setMedia(type,'image','','')} onReset={defaultAlertImages[type] ? ()=>resetMedia('image') : undefined}/>
                       <span className="notification-media-divider" aria-hidden="true">o</span>
                       <MediaPicker kind="video" src={event.video} name={event.videoName} busy={uploading==='video'} disabled={!!uploading||!online} onFile={file=>upload(file,'video')} onRemove={()=>setMedia(type,'video','','')}/>
                     </div>
-                    <MediaPicker kind="audio" src={event.audio} name={event.audioName} busy={uploading==='audio'} disabled={!!uploading||!online} onFile={file=>upload(file,'audio')} onRemove={()=>setMedia(type,'audio','','')}/>
+                    <MediaPicker kind="audio" src={event.audio} name={event.audioName} busy={uploading==='audio'} disabled={!!uploading||!online} onFile={file=>upload(file,'audio')} onRemove={()=>setMedia(type,'audio','','')} onReset={defaultAlertAudio[type] ? ()=>resetMedia('audio') : undefined}/>
                   </div>
                   {event.video && <details className="notification-design-section notification-media-options"><summary>Recorte y sonido del video</summary><VideoTrimmer key={type+event.video} event={event} duration={design.duration} update={updateEvent}/></details>}
                   {event.audio && <section className="notification-audio-options">

@@ -441,8 +441,8 @@
 .alert-media-video > .button:first-of-type { grid-area: choose; }
 .alert-media-image > small,
 .alert-media-video > small { grid-area: name; }
-.alert-media-image > .button:last-of-type:not(:first-of-type),
-.alert-media-video > .button:last-of-type:not(:first-of-type) {
+.alert-media-image > .media-file-actions,
+.alert-media-video > .media-file-actions {
   grid-area: remove;
   justify-self: end;
 }
@@ -471,7 +471,7 @@
   justify-self: end;
 }
 .alert-media-audio > small { grid-area: name; }
-.alert-media-audio > .button:last-of-type:not(:first-of-type) {
+.alert-media-audio > .media-file-actions {
   grid-area: remove;
   justify-self: end;
 }

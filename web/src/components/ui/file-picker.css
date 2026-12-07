@@ -10,6 +10,7 @@
 }
 .media-file-field[data-dragging="true"] { border-color: #b9f678; }
 .media-file-field > .button { justify-self: start; }
+.media-file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .media-file-field > .help { margin: 0; }
 .media-file-heading { display: flex; align-items: center; gap: 8px; }
 .media-file-heading span { margin-left: auto; font-size: 12px; color: #aab4c2; }

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Film, ImagePlus, Music2, Trash2, Upload } from 'lucide-react';
+import { Film, ImagePlus, Music2, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { Button } from './button';
 import './file-picker.css';
 
@@ -30,7 +30,7 @@ const mediaTypes = {
   audio: { icon: Music2, accept: 'audio/mpeg,audio/wav,audio/ogg,.mp3,.wav,.ogg', formats: 'MP3, WAV u OGG · hasta 5 MB' },
 };
 
-export function MediaFileField({ kind, title, src, name, disabled, busy, onFile, children, compact = false, compactPreview = false, hint, onRemove, removeLabel, className = '' }) {
+export function MediaFileField({ kind, title, src, name, disabled, busy, onFile, children, compact = false, compactPreview = false, hint, onRemove, removeLabel, onReset, resetLabel, className = '' }) {
   const [dragging, setDragging] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(false);
   const videoPreview = useRef(null);
@@ -64,7 +64,10 @@ export function MediaFileField({ kind, title, src, name, disabled, busy, onFile,
     <FilePicker label={busy ? 'Procesando…' : label} inputLabel={`Seleccionar ${title}`} icon={compact && !compactPreview ? Icon : undefined} title={formats}
       accept={accept} disabled={disabled} onFile={onFile} preview={!compact && kind === 'image' ? src : undefined}/>
     {name && src && <small title={name}>{name}</small>}
-    {src && onRemove && <Button variant="ghost" size="sm" disabled={disabled} onClick={onRemove}><Trash2 size={14}/>{removeLabel}</Button>}
+    {(src && onRemove || onReset) && <div className="media-file-actions">
+      {src && onRemove && <Button variant="ghost" size="sm" disabled={disabled} onClick={onRemove}><Trash2 size={14}/>{removeLabel}</Button>}
+      {onReset && <Button variant="ghost" size="sm" disabled={disabled} onClick={onReset}><RotateCcw size={14}/>{resetLabel}</Button>}
+    </div>}
     {children}
   </section>;
 }
