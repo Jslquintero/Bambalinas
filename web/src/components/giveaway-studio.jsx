@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PartyPopper, Play, RotateCcw, Settings2, Shuffle, Trophy, Users } from 'lucide-react';
 import { defaultGiveaway, giveawayOutputPath, giveawayPositions, giveawaySampleParticipants, manualParticipantId, safeAvatar, validateGiveaway } from '../../../modules/giveaway/config';
+import spinSound from '../assets/giveaway-spin.wav';
+import winSound from '../assets/giveaway-win.wav';
 import { boardStyle } from '../lib/widget-css';
 import { useStudio } from '../hooks/use-studio';
 import { useOutputOrigin } from '../hooks/use-output-origin';
@@ -30,6 +32,25 @@ function spinEase(value) {
   if (progress <= fastTime) return (progress / fastTime) * fastDistance;
   const landing = (progress - fastTime) / (1 - fastTime);
   return fastDistance + (1 - fastDistance) * (1 - Math.pow(1 - landing, 3));
+}
+
+function spinEaseSpeed(value) {
+  const progress = Math.max(0, Math.min(1, value));
+  if (progress >= 1) return 0;
+  if (progress <= 0.7) return 0.9 / 0.7;
+  const landing = (progress - 0.7) / 0.3;
+  return (1 - landing) * (1 - landing);
+}
+
+function reelSpeed(progress) {
+  return reelLanding.reduce((sum, landing) => sum + spinEaseSpeed(progress / landing) / landing, 0) / reelLanding.length;
+}
+
+const startReelSpeed = reelSpeed(0);
+
+function soundRate(progress) {
+  const relative = Math.max(0, Math.min(1, reelSpeed(progress) / startReelSpeed));
+  return 0.42 + 0.78 * relative;
 }
 
 function normalize(value) {
@@ -148,6 +169,128 @@ function GiveawaySlot({ participants, phase, winner, startedAt, endsAt, spinId }
   </div>;
 }
 
+function GiveawaySpinSound({ config, spinning, spinId, startedAt, endsAt }) {
+  const player = useRef(null);
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    const audio = player.current;
+    if (!audio || !config.soundEnabled) return;
+    audio.volume = Math.max(0, Math.min(1, Number(config.soundVolume) / 100));
+    audio.loop = true;
+    audio.preservesPitch = false;
+    audio.mozPreservesPitch = false;
+    audio.webkitPreservesPitch = false;
+    if (!spinning) {
+      audio.pause();
+      audio.playbackRate = 1;
+      try { audio.currentTime = 0; } catch {}
+      return;
+    }
+    let active = true, rateFrame = 0;
+    const startAt = Number(startedAt) || Date.now();
+    const total = Math.max(1, Number(endsAt) - startAt);
+    const sync = () => {
+      try {
+        const elapsed = Math.max(0, (Date.now() - startAt) / 1000);
+        audio.currentTime = Number.isFinite(audio.duration) && audio.duration > 0 ? elapsed % audio.duration : 0;
+      } catch {}
+    };
+    const updateRate = () => {
+      if (!active) return;
+      const progress = Math.max(0, Math.min(1, (Date.now() - startAt) / total));
+      audio.playbackRate = soundRate(progress);
+      if (progress < 1 && typeof requestAnimationFrame === 'function') rateFrame = requestAnimationFrame(updateRate);
+      else audio.pause();
+    };
+    const start = () => {
+      if (!active) return;
+      sync();
+      if (Date.now() - startAt >= total) {
+        audio.pause();
+        return;
+      }
+      updateRate();
+      audio.play()?.then(() => { if (active) setBlocked(false); }).catch(error => { if (active && error?.name === 'NotAllowedError') setBlocked(true); });
+    };
+    const loaded = () => { audio.removeEventListener('loadedmetadata', loaded); sync(); };
+    if (audio.readyState < 1) audio.addEventListener('loadedmetadata', loaded);
+    start();
+    return () => {
+      active = false;
+      if (rateFrame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rateFrame);
+      audio.removeEventListener('loadedmetadata', loaded);
+      audio.pause();
+    };
+  }, [config.soundEnabled, config.soundVolume, spinning, spinId, startedAt, endsAt]);
+  if (!config.soundEnabled) return null;
+  const enable = () => {
+    const audio = player.current;
+    if (!audio) return;
+    if (spinning) {
+      audio.play()?.then(() => setBlocked(false)).catch(() => {});
+      return;
+    }
+    const muted = audio.muted, volume = audio.volume;
+    audio.muted = true;
+    audio.volume = 0;
+    audio.play()?.then(() => {
+      audio.pause();
+      try { audio.currentTime = 0; } catch {}
+      audio.muted = muted;
+      audio.volume = volume;
+      setBlocked(false);
+    }).catch(() => {
+      audio.muted = muted;
+      audio.volume = volume;
+    });
+  };
+  return <>
+    <audio ref={player} src={spinSound} preload="auto" loop hidden/>
+    {blocked && <button type="button" className="giveaway-enable-sound" onClick={enable}>Activar sonido</button>}
+  </>;
+}
+
+function GiveawayWinSound({ config, phase, spinId, endsAt }) {
+  const player = useRef(null);
+  const played = useRef('');
+  useEffect(() => {
+    const audio = player.current;
+    if (!audio || !config.soundEnabled) return;
+    audio.volume = Math.max(0, Math.min(1, Number(config.soundVolume) / 100));
+    audio.loop = false;
+    let active = true, timer = null;
+    const play = () => {
+      if (!active || !spinId || played.current === spinId) return;
+      played.current = spinId;
+      try { audio.currentTime = 0; } catch {}
+      audio.play()?.catch(() => {});
+    };
+    if (phase === 'result') {
+      if (Date.now() - Number(endsAt || 0) <= 3000) play();
+    } else if (phase !== 'spinning') {
+      audio.pause();
+      try { audio.currentTime = 0; } catch {}
+    } else {
+      if (played.current !== spinId) {
+        audio.pause();
+        try { audio.currentTime = 0; } catch {}
+      }
+      const delay = Number(endsAt) - Date.now();
+      if (delay <= 0) {
+        if (Date.now() - Number(endsAt || 0) <= 3000) play();
+      } else {
+        timer = setTimeout(play, delay);
+      }
+    }
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [config.soundEnabled, config.soundVolume, phase, spinId, endsAt]);
+  if (!config.soundEnabled) return null;
+  return <audio ref={player} src={winSound} preload="auto" hidden/>;
+}
+
 function GiveawayBoard({ config, participants, phase, winners = [], substitutes = [], startedAt = 0, endsAt = 0, spinId = '' }) {
   const winner = winners[0] || null;
   const spinning = phase === 'spinning';
@@ -186,8 +329,12 @@ function GiveawayBoard({ config, participants, phase, winners = [], substitutes 
 }
 
 function GiveawayVisual({ config, participants, phase, winners, substitutes, startedAt, endsAt, spinId }) {
-  return <GiveawayBoard config={config} participants={participants} phase={phase} winners={winners}
-    substitutes={substitutes} startedAt={startedAt} endsAt={endsAt} spinId={spinId}/>;
+  return <>
+    <GiveawayBoard config={config} participants={participants} phase={phase} winners={winners}
+      substitutes={substitutes} startedAt={startedAt} endsAt={endsAt} spinId={spinId}/>
+    <GiveawaySpinSound config={config} spinning={phase === 'spinning'} spinId={spinId} startedAt={startedAt} endsAt={endsAt}/>
+    <GiveawayWinSound config={config} phase={phase} spinId={spinId} endsAt={endsAt}/>
+  </>;
 }
 
 export function GiveawayOutput() {
@@ -312,6 +459,8 @@ export function GiveawayStudio({ tool, api, notice, online }) {
             content: <div className="giveaway-tab-body" data-guide="giveaway-design">
               <div className="giveaway-fields">
                 <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{giveawayPositions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
+                <Field label="Sonidos del sorteo">{id => <GiveawaySoundToggle id={id} checked={config.soundEnabled} onChange={value => update('soundEnabled', value)}/>}</Field>
+                <Field label={'Volumen de los sonidos: ' + (config.soundVolume ?? 80) + '%'}>{id => <input id={id} type="range" min="0" max="100" value={config.soundVolume} disabled={!config.soundEnabled} onChange={event => update('soundVolume', Number(event.target.value))}/>}</Field>
               </div>
               <OverlayColors settings={config} update={update}/>
               <NumberSettings fields={[['width', 'Ancho · px', 280, 1000], ['fontSize', 'Texto · px', 14, 64], ['opacity', 'Fondo · %', 0, 100], ['borderOpacity', 'Borde · %', 0, 100], ['radius', 'Bordes · px', 0, 80]]} settings={config} update={update}/>
@@ -369,4 +518,10 @@ export function GiveawayStudio({ tool, api, notice, online }) {
       </div>
     </div>
   </div>;
+}
+
+function GiveawaySoundToggle({ id, checked, onChange }) {
+  return <button type="button" id={id} className={'giveaway-sound-toggle' + (checked ? ' is-on' : '')} aria-pressed={checked} onClick={() => onChange(!checked)}>
+    <span aria-hidden="true"/>{checked ? 'Activado' : 'Desactivado'}
+  </button>;
 }

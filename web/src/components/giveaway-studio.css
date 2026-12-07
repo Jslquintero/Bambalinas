@@ -17,6 +17,38 @@
 .giveaway-fields .field { margin: 0; min-width: 0; gap: 4px; }
 .giveaway-fields .input { min-height: 32px; padding: 5px 8px; font-size: 13px; }
 
+.giveaway-sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid #ffffff26;
+  border-radius: 999px;
+  background: #ffffff08;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.giveaway-sound-toggle > span {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8b8798;
+  box-shadow: 0 0 0 2px #ffffff0d;
+}
+
+.giveaway-sound-toggle.is-on { border-color: #b9f6788c; }
+.giveaway-sound-toggle.is-on > span { background: #b9f678; box-shadow: 0 0 8px #b9f67899; }
+
+.giveaway-editor input[type="range"] {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--giveaway-accent, #ffb347);
+}
+
 .giveaway-tab-body .form-row { gap: 8px; }
 .giveaway-tab-body .field > label { font-size: 12px; }
 .giveaway-tab-body .text-effect-settings { margin-bottom: 0; }

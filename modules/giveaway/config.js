@@ -21,6 +21,8 @@ export const defaultGiveaway = {
   substituteCount: 1,
   duration: 5,
   resultDuration: 20,
+  soundEnabled: true,
+  soundVolume: 80,
   participants: [],
   prizes: ['Premio principal'],
   width: 520,
@@ -136,7 +138,7 @@ export function validateGiveaway(input) {
   const value = { ...defaultGiveaway, ...input };
   const result = {};
   if (input.rgbNames === true && input.textEffect === undefined) value.textEffect = 'prism';
-  for (const key of ['enabled', 'showTitle', 'previewInOutput']) {
+  for (const key of ['enabled', 'showTitle', 'soundEnabled', 'previewInOutput']) {
     result[key] = boolean(value[key], key);
   }
   if (typeof value.title !== 'string' || !value.title.trim() || value.title.length > 80) {
@@ -150,6 +152,7 @@ export function validateGiveaway(input) {
     ['substituteCount', 0, 20, 'número de suplentes'],
     ['duration', 2, 15, 'duración del sorteo'],
     ['resultDuration', 0, 120, 'duración del resultado'],
+    ['soundVolume', 0, 100, 'volumen'],
     ['width', 280, 1000, 'ancho'],
     ['fontSize', 14, 64, 'tamaño de texto'],
     ['opacity', 0, 100, 'opacidad'],
