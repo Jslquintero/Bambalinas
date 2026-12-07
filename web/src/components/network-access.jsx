@@ -4,7 +4,7 @@ import { Badge, Button, Switch } from './ui';
 import { CopyLinkButton } from './output-controls';
 import './network-access.css';
 
-export function NetworkAccess({ state, online, api, notice }) {
+export function NetworkAccess({ state, online, api, notice, inline = false }) {
   const [open, setOpen] = useState(false);
   const root = useRef(null), trigger = useRef(null);
   const network = state?.network;
@@ -34,6 +34,24 @@ export function NetworkAccess({ state, online, api, notice }) {
     ? (legacyNetwork ? 'Copia la URL del widget que quieras usar en el otro equipo.' : 'Abre este enlace en otro equipo para elegir un widget.')
     : 'Comparte tus widgets con equipos de la misma red.';
 
+  const content = <>
+    <p className="muted">Comparte tus widgets con equipos de la misma red Wi-Fi o Ethernet.</p>
+    <div className="network-access-row">
+      <div>
+        <label htmlFor={inline ? 'share-widgets-inline' : 'share-widgets'}>Permitir acceso</label>
+        <p className="help">{description}</p>
+      </div>
+      <Switch id={inline ? 'share-widgets-inline' : 'share-widgets'} aria-label="Acceso desde otros equipos" disabled={!online} checked={!!origin}
+        onCheckedChange={share}/>
+    </div>
+    {origin && !legacyNetwork && <div className="network-access-link">
+      <a href={origin} target="_blank" rel="noopener noreferrer">{origin}</a>
+      <CopyLinkButton url={origin} notice={notice} size="sm"><Copy size={14}/>Copiar enlace</CopyLinkButton>
+    </div>}
+  </>;
+
+  if (inline) return <section className="network-panel-inline" aria-label="Acceso desde otros equipos">{content}</section>;
+
   return <div className="network-access" ref={root}>
     <Button ref={trigger} variant="outline" className="network-trigger" aria-expanded={open} aria-controls="network-panel" aria-label="Acceso desde otros equipos" title="Acceso desde otros equipos" onClick={() => setOpen(!open)}>
       <Wifi size={17} aria-hidden="true"/>
@@ -46,19 +64,7 @@ export function NetworkAccess({ state, online, api, notice }) {
         <h2>Acceso desde otros equipos</h2>
         <Button variant="ghost" size="icon" aria-label="Cerrar acceso desde otros equipos" onClick={() => { setOpen(false); trigger.current?.focus(); }}><X size={18}/></Button>
       </div>
-      <p className="muted">Comparte tus widgets con equipos de la misma red Wi-Fi o Ethernet.</p>
-      <div className="network-access-row">
-        <div>
-          <label htmlFor="share-widgets">Permitir acceso</label>
-          <p className="help">{description}</p>
-        </div>
-        <Switch id="share-widgets" aria-label="Acceso desde otros equipos" disabled={!online} checked={!!origin}
-          onCheckedChange={share}/>
-      </div>
-      {origin && !legacyNetwork && <div className="network-access-link">
-        <a href={origin} target="_blank" rel="noopener noreferrer">{origin}</a>
-        <CopyLinkButton url={origin} notice={notice} size="sm"><Copy size={14}/>Copiar enlace</CopyLinkButton>
-      </div>}
+      {content}
     </section>}
   </div>;
 }

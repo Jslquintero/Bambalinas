@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Settings2, X } from 'lucide-react';
-import { Badge, Button } from './ui';
+import { Check, ChevronDown, ChevronRight, Plug, Settings2, Wifi } from 'lucide-react';
+import { Button } from './ui';
+import { NetworkAccess } from './network-access';
+import { ProfilePicker } from './profile-picker';
 import { SocialPlatformIcon } from './social-icons';
 import './stream-platform.css';
 
@@ -12,7 +14,21 @@ function normalizePlatforms(value) {
   return platformIds.filter(id => list.includes(id));
 }
 
-export function StreamPlatform({ state, online, api, notice, navigate }) {
+function MenuFlyout({ icon: Icon, label, detail, className = '', flyoutClassName = '', children }) {
+  const [open, setOpen] = useState(false);
+  return <div className={('studio-menu-row-wrap ' + className).trim()}
+    onMouseEnter={() => setOpen(true)}
+    onMouseLeave={() => setOpen(false)}>
+    <button type="button" className="studio-menu-row" aria-expanded={open} onClick={() => setOpen(value => !value)}>
+      <Icon size={16} className="studio-menu-row-icon" aria-hidden="true"/>
+      <span className="studio-menu-row-copy"><strong>{label}</strong>{detail && <small>{detail}</small>}</span>
+      <ChevronDown size={13} className="studio-menu-row-chevron" aria-hidden="true"/>
+    </button>
+    {open && <div className={('studio-menu-flyout ' + flyoutClassName).trim()}>{children}</div>}
+  </div>;
+}
+
+export function StreamPlatform({ state, online, api, notice, navigate, profiles }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -37,6 +53,10 @@ export function StreamPlatform({ state, online, api, notice, navigate }) {
   const twitchConfigured = Boolean(state?.twitch?.clientId || state?.twitch?.configured);
   const connectedCount = (tiktokConnected ? 1 : 0) + (twitchConnected ? 1 : 0);
   const activeCount = platformsSelected.length;
+  const activeProfile = profiles?.items?.find(profile => profile.id === profiles.activeId);
+  const profileName = activeProfile?.name ?? 'Mi estudio';
+  const profileInitials = (activeProfile?.name || 'SB').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+  const profileConnected = Boolean(t?.connected || t?.connecting);
   const platformsRef = useRef(platformsSelected), navigateRef = useRef(navigate);
   platformsRef.current = platformsSelected;
   navigateRef.current = navigate;
@@ -55,9 +75,8 @@ export function StreamPlatform({ state, online, api, notice, navigate }) {
     : activeCount === 1 ? (hasTikTok ? tiktokStatus : twitchStatus)
       : connectedCount === activeCount ? 'Todo conectado'
         : connectedCount ? `${connectedCount} de ${activeCount} conectadas` : 'Sin conectar';
-  const badgeClass = !online ? '' : activeCount === 1
-    ? (hasTikTok ? tiktokConnected : twitchConnected) ? 'success' : ''
-    : connectedCount === activeCount ? 'success' : '';
+  const platformLabel = hasTikTok && hasTwitch ? 'TikTok + Twitch' : hasTikTok ? 'TikTok' : 'Twitch';
+  const networkActive = Boolean(state?.network?.address || state?.network?.addresses?.length);
 
   const statusLine = !online ? 'Sin conexión con el servidor.'
     : needsConfig
@@ -186,52 +205,61 @@ export function StreamPlatform({ state, online, api, notice, navigate }) {
   useEffect(() => {
     if (!open) return;
     const outside = event => { if (!root.current?.contains(event.target)) setOpen(false); };
-    const escape = event => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus(); } };
+    const escape = event => {
+      if (event.defaultPrevented || event.key !== 'Escape') return;
+      setOpen(false);
+      trigger.current?.focus();
+    };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
   }, [open]);
 
-  function closePanel() {
-    setOpen(false);
-    trigger.current?.focus();
-  }
-
   return <div className="stream-platform" ref={root}>
-    <Button ref={trigger} variant="outline" className="stream-trigger" aria-expanded={open} aria-controls="stream-panel" title={`TikTok: ${tiktokStatus}. Twitch: ${twitchStatus}.`} onClick={() => setOpen(!open)}>
-      <span className="stream-platform-marks" aria-hidden="true">
-        {platformsSelected.map(platform => <span key={platform} className={`stream-platform-mark ${platform}${platform === 'tiktok' && tiktokConnected ? ' is-live' : ''}`}><SocialPlatformIcon platform={platform} size={17}/></span>)}
+    <Button ref={trigger} variant="outline" className="stream-trigger studio-menu-trigger" aria-expanded={open} aria-controls="stream-panel" title={`${profileName}. ${platformLabel}: ${status}.`} onClick={() => setOpen(!open)}>
+      <span className="studio-menu-avatar" aria-hidden="true">{profileInitials}</span>
+      <span className="studio-menu-trigger-copy">
+        <strong>{profileName}</strong>
+        <small>{platformLabel} · {status}</small>
       </span>
-      <span className="stream-trigger-label">{hasTikTok && hasTwitch ? 'TikTok + Twitch' : hasTikTok ? 'TikTok' : 'Twitch'}</span>
-      <Badge className={badgeClass}>{status}</Badge>
+      <span className="stream-platform-marks" aria-hidden="true">
+        {platformsSelected.map(platform => <span key={platform} className={`stream-platform-mark ${platform}${platform === 'tiktok' && tiktokConnected ? ' is-live' : ''}`}><SocialPlatformIcon platform={platform} size={15}/></span>)}
+      </span>
       <ChevronDown size={14} aria-hidden="true"/>
     </Button>
-    {open && <section id="stream-panel" className="stream-panel stream-connect-panel" aria-label="Conectar plataformas del directo">
-      <div className="section-heading">
-        <h2>Conectar plataformas</h2>
-        <Button variant="ghost" size="icon" aria-label="Cerrar plataformas" onClick={closePanel}><X size={18}/></Button>
-      </div>
-      <p className="muted">Elige dónde quieres emitir y conéctalas a la vez.</p>
-      <div className="stream-platform-picker" role="group" aria-label="Plataformas para el directo">
-        {platformIds.map(id => {
-          const active = platformsSelected.includes(id);
-          return <button key={id} type="button" aria-pressed={active}
-            aria-disabled={active && platformsSelected.length === 1}
-            title={active && platformsSelected.length === 1 ? 'Debe quedar al menos una plataforma activa' : undefined}
-            className={active ? 'stream-platform-pick is-active' : 'stream-platform-pick'}
-            disabled={saving} onClick={() => togglePlatform(id)}>
-            <span className={`stream-platform-pick-icon ${id}`} aria-hidden="true"><SocialPlatformIcon platform={id} size={18}/></span>
-            <span className="stream-platform-pick-name">{platformNames[id]}</span>
-            {active && <Check size={14} className="stream-platform-pick-check" aria-hidden="true"/>}
-          </button>;
-        })}
-      </div>
-      <p className="stream-panel-status" role="status">{statusLine}</p>
-      <Button className="stream-primary-action" disabled={!online || busy || saving || tiktokPending} aria-label={primaryAria} onClick={() => void connectAll()}>{primaryLabel}</Button>
-      {tiktokPending && <Button variant="ghost" size="sm" className="stream-configure-link" onClick={() => window.dispatchEvent(new Event('live-studio:verify'))}>Ver código de verificación</Button>}
-      {!needsConfig && <Button variant="ghost" size="sm" className="stream-configure-link" onClick={configure}>
-        <Settings2 size={15} aria-hidden="true"/>Configurar cuentas
-      </Button>}
+    {open && <section id="stream-panel" className="stream-panel studio-menu-panel" aria-label="Menú de conexión y perfil">
+      {profiles && <ProfilePicker profiles={profiles} online={online} connected={profileConnected} api={api} notice={notice}
+        dialogRoot={root} detail={`${platformLabel} · ${status}`}/>}
+      <div className="studio-menu-separator" role="separator"/>
+      <MenuFlyout icon={Plug} label="Plataformas" detail={`${platformLabel} · ${status}`} flyoutClassName="studio-menu-flyout-wide">
+        <p className="muted">Elige dónde quieres emitir y conéctalas a la vez.</p>
+        <div className="stream-platform-picker" role="group" aria-label="Plataformas para el directo">
+          {platformIds.map(id => {
+            const active = platformsSelected.includes(id);
+            return <button key={id} type="button" aria-pressed={active}
+              aria-disabled={active && platformsSelected.length === 1}
+              title={active && platformsSelected.length === 1 ? 'Debe quedar al menos una plataforma activa' : undefined}
+              className={active ? 'stream-platform-pick is-active' : 'stream-platform-pick'}
+              disabled={saving} onClick={() => togglePlatform(id)}>
+              <span className={`stream-platform-pick-icon ${id}`} aria-hidden="true"><SocialPlatformIcon platform={id} size={18}/></span>
+              <span className="stream-platform-pick-name">{platformNames[id]}</span>
+              {active && <Check size={14} className="stream-platform-pick-check" aria-hidden="true"/>}
+            </button>;
+          })}
+        </div>
+        <p className="stream-panel-status" role="status">{statusLine}</p>
+        <Button className="stream-primary-action" disabled={!online || busy || saving || tiktokPending} aria-label={primaryAria} onClick={() => void connectAll()}>{primaryLabel}</Button>
+        {tiktokPending && <Button variant="ghost" size="sm" className="stream-configure-link" onClick={() => window.dispatchEvent(new Event('live-studio:verify'))}>Ver código de verificación</Button>}
+      </MenuFlyout>
+      <MenuFlyout icon={Wifi} label="Acceso desde otros equipos" detail={networkActive ? 'Activo' : 'Inactivo'}>
+        <NetworkAccess state={state} online={online} api={api} notice={notice} inline/>
+      </MenuFlyout>
+      <div className="studio-menu-separator" role="separator"/>
+      <button type="button" className="studio-menu-row studio-menu-row-action" onClick={configure}>
+        <Settings2 size={16} className="studio-menu-row-icon" aria-hidden="true"/>
+        <span className="studio-menu-row-copy"><strong>Configurar cuentas</strong><small>Abrir Plataformas</small></span>
+        <ChevronRight size={14} aria-hidden="true"/>
+      </button>
     </section>}
   </div>;
 }

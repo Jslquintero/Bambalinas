@@ -1,10 +1,11 @@
 import { googleFontId } from '../../shared/google-fonts.js';
+import { appLinks } from '../../shared/app-info.js';
 import { validateTextEffect } from '../../shared/text-effects.js';
 
 export const socialOutputPath = '/?social-output=1#tiktok.studio';
 
 export const streamBuddyChannelId = 'stream-buddy';
-export const streamBuddyUrl = 'https://discord.gg/bt6MUpyXdQ';
+export const streamBuddyUrl = appLinks.discord;
 
 // Banner de apoyo al proyecto: siempre presente y no editable, solo se puede desactivar.
 export function streamBuddyChannel(enabled = true) {

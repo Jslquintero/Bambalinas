@@ -15,7 +15,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  window.HTMLElement.prototype.scrollIntoView=function(){};
  const html=fs.readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');const asset=html.match(/src="([^"]+\.js)"/)[1];window.eval(fs.readFileSync(new URL('../dist'+asset,import.meta.url),'utf8'));
  await until(()=>stream);const state={token:'test-token',settings:{...defaults,Username:'usuario'},tools:{layout:{running:false,available:true},ads:{running:true,available:true}},tts:{queued:2,connected:false,connector:true,resources:{voices:[],devices:[],models:[],catalog:[]}},events:[]};
- stream.onmessage({data:JSON.stringify(state)});await until(()=>window.document.body.textContent.includes('@usuario'));
+ stream.onmessage({data:JSON.stringify(state)});await until(()=>window.document.querySelector('.stream-trigger')?.textContent.includes('TikTok'));
  const buttons=()=>Array.from(window.document.querySelectorAll('button'));const click=async text=>{const b=buttons().find(b=>b.textContent.trim()===text);assert.ok(b,'Botón '+text);b.click();await pause();};
  await click('Chat en voz alta');await until(()=>window.document.querySelector('input[type="number"]'));
  const input=window.document.querySelector('input[type="number"]');Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'1.4');input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
@@ -282,6 +282,7 @@ test('direct module routes survive a fresh mount and TikTok connects from the na
   window.document.querySelector('.stream-trigger').click();await pause();
   assert.equal(window.document.querySelectorAll('#stream-panel').length,1);
   assert.doesNotMatch(window.document.querySelector('#stream-panel').textContent, /Conector de comentarios/);
+  Array.from(window.document.querySelectorAll('#stream-panel .studio-menu-row')).find(button=>button.textContent.includes('Plataformas')).click();await pause();
   const connectTikTok=Array.from(window.document.querySelectorAll('#stream-panel button')).find(button=>button.getAttribute('aria-label')==='Conectar TikTok');
   assert.ok(connectTikTok);
   connectTikTok.click();await until(()=>requests.some(r=>r.url==='/api/connect'));

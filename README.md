@@ -42,9 +42,9 @@ En **Escenas → Intro y Outro** puedes diseñar la pantalla de **Starting Soon*
 
 La salida es una sola: `/output/intro-outro`. Puedes personalizar el fondo, los textos, el contador, los temas, la biblioteca de escenas y las plantillas, además de añadir música opcional para la espera y la despedida.
 
-## Perfiles y actualizaciones
+## Plataformas, perfiles y actualizaciones
 
-Usa **Perfil local** si quieres guardar voces, escenas y ajustes distintos para cada canal o tipo de directo.
+El **menú superior** agrupa el perfil local, la selección y conexión de plataformas y el acceso desde otros equipos. Para configurar cada cuenta, usa **Configurar cuentas** o abre **Plataformas** en el menú lateral. La versión y los enlaces oficiales (web, repositorio y Discord) están en el pie de la barra lateral. Usa un perfil distinto si quieres guardar voces, escenas y ajustes separados para cada canal o tipo de directo.
 
 Al abrir la aplicación, la pantalla de inicio comprueba si hay una versión nueva. También puedes buscarla cuando quieras con **Buscar actualización**, al final de la barra lateral, o desde el menú **Stream Buddy**. Si estás transmitiendo, elige **Más tarde** para que los overlays sigan funcionando.
 

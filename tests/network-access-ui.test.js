@@ -13,7 +13,7 @@ async function until(check) {
   assert.ok(check(), 'La interfaz no respondió a tiempo');
 }
 
-test('el acceso desde otros equipos vive en la barra superior y comparte los widgets', async t => {
+test('el acceso desde otros equipos vive en el menú superior y comparte los widgets', async t => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900/', runScripts: 'outside-only', pretendToBeVisual: true });
   t.after(() => dom.window.close());
   const { window } = dom;
@@ -43,29 +43,30 @@ test('el acceso desde otros equipos vive en la barra superior y comparte los wid
   const publish = value => stream.onmessage({ data: JSON.stringify(value) });
   publish(state);
 
-  await until(() => doc.querySelector('.network-trigger'));
+  await until(() => doc.querySelector('.stream-trigger'));
   const actions = doc.querySelector('.topbar-actions');
   assert.ok(actions);
-  assert.equal(actions.firstElementChild.classList.contains('network-access'), true);
-  assert.equal(actions.children[1].classList.contains('stream-platform'), true);
+  assert.equal(actions.children.length, 1, 'La barra superior agrupa todo en un solo menú');
+  assert.equal(actions.firstElementChild.classList.contains('stream-platform'), true);
+  assert.equal(doc.querySelector('.network-trigger'), null);
   assert.equal(doc.querySelector('.home-network'), null);
 
-  const trigger = doc.querySelector('.network-trigger');
-  assert.match(trigger.textContent, /Otros equipos/);
-  assert.match(trigger.textContent, /Inactivo/);
-  trigger.click();
-  await until(() => doc.querySelector('#network-panel'));
-  assert.match(doc.querySelector('#network-panel').textContent, /Comparte tus widgets con equipos de la misma red/);
+  doc.querySelector('.stream-trigger').click();
+  await until(() => doc.querySelector('#stream-panel'));
+  const networkRow = [...doc.querySelectorAll('#stream-panel .studio-menu-row')]
+    .find(button => button.textContent.includes('Acceso desde otros equipos'));
+  networkRow.click();
+  await until(() => doc.querySelector('#stream-panel .network-panel-inline'));
+  assert.match(doc.querySelector('.network-panel-inline').textContent, /Comparte tus widgets con equipos de la misma red/);
 
-  doc.querySelector('#network-panel .switch').click();
+  doc.querySelector('.network-panel-inline .switch').click();
   await until(() => requests.some(request => request.action === 'network/share'));
   assert.deepEqual(requests.find(request => request.action === 'network/share').body, { enabled: true });
 
   state.network = { address: '192.168.1.30', port: 18001 };
   publish(state);
-  await until(() => /Activo/.test(doc.querySelector('.network-trigger').textContent));
+  await until(() => doc.querySelector('.network-access-link a'));
   const link = doc.querySelector('.network-access-link a');
-  assert.ok(link);
   assert.equal(link.href, 'http://192.168.1.30:18001/');
   const copy = [...doc.querySelectorAll('.network-access-link button')].find(button => button.textContent.includes('Copiar enlace'));
   assert.ok(copy);

@@ -1,13 +1,14 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, ChevronDown, ChevronRight, CircleHelp, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, Plug, Radio, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
-import { Badge, Button, Card } from './components/ui';
+import { AudioLines, Bell, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, Monitor, Music2, Plug, Radio, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
+import { siDiscord, siGithub } from 'simple-icons';
+import { appLinks } from '../../shared/app-info';
+import { Button, Card } from './components/ui';
 import { useRoute } from './hooks/use-route';
 import { useExternalLinks } from './hooks/use-external-links';
 import { StreamPlatform } from './components/stream-platform';
 import { PlatformsStudio } from './components/platforms-studio';
-import { NetworkAccess } from './components/network-access';
 import { useStudio } from './hooks/use-studio';
 import { ActivePlatformsProvider } from './hooks/use-active-platforms';
 import { VoiceStudio } from './components/voice-studio';
@@ -30,7 +31,6 @@ import { ModuleTour } from './components/module-tour';
 import { guideFor } from './lib/module-guides';
 import { ToastRegion } from './components/toast';
 import { TikTokVerifyDialog } from './components/tiktok-verify-dialog';
-import { ProfilePicker } from './components/profile-picker';
 import { StudioProfileContext } from './hooks/use-studio-profile';
 import { availableModules, hiddenWithoutTikTok, normalizePlatforms } from './lib/platform-scope';
 
@@ -93,7 +93,7 @@ export default function App(){
    ?? compositions.find(composition=>'layout:'+composition.id===view)?.name;
  useEffect(()=>{document.title=currentTitle?currentTitle+' · Stream Buddy':'Stream Buddy';},[currentTitle]);
  useEffect(()=>{document.documentElement.scrollTop=0;document.body.scrollTop=0;},[view]);
- const go=id=>{setView(id);setMenu(false);}; const open=async id=>{go(id);if(id!=='tts')await api('start',{tool:id});};
+ const go=(id,options)=>{setView(id,options);setMenu(false);}; const open=async id=>{go(id);if(id!=='tts')await api('start',{tool:id});};
  const t=state?.tts;
  const platforms = normalizePlatforms(state?.settings?.Platforms);
  const platformKey = platforms.join(',');
@@ -106,10 +106,18 @@ export default function App(){
  }, [view, platformKey, setView, notice]);
  const tourModule = view?.startsWith('layout:') ? 'layout' : (guideFor(view) ? view : null);
  return <div className="app-shell" ref={appShell}><aside className={menu?'sidebar mobile-open':'sidebar'}><a className="brand" href="/" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('home');}}} aria-label="Stream Buddy inicio"><span className="brand-mark"><AudioLines/></span><span>stream<span className="brand-light"> buddy</span><small>CENTRO DE DIRECTO</small></span></a>
- {state?.profiles ? <ProfilePicker key={profileId} profiles={state.profiles} online={online} connected={Boolean(t?.connected || t?.connecting)} api={api} notice={notice} dialogRoot={appShell}/>
-   : <div className="workspace"><span className="avatar">SB</span><span>Mi espacio de trabajo<small>Personal · Local</small></span><Badge>LOCAL</Badge></div>}
- <SidebarNavigation groups={visibleNavigationGroups} view={view} go={go}/><div className="sidebar-bottom"><UpdateCard notice={notice}/><span className="sidebar-foot"><CircleHelp size={16}/> Stream Buddy <small>v{__APP_VERSION__}</small></span></div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
- <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><div className="topbar-actions"><NetworkAccess state={state} online={online} api={api} notice={notice}/><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice} navigate={go}/></div></header>
+ <SidebarNavigation groups={visibleNavigationGroups} view={view} go={go}/><div className="sidebar-bottom">
+   <UpdateCard notice={notice}/>
+   <div className="sidebar-footer">
+     <div className="sidebar-social" aria-label="Enlaces oficiales">
+       <a className="sidebar-social-link" href={appLinks.website} target="_blank" rel="noopener noreferrer" title="Web oficial" aria-label="Web oficial"><Globe size={16} aria-hidden="true"/></a>
+       <a className="sidebar-social-link" href={appLinks.repository} target="_blank" rel="noopener noreferrer" title="Repositorio en GitHub" aria-label="Repositorio en GitHub"><BrandIcon icon={siGithub}/></a>
+       <a className="sidebar-social-link" href={appLinks.discord} target="_blank" rel="noopener noreferrer" title="Discord oficial" aria-label="Discord oficial"><BrandIcon icon={siDiscord}/></a>
+     </div>
+     <span className="sidebar-version">Stream Buddy <small>v{__APP_VERSION__}</small></span>
+   </div>
+  </div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
+ <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button><span>Espacio de trabajo</span><ChevronRight size={14}/><strong>{currentTitle}</strong></div><div className="topbar-actions"><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice} navigate={go} profiles={state?.profiles}/></div></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
  <ActivePlatformsProvider platforms={platforms}><OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'platforms' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
  {view==='home'&&<Home widgets={visibleWidgets} state={state} online={online} open={open} notice={notice}/>}
@@ -132,6 +140,10 @@ export default function App(){
  <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>}</div>
  <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Stream Buddy para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
  <footer><span><span className="online-dot"/> Hecho para tu próximo directo.</span><span>Stream Buddy <span className="footer-separator">/</span> Tu producción, bajo control.</span></footer></main></OutputOriginProvider></ActivePlatformsProvider></StudioProfileContext.Provider></div><TikTokVerifyDialog state={state} online={online} api={api} notice={notice}/><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
+}
+
+function BrandIcon({ icon, size = 16 }) {
+ return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true"><path d={icon.path}/></svg>;
 }
 
 function UpdateCard({notice}) {

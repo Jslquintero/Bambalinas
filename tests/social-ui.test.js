@@ -78,16 +78,28 @@ test('local profile picker keeps separate browser drafts when changing profiles'
   const key = 'live-studio.social.pending.v1';
   window.localStorage.setItem(key, JSON.stringify({ config: { ...defaultSocial, heading: 'Borrador principal' } }));
   window.localStorage.setItem(key + '.profile.secondary', JSON.stringify({ config: { ...defaultSocial, heading: 'Borrador segundo' } }));
-  const switcher = () => doc.querySelector('.profile-picker select');
-  const deleteProfile = () => doc.querySelector('[aria-label="Eliminar perfil"]');
+  const profileTrigger = () => doc.querySelector('.profile-picker-trigger');
+  const deleteProfile = () => doc.querySelector('.profile-picker-delete-item');
+  const profileOptions = () => [...doc.querySelectorAll('.profile-picker-option[role="menuitemradio"]')];
+  const profileOption = name => profileOptions().find(button => button.textContent.trim() === name);
   const confirmation = () => doc.querySelector('.profile-confirmation[role="alertdialog"]');
   const dialogButton = label => [...confirmation().querySelectorAll('button')].find(button => button.textContent === label);
   const heading = () => doc.querySelector('.social-preview .social-heading')?.textContent;
+  const openMenu = async () => {
+    if (!doc.querySelector('#stream-panel')) doc.querySelector('.stream-trigger').click();
+    await until(() => doc.querySelector('#stream-panel .profile-picker'));
+  };
+  const openProfiles = async () => {
+    await openMenu();
+    if (!doc.querySelector('.profile-picker-submenu')) profileTrigger().click();
+    await until(() => doc.querySelector('.profile-picker-submenu'));
+  };
   window.confirm = () => assert.fail('Profile confirmations must be rendered in the dashboard');
   publish({ ...base, profiles: { activeId: principal.id, items: [principal] } });
   await until(() => heading() === 'Borrador principal');
-  assert.equal(deleteProfile().disabled, true);
-  doc.querySelector('[aria-label="Nuevo perfil"]').click();
+  await openProfiles();
+  assert.equal(deleteProfile(), null);
+  doc.querySelector('.profile-picker-create').click();
   await until(() => doc.querySelector('[aria-label="Nombre del perfil"]'));
   const name = doc.querySelector('[aria-label="Nombre del perfil"]');
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(name, secondary.name);
@@ -97,9 +109,8 @@ test('local profile picker keeps separate browser drafts when changing profiles'
 
   const items = [principal, secondary];
   publish({ ...base, tts: { ...base.tts, connected: true }, profiles: { activeId: principal.id, items } });
-  await until(() => switcher()?.options.length === 2 && !switcher().disabled);
-  switcher().value = secondary.id;
-  switcher().dispatchEvent(new window.Event('change', { bubbles: true }));
+  await until(() => profileOptions().length === 2);
+  profileOption('Segundo').click();
   await until(confirmation);
   assert.equal(confirmation().querySelector('h2').textContent, 'Cambiar a Segundo');
   assert.ok(!requests.some(request => request.url === '/api/profiles/activate'));
@@ -107,7 +118,9 @@ test('local profile picker keeps separate browser drafts when changing profiles'
   await until(() => requests.some(request => request.url === '/api/profiles/activate' && request.body.id === secondary.id));
   publish({ ...base, token: 'second-token', profiles: { activeId: secondary.id, items } });
   await until(() => heading() === 'Borrador segundo');
-  assert.equal(switcher().value, secondary.id);
+  await openProfiles();
+  assert.match(profileTrigger().textContent, /Segundo/);
+  assert.equal(profileOption('Segundo').getAttribute('aria-checked'), 'true');
 
   deleteProfile().click();
   await until(confirmation);
@@ -117,13 +130,17 @@ test('local profile picker keeps separate browser drafts when changing profiles'
   dialogButton('Cancelar').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await until(() => !confirmation());
   assert.ok(!requests.some(request => request.url === '/api/profiles/delete'));
+  await openProfiles();
   deleteProfile().click();
   await until(confirmation);
   dialogButton('Eliminar perfil').click();
   await until(() => requests.some(request => request.url === '/api/profiles/delete' && request.body.id === secondary.id));
   publish({ ...base, token: 'restored-token', profiles: { activeId: principal.id, items: [principal] } });
-  await until(() => switcher().value === principal.id && switcher().options.length === 1);
-  assert.equal(deleteProfile().disabled, true);
+  await until(() => /Principal/.test(doc.querySelector('.stream-trigger')?.textContent || ''));
+  await openProfiles();
+  assert.match(profileTrigger().textContent, /Principal/);
+  await until(() => profileOptions().length === 1);
+  assert.equal(deleteProfile(), null);
 });
 
 test('Social Media Rotator previews channels, rotates manually and autosaves the design', async t => {

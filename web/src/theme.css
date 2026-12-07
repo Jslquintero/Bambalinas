@@ -215,8 +215,21 @@ body {
   color: #ffffff;
 }
 
-.app-shell .sidebar-foot {
+.app-shell .sidebar-bottom {
+  border-top-color: #e7e7e3;
+}
+
+.app-shell .sidebar-version {
   color: var(--studio-subtle);
+}
+
+.app-shell .sidebar-social-link {
+  color: #85857f;
+}
+
+.app-shell .sidebar-social-link:hover {
+  background: #f1f1ee;
+  color: var(--studio-text);
 }
 
 .app-shell .topbar {

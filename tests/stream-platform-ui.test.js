@@ -13,7 +13,7 @@ async function until(check) {
   assert.ok(check(), 'La interfaz no respondió a tiempo');
 }
 
-test('el menú superior elige y conecta ambas plataformas y /platforms las configura por separado', async t => {
+test('el menú superior elige y conecta ambas plataformas y Plataformas las configura por separado', async t => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900/', runScripts: 'outside-only', pretendToBeVisual: true });
   t.after(() => dom.window.close());
   const { window } = dom;
@@ -37,6 +37,7 @@ test('el menú superior elige y conecta ambas plataformas y /platforms las confi
     tts: { connected: false, connector: true, resources: {}, queued: 0 },
     network: { address: '', port: 17900 },
     events: [],
+    profiles: { activeId: 'default', items: [{ id: 'default', name: 'Principal' }] },
     tools: { layout: { running: true, compositions: [] } },
   };
   const publish = value => stream.onmessage({ data: JSON.stringify(value) });
@@ -47,12 +48,24 @@ test('el menú superior elige y conecta ambas plataformas y /platforms las confi
   await until(() => !/Sin conexión\b/.test(trigger.textContent));
   assert.match(trigger.textContent, /TikTok/);
   assert.match(trigger.textContent, /Sin conectar/);
-  assert.equal(doc.querySelector('.topbar-actions').children[1].classList.contains('stream-platform'), true);
+  const topbarActions = doc.querySelector('.topbar-actions');
+  assert.equal(topbarActions.children.length, 1, 'La barra superior usa un solo menú');
+  assert.equal(topbarActions.firstElementChild.classList.contains('stream-platform'), true);
 
   trigger.click();
   await until(() => doc.querySelector('#stream-panel'));
+  assert.ok(doc.querySelector('#stream-panel .profile-picker-trigger'), 'El perfil activo vive en el menú');
+  const menuRow = label => [...doc.querySelectorAll('#stream-panel .studio-menu-row')].find(button => button.textContent.includes(label));
+  const openRow = async label => {
+    if (menuRow(label).getAttribute('aria-expanded') !== 'true') menuRow(label).click();
+    await until(() => menuRow(label).getAttribute('aria-expanded') === 'true');
+  };
+  await openRow('Acceso desde otros equipos');
+  assert.ok(doc.querySelector('#stream-panel .network-panel-inline'), 'El acceso desde otros equipos vive en el menú');
+  menuRow('Acceso desde otros equipos').click();
+  await openRow('Plataformas');
   assert.equal(doc.querySelectorAll('#stream-panel .stream-platform-option').length, 0, 'El desplegable ya no muestra la configuración');
-  assert.equal(doc.querySelector('#stream-panel .tiktok-connection-panel'), null, 'La configuración vive en su propia ruta');
+  assert.equal(doc.querySelector('#stream-panel .tiktok-connection-panel'), null, 'La configuración vive en Plataformas');
   assert.equal(doc.querySelector('#stream-panel .twitch-connection-panel'), null);
   const pick = id => [...doc.querySelectorAll('#stream-panel .stream-platform-pick')].find(button => new RegExp(id, 'i').test(button.textContent));
   assert.equal(pick('TikTok').getAttribute('aria-pressed'), 'true');
@@ -70,8 +83,8 @@ test('el menú superior elige y conecta ambas plataformas y /platforms las confi
 
   doc.querySelector('.stream-primary-action').click();
   await until(() => window.location.pathname === '/platforms' && doc.querySelector('.platforms-studio'));
-  assert.match(doc.querySelector('.module-header').textContent, /Plataformas del directo/);
-  assert.equal(doc.querySelectorAll('.platforms-studio .platforms-card').length, 2, 'La ruta se divide en TikTok y Twitch');
+  assert.match(doc.querySelector('.platforms-studio .module-header').textContent, /Plataformas del directo/);
+  assert.equal(doc.querySelectorAll('.platforms-studio .platforms-card').length, 2, 'La página se divide en TikTok y Twitch');
   assert.ok(doc.querySelector('.tiktok-connection-panel'));
   assert.ok(doc.querySelector('.twitch-connection-panel'));
   assert.equal([...doc.querySelectorAll('.twitch-connection-panel button')].some(button => /Conectar|Desconectar/.test(button.textContent)), false, 'Twitch se conecta desde el header');
@@ -148,6 +161,9 @@ test('el menú superior elige y conecta ambas plataformas y /platforms las confi
 
   doc.querySelector('.stream-trigger').click();
   await until(() => doc.querySelector('#stream-panel'));
+  [...doc.querySelectorAll('#stream-panel .studio-menu-row')]
+    .find(button => button.textContent.includes('Plataformas')).click();
+  await until(() => doc.querySelector('.stream-primary-action'));
   const connectBoth = [...doc.querySelectorAll('#stream-panel button')].find(button => button.getAttribute('aria-label') === 'Conectar TikTok y Twitch');
   assert.ok(connectBoth, 'El desplegable conecta ambas plataformas a la vez');
   assert.match(connectBoth.textContent, /Conectar ambas/);
@@ -182,9 +198,10 @@ test('el menú superior elige y conecta ambas plataformas y /platforms las confi
   await pause();
   assert.equal(requests.filter(request => request.action === 'stream/save').length, before);
 
-  const sidebarText = () => doc.querySelector('.sidebar nav').textContent;
-  assert.match(sidebarText(), /Plataformas/);
-  assert.match(sidebarText(), /Vista general/);
+  const navigationText = () => doc.querySelector('.sidebar nav').textContent;
+  assert.match(navigationText(), /Plataformas/);
+  assert.match(navigationText(), /Vista general/);
+  assert.doesNotMatch(doc.querySelector('.sidebar').textContent, /Ajustes/);
 });
 
 test('conectar TikTok pide un código en el panel y Twitch espera a la verificación', async t => {
@@ -223,6 +240,9 @@ test('conectar TikTok pide un código en el panel y Twitch espera a la verificac
   await until(() => doc.querySelector('.stream-trigger'));
   doc.querySelector('.stream-trigger').click();
   await until(() => doc.querySelector('#stream-panel'));
+  [...doc.querySelectorAll('#stream-panel .studio-menu-row')]
+    .find(button => button.textContent.includes('Plataformas')).click();
+  await until(() => doc.querySelector('.stream-panel-status'));
   assert.match(doc.querySelector('.stream-panel-status').textContent, /verifica que la cuenta es tuya/);
   doc.querySelector('.stream-primary-action').click();
   await until(() => requests.some(request => request.action === 'connect'));

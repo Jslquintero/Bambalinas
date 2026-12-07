@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Radio, Trash2 } from 'lucide-react';
-import { Button, Dialog, Input, Select } from './ui';
+import { Check, ChevronDown, Plus, Radio, Trash2, UserRound } from 'lucide-react';
+import { Badge, Button, Dialog, Input } from './ui';
 import { beforeProfileChange } from '../hooks/use-studio-profile';
 import './profile-picker.css';
 
@@ -10,6 +10,7 @@ function ProfileConfirmation({ confirmation, connected, online, busy, onCancel, 
   const messageId = useId();
   const cancelButton = useRef(null);
   const deleting = confirmation.action === 'delete';
+  const deletingActive = deleting && confirmation.active;
 
   useEffect(() => {
     const opener = document.activeElement;
@@ -41,8 +42,10 @@ function ProfileConfirmation({ confirmation, connected, online, busy, onCancel, 
     </span>
     <h2 id={titleId}>{deleting ? 'Eliminar ' : 'Cambiar a '}{confirmation.name}</h2>
     <p id={messageId}>
-      {deleting ? 'Volverás a Principal y se conservará una copia de recuperación.' : 'Al cambiar de perfil se cerrará cualquier conexión activa al directo.'}
-      {deleting && connected && ' Se desconectará el directo actual.'}
+      {deleting
+        ? deletingActive ? 'Volverás a Principal y se conservará una copia de recuperación.' : 'Se eliminará este perfil del equipo.'
+        : 'Al cambiar de perfil se cerrará cualquier conexión activa al directo.'}
+      {deletingActive && connected && ' Se desconectará el directo actual.'}
     </p>
     <div className="profile-confirmation-actions">
       <Button ref={cancelButton} variant="outline" disabled={busy} onClick={onCancel}>Cancelar</Button>
@@ -53,13 +56,14 @@ function ProfileConfirmation({ confirmation, connected, online, busy, onCancel, 
   </Dialog>;
 }
 
-export function ProfilePicker({ profiles, online, connected, api, notice, dialogRoot }) {
-  const selectId = useId();
+export function ProfilePicker({ profiles, online, connected, api, notice, dialogRoot, detail }) {
+  const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
-  const canDelete = profiles.activeId !== 'default';
+  const activeProfile = profiles.items.find(profile => profile.id === profiles.activeId) ?? profiles.items[0];
+  const initials = (activeProfile?.name || 'SB').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
 
   function canChangeProfile() {
     if (busy || !online) return false;
@@ -70,8 +74,7 @@ export function ProfilePicker({ profiles, online, connected, api, notice, dialog
     return true;
   }
 
-  function activate(event) {
-    const id = event.target.value;
+  function activateProfile(id) {
     if (id === profiles.activeId) return;
     if (connected) {
       if (canChangeProfile()) setConfirmation({ action: 'activate', id, name: profiles.items.find(profile => profile.id === id).name });
@@ -80,14 +83,17 @@ export function ProfilePicker({ profiles, online, connected, api, notice, dialog
     }
   }
 
-  function remove() {
-    if (!canDelete || !canChangeProfile()) return;
-    const { id, name: profileName } = profiles.items.find(profile => profile.id === profiles.activeId);
-    setConfirmation({ action: 'delete', id, name: profileName });
+  function remove(profile) {
+    if (busy || !online) return;
+    const active = profile.id === profiles.activeId;
+    if (active && !canChangeProfile()) return;
+    setConfirmation({ action: 'delete', id: profile.id, name: profile.name, active });
   }
 
   async function applyChange(action, id) {
-    if (!canChangeProfile()) return;
+    const deletingActive = action === 'delete' && id === profiles.activeId;
+    if ((action === 'activate' || deletingActive) && !canChangeProfile()) return;
+    if (action === 'delete' && !deletingActive && (busy || !online)) return;
     setBusy(true);
     try {
       if (await api('profiles/' + action, { id })) setConfirmation(null);
@@ -106,23 +112,47 @@ export function ProfilePicker({ profiles, online, connected, api, notice, dialog
     } finally { setBusy(false); }
   }
 
-  return <section className="workspace profile-picker" aria-label="Perfiles locales">
-    <label htmlFor={selectId}>Perfil local</label>
-    <div className="profile-picker-row">
-      <Select id={selectId} value={profiles.activeId} disabled={!online || busy} onChange={activate}>
-        {profiles.items.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
-      </Select>
-      <Button variant="outline" size="icon" aria-label="Nuevo perfil" title="Nuevo perfil" aria-expanded={creating}
-        disabled={!online || busy} onClick={() => setCreating(value => !value)}><Plus size={16}/></Button>
-      <Button variant="destructive" size="icon" aria-label="Eliminar perfil"
-        title={canDelete ? 'Eliminar perfil activo' : 'El perfil Principal está protegido'}
-        disabled={!online || busy || !canDelete} onClick={remove}><Trash2 size={16}/></Button>
-    </div>
-    {creating && <form className="profile-picker-form" onSubmit={create}>
-      <Input aria-label="Nombre del perfil" placeholder="Nombre del perfil" value={name} maxLength={60} required autoFocus
-        disabled={!online || busy} onChange={event => setName(event.target.value)}/>
-      <Button type="submit" size="sm" disabled={!online || busy || !name.trim()}>Crear perfil</Button>
-    </form>}
+  return <section className="profile-picker"
+    onMouseEnter={() => setOpen(true)}
+    onMouseLeave={() => { if (!creating) setOpen(false); }}>
+    <button type="button" className="profile-picker-trigger" aria-haspopup="menu" aria-expanded={open}
+      disabled={!online || busy} onClick={() => setOpen(value => !value)}>
+      <span className="profile-picker-avatar" aria-hidden="true">{initials}</span>
+      <span className="profile-picker-trigger-copy">
+        <strong>{activeProfile?.name ?? 'Mi perfil'}</strong>
+        <small>{detail ?? 'Perfil local'}</small>
+        <Badge className="profile-picker-badge">Local</Badge>
+      </span>
+      <ChevronDown size={14} aria-hidden="true"/>
+    </button>
+    {open && <div className="profile-picker-submenu" role="menu" aria-label="Cambiar de perfil">
+      <div className="profile-picker-list">
+        {profiles.items.map(profile => {
+          const active = profile.id === profiles.activeId;
+          return <div key={profile.id} className="profile-picker-item">
+            <button type="button" role="menuitemradio" aria-checked={active} disabled={!online || busy}
+              className={active ? 'profile-picker-option is-active' : 'profile-picker-option'}
+              onClick={() => activateProfile(profile.id)}>
+              <UserRound size={14} aria-hidden="true"/>
+              <span>{profile.name}</span>
+              {active && <Check className="profile-picker-check" size={13} aria-hidden="true"/>}
+            </button>
+            {profile.id !== 'default' && <button type="button" className="profile-picker-delete-item"
+              aria-label={'Eliminar ' + profile.name} title={'Eliminar ' + profile.name}
+              disabled={!online || busy} onClick={() => remove(profile)}><Trash2 size={13} aria-hidden="true"/></button>}
+          </div>;
+        })}
+      </div>
+      <div className="profile-picker-separator" role="separator"/>
+      {creating
+        ? <form className="profile-picker-form" onSubmit={create}>
+          <Input aria-label="Nombre del perfil" placeholder="Nombre del perfil" value={name} maxLength={60} required autoFocus
+            disabled={!online || busy} onChange={event => setName(event.target.value)}/>
+          <Button type="submit" size="sm" disabled={!online || busy || !name.trim()}>Crear perfil</Button>
+        </form>
+        : <button type="button" className="profile-picker-option profile-picker-create" disabled={!online || busy}
+          onClick={() => setCreating(true)}><Plus size={14} aria-hidden="true"/>Crear perfil</button>}
+    </div>}
     {confirmation && createPortal(<ProfileConfirmation confirmation={confirmation} connected={connected} online={online} busy={busy}
       onCancel={() => { if (!busy) setConfirmation(null); }} onConfirm={() => applyChange(confirmation.action, confirmation.id)}/>, dialogRoot.current)}
   </section>;
