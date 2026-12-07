@@ -17,6 +17,27 @@ export const activityTypes = [
 
 export const activityTypeIds = activityTypes.map(([id]) => id);
 
+export const activityPlatforms = [
+  ['tiktok', 'TikTok'],
+  ['twitch', 'Twitch'],
+];
+
+// Tipos que puede emitir cada plataforma. El editor muestra una sección por
+// plataforma para activar o desactivar sus eventos por separado.
+export const activityPlatformTypeIds = {
+  tiktok: ['comment', 'follow', 'share', 'gift', 'sub', 'chest', 'join'],
+  twitch: ['comment', 'follow', 'gift', 'sub'],
+};
+
+// En Twitch los regalos son bits y no existe Super Fan. El editor usa estas
+// etiquetas en la sección de Twitch sin cambiar el vocabulario de TikTok.
+export const activityPlatformTypeMeta = {
+  twitch: {
+    gift: { label: 'Bits', description: 'Bits enviados en el chat' },
+    sub: { label: 'Suscripciones', description: 'Suscripciones y resubs' },
+  },
+};
+
 export const activityAnimations = [
   ['slide', 'Deslizar'],
   ['fade', 'Desvanecer'],
@@ -38,6 +59,10 @@ export const activityFonts = [
 
 const googleFontPattern = /^google:[a-f0-9]{24}$/;
 
+function allActivityTypes() {
+  return Object.fromEntries(activityTypeIds.map(id => [id, true]));
+}
+
 export const activitySchemaVersion = 2;
 
 export const defaultActivity = {
@@ -50,6 +75,7 @@ export const defaultActivity = {
   showViewers: true,
   showIcons: true,
   showAvatars: true,
+  showPlatform: true,
   showTime: false,
   timeFormat: '24',
   hideCommands: false,
@@ -76,7 +102,10 @@ export const defaultActivity = {
   fontFamily: 'sans',
   customCss: '',
   cssEnabled: true,
-  types: { comment: true, follow: true, share: true, gift: true, sub: true, chest: true, join: true },
+  platformTypes: {
+    tiktok: allActivityTypes(),
+    twitch: allActivityTypes(),
+  },
   window: { opacity: 100, clickThrough: false, alwaysOnTop: true, decorated: false, skipTaskbar: true },
 };
 
@@ -91,13 +120,13 @@ export const activityTypeMeta = {
 };
 
 export const activitySamples = {
-  comment: { user: 'Ana', text: '¡Hola a todos! ¿Cómo están?' },
-  follow: { user: 'María' },
-  share: { user: 'Luis' },
-  gift: { user: 'Carlos', gift: 'Rosa', count: 3 },
-  sub: { user: 'Sofía', subKind: 'subscribe' },
-  chest: { user: 'Pedro', coins: 50 },
-  join: { user: 'Diego' },
+  comment: { platform: 'tiktok', user: 'Ana', text: '¡Hola a todos! ¿Cómo están?' },
+  follow: { platform: 'twitch', user: 'María' },
+  share: { platform: 'tiktok', user: 'Luis' },
+  gift: { platform: 'tiktok', user: 'Carlos', gift: 'Rosa', count: 3 },
+  sub: { platform: 'twitch', user: 'Sofía', subKind: 'subscribe' },
+  chest: { platform: 'tiktok', user: 'Pedro', coins: 50 },
+  join: { platform: 'tiktok', user: 'Diego' },
 };
 
 export function activityEventType(kind) {
@@ -134,6 +163,7 @@ export function cleanActivityEvent(event) {
   const user = cleanText(event.user, 80) || 'usuario';
   const result = {
     type,
+    platform: event.platform === 'twitch' ? 'twitch' : 'tiktok',
     userId: cleanText(event.userId, 128),
     user,
     avatar: safeAvatar(event.avatar),
@@ -151,7 +181,11 @@ export function cleanActivityEvent(event) {
     result.diamonds = Number.isSafeInteger(event.diamonds) && event.diamonds > 0 ? event.diamonds : 0;
   }
   if (type === 'sub') {
-    result.subKind = event.kind === 'superfan' || event.subKind === 'superfan' ? 'superfan' : 'subscribe';
+    result.subKind = event.kind === 'superfan' || event.subKind === 'superfan'
+      ? 'superfan'
+      : ['gift', 'resub'].includes(event.subKind) ? event.subKind : 'subscribe';
+    result.count = Number.isSafeInteger(event.count) && event.count > 0 ? Math.min(event.count, 1000000) : 1;
+    result.months = Number.isSafeInteger(event.months) && event.months > 0 ? Math.min(event.months, 1000000) : 0;
   }
   if (type === 'chest') {
     result.coins = Number.isSafeInteger(event.coins) && event.coins > 0 ? Math.min(event.coins, 100000000) : 0;
@@ -159,10 +193,29 @@ export function cleanActivityEvent(event) {
   return result;
 }
 
+function mergePlatformTypes(input, value) {
+  // Las configuraciones anteriores compartían un único mapa `types`. Se copia a
+  // ambas plataformas la primera vez para no perder lo que el usuario ocultó.
+  const legacy = input && !input.platformTypes && input.types && typeof input.types === 'object' && !Array.isArray(input.types)
+    ? input.types
+    : {};
+  const source = value.platformTypes && typeof value.platformTypes === 'object' && !Array.isArray(value.platformTypes)
+    ? value.platformTypes
+    : {};
+  value.platformTypes = {};
+  for (const [platform] of activityPlatforms) {
+    value.platformTypes[platform] = {
+      ...defaultActivity.platformTypes[platform],
+      ...legacy,
+      ...(source[platform] || {}),
+    };
+  }
+}
+
 export function migrateActivity(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
   const value = { ...defaultActivity, ...input };
-  value.types = { ...defaultActivity.types, ...(input.types || {}) };
+  mergePlatformTypes(input, value);
   value.window = { ...defaultActivity.window, ...(input.window || {}) };
   // Las ventanas flotantes se ocultan de la barra de tareas desde la versión 2.
   if (input.schemaVersion !== activitySchemaVersion) value.window.skipTaskbar = true;
@@ -175,10 +228,10 @@ export function migrateActivity(input) {
 export function validateActivity(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Configuración de actividad inválida');
   const value = { ...defaultActivity, ...input };
-  value.types = { ...defaultActivity.types, ...(input.types || {}) };
+  mergePlatformTypes(input, value);
   value.window = { ...defaultActivity.window, ...(input.window || {}) };
   const result = { schemaVersion: activitySchemaVersion };
-  for (const key of ['enabled', 'showHeader', 'showStatus', 'showCounters', 'showViewers', 'showIcons', 'showAvatars', 'showTime', 'hideCommands', 'cssEnabled']) {
+  for (const key of ['enabled', 'showHeader', 'showStatus', 'showCounters', 'showViewers', 'showIcons', 'showAvatars', 'showPlatform', 'showTime', 'hideCommands', 'cssEnabled']) {
     if (typeof value[key] !== 'boolean') throw new Error('Estado inválido: ' + key);
     result[key] = value[key];
   }
@@ -219,10 +272,14 @@ export function validateActivity(input) {
     result[key] = value[key];
   }
   result.customCss = validateThemeCSS(value.customCss);
-  result.types = {};
-  for (const id of activityTypeIds) {
-    if (typeof value.types?.[id] !== 'boolean') throw new Error('Estado inválido del evento: ' + id);
-    result.types[id] = value.types[id];
+  result.platformTypes = {};
+  for (const [platform] of activityPlatforms) {
+    result.platformTypes[platform] = {};
+    for (const id of activityTypeIds) {
+      const enabled = value.platformTypes?.[platform]?.[id];
+      if (typeof enabled !== 'boolean') throw new Error('Estado inválido del evento: ' + platform + '/' + id);
+      result.platformTypes[platform][id] = enabled;
+    }
   }
   const window = value.window;
   if (!window || typeof window !== 'object' || Array.isArray(window)) throw new Error('Configuración de ventana inválida');

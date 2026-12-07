@@ -29,10 +29,10 @@ function run() {
 
 function examples() {
   return [
-    { id: '1', type: 'comment', user: 'Ana', text: 'Hola a todos', userId: '1', createdAt: Date.now() },
-    { id: '2', type: 'follow', user: 'María', userId: '2', createdAt: Date.now() },
-    { id: '3', type: 'gift', user: 'Carlos', gift: 'Rosa', count: 3, userId: '3', createdAt: Date.now() },
-    { id: '4', type: 'sub', user: 'Sofía', subKind: 'superfan', userId: '4', createdAt: Date.now() },
+    { id: '1', type: 'comment', platform: 'tiktok', user: 'Ana', text: 'Hola a todos', userId: '1', createdAt: Date.now() },
+    { id: '2', type: 'follow', platform: 'twitch', user: 'María', userId: '2', createdAt: Date.now() },
+    { id: '3', type: 'gift', platform: 'tiktok', user: 'Carlos', gift: 'Rosa', count: 3, userId: '3', createdAt: Date.now() },
+    { id: '4', type: 'sub', platform: 'twitch', user: 'Sofía', subKind: 'superfan', userId: '4', createdAt: Date.now() },
   ];
 }
 
@@ -58,6 +58,8 @@ test('activity output renders the combined feed, counters and empty state', asyn
   assert.match(doc.querySelector('.activity-board').textContent, /Hola a todos/);
   assert.match(doc.querySelector('.activity-board').textContent, /Rosa/);
   assert.match(doc.querySelector('.activity-board').textContent, /Super Fan/);
+  assert.equal(doc.querySelectorAll('.activity-platform[data-platform="twitch"]').length, 2);
+  assert.equal(doc.querySelectorAll('.activity-platform[data-platform="tiktok"]').length, 2);
   assert.equal(doc.querySelector('.activity-status').textContent.trim(), 'En directo');
   assert.equal(doc.querySelector('.activity-counters').textContent.replace(/\s/g, ''), '1101100');
   assert.equal(doc.querySelector('.activity-viewers').textContent.replace(/\s/g, ''), '1234');
@@ -181,7 +183,9 @@ test('activity editor previews sample rows and opens the floating window with ov
   publish(state);
   await until(() => findCopy()?.getAttribute('aria-label')?.includes('127.0.0.1:17900'));
   assert.ok(doc.querySelector('.activity-preview-stage .activity-board'));
-  assert.equal(doc.querySelectorAll('.activity-preview-stage .activity-row').length, 7);
+  const previewRows = doc.querySelectorAll('.activity-preview-stage .activity-row').length;
+  assert.ok(previewRows >= 3 && previewRows <= 7, 'La vista previa va mostrando ejemplos poco a poco');
+  assert.equal(doc.querySelectorAll('.activity-preview-stage .activity-platform[data-platform="twitch"]').length, 0);
   assert.equal(doc.querySelector('.activity-preview-stage .activity-viewers').textContent.replace(/\s/g, ''), '128');
   assert.match(doc.querySelector('.activity-preview-meta').textContent, /Pico: 342/);
   assert.ok([...doc.querySelectorAll('.activity-settings .toggle-row')].some(row => row.querySelector('label')?.textContent.trim() === 'Mostrar espectadores'));
@@ -193,6 +197,18 @@ test('activity editor previews sample rows and opens the floating window with ov
   assert.ok(timeToggle);
   timeToggle.querySelector('[role="switch"]').click();
   await until(() => [...doc.querySelectorAll('.activity-settings .field label')].some(label => label.textContent.trim() === 'Formato de hora'));
+
+  const eventsTab = [...doc.querySelectorAll('.editor-tabs-list .tabs-trigger')].find(button => button.textContent.trim() === 'Eventos');
+  assert.ok(eventsTab);
+  eventsTab.click();
+  await until(() => doc.querySelector('.activity-type-group[data-platform="tiktok"]'));
+  assert.equal(doc.querySelectorAll('.activity-type-group').length, 1);
+  state.settings = { ...defaults, Username: 'usuario', Platforms: ['tiktok', 'twitch'] };
+  publish(state);
+  await until(() => doc.querySelector('.activity-type-group[data-platform="twitch"]'));
+  assert.equal(doc.querySelectorAll('.activity-type-group').length, 2);
+  assert.ok(doc.querySelector('.activity-type-group[data-platform="tiktok"]'));
+  assert.ok(doc.querySelector('.activity-type-group[data-platform="twitch"]'));
 
   const cssTab = [...doc.querySelectorAll('.editor-tabs-list .tabs-trigger')].find(button => button.textContent.trim() === 'CSS');
   assert.ok(cssTab);

@@ -14,13 +14,13 @@ test('normaliza las plataformas activas con TikTok por defecto', () => {
 
 test('distingue los módulos de eventos de TikTok de los que se ocultan con Twitch', () => {
   assert.deepEqual([...tiktokEventModules].sort(), [
-    'activity',
     'likes',
   ]);
   assert.deepEqual([...hiddenWithoutTikTok].sort(), [
-    'activity',
     'likes',
   ]);
+  assert.equal(tiktokEventModules.has('activity'), false, 'Actividad también recibe chat y eventos de Twitch');
+  assert.equal(hiddenWithoutTikTok.has('activity'), false, 'Actividad se puede configurar con solo Twitch');
   assert.equal(tiktokEventModules.has('commands'), false, 'Los comandos también se activan desde el chat de Twitch');
   assert.equal(hiddenWithoutTikTok.has('commands'), false, 'Los comandos se pueden configurar con solo Twitch');
   assert.equal(tiktokEventModules.has('auction'), false, 'La subasta también recibe bits de Twitch');
@@ -37,13 +37,14 @@ test('distingue los módulos de eventos de TikTok de los que se ocultan con Twit
 });
 
 test('la compatibilidad de cabecera respeta la plataforma activa', () => {
-  assert.deepEqual(supportedPlatforms('activity'), ['tiktok']);
+  assert.deepEqual(supportedPlatforms('activity'), ['tiktok', 'twitch']);
   assert.deepEqual(supportedPlatforms('likes'), ['tiktok']);
   assert.deepEqual(supportedPlatforms('notifications'), ['tiktok', 'twitch']);
   assert.deepEqual(supportedPlatforms('spotify'), ['tiktok', 'twitch']);
   assert.deepEqual(supportedPlatforms('platforms'), []);
 
-  assert.deepEqual(compatiblePlatforms('activity', ['tiktok', 'twitch']), ['tiktok']);
+  assert.deepEqual(compatiblePlatforms('activity', ['tiktok', 'twitch']), ['tiktok', 'twitch']);
+  assert.deepEqual(compatiblePlatforms('activity', ['twitch']), ['twitch']);
   assert.deepEqual(compatiblePlatforms('notifications', ['tiktok', 'twitch']), ['tiktok', 'twitch']);
   assert.deepEqual(compatiblePlatforms('notifications', ['twitch']), ['twitch']);
   assert.deepEqual(compatiblePlatforms('layout', ['twitch']), ['twitch']);
@@ -98,7 +99,7 @@ test('con solo Twitch oculta los módulos de TikTok y los grupos que quedan vac�
 });
 
 test('una lista plana de widgets aplica el mismo filtro', () => {
-  const widgets = [{ id: 'layout' }, { id: 'notifications' }, { id: 'likes' }, { id: 'gifters' }, { id: 'auction' }, { id: 'commands' }, { id: 'spotify' }];
-  assert.deepEqual(availableModules(widgets, ['twitch']).map(item => item.id), ['layout', 'notifications', 'gifters', 'auction', 'commands', 'spotify']);
-  assert.deepEqual(availableModules(widgets, ['tiktok']).map(item => item.id), ['layout', 'notifications', 'likes', 'gifters', 'auction', 'commands', 'spotify']);
+  const widgets = [{ id: 'layout' }, { id: 'notifications' }, { id: 'activity' }, { id: 'likes' }, { id: 'gifters' }, { id: 'auction' }, { id: 'commands' }, { id: 'spotify' }];
+  assert.deepEqual(availableModules(widgets, ['twitch']).map(item => item.id), ['layout', 'notifications', 'activity', 'gifters', 'auction', 'commands', 'spotify']);
+  assert.deepEqual(availableModules(widgets, ['tiktok']).map(item => item.id), ['layout', 'notifications', 'activity', 'likes', 'gifters', 'auction', 'commands', 'spotify']);
 });

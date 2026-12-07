@@ -129,7 +129,7 @@ const specs = {
     styleLabels: { default: 'Clásico' },
     styleKey: 'style',
     defaultStyle: 'default',
-    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'gap', 'padding', 'background', 'color', 'accent', 'userColor', 'opacity', 'contentOpacity', 'borderOpacity', 'borderWidth', 'radius', 'fontFamily', 'position', 'animation', 'showHeader', 'showStatus', 'showCounters', 'showIcons', 'showAvatars', 'showTime', 'timeFormat', 'hideCommands', 'maxEvents', 'order'],
+    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'gap', 'padding', 'background', 'color', 'accent', 'userColor', 'opacity', 'contentOpacity', 'borderOpacity', 'borderWidth', 'radius', 'fontFamily', 'position', 'animation', 'showHeader', 'showStatus', 'showCounters', 'showIcons', 'showAvatars', 'showPlatform', 'showTime', 'timeFormat', 'hideCommands', 'maxEvents', 'order'],
     validate: validateActivity,
     validateAppearance: value => validateActivity({ ...defaultActivity, ...value }),
   },

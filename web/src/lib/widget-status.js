@@ -57,6 +57,7 @@ export function widgetStatus({ id, tool, state, online }) {
   }
 
   if (id === 'notifications' && !state?.tts?.connected && !state?.twitch?.connected) return { label: 'Sin conectar', tone: 'warn' };
+  if (id === 'activity' && !state?.tts?.connected && !state?.twitch?.connected) return { label: 'Sin conectar', tone: 'warn' };
   if (id === 'gifters' || id === 'auction') {
     const connected = tool.source === 'twitch'
       ? state?.twitch?.connected

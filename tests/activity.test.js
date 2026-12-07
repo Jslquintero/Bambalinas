@@ -24,7 +24,10 @@ function scratch(t) {
 test('activity configuration validates event types, numbers, colors and window options', () => {
   assert.deepEqual(validateActivity(structuredClone(defaultActivity)), defaultActivity);
   assert.deepEqual(migrateActivity({ ...defaultActivity, schemaVersion: 0 }), defaultActivity);
-  assert.equal(validateActivity({ ...defaultActivity, types: { ...defaultActivity.types, join: false } }).types.join, false);
+  assert.equal(validateActivity({ ...defaultActivity, platformTypes: { ...defaultActivity.platformTypes, tiktok: { ...defaultActivity.platformTypes.tiktok, join: false } } }).platformTypes.tiktok.join, false);
+  const legacy = migrateActivity({ ...defaultActivity, platformTypes: undefined, types: { ...defaultActivity.platformTypes.tiktok, gift: false }, schemaVersion: 0 });
+  assert.equal(legacy.platformTypes.tiktok.gift, false);
+  assert.equal(legacy.platformTypes.twitch.gift, false, 'La configuración antigua se copia a ambas plataformas');
   assert.equal(validateActivity({ ...defaultActivity, fontFamily: 'google:' + 'a'.repeat(24), timeFormat: '12' }).timeFormat, '12');
   assert.throws(() => validateActivity({ ...defaultActivity, fontFamily: 'comic-sans' }));
   assert.throws(() => validateActivity({ ...defaultActivity, timeFormat: '13' }));
@@ -36,6 +39,8 @@ test('activity configuration validates event types, numbers, colors and window o
   assert.throws(() => validateActivity({ ...defaultActivity, background: 'red' }));
   assert.equal(validateActivity({ ...defaultActivity, contentOpacity: 55 }).contentOpacity, 55);
   assert.throws(() => validateActivity({ ...defaultActivity, contentOpacity: 101 }));
+  assert.equal(validateActivity(structuredClone(defaultActivity)).showPlatform, true);
+  assert.throws(() => validateActivity({ ...defaultActivity, showPlatform: 'sí' }));
   assert.throws(() => validateActivity({ ...defaultActivity, window: { ...defaultActivity.window, opacity: 5 } }));
   assert.throws(() => validateActivity({ ...defaultActivity, customCss: '.x { color: red;' }));
   assert.equal(activityOutputPath, '/?activity-output=1#tiktok.studio');
@@ -57,6 +62,8 @@ test('activity cleans untrusted events and rejects unsupported kinds', () => {
   assert.equal(event.text, 'hola mundo');
   assert.equal(event.avatar, '');
   assert.equal(event.createdAt, 123);
+  assert.equal(event.platform, 'tiktok');
+  assert.equal(cleanActivityEvent({ kind: 'comment', platform: 'twitch', user: 'Ana', text: 'GG' }).platform, 'twitch');
   assert.equal(cleanActivityEvent({ kind: 'like', user: 'Ana' }), null);
   assert.equal(cleanActivityEvent({ kind: 'comment', user: 'Ana', text: '   ' }), null);
   const gift = cleanActivityEvent({ kind: 'gift', user: 'Luis', gift: 'Rosa', count: 4, diamonds: 100 });
@@ -66,6 +73,12 @@ test('activity cleans untrusted events and rejects unsupported kinds', () => {
   const superfan = cleanActivityEvent({ kind: 'superfan', user: 'Sofía' });
   assert.equal(superfan.type, 'sub');
   assert.equal(superfan.subKind, 'superfan');
+  const giftSub = cleanActivityEvent({ kind: 'sub', platform: 'twitch', user: 'Sofía', subKind: 'gift', count: 5 });
+  assert.equal(giftSub.subKind, 'gift');
+  assert.equal(giftSub.count, 5);
+  const resub = cleanActivityEvent({ kind: 'sub', platform: 'twitch', user: 'Sofía', subKind: 'resub', months: 8 });
+  assert.equal(resub.subKind, 'resub');
+  assert.equal(resub.months, 8);
 });
 
 test('activity records a rolling feed, counters, joins, subscriptions and stream resets', t => {
@@ -100,7 +113,7 @@ test('activity records a rolling feed, counters, joins, subscriptions and stream
   assert.equal(output.sourceUrl, activitySourcePath);
   assert.equal(module.state().sourceUrl, activitySourcePath);
 
-  module.save({ ...defaultActivity, maxEvents: 2, types: { ...defaultActivity.types, join: false }, hideCommands: true });
+  module.save({ ...defaultActivity, maxEvents: 2, platformTypes: { ...defaultActivity.platformTypes, tiktok: { ...defaultActivity.platformTypes.tiktok, join: false } }, hideCommands: true });
   assert.equal(module.state().config.maxEvents, 2);
   assert.equal(module.output().events.length, 2);
   assert.equal(module.output().events.some(event => event.type === 'join'), false);
@@ -152,15 +165,41 @@ test('activity uses the room total from joins while viewer stats are stale', t =
   assert.equal(module.state().peakViewers, 60);
 });
 
+test('activity separates TikTok and Twitch streams and counters', t => {
+  const dataDir = scratch(t);
+  const module = createActivityModule({ dataDir, changed() {}, log() {} });
+  t.after(() => module.close());
+  module.receive({ kind: 'comment', platform: 'tiktok', user: 'Ana', text: 'Hola', messageId: 'tt-comment' });
+  module.receive({ kind: 'follow', platform: 'twitch', user: 'Luis', userId: 'tw-follow', messageId: 'tw-follow' });
+  assert.equal(module.state().counters.comment, 1);
+  assert.equal(module.state().counters.follow, 1);
+  assert.equal(module.state().total, 2);
+
+  assert.equal(module.beginStream('500', 'twitch'), true);
+  assert.deepEqual(module.state().events.map(event => event.platform), ['tiktok']);
+  assert.equal(module.state().counters.comment, 1);
+  assert.equal(module.state().counters.follow, 0);
+  assert.equal(module.state().total, 1);
+  assert.equal(module.beginStream('500', 'twitch'), false);
+
+  module.receive({ kind: 'follow', platform: 'twitch', user: 'María', userId: 'tw-follow-2', messageId: 'tw-follow-2' });
+  assert.equal(module.beginStream('900'), true);
+  assert.equal(module.state().events.some(event => event.platform === 'tiktok'), false);
+  assert.equal(module.state().events.filter(event => event.platform === 'twitch').length, 1);
+  assert.equal(module.state().counters.follow, 1);
+  assert.equal(module.state().total, 1);
+});
+
 test('activity persists its configuration and recovers it on restart', t => {
   const dataDir = scratch(t);
   const context = { dataDir, changed() {}, log() {} };
   const first = createActivityModule(context);
-  first.save({ ...defaultActivity, title: 'Mi actividad', opacity: 60, types: { ...defaultActivity.types, chest: false } });
+  first.save({ ...defaultActivity, title: 'Mi actividad', opacity: 60, platformTypes: { ...defaultActivity.platformTypes, tiktok: { ...defaultActivity.platformTypes.tiktok, chest: false } } });
   const second = createActivityModule(context);
   t.after(() => { first.close(); second.close(); });
   assert.equal(second.state().config.title, 'Mi actividad');
   assert.equal(second.state().config.opacity, 60);
-  assert.equal(second.state().config.types.chest, false);
+  assert.equal(second.state().config.platformTypes.tiktok.chest, false);
+  assert.equal(second.state().config.platformTypes.twitch.chest, true);
   assert.ok(fs.existsSync(path.join(dataDir, 'activity.json.bak')));
 });

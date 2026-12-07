@@ -1,17 +1,13 @@
-// Módulos que solo consumen eventos del chat/directo de TikTok. Alertas, Top
-// gifters, la subasta, Puntos, la rueda y Comandos reciben eventos de ambas
-// plataformas, así que se comprueban aparte.
+// Módulos que solo consumen eventos del chat/directo de TikTok. El resto,
+// incluida Actividad, recibe eventos de ambas plataformas y se comprueba aparte.
 export const tiktokEventModules = new Set([
-  'activity',
   'likes',
 ]);
 
 // Módulos que se ocultan del menú y de la vista general cuando solo está Twitch.
-// Alertas, Top gifters, Subasta, Puntos, la rueda y Comandos se mantienen
-// visibles a propósito: reciben eventos de ambas plataformas (puntos, bits,
-// canjes y comandos de Twitch incluidos).
+// El resto se mantiene visible a propósito: reciben eventos de ambas
+// plataformas (chat, alertas, puntos, bits y canjes de Twitch incluidos).
 export const hiddenWithoutTikTok = new Set([
-  'activity',
   'likes',
 ]);
 
@@ -20,10 +16,9 @@ const platformIds = ['tiktok', 'twitch'];
 export const platformNames = Object.freeze({ tiktok: 'TikTok', twitch: 'Twitch' });
 
 // Plataformas con las que funciona cada módulo. Los que no aparecen aquí
-// sirven para ambas; activity y likes solo reciben eventos de TikTok y la
-// pantalla de Plataformas no es un widget, así que no muestra compatibilidad.
+// sirven para ambas; likes solo recibe eventos de TikTok y la pantalla de
+// Plataformas no es un widget, así que no muestra compatibilidad.
 export const modulePlatforms = Object.freeze({
-  activity: Object.freeze(['tiktok']),
   likes: Object.freeze(['tiktok']),
   platforms: Object.freeze([]),
 });

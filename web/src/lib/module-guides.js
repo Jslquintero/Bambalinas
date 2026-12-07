@@ -285,7 +285,7 @@ export const moduleGuides = {
         id: 'header',
         selector: '[data-guide="activity-header"]',
         title: 'Cabecera y enlace',
-        description: 'El título del módulo y el enlace que se añade al directo. «Copiar salida» genera la URL limpia para una fuente o un muelle de OBS. El estado de TikTok indica si la actividad está llegando.',
+        description: 'El título del módulo y el enlace que se añade al directo. «Copiar salida» genera la URL limpia para una fuente o un muelle de OBS. El estado de TikTok y Twitch indica si la actividad está llegando y el badge de cada fila muestra su origen.',
       },
       {
         id: 'toolbar',
@@ -297,7 +297,7 @@ export const moduleGuides = {
         id: 'types',
         selector: '[data-guide="activity-types"]',
         title: 'Tipos de evento',
-        description: 'Activa o desactiva comentarios, seguidores, compartidos, regalos, suscripciones, cofres y entradas. Los contadores siguen registrando la actividad recibida.',
+        description: 'Las secciones se ajustan a las plataformas activas del menú superior: TikTok, Twitch o ambas. En cada una puedes activar o desactivar sus comentarios, seguidores, regalos o bits, suscripciones, cofres y entradas. Los contadores siguen registrando toda la actividad recibida.',
       },
       {
         id: 'design',

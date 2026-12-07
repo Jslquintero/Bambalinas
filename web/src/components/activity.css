@@ -279,6 +279,18 @@
   overflow-wrap: anywhere;
 }
 
+.activity-platform {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 4px;
+  vertical-align: -.1em;
+  opacity: .92;
+}
+
+.activity-platform[data-platform="tiktok"] { color: #25f4ee; }
+.activity-platform[data-platform="twitch"] { color: #a970ff; }
+.activity-platform svg { width: .9em; height: .9em; }
+
 .activity-name {
   color: var(--activity-user-color, #fff);
   font-weight: 700;
@@ -505,6 +517,29 @@
   gap: 2px 14px;
 }
 .activity-toggles .toggle-row { padding: 6px 0; }
+.activity-type-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.activity-type-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.activity-type-group-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--studio-muted);
+  font-size: .76em;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.activity-type-group[data-platform="tiktok"] .activity-type-group-head { color: #25f4ee; }
+.activity-type-group[data-platform="twitch"] .activity-type-group-head { color: #a970ff; }
+.activity-type-group-head strong { color: var(--studio-text); font-weight: 700; }
 .activity-type-list {
   display: flex;
   flex-direction: column;

@@ -210,15 +210,26 @@ test('Twitch events feed alerts without mixing bits into TikTok rankings', async
     }
     fs.rmdirSync(dataDir);
   });
-  center.onLiveEvent({ kind: 'follow', platform: 'twitch', user: 'Ana' });
+  center.onLiveEvent({ kind: 'follow', platform: 'twitch', user: 'Ana', userId: 'tw-follow', messageId: 'tw-follow' });
   assert.equal(center.notifications.state().current.type, 'follow');
   assert.equal(center.notifications.state().current.platform, 'twitch');
-  center.onLiveEvent({ kind: 'gift', platform: 'twitch', user: 'Luis', gift: 'Bits', count: 250, bits: 250 });
+  center.onLiveEvent({ kind: 'gift', platform: 'twitch', user: 'Luis', gift: 'Bits', count: 250, bits: 250, userId: 'tw-gift', messageId: 'tw-gift' });
   assert.equal(center.notifications.state().queued, 1);
-  center.onLiveEvent({ kind: 'sub', platform: 'twitch', user: 'Sofía', subKind: 'subscribe' });
+  center.onLiveEvent({ kind: 'sub', platform: 'twitch', user: 'Sofía', subKind: 'subscribe', userId: 'tw-sub', messageId: 'tw-sub' });
   assert.equal(center.notifications.state().queued, 2);
   assert.equal(center.gifters.state().total, 0, 'Los bits no se suman a los diamantes de TikTok');
-  assert.equal(center.activity.state().total, 0, 'Los eventos de Twitch solo alimentan alertas por ahora');
+  assert.equal(center.activity.state().counters.follow, 1);
+  assert.equal(center.activity.state().counters.gift, 1);
+  assert.equal(center.activity.state().counters.sub, 1);
+  center.onLiveEvent({ kind: 'comment', platform: 'twitch', user: 'Ana', text: 'Hola', userId: 'tw-comment', messageId: 'tw-comment' });
+  assert.equal(center.activity.state().counters.comment, 1);
+  // Las suscripciones regaladas individuales no duplican el resumen del regalo masivo.
+  center.onLiveEvent({ kind: 'sub', platform: 'twitch', user: 'Receptor', subKind: 'gift', isGift: true, userId: 'gift-recipient', messageId: 'gift-recipient' });
+  assert.equal(center.activity.state().counters.sub, 1);
+  center.onLiveEvent({ kind: 'sub', platform: 'twitch', user: 'Donante', subKind: 'gift', bulk: true, count: 5, userId: 'gift-sender', messageId: 'gift-sender' });
+  assert.equal(center.activity.state().counters.sub, 2);
+  center.onLiveEvent({ kind: 'stream', platform: 'twitch', live: true, streamId: 'tw-stream' });
+  assert.equal(center.activity.state().total, 0, 'Un directo nuevo de Twitch reinicia solo la actividad de Twitch');
   center.notifications.clear();
   center.onLiveEvent({ kind: 'superfan', user: 'María' });
   assert.equal(center.notifications.state().current.type, 'sub');

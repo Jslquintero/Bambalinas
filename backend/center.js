@@ -46,7 +46,7 @@ export class Center extends EventEmitter {
     this.processes = processes || new ProcessManager(text => this.log(text));
     const context = { root, dataDir, desktop, settings: this.settings, twitch: this.twitch, processes: this.processes, log: text => this.log(text), changed: () => this.changed() };
     this.notifications = createNotificationsModule(context);
-    this.activity = createActivityModule({ ...context, isLive: () => Boolean(this.tts?.connected) });
+    this.activity = createActivityModule({ ...context, isLive: () => Boolean(this.tts?.connected || this.twitch?.live) });
     this.chat = createChatModule(context);
     this.spotify = createSpotifyModule(context);
     this.likes = createLikesModule(context);
@@ -108,7 +108,7 @@ export class Center extends EventEmitter {
     // Se ignora para que la respuesta de error no se responda a sí misma.
     if (event.platform === 'twitch' && this.isSentChat(event.text)) return true;
     this.chat.receive(event);
-    if (event.platform !== 'twitch') this.activity.receive(event);
+    this.activity.receive(event);
     if (this.wheel.matchesCommand(event)) return this.wheel.receive(event, owner);
     if (this.points.matchesCommand(event)) return this.points.receive(event, owner);
     if (this.commands.matches(event)) return this.commands.receive(event, owner);
@@ -129,6 +129,7 @@ export class Center extends EventEmitter {
         if (event.live && event.streamId) {
           this.gifters.beginStream(event.streamId, 'twitch');
           this.points.beginStream(event.streamId, 'twitch');
+          this.activity.beginStream(event.streamId, 'twitch');
         }
         return;
       }
@@ -148,6 +149,10 @@ export class Center extends EventEmitter {
       }
       if (event.kind === 'gift') { this.gifters.receive(normalized, owner); this.auction.receive(normalized, owner); }
       if (['follow', 'sub', 'gift'].includes(event.kind)) {
+        // Un regalo masivo llega como un solo evento bulk y, además, como una
+        // suscripción regalada por cada destinatario. En Actividad se muestra
+        // el resumen del regalo para no inundar la lista.
+        if (!(event.kind === 'sub' && event.isGift && !event.bulk)) this.activity.receive(normalized);
         this.points.receive(normalized, owner);
         this.notifications.enqueue(alertType, normalized);
       }
