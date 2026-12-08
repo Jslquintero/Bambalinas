@@ -14,6 +14,19 @@ const until = async (check, timeout = 2000) => {
   }
 };
 
+test('Windows installer replaces the previous Stream Buddy installation', () => {
+  const hook = fs.readFileSync(new URL('../src-tauri/windows/install.nsh', import.meta.url), 'utf8');
+  assert.ok(hook.includes('!define LEGACY_PRODUCT "Stream Buddy"'));
+  assert.ok(hook.includes('Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Stream Buddy'));
+  assert.ok(hook.includes('ExecWait \'"$0\\uninstall.exe" /S _?=$0\''));
+  assert.ok(hook.includes('Delete "$DESKTOP\\${LEGACY_PRODUCT}.lnk"'));
+  assert.ok(hook.includes('Call CreateOrUpdateStartMenuShortcut'));
+  assert.ok(hook.includes('Call CreateOrUpdateDesktopShortcut'));
+  assert.ok(hook.includes('StrCpy $UpdateMode 0'));
+  assert.ok(!hook.includes('RmDir /r "$LOCALAPPDATA\\Stream Buddy"'));
+  assert.ok(!hook.includes('RMDir /r "$LOCALAPPDATA\\Stream Buddy"'));
+});
+
 test('Desktop download saves the scoreboard through the native command', async t => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://127.0.0.1:17900/likes', runScripts: 'outside-only', pretendToBeVisual: true });
   t.after(() => dom.window.close());
