@@ -6,7 +6,7 @@ import {boardStyle,resolveWidth} from '../lib/widget-css';
 import {validateThemeCSS} from '../../../shared/custom-themes';
 import {applyPointsWidgetTheme,widgetThemeAppearance} from '../../../shared/widget-themes';
 import {defaultPoints,validatePoints,safeAvatar,pointsOutputPath,pointsStyles,pointsPresets} from '../../../modules/points/config';
-import {Coins,Users,TrendingUp,TrendingDown,Plus,Minus,RotateCcw,Settings2,Crown} from 'lucide-react';
+import {Coins,Users,TrendingUp,TrendingDown,Plus,Minus,RotateCcw,Settings2,Crown,Search} from 'lucide-react';
 import {useStudio} from '../hooks/use-studio';
 import {useOutputBoard} from '../hooks/use-output-board';
 import {useOutputOrigin} from '../hooks/use-output-origin';
@@ -139,7 +139,8 @@ export function PointsStudio({tool,api,notice,online,connected,twitchConnected=f
   const [tab,setTab]=useState('earn');
   const [mobileView,setMobileView]=useState('editor');
   const [resetting,setResetting]=useState(false);
-  const [adjust,setAdjust]=useState({userId:'',amount:100,action:'add',reason:''});
+  const [adjust,setAdjust]=useState({userId:'',amount:100,action:'add'});
+  const [viewerQuery,setViewerQuery]=useState('');
   const outputOrigin=useOutputOrigin();
   const url=new URL(pointsOutputPath,outputOrigin).href;
   const overlay=config.overlay||defaultPoints.overlay;
@@ -159,15 +160,23 @@ export function PointsStudio({tool,api,notice,online,connected,twitchConnected=f
           :'Conecta TikTok o Twitch para repartir puntos.')
       :hasTwitch?(twitchConnected?'Recibiendo chat, bits y suscripciones de Twitch.':'Conecta Twitch para repartir puntos.')
         :(connected?'Recibiendo actividad del LIVE.':'Conecta TikTok para repartir puntos.');
+  const viewerOptions=useMemo(()=>(tool.viewers||[])
+    .filter(user=>user.platform==='tiktok'||user.platform==='twitch')
+    .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'es')),[tool.viewers]);
+  const filteredViewers=useMemo(()=>{
+    const query=viewerQuery.trim().toLocaleLowerCase('es');
+    if(!query)return viewerOptions;
+    return viewerOptions.filter(user=>String(user.name||'').toLocaleLowerCase('es').includes(query));
+  },[viewerOptions,viewerQuery]);
+  const selectedViewer=viewerOptions.find(user=>user.id===adjust.userId)||null;
   async function applyAdjust(){
-    if(!adjust.userId.trim()){notice('Indica el ID o nombre del espectador.',{type:'error'});return;}
+    if(!selectedViewer){notice('Elige un espectador de la lista.',{type:'error'});return;}
     const amount=Number(adjust.amount);
     if(!Number.isInteger(amount)||amount<=0){notice('Indica una cantidad mayor que cero.',{type:'error'});return;}
     const delta=adjust.action==='remove'?-amount:amount;
-    const result=await api('points/adjust',{userId:adjust.userId.trim(),delta,reason:adjust.reason});
+    const result=await api('points/adjust',{userId:selectedViewer.id,delta});
     if(result){
-      notice((result.delta>=0?'Añadidos ':'Quitados ')+formatNumber(Math.abs(result.delta))+' puntos. Saldo: '+formatNumber(result.balance)+'.');
-      setAdjust(current=>({...current,userId:'',reason:''}));
+      notice((result.delta>=0?'Añadidos ':'Quitados ')+formatNumber(Math.abs(result.delta))+' puntos a '+selectedViewer.name+'. Saldo: '+formatNumber(result.balance)+'.');
     }
   }
   async function resetUser(user){
@@ -282,23 +291,35 @@ export function PointsStudio({tool,api,notice,online,connected,twitchConnected=f
     {tab==='viewers'&&<div className="points-tab-body">
       <div className="points-tab-intro">
         <h2>Espectadores</h2>
-        <p>Consulta quién tiene puntos y corrige saldos si hace falta. Los ajustes manuales quedan registrados y el reinicio solo borra saldos, no la configuración.</p>
+        <p>Elige un espectador de la lista para darle o quitarle puntos. Los ajustes manuales quedan registrados y el reinicio solo borra saldos, no la configuración.</p>
       </div>
       <Card className="points-panel" data-guide="points-viewers">
-      <div className="points-panel-head"><div><h2>Saldos</h2><p className="help">Top 200 por saldo. Ajusta puntos o reinicia a una persona.</p></div><DownloadButton disabled={!online} onClick={exportPoints}>Exportar</DownloadButton></div>
+      <div className="points-panel-head"><div><h2>Saldos</h2><p className="help">Elige un viewer y ajusta sus puntos, o reinicia a una persona.</p></div><DownloadButton disabled={!online} onClick={exportPoints}>Exportar</DownloadButton></div>
       <div className="points-adjust">
-        <Field label="ID o nombre">{id=><Input id={id} value={adjust.userId} placeholder="Ana o 123456" onChange={event=>setAdjust(current=>({...current,userId:event.target.value}))}/>}</Field>
-        <Field label={adjust.action==='add'?'Puntos a dar':'Puntos a quitar'}>{id=>
-          <div className="points-adjust-op">
-            <div className="points-adjust-mode" role="group" aria-label="Dar o quitar puntos">
-              <button type="button" className="points-adjust-add" aria-pressed={adjust.action==='add'} onClick={()=>setAdjust(current=>({...current,action:'add'}))}><Plus size={14}/><span>Dar</span></button>
-              <button type="button" className="points-adjust-remove" aria-pressed={adjust.action==='remove'} onClick={()=>setAdjust(current=>({...current,action:'remove'}))}><Minus size={14}/><span>Quitar</span></button>
-            </div>
-            <Input id={id} type="number" min={1} value={adjust.amount} onChange={event=>setAdjust(current=>({...current,amount:event.target.value===''?'':Number(event.target.value)}))}/>
+        <div className="points-picker">
+          <div className="points-picker-head"><span>Elige un espectador</span><small>{filteredViewers.length} de {viewerOptions.length}</small></div>
+          <div className="points-picker-search"><Search size={14} aria-hidden="true"/><Input value={viewerQuery} placeholder="Buscar viewer" aria-label="Buscar viewer" onChange={event=>setViewerQuery(event.target.value)}/></div>
+          {filteredViewers.length?<div className="points-picker-list" role="listbox" aria-label="Espectadores con puntos">
+            {filteredViewers.map(user=><button type="button" key={user.id} role="option" aria-selected={user.id===adjust.userId} className="points-picker-item" onClick={()=>setAdjust(current=>({...current,userId:user.id}))}>
+              <PointsAvatar user={user}/>
+              <span className="points-picker-name"><strong>{user.name}</strong><small>{formatNumber(user.balance)} pts</small></span>
+              <span className="points-picker-platform" data-platform={user.platform} role="img" aria-label={user.platform==='twitch'?'Twitch':'TikTok'} title={user.platform==='twitch'?'Twitch':'TikTok'}><SocialPlatformIcon platform={user.platform} size={13}/></span>
+            </button>)}
           </div>
-        }</Field>
-        <Field label="Motivo">{id=><Input id={id} value={adjust.reason} maxLength={200} placeholder="Ajuste manual" onChange={event=>setAdjust(current=>({...current,reason:event.target.value}))}/>}</Field>
-        <Button disabled={!online} onClick={applyAdjust}>{adjust.action==='add'?'Añadir puntos':'Quitar puntos'}</Button>
+            :<p className="points-picker-empty">{viewerOptions.length?'Ningún viewer coincide con «'+viewerQuery+'».':'Aún no hay viewers con registro de puntos.'}</p>}
+        </div>
+        <div className="points-adjust-form">
+          <Field label={selectedViewer?(adjust.action==='add'?'Puntos a dar a ':'Puntos a quitar a ')+selectedViewer.name:(adjust.action==='add'?'Puntos a dar':'Puntos a quitar')}>{id=>
+            <div className="points-adjust-op">
+              <div className="points-adjust-mode" role="group" aria-label="Dar o quitar puntos">
+                <button type="button" className="points-adjust-add" aria-pressed={adjust.action==='add'} onClick={()=>setAdjust(current=>({...current,action:'add'}))}><Plus size={14}/><span>Dar</span></button>
+                <button type="button" className="points-adjust-remove" aria-pressed={adjust.action==='remove'} onClick={()=>setAdjust(current=>({...current,action:'remove'}))}><Minus size={14}/><span>Quitar</span></button>
+              </div>
+              <Input id={id} type="number" min={1} value={adjust.amount} onChange={event=>setAdjust(current=>({...current,amount:event.target.value===''?'':Number(event.target.value)}))}/>
+            </div>
+          }</Field>
+          <Button disabled={!online||!selectedViewer} onClick={applyAdjust}>{adjust.action==='add'?'Añadir puntos':'Quitar puntos'}</Button>
+        </div>
       </div>
       {tool.viewers?.length?<div className="points-table-wrap"><table className="points-table">
         <thead><tr><th>#</th><th>Espectador</th><th>Saldo</th><th>Ganado</th><th>Gastado</th><th>Visto</th><th></th></tr></thead>

@@ -475,7 +475,7 @@ export const moduleGuides = {
         id: 'tabs',
         selector: '[data-guide="points-tabs"]',
         title: 'Espectadores y diseño',
-        description: 'Las pestañas de arriba abren cómo se gana, los saldos de cada espectador y el diseño del overlay. Los comandos con coste y el texto en pantalla se configuran en Comandos de chat; el TTS, en Chat en voz alta.',
+        description: 'Las pestañas de arriba abren cómo se gana, los saldos de cada espectador y el diseño del overlay. En Espectadores eliges a un viewer de la lista para darle o quitarle puntos. Los comandos con coste y el texto en pantalla se configuran en Comandos de chat; el TTS, en Chat en voz alta.',
       },
     ],
   },

@@ -57,7 +57,7 @@ function baseState() {
       points: {
         config: structuredClone(defaultPoints), revision: 1, updatedAt: Date.now(), participants: 1, totalPoints: 120,
         totalEarned: 150, totalSpent: 30, ranking: [{ id: '1', name: 'Ana', balance: 120, earned: 150 }],
-        viewers: [{ id: '1', name: 'Ana', balance: 120, earned: 150, spent: 30, lastSeen: Date.now() }],
+        viewers: [{ id: '1', name: 'Ana', platform: 'tiktok', balance: 120, earned: 150, spent: 30, lastSeen: Date.now() }],
         url: '/?points-output=1#tiktok.studio',
       },
       auction: { config: structuredClone(defaultAuction), status: 'idle', round: 0, url: '/?auction-output=1#tiktok.studio' },
@@ -98,6 +98,25 @@ test('points studio renders earnings, viewers and design', async t => {
   tab('Espectadores');
   await until(() => doc.querySelector('.points-table'));
   assert.match(doc.querySelector('.points-table').textContent, /Ana/);
+  assert.ok(doc.querySelector('.points-picker'), 'The viewers tab shows a viewer picker');
+  assert.match(doc.querySelector('.points-picker').textContent, /Ana/);
+  assert.equal(doc.querySelector('.points-picker-item').getAttribute('aria-selected'), 'false');
+  const search = doc.querySelector('.points-picker-search input');
+  assert.ok(search, 'The viewer picker has a search field');
+  const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  setValue.call(search, 'Carlos');
+  search.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await pause();
+  assert.ok(doc.querySelector('.points-picker-empty'), 'The search filters the viewer list');
+  setValue.call(search, '');
+  search.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await pause();
+  doc.querySelector('.points-picker-item').click();
+  await pause();
+  assert.equal(doc.querySelector('.points-picker-item').getAttribute('aria-selected'), 'true');
+  assert.match(doc.querySelector('.points-adjust-form > .field label').textContent, /Ana/);
+  assert.ok(![...doc.querySelectorAll('.points-adjust .field label')].some(label => label.textContent === 'Motivo'));
+  assert.equal(doc.querySelector('input[placeholder="Ana o 123456"]'), null);
   assert.equal(doc.querySelector('.points-adjust-add').getAttribute('aria-pressed'), 'true');
   doc.querySelector('.points-adjust-remove').click();
   await pause();
