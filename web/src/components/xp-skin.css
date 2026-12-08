@@ -7,7 +7,7 @@
 .theme-xp .xp-content{white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;color:var(--layout-text,#fff)}
 .theme-xp .xp-controls{flex-shrink:0}
 .theme-xp .xp-controls i{flex-shrink:0}
-.theme-xp .layout-resize{width:28px;height:28px}
+.theme-xp .layout-resize{width:14px;height:14px}
 .theme-xp .xp-window{position:absolute;border:3px solid var(--layout-accent,#0751e5);border-top:0;border-radius:9px 9px 0 0;background:transparent;min-width:20px;touch-action:none}
 .theme-xp .xp-title{height:29px;background:linear-gradient(color-mix(in srgb,var(--layout-title,#0865f5) 70%,#fff) 0%,var(--layout-title,#0865f5) 15%,color-mix(in srgb,var(--layout-title,#0865f5) 93%,#000) 75%,color-mix(in srgb,var(--layout-title,#0865f5) 70%,#000));border-radius:7px 7px 0 0;display:flex;align-items:center;color:var(--layout-text,#fff);font:13px Tahoma,Arial;text-shadow:1px 1px color-mix(in srgb,var(--layout-title,#0865f5) 45%,#000);padding:0 4px 0 6px;gap:5px;cursor:move;white-space:nowrap;overflow:hidden}
 .theme-xp .xp-title .title-text{flex:1;overflow:hidden}

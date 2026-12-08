@@ -38,3 +38,15 @@ test('top taskbar handle resizes a docked bar without moving its bottom or sides
   assert.deepEqual(gridTransform(bar,50,-40,1200,1000,{resize:'top'}),{y:92,h:8});
   assert.deepEqual(gridTransform(bar,0,100,1200,1000,{resize:'top'}),{y:99,h:1});
 });
+
+test('every edge and corner handle resizes while keeping the opposite edge anchored',()=>{
+  const e={x:20,y:20,w:40,h:30,kind:'frame'};
+  assert.deepEqual(gridTransform(e,100,0,1000,1000,{resize:'e',snap:false}),{w:50});
+  assert.deepEqual(gridTransform(e,-100,0,1000,1000,{resize:'w',snap:false}),{x:10,w:50});
+  assert.deepEqual(gridTransform(e,0,100,1000,1000,{resize:'s',snap:false}),{h:40});
+  assert.deepEqual(gridTransform(e,0,-100,1000,1000,{resize:'n',snap:false}),{y:10,h:40});
+  assert.deepEqual(gridTransform(e,100,100,1000,1000,{resize:'se',snap:false}),{w:50,h:40});
+  assert.deepEqual(gridTransform(e,-100,-100,1000,1000,{resize:'nw',snap:false}),{x:10,w:50,y:10,h:40});
+  assert.deepEqual(gridTransform(e,100,-100,1000,1000,{resize:'ne',snap:false}),{w:50,y:10,h:40});
+  assert.deepEqual(gridTransform(e,-100,100,1000,1000,{resize:'sw',snap:false}),{x:10,w:50,h:40});
+});

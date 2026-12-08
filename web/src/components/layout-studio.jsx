@@ -57,6 +57,16 @@ const backgroundHandles = [
   ['w',0,50,'izquierda'], ['e',100,50,'derecha'],
   ['sw',0,100,'inferior izquierda'], ['s',50,100,'inferior'], ['se',100,100,'inferior derecha'],
 ];
+const elementHandles = [
+  ['nw','superior izquierda',{left:0,top:0,cursor:'nwse-resize'}],
+  ['n','superior',{left:'50%',top:0,transform:'translateX(-50%)',cursor:'ns-resize'}],
+  ['ne','superior derecha',{right:0,top:0,cursor:'nesw-resize'}],
+  ['w','izquierda',{left:0,top:'50%',transform:'translateY(-50%)',cursor:'ew-resize'}],
+  ['e','derecha',{right:0,top:'50%',transform:'translateY(-50%)',cursor:'ew-resize'}],
+  ['sw','inferior izquierda',{left:0,bottom:0,cursor:'nesw-resize'}],
+  ['s','inferior',{left:'50%',bottom:0,transform:'translateX(-50%)',cursor:'ns-resize'}],
+  ['se','inferior derecha',{right:0,bottom:0,cursor:'nwse-resize'}],
+];
 
 export function LayoutCanvas({ document, selected, select, update, updateBackground, remove, guides=false, selectedIcon, selectIcon, grid=false, gridSize=8, countdown=null, phase='both' }) {
   const customTheme=document.customThemes?.find(theme=>theme.id===document.theme);
@@ -101,7 +111,7 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
   const begin = (event, element, resize = false) => {
     if (!update || event.button !== 0 || drag.current) return;
     event.stopPropagation(); select(element.id);
-    if(element.kind==='icons')selectIcon?.(element.id,event.target.closest('[data-icon-id]')?.dataset.iconId||element.icons[0].id);
+    if(element.kind==='icons'&&event.currentTarget.dataset?.elementId)selectIcon?.(element.id,event.target.closest('[data-icon-id]')?.dataset.iconId||element.icons[0].id);
     canvas.current.focus({ preventScroll: true });
     const rect = plane.current.getBoundingClientRect();
     drag.current = { element, resize, x: event.clientX, y: event.clientY, rect };
@@ -157,8 +167,8 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
     {visibleElements.map(e=><div key={e.id} data-element-id={e.id} className={`${e.kind===messengerCameraKind?'':e.kind==='icons'?'layout-icon-row':e.kind==='image'?'layout-image-item':e.kind==='countdown'?'layout-countdown-item':e.kind==='fill'?'layout-fill-item':document.theme==='xp'?(e.kind==='taskbar'?'editable-taskbar':'xp-window'):'layout-element'} layout-item ${e.kind} ${selected===e.id?'selected':''}`} style={{containerType:e.kind==='taskbar'&&document.theme!=='xp'?'size':undefined,left:e.x+'%',top:e.y+'%',width:e.w+'%',height:e.h+'%',zIndex:document.elements.indexOf(e),backgroundColor:customTheme?undefined:'transparent'}} onPointerDown={event=>begin(event,e)}>
       {e.kind==='fill'?<div className={'layout-fill'+(e.preset?' preset-'+e.preset:'')} style={{backgroundColor:e.color||undefined}}/>:e.kind==='countdown'?(e.variant==='bar'?<div className="layout-countdown-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(countdownProgress*100)}><span className="layout-countdown-bar-fill" style={{width:`${countdownProgress*100}%`}}/></div>:<div className="layout-countdown" style={{fontSize:`${e.fontSize / (width/100)}cqw`}}>{e.title&&<span className="layout-countdown-label">{e.title}</span>}<strong className="layout-countdown-value">{formatCountdown(countdown?.remainingMs ?? countdown?.durationMs ?? 0)}</strong>{e.text&&<span className="layout-countdown-note">{e.text}</span>}</div>):e.kind==='image'?<img className="layout-image" src={e.image} alt="" draggable={false} style={{objectFit:e.fit||'contain'}}/>:e.kind===messengerCameraKind?<MessengerCameraFrame theme={document.theme} color={e.frameColor} animated={e.frameAnimated}/>:e.kind==='icons'?<IconRow row={e} theme={document.theme} selectedIcon={selected===e.id?selectedIcon:null} onSelect={update?iconId=>selectIcon?.(e.id,iconId):undefined}/>:document.theme==='xp'?<XpElement element={e} document={document} remove={remove} update={update} select={select}/>:e.kind==='taskbar'?<ThemedTaskbar element={e}/>: <><div className="layout-title" style={e.kind==='frame'?{fontSize:e.fontSize,lineHeight:1.2,minHeight:'1.2em'}:undefined}><span>{e.title}</span></div>
       <div className="layout-content" style={{fontSize:`${e.fontSize / (width/100)}cqw`,backgroundColor:customTheme?undefined:'transparent',color:customTheme?undefined:'#fff'}}>{e.text}</div></>}
-      {update&&selected===e.id&&<button className="layout-resize" aria-label="Redimensionar elemento" onPointerDown={event=>begin(event,e,true)}/>}
-      {update&&selected===e.id&&e.kind==='taskbar'&&document.theme!=='xp'&&<button className="layout-resize" style={{top:0,bottom:'auto',right:'50%',cursor:'ns-resize',height:'min(50%, 18px)',width:'min(25%, 64px)',padding:0}} aria-label="Ajustar altura desde arriba" onPointerDown={event=>begin(event,e,'top')}/>}
+      {update&&selected===e.id&&elementHandles.map(([handle,label,style])=><button key={handle} className="layout-resize" data-handle={handle} style={style} aria-label={`Redimensionar desde ${label}`} onPointerDown={event=>begin(event,e,handle)}/>)}
+      {update&&selected===e.id&&<button className="layout-move-handle" aria-label="Mover elemento" onPointerDown={event=>begin(event,e)}><MousePointer2 size="65%"/></button>}
       {update&&(e.kind===messengerCameraKind||(e.kind==='frame'&&!e.text))&&<div className={'layout-source-placeholder '+(isCameraWindow(e)?'camera':'game')} style={e.kind===messengerCameraKind?{inset:'8%',padding:0}:document.theme==='xp'?{top:xpTitleHeight(e),fontSize:e.fontSize}:undefined}>{isCameraWindow(e)?<Camera/>:<Gamepad2/>}<strong>{e.title}</strong>{e.kind!==messengerCameraKind&&<span>Interior transparente · fuente debajo del overlay</span>}</div>}
     </div>)}</ThemeSurface>
     {editingBackground&&selected===backgroundSelection&&<div className="background-selection"
