@@ -148,8 +148,15 @@ function GiveawaySlot({ participants, phase, winner, startedAt, endsAt, spinId }
       reels.forEach((strip, index) => {
         const windowEl = windows[index];
         if (!strip || !windowEl) return;
-        const cell = windowEl.clientHeight || 1;
-        const target = Math.max(0, strip.children.length - 1) * cell;
+        // La celda es más alta que la ventana (el borde del rodillo no cuenta en
+        // clientHeight), así que hay que medir la celda ganadora real. Si no, la
+        // tira se detenía una o dos celdas antes y mostraba otro nombre distinto
+        // al ganador que luego aparecía en el resultado.
+        const cells = strip.children;
+        const lastCell = cells[cells.length - 1];
+        const target = lastCell && lastCell.offsetTop > 0
+          ? lastCell.offsetTop
+          : Math.max(0, cells.length - 1) * (lastCell?.offsetHeight || windowEl.clientHeight || 1);
         const local = Math.max(0, Math.min(1, progress / reelLanding[index]));
         strip.style.transform = 'translate3d(0, ' + (-target * spinEase(local)).toFixed(2) + 'px, 0)';
         strip.style.filter = local < 1 ? 'blur(0.55px)' : '';
