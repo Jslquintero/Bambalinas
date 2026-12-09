@@ -165,6 +165,28 @@
   border-color: var(--module-tone-text);
 }
 
+.module-header-secondary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--studio-border);
+  border-radius: 10px;
+  background: var(--studio-surface-2);
+}
+
+.module-header-secondary-label {
+  margin-right: 2px;
+  color: var(--studio-muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
 .module-compat {
   display: inline-flex;
   align-items: center;

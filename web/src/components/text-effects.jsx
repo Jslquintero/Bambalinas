@@ -9,7 +9,7 @@ export function TextEffectPreview({ effect, colors }) {
   </div>;
 }
 
-export function TextEffectSettings({ settings, update, hint }) {
+export function TextEffectSettings({ settings, update, hint, preview = true }) {
   const effect = settings.textEffect || 'solid';
   const colors = textEffectColors(settings);
   const count = textEffectColorCount(effect);
@@ -24,6 +24,6 @@ export function TextEffectSettings({ settings, update, hint }) {
         <Input id={id} type="color" value={colors[index]} onChange={event => update(key, event.target.value)}/>
       }</Field>)}
     </div>
-    <TextEffectPreview effect={effect} colors={colors.slice(0, count)}/>
+    {preview && <TextEffectPreview effect={effect} colors={colors.slice(0, count)}/>}
   </div>;
 }

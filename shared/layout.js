@@ -1,4 +1,5 @@
 import { validateCustomThemes } from './custom-themes.js';
+import { textEffectColorKeys, validateTextEffect } from './text-effects.js';
 export const themes = { xp: 'Windows XP', dark: 'Estudio oscuro', neon: 'Neón', minimal: 'Minimalista' };
 export const themePalettes = {
   xp: { accent:'#0751e5', surface:'#245edb', title:'#0865f5', text:'#ffffff' },
@@ -8,7 +9,7 @@ export const themePalettes = {
 };
 export const themeColorRoles = [
   { key:'accent', label:'Acento y bordes' },
-  { key:'surface', label:'Fondo de ventanas', xpLabel:'Barra de tareas' },
+  { key:'surface', label:'Fondo de ventanas', xpLabel:'Barra inferior' },
   { key:'title', label:'Barra de título' },
   { key:'text', label:'Texto' },
 ];
@@ -19,6 +20,32 @@ export function themePalette(layout) {
 }
 export const messengerCameraKind = 'messenger-camera';
 export const maxLayoutFontSize = 7680;
+export const layoutFonts = [
+  ['sans', 'Sans serif'],
+  ['serif', 'Serif'],
+  ['mono', 'Monoespaciada'],
+  ['arial', 'Arial'],
+  ['georgia', 'Georgia'],
+  ['verdana', 'Verdana'],
+  ['trebuchet', 'Trebuchet MS'],
+  ['impact', 'Impact'],
+  ['courier', 'Courier New'],
+];
+const layoutFontStacks = {
+  sans: 'Arial, sans-serif',
+  serif: 'Georgia, serif',
+  mono: 'Consolas, monospace',
+  arial: 'Arial, sans-serif',
+  georgia: 'Georgia, serif',
+  verdana: 'Verdana, sans-serif',
+  trebuchet: '"Trebuchet MS", sans-serif',
+  impact: 'Impact, sans-serif',
+  courier: '"Courier New", monospace',
+};
+export function layoutFontStack(value) {
+  return layoutFontStacks[value] || layoutFontStacks.sans;
+}
+export const layoutFontWeights = [400, 500, 600, 700, 800, 900];
 
 export function isCameraWindow(element) {
   return element.kind === messengerCameraKind || (element.kind === 'frame' && (element.id === 'camera' || element.id.startsWith('camera-') || /^(c[aá]mara|camera|webcam)(?:\.exe)?$/i.test(element.title.trim())));
@@ -114,9 +141,40 @@ export function validateLayout(input) {
     ids.add(e.id);
     const messenger=e.kind===messengerCameraKind;
     for (const [key, min, max] of [['x',0,99],['y',0,99],['w',messenger?cameraMin.w:5,100],['h',messenger?cameraMin.h:e.kind==='taskbar'?1:5,100],['fontSize',10,maxLayoutFontSize]]) if (!Number.isFinite(e[key]) || e[key] < min || e[key] > max) throw new Error('Dimensiones inválidas');
-    if (messenger && Math.abs(e.w*width/100-e.h*height/100) > .01) throw new Error('El marco de cámara MSN Messenger debe ser cuadrado');
+    if (messenger && Math.abs(e.w*width/100-e.h*height/100) > .01) throw new Error('El marco de la cámara flotante debe ser cuadrado');
     if (e.x + e.w > 100.001 || e.y + e.h > 100.001) throw new Error('El elemento debe estar dentro del lienzo');
     const result=Object.fromEntries(['id','title','text','kind','hidden','x','y','w','h','fontSize'].map(k => [k,e[k]]));
+    if(e.kind==='text'){
+      if(e.fontFamily!==undefined){
+        if(!layoutFonts.some(([id]) => id === e.fontFamily)) throw new Error('Fuente de texto inválida');
+        result.fontFamily=e.fontFamily;
+      }
+      if(e.fontWeight!==undefined){
+        if(!layoutFontWeights.includes(e.fontWeight)) throw new Error('Grosor de texto inválido');
+        result.fontWeight=e.fontWeight;
+      }
+      if(e.textAlign!==undefined){
+        if(!['left','center','right'].includes(e.textAlign)) throw new Error('Alineación de texto inválida');
+        result.textAlign=e.textAlign;
+      }
+      if(e.lineHeight!==undefined){
+        if(!Number.isFinite(e.lineHeight)||e.lineHeight<0.8||e.lineHeight>2.5) throw new Error('Interlineado inválido');
+        result.lineHeight=e.lineHeight;
+      }
+      if(e.letterSpacing!==undefined){
+        if(!Number.isFinite(e.letterSpacing)||e.letterSpacing<-2||e.letterSpacing>20) throw new Error('Espaciado de texto inválido');
+        result.letterSpacing=e.letterSpacing;
+      }
+      if(e.textTransform!==undefined){
+        if(!['none','uppercase'].includes(e.textTransform)) throw new Error('Transformación de texto inválida');
+        result.textTransform=e.textTransform;
+      }
+      if(e.fontStyle!==undefined){
+        if(!['normal','italic'].includes(e.fontStyle)) throw new Error('Estilo de texto inválido');
+        result.fontStyle=e.fontStyle;
+      }
+      if(e.textEffect!==undefined||textEffectColorKeys.some(key=>e[key]!==undefined)) Object.assign(result,validateTextEffect(e));
+    }
     if(messenger&&e.frameColor!==undefined){
       if(typeof e.frameColor!=='string'||!/^#[0-9a-f]{6}$/i.test(e.frameColor))throw new Error('Color del marco de cámara inválido');
       result.frameColor=e.frameColor.toLowerCase();

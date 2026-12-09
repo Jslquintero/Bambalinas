@@ -287,7 +287,7 @@ export function IntroOutroStudio({ tool, api, notice, online }) {
       subtitle={kind === 'intro' ? 'Diseña la pantalla de espera. El contador se desvanece al llegar a 00:00.' : 'Diseña la despedida. Se activa manualmente al terminar el directo.'}
       templates={bookendTemplates[kind]}
       createTemplate={(template, theme) => createBookendLayout(kind, template, theme)}
-      templateNote="Las plantillas aplican el tema recomendado y un lienzo vertical. Después puedes cambiar el tema, el fondo o cualquier elemento."
+      templateNote="Las plantillas aplican el tema recomendado y un tamaño vertical. Después puedes cambiar el tema, el fondo o cualquier elemento."
       allowCountdown={kind === 'intro'}
       showSceneElements={false}
       showInterfaceGuides={false}

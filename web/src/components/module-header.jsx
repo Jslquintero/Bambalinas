@@ -42,7 +42,7 @@ export function ModulePlatformCompatibility({ module }) {
   </span>;
 }
 
-export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connected, connections, statusText, actions, compatibility = true, className = '' }) {
+export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connected, connections, statusText, actions, secondaryActions, compatibility = true, className = '' }) {
   const meta = moduleMeta[module] ?? {};
   const Icon = meta.icon;
   const status = Array.isArray(connections)
@@ -64,6 +64,9 @@ export function ModuleHeader({ module, title, subtitle, eyebrow, guide, connecte
     {(actions || compatibility) && <div className="module-header-actions">
       {compatibility && <ModulePlatformCompatibility module={module}/>}
       {actions}
+    </div>}
+    {secondaryActions && <div className="module-header-secondary" role="group" aria-label="Acciones de edición">
+      {secondaryActions}
     </div>}
   </header>;
 }

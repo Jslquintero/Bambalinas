@@ -62,7 +62,7 @@ async function run(){
    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source);});
    const raster=window.document.createElement('canvas');raster.width=Number(svg.getAttribute('width'));raster.height=Number(svg.getAttribute('height'));
    const context=raster.getContext('2d');context.drawImage(image,0,0);
-   for(const element of document.elements.filter(e=>e.kind!=='taskbar'&&e.kind!=='icons')){
+   for(const element of document.elements.filter(e=>e.kind==='frame'||e.kind===messengerCameraKind)){
     const x=element.x*raster.width/100,y=element.y*raster.height/100,w=element.w*raster.width/100,h=element.h*raster.height/100;
     for(const edge of [x+1,x+w-2]){
      const pixel=context.getImageData(Math.floor(edge),Math.floor(y+1),1,1).data;
@@ -83,7 +83,7 @@ async function run(){
    if(theme==='custom-test'){
     verify(getComputedStyle(contentRoot.querySelector('.layout-title')).backgroundColor==='rgb(115, 24, 84)','Custom CSS must apply inside the overlay');
     verify(getComputedStyle(window.document.body).backgroundColor!=='rgb(255, 0, 0)','Custom CSS must not change the surrounding page');
-    const body=contentRoot.querySelector('.layout-content').getBoundingClientRect(),opening=contentRoot.querySelector('mask rect[fill="black"]'),bounds=plane.getBoundingClientRect();
+    const camera=contentRoot.querySelector('[data-element-id="camera"]');const body=camera.querySelector('.layout-content').getBoundingClientRect(),opening=contentRoot.querySelector('mask rect[fill="black"]'),bounds=plane.getBoundingClientRect();
     verify(Math.abs(Number(opening.getAttribute('y'))-(body.top-bounds.top)/scale)<.1,'Custom background opening must follow the CSS title height');
    }
   }

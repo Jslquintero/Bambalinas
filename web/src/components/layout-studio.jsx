@@ -6,7 +6,7 @@ import { ModuleTourButton } from './module-tour';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { LayoutLibrary } from './layout-library';
 import { Button, Card, Dialog, Select, Input, Textarea, Badge } from './ui';
-import { maxLayoutFontSize, maxLayoutElements, recommendedMaxElements, themes, themePalettes, themeColorRoles, themePalette, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, backgroundBounds, backgroundFields, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, messengerCameraMinSide, messengerCameraMaxSide } from '../../../shared/layout';
+import { maxLayoutFontSize, maxLayoutElements, recommendedMaxElements, themes, themePalettes, themeColorRoles, themePalette, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, backgroundBounds, backgroundFields, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, messengerCameraMinSide, messengerCameraMaxSide, layoutFonts, layoutFontStack, layoutFontWeights } from '../../../shared/layout';
 import { formatCountdown } from '../../../shared/intro-outro';
 import { MessengerCameraFrame, MessengerCameraOpening, messengerCameraDefaultColor } from './messenger-camera-frame';
 import { IconRow, IconRowEditor } from './icon-row';
@@ -23,8 +23,10 @@ import { prepareBackground, prepareImageElement } from '../lib/layout-image';
 import { useStudio } from '../hooks/use-studio';
 import { layoutOutputURL } from '../../../shared/layout-url';
 import { EditorViewSwitch } from './editor-view-switch';
-import { AlertTriangle, AppWindow, Camera, ChevronDown, ChevronUp, Copy, Eye, EyeOff, FolderOpen, Frame, Gamepad2, Image as ImageIcon, Layers, LayoutTemplate, MousePointer2, Palette, PanelBottom, Pencil, Plus, Redo2, Save, SlidersHorizontal, Square, Timer, Trash2, Type, Undo2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, AlignCenter, AlignLeft, AlignRight, AppWindow, Camera, ChevronDown, ChevronLeft, ChevronUp, Copy, Eye, EyeOff, FolderOpen, Frame, Gamepad2, GripVertical, Image as ImageIcon, Layers, LayoutTemplate, Monitor, MousePointer2, Palette, PanelBottom, Pencil, Plus, Redo2, Save, SlidersHorizontal, Square, Timer, Trash2, Type, Undo2, Wand2, X } from 'lucide-react';
 import './layout.css';
+import { TextEffectSettings } from './text-effects';
+import { textEffectColors } from '../../../shared/text-effects';
 
 function ThemedTaskbar({element}) {
   return <div className="layout-title taskbar-strip" style={{display:'flex',alignItems:'center',justifyContent:'space-between',flex:'1 1 0',minHeight:0,paddingBlock:0,lineHeight:1,fontSize:`min(${element.fontSize}px, 78cqh)`}}>
@@ -43,7 +45,7 @@ function XpElement({ element, document, remove, update, select }) {
     const scale = element.h * height / 100 / 30;
     return <div className="xp-taskbar-surface" style={{width:element.w*width/100/scale,height:30,transform:`scale(${scale})`,transformOrigin:'top left'}}>
       <span className={'start '+(element.title==='start'?'reference-start':'custom-start')} aria-label={element.title}>{element.title!=='start'&&<><span className="xp-start-flag"/><span className="xp-start-label">{element.title}</span></>}</span>
-      <div className="task-apps">{document.elements.filter(e=>e.kind!=='taskbar'&&e.kind!=='icons'&&e.kind!=='image'&&e.kind!==messengerCameraKind&&!e.hidden).map((e,i)=><span className="task-tab" key={e.id}><span className={'xp-task-icon '+(i===1?'xp-task-recycle':'xp-task-folder')}/><span className="task-caption">{e.title}</span></span>)}</div>
+      <div className="task-apps">{document.elements.filter(e=>e.kind!=='taskbar'&&e.kind!=='icons'&&e.kind!=='image'&&e.kind!=='text'&&e.kind!==messengerCameraKind&&!e.hidden).map((e,i)=><span className="task-tab" key={e.id}><span className={'xp-task-icon '+(i===1?'xp-task-recycle':'xp-task-folder')}/><span className="task-caption">{e.title}</span></span>)}</div>
       {element.text&&<span className="clock">{element.text}</span>}
     </div>;
   }
@@ -74,7 +76,7 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
   const themeVars=palette?{'--layout-accent':palette.accent,'--layout-surface':palette.surface,'--layout-title':palette.title,'--layout-text':palette.text}:undefined;
   const canvasId=useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const visibleElements=document.elements.filter(e=>!e.hidden&&(!e.phase||e.phase==='both'||phase==='both'||e.phase===phase));
-  const openings=visibleElements.filter(e=>e.kind!=='taskbar'&&e.kind!=='icons'&&e.kind!=='image'&&e.kind!=='countdown'&&e.kind!=='fill');
+  const openings=visibleElements.filter(e=>e.kind!=='taskbar'&&e.kind!=='icons'&&e.kind!=='image'&&e.kind!=='countdown'&&e.kind!=='fill'&&e.kind!=='text');
   // Rebind the SVG resource when a cutout is removed so composited media repaints too.
   const maskId=canvasId+'-mask-'+openings.length;
   const canvas = useRef(null), plane = useRef(null), drag = useRef(null);
@@ -150,7 +152,12 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
     }
     update(d.element.id,gridTransform(d.element,dx,dy,width,height,{resize:d.resize,step:gridSize,snap:grid&&!event.altKey,lockAxis:event.shiftKey}));
   };
-  return <div ref={canvas} tabIndex={update?0:undefined} aria-label={update?'Lienzo editable. Selecciona un elemento y pulsa Supr para eliminarlo.':undefined} className={`layout-canvas theme-${customTheme?'custom':document.theme} ${update?'editable':''}`} style={{aspectRatio:`${width} / ${height}`,...themeVars}} onPointerMove={move} onPointerUp={event=>end(event,true)} onPointerCancel={event=>end(event,false)} onLostPointerCapture={event=>{if(event.target===canvas.current)end(event,false);}}>
+  const clearSelection = event => {
+    if (!update || event.button !== 0 || drag.current) return;
+    if (event.target.closest?.('.layout-item, .background-selection')) return;
+    select?.(null);
+  };
+  return <div ref={canvas} tabIndex={update?0:undefined} aria-label={update?'Pantalla editable. Selecciona un elemento y pulsa Supr para eliminarlo.':undefined} onPointerDown={clearSelection} className={`layout-canvas theme-${customTheme?'custom':document.theme} ${update?'editable':''}`} style={{aspectRatio:`${width} / ${height}`,...themeVars}} onPointerMove={move} onPointerUp={event=>end(event,true)} onPointerCancel={event=>end(event,false)} onLostPointerCapture={event=>{if(event.target===canvas.current)end(event,false);}}>
     <div ref={plane} className="layout-plane" data-width={width} data-height={height} style={{width,height,transform:`translate(-50%, -50%) scale(${scale})`}}><ThemeSurface theme={customTheme}>
     {backgroundMode(document)!=='transparent'&&<svg className="layout-background" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true"><defs><mask key={maskId} id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}><rect width={width} height={height} fill="white"/>{openings.map(e=>{
       if(e.kind===messengerCameraKind)return <MessengerCameraOpening key={e.id} element={e} width={width} height={height}/>;
@@ -164,13 +171,30 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
         <video src={document.backgroundVideo} muted autoPlay loop playsInline style={{display:'block',width:'100%',height:'100%',objectFit:document.backgroundFit==='stretch'?'fill':document.backgroundFit||'cover'}}/>
       </foreignObject>}
     </g>{editingBackground&&<rect {...bounds} fill="transparent" style={{pointerEvents:'all',cursor:'move',touchAction:'none'}} onPointerDown={event=>beginBackground(event)}/>}</svg>}
-    {visibleElements.map(e=><div key={e.id} data-element-id={e.id} className={`${e.kind===messengerCameraKind?'':e.kind==='icons'?'layout-icon-row':e.kind==='image'?'layout-image-item':e.kind==='countdown'?'layout-countdown-item':e.kind==='fill'?'layout-fill-item':document.theme==='xp'?(e.kind==='taskbar'?'editable-taskbar':'xp-window'):'layout-element'} layout-item ${e.kind} ${selected===e.id?'selected':''}`} style={{containerType:e.kind==='taskbar'&&document.theme!=='xp'?'size':undefined,left:e.x+'%',top:e.y+'%',width:e.w+'%',height:e.h+'%',zIndex:document.elements.indexOf(e),backgroundColor:customTheme?undefined:'transparent'}} onPointerDown={event=>begin(event,e)}>
-      {e.kind==='fill'?<div className={'layout-fill'+(e.preset?' preset-'+e.preset:'')} style={{backgroundColor:e.color||undefined}}/>:e.kind==='countdown'?(e.variant==='bar'?<div className="layout-countdown-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(countdownProgress*100)}><span className="layout-countdown-bar-fill" style={{width:`${countdownProgress*100}%`}}/></div>:<div className="layout-countdown" style={{fontSize:`${e.fontSize / (width/100)}cqw`}}>{e.title&&<span className="layout-countdown-label">{e.title}</span>}<strong className="layout-countdown-value">{formatCountdown(countdown?.remainingMs ?? countdown?.durationMs ?? 0)}</strong>{e.text&&<span className="layout-countdown-note">{e.text}</span>}</div>):e.kind==='image'?<img className="layout-image" src={e.image} alt="" draggable={false} style={{objectFit:e.fit||'contain'}}/>:e.kind===messengerCameraKind?<MessengerCameraFrame theme={document.theme} color={e.frameColor} animated={e.frameAnimated}/>:e.kind==='icons'?<IconRow row={e} theme={document.theme} selectedIcon={selected===e.id?selectedIcon:null} onSelect={update?iconId=>selectIcon?.(e.id,iconId):undefined}/>:document.theme==='xp'?<XpElement element={e} document={document} remove={remove} update={update} select={select}/>:e.kind==='taskbar'?<ThemedTaskbar element={e}/>: <><div className="layout-title" style={e.kind==='frame'?{fontSize:e.fontSize,lineHeight:1.2,minHeight:'1.2em'}:undefined}><span>{e.title}</span></div>
+    {visibleElements.map(e=>{
+      const text=e.kind==='text';
+      const effectColors=text?textEffectColors(e):null;
+      const textStyle=text?{
+        fontFamily:layoutFontStack(e.fontFamily),
+        fontStyle:e.fontStyle||'normal',
+        textAlign:e.textAlign||'left',
+        lineHeight:e.lineHeight??1.2,
+        letterSpacing:e.letterSpacing?`${e.letterSpacing/(width/100)}cqw`:undefined,
+        textTransform:e.textTransform||'none',
+        color:effectColors[0],
+        ...Object.fromEntries(effectColors.map((color,index)=>['--sb-fx-'+(index+1),color])),
+      }:null;
+      const className=`${e.kind===messengerCameraKind?'':text?'layout-text-item layout-text-box':e.kind==='icons'?'layout-icon-row':e.kind==='image'?'layout-image-item':e.kind==='countdown'?'layout-countdown-item':e.kind==='fill'?'layout-fill-item':document.theme==='xp'?(e.kind==='taskbar'?'editable-taskbar':'xp-window'):'layout-element'} layout-item ${e.kind} ${selected===e.id?'selected':''}`;
+      return <div key={e.id} data-element-id={e.id} data-text-effect={text?(e.textEffect||'solid'):undefined} className={className} style={{containerType:e.kind==='taskbar'&&document.theme!=='xp'?'size':undefined,left:e.x+'%',top:e.y+'%',width:e.w+'%',height:e.h+'%',zIndex:document.elements.indexOf(e),backgroundColor:customTheme?undefined:'transparent',...(textStyle||{})}} onPointerDown={event=>begin(event,e)}>
+      {text?<>
+        {e.title&&<div className="layout-title layout-text-title" style={{fontSize:`${Math.max(10,Math.round(e.fontSize*.72))/(width/100)}cqw`,fontWeight:800}}><span className="title-text sb-text-fx">{e.title}</span></div>}
+        <div className="layout-content layout-text-body" style={{fontSize:`${e.fontSize/(width/100)}cqw`,fontWeight:e.fontWeight||600,backgroundColor:customTheme?undefined:'transparent'}}><span className="sb-text-fx">{e.text}</span></div>
+      </>:e.kind==='fill'?<div className={'layout-fill'+(e.preset?' preset-'+e.preset:'')} style={{backgroundColor:e.color||undefined}}/>:e.kind==='countdown'?(e.variant==='bar'?<div className="layout-countdown-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(countdownProgress*100)}><span className="layout-countdown-bar-fill" style={{width:`${countdownProgress*100}%`}}/></div>:<div className="layout-countdown" style={{fontSize:`${e.fontSize / (width/100)}cqw`}}>{e.title&&<span className="layout-countdown-label">{e.title}</span>}<strong className="layout-countdown-value">{formatCountdown(countdown?.remainingMs ?? countdown?.durationMs ?? 0)}</strong>{e.text&&<span className="layout-countdown-note">{e.text}</span>}</div>):e.kind==='image'?<img className="layout-image" src={e.image} alt="" draggable={false} style={{objectFit:e.fit||'cover'}}/>:e.kind===messengerCameraKind?<MessengerCameraFrame theme={document.theme} color={e.frameColor} animated={e.frameAnimated}/>:e.kind==='icons'?<IconRow row={e} theme={document.theme} selectedIcon={selected===e.id?selectedIcon:null} onSelect={update?iconId=>selectIcon?.(e.id,iconId):undefined}/>:document.theme==='xp'?<XpElement element={e} document={document} remove={remove} update={update} select={select}/>:e.kind==='taskbar'?<ThemedTaskbar element={e}/>: <><div className="layout-title" style={e.kind==='frame'?{fontSize:e.fontSize,lineHeight:1.2,minHeight:'1.2em'}:undefined}><span>{e.title}</span></div>
       <div className="layout-content" style={{fontSize:`${e.fontSize / (width/100)}cqw`,backgroundColor:customTheme?undefined:'transparent',color:customTheme?undefined:'#fff'}}>{e.text}</div></>}
       {update&&selected===e.id&&elementHandles.map(([handle,label,style])=><button key={handle} className="layout-resize" data-handle={handle} style={style} aria-label={`Redimensionar desde ${label}`} onPointerDown={event=>begin(event,e,handle)}/>)}
       {update&&selected===e.id&&<button className="layout-move-handle" aria-label="Mover elemento" onPointerDown={event=>begin(event,e)}><MousePointer2 size="65%"/></button>}
       {update&&(e.kind===messengerCameraKind||(e.kind==='frame'&&!e.text))&&<div className={'layout-source-placeholder '+(isCameraWindow(e)?'camera':'game')} style={e.kind===messengerCameraKind?{inset:'8%',padding:0}:document.theme==='xp'?{top:xpTitleHeight(e),fontSize:e.fontSize}:undefined}>{isCameraWindow(e)?<Camera/>:<Gamepad2/>}<strong>{e.title}</strong>{e.kind!==messengerCameraKind&&<span>Interior transparente · fuente debajo del overlay</span>}</div>}
-    </div>)}</ThemeSurface>
+    </div>})}</ThemeSurface>
     {editingBackground&&selected===backgroundSelection&&<div className="background-selection"
       style={{left:bounds.x,top:bounds.y,width:bounds.width,height:bounds.height,'--preview-pixel':1/scale+'px'}}>
       {backgroundHandles.map(([direction,x,y,label])=><span key={direction} data-handle={direction} title={'Redimensionar desde la parte '+label}
@@ -194,16 +218,50 @@ export function LayoutOutput({ compositionId }) {
 
 const elementKinds = {
   text: { label: 'Texto', Icon: Type },
-  frame: { label: 'Marco', Icon: Frame },
-  taskbar: { label: 'Barra de tareas', Icon: PanelBottom },
+  frame: { label: 'Ventana', Icon: Frame },
+  taskbar: { label: 'Barra inferior', Icon: PanelBottom },
   icons: { label: 'Fila de iconos', Icon: AppWindow },
   image: { label: 'GIF o imagen', Icon: ImageIcon },
   countdown: { label: 'Cuenta regresiva', Icon: Timer },
   fill: { label: 'Fondo de fase', Icon: Square },
-  [messengerCameraKind]: { label: 'Cámara MSN', Icon: Camera },
+  [messengerCameraKind]: { label: 'Cámara flotante', Icon: Camera },
 };
 const elementKind = kind => elementKinds[kind] ?? { label: 'Elemento', Icon: Square };
-const backgroundLabels = { transparent: 'Transparente', color: 'Color', image: 'Imagen', video: 'Video' };
+const elementDisplayName = element => {
+  if(element.kind==='taskbar'&&element.title==='start')return elementKind('taskbar').label;
+  if(element.kind==='text'&&!element.title)return (element.text||'').trim().split('\n')[0].slice(0,40)||elementKind('text').label;
+  return element.title || elementKind(element.kind).label;
+};
+const backgroundLabels = { transparent: 'Sin fondo', color: 'Color', image: 'Imagen', video: 'Video' };
+
+function TextStyleControls({ element, change }) {
+  const align = element.textAlign || 'left';
+  const set = patch => change(patch);
+  const weightLabels = {400:'Normal',500:'Medio',600:'Seminegrita',700:'Negrita',800:'Extra',900:'Negra'};
+  return <>
+    <section className="layout-prop-group">
+      <div className="layout-block-head"><h3>Tipografía</h3></div>
+      <label>Fuente<Select value={element.fontFamily || 'sans'} onChange={e=>set({fontFamily:e.target.value})}>{layoutFonts.map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select></label>
+      <div className="layout-field-grid">
+        <LayoutNumberField label="Tamaño de texto (px)" value={element.fontSize} min={10} max={maxLayoutFontSize} onChange={value=>set({fontSize:value})}/>
+        <label>Grosor<Select value={element.fontWeight || 600} onChange={e=>set({fontWeight:Number(e.target.value)})}>{layoutFontWeights.map(value=><option key={value} value={value}>{weightLabels[value]}</option>)}</Select></label>
+        <label>Interlineado<Input type="number" min="0.8" max="2.5" step="0.1" value={element.lineHeight ?? 1.2} onChange={e=>set({lineHeight:e.target.value===''?undefined:Number(e.target.value)})}/></label>
+        <label>Espaciado<Input type="number" min="-2" max="20" step="0.5" value={element.letterSpacing ?? 0} onChange={e=>set({letterSpacing:e.target.value===''?undefined:Number(e.target.value)})}/></label>
+      </div>
+      <div className="layout-text-align" role="group" aria-label="Alineación del texto">
+        {[['left','Izquierda',AlignLeft],['center','Centro',AlignCenter],['right','Derecha',AlignRight]].map(([value,label,Icon])=><Button key={value} size="sm" variant={align===value?'default':'outline'} aria-pressed={align===value} aria-label={label} title={label} onClick={()=>set({textAlign:value})}><Icon size={15}/></Button>)}
+      </div>
+      <div className="layout-text-checks">
+        <label className="layout-check"><input type="checkbox" checked={(element.textTransform || 'none')==='uppercase'} onChange={e=>set({textTransform:e.target.checked?'uppercase':'none'})}/> Mayúsculas</label>
+        <label className="layout-check"><input type="checkbox" checked={(element.fontStyle || 'normal')==='italic'} onChange={e=>set({fontStyle:e.target.checked?'italic':'normal'})}/> Cursiva</label>
+      </div>
+    </section>
+    <section className="layout-prop-group">
+      <div className="layout-block-head"><h3>Estilo del texto</h3></div>
+      <TextEffectSettings settings={element} update={(key,value)=>set({[key]:value})} preview={false}/>
+    </section>
+  </>;
+}
 
 export function LayoutStudio({
   tool, api, notice, compositionId, open,
@@ -219,8 +277,8 @@ export function LayoutStudio({
   phase = 'both',
   showPhases = false,
   setupExtra = null,
-  setupTitle = 'Lienzo y tema',
-  setupDescription = 'Tema, formato y fondo de esta escena.',
+  setupTitle = 'Diseño de la escena',
+  setupDescription = 'Tema, fondo y tamaño de esta escena.',
   countdown = null,
   outputUrl,
   libraryTitle = 'Mis escenas',
@@ -245,8 +303,10 @@ export function LayoutStudio({
   const [renameOpen,setRenameOpen]=useState(false),[renameName,setRenameName]=useState(''),[renameError,setRenameError]=useState('');
   const [deleteOpen,setDeleteOpen]=useState(false);
   const [sceneWorking,setSceneWorking]=useState(false),[pendingOpen,setPendingOpen]=useState('');
-  const sceneMenuRef=useRef(null);
-  const [mobileView,setMobileView]=useState('editor');
+  const sceneMenuRef=useRef(null), addMenuRef=useRef(null);
+  const [addOpen,setAddOpen]=useState(false);
+  const [draggedLayer,setDraggedLayer]=useState(null),[dropLayer,setDropLayer]=useState(null);
+  const [mobileView,setMobileView]=useState(module === 'layout' ? 'monitor' : 'editor');
   const output=outputUrl ?? layoutOutputURL(outputOrigin,compositionId);
   const composition=tool?.compositions?.find(item=>item.id===compositionId);
   const editorApi=useCallback((action,body)=>compositionId&&action==='layout/save'?api('layout/save-composition',{id:compositionId,document:body}):api(action,body),[api,compositionId]);
@@ -266,6 +326,13 @@ export function LayoutStudio({
     document.addEventListener('keydown',close);
     return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',close);};
   },[sceneMenuOpen]);
+  useEffect(()=>{
+    if(!addOpen)return;
+    const close=event=>{if(event.type==='keydown'?event.key==='Escape':!addMenuRef.current?.contains(event.target))setAddOpen(false);};
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('keydown',close);
+    return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',close);};
+  },[addOpen]);
   useEffect(()=>{setSceneMenuOpen(false);setRenameOpen(false);setRenameError('');setDeleteOpen(false);},[compositionId]);
   useEffect(()=>{
     if(!renameOpen&&!deleteOpen)return;
@@ -309,6 +376,17 @@ export function LayoutStudio({
     [elements[index],elements[target]]=[elements[target],elements[index]];
     return {...d,elements};
   });
+  const reorderLayer = (fromId,toId) => commitEdit(d=>{
+    const display=[...d.elements].reverse(),from=display.findIndex(e=>e.id===fromId),target=display.findIndex(e=>e.id===toId);
+    if(from<0||target<0||from===target)return d;
+    const [moved]=display.splice(from,1);
+    display.splice(target,0,moved);
+    return {...d,elements:display.reverse()};
+  },'layer-order:'+fromId+':'+toId);
+  const beginLayerDrag = (event,id) => {
+    setDraggedLayer(id);setDropLayer(null);
+    if(event.dataTransfer){event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',id);}
+  };
   const deleteKey = event => {
     if (event.target.closest('.layout-library, .dialog')) return;
     const typing=event.target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
@@ -318,6 +396,9 @@ export function LayoutStudio({
       if(key==='y'){event.preventDefault();redoChange();return;}
     }
     if(typing)return;
+    if(module==='layout'&&event.key==='Escape'&&!event.target.closest?.('[role="dialog"]')){
+      event.preventDefault();setSelected(null);setAddOpen(false);return;
+    }
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)&&!event.isComposing&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&!event.target.closest('button,a')){
       const element=draft.elements.find(e=>e.id===selected);
       if(selected===backgroundSelection && backgroundMode(draft)!=='transparent'){
@@ -428,7 +509,7 @@ export function LayoutStudio({
   const addMessengerCamera = () => {
     const id=crypto.randomUUID();
     const dimensions=messengerCameraDimensions(Math.min(width,height)*.4,width,height);
-    commitEdit(d=>({...d,elements:[...d.elements,{id,kind:messengerCameraKind,title:'Cámara MSN Messenger',text:'',x:10,y:25,...dimensions,fontSize:26,hidden:false,...phaseFields}]}));
+    commitEdit(d=>({...d,elements:[...d.elements,{id,kind:messengerCameraKind,title:'Cámara flotante',text:'',x:10,y:25,...dimensions,fontSize:26,hidden:false,...phaseFields}]}));
     setSelected(id);
   };
   const phaseFields = showPhases && (phase === 'countdown' || phase === 'welcome') ? { phase } : {};
@@ -449,7 +530,7 @@ export function LayoutStudio({
       return;
     }
     const id=(kind==='frame'?'camera-':'')+crypto.randomUUID(),barHeight=Math.max(1,40/height*100);
-    const element={id,kind,title:kind==='taskbar'?'start':kind==='frame'?'Cámara.exe':'Ventana.exe',text:kind==='text'?'Escribe aquí':'',x:kind==='taskbar'?0:10,y:kind==='taskbar'?100-barHeight:25,w:kind==='taskbar'?100:40,h:kind==='taskbar'?barHeight:25,fontSize:26,hidden:false,...phaseFields};
+    const element={id,kind,title:kind==='text'?'':kind==='taskbar'?'start':kind==='frame'?'Cámara.exe':'Ventana.exe',text:kind==='text'?'Escribe aquí':'',x:kind==='taskbar'?0:10,y:kind==='taskbar'?100-barHeight:25,w:kind==='taskbar'?100:40,h:kind==='taskbar'?barHeight:25,fontSize:26,hidden:false,...phaseFields};
     commitEdit(d=>({...d,elements:[...d.elements,element]}));
     setSelected(id);
   };
@@ -464,7 +545,7 @@ export function LayoutStudio({
       w=Math.min(90,Math.max(5,w));h=Math.min(90,Math.max(5,h));
       const id=crypto.randomUUID();
       const title=(file.name.replace(/\.[^.]+$/,'').trim()||'GIF o imagen').slice(0,80);
-      const element={id,kind:'image',title,text:'',image:prepared.image,fit:'contain',x:(100-w)/2,y:(100-h)/2,w,h,fontSize:26,hidden:false,...phaseFields};
+      const element={id,kind:'image',title,text:'',image:prepared.image,fit:'cover',x:(100-w)/2,y:(100-h)/2,w,h,fontSize:26,hidden:false,...phaseFields};
       commitEdit(d=>d.elements.length>=maxLayoutElements?d:{...d,elements:[...d.elements,element]});
       setSelected(id);
     }catch(error){notice?.(error.message,{type:'error'});}
@@ -499,7 +580,7 @@ export function LayoutStudio({
     return <LayoutNumberField key={current.id+'-'+key+'-'+draft.format} label={label} value={current[key]*factor} min={min*factor} max={max*factor} onChange={pixels=>update(current.id,{[key]:pixels/factor})}/>;
   };
   const saveState = saveError ? 'error' : saving ? 'saving' : dirty ? 'dirty' : 'saved';
-  const saveLabel = saveError ? 'Error al guardar' : saving ? 'Guardando…' : dirty ? 'Cambios pendientes…' : 'Autoguardado · salida sincronizada';
+  const saveLabel = saveError ? 'No se pudo guardar' : saving ? 'Guardando…' : dirty ? 'Cambios sin guardar' : 'Todo guardado';
   const preset = width===1080&&height===1920 ? 'portrait' : width===1920&&height===1080 ? 'landscape' : 'custom';
   const activeCustomTheme = draft.customThemes?.find(theme=>theme.id===draft.theme);
   const themeLabel = themes[draft.theme] ?? activeCustomTheme?.name ?? 'Tema personalizado';
@@ -538,47 +619,240 @@ export function LayoutStudio({
   const canAdd = draft.elements.length < maxLayoutElements;
   const tooManyElements = draft.elements.length > recommendedMaxElements;
   const gridStepChange = event => {const next=Number(event.target.value);if(Number.isFinite(next))setGridSize(Math.min(128,Math.max(1,Math.round(next))));};
+  const editingActions = <>
+    <Button size="icon" variant="ghost" disabled={!canUndo} onClick={undoChange} aria-label="Deshacer" title="Deshacer · Ctrl+Z"><Undo2 size={16}/></Button>
+    <Button size="icon" variant="ghost" disabled={!canRedo} onClick={redoChange} aria-label="Rehacer" title="Rehacer · Ctrl+Shift+Z"><Redo2 size={16}/></Button>
+    <div className="layout-scene-menu" ref={sceneMenuRef}>
+      <Button variant="outline" size="sm" aria-haspopup="menu" aria-expanded={sceneMenuOpen} disabled={sceneWorking} onClick={()=>setSceneMenuOpen(open=>!open)}><Layers size={14}/>Escena<ChevronDown size={13}/></Button>
+      {sceneMenuOpen&&<div className="layout-scene-menu-panel" role="menu" aria-label="Acciones de la escena">
+        <button type="button" role="menuitem" onClick={openCreateScene}><Plus size={15}/><span>Nueva escena<small>Crear desde cero o copiando esta</small></span></button>
+        <button type="button" role="menuitem" disabled={sceneWorking||sceneLimitReached} onClick={duplicateScene}><Copy size={15}/><span>Duplicar escena<small>{sceneLimitReached?'Máximo 20 escenas':'Crear una copia de esta escena'}</small></span></button>
+        <button type="button" role="menuitem" disabled={!composition||sceneWorking} onClick={startRename}><Pencil size={15}/><span>Renombrar escena<small>{composition?'Cambiar solo el nombre':'La escena principal no se puede renombrar'}</small></span></button>
+        <button type="button" role="menuitem" disabled={!composition||sceneWorking} onClick={startDelete}><Trash2 size={15}/><span>Eliminar escena<small>{composition?'Quitar esta escena y su enlace':'La escena principal no se puede eliminar'}</small></span></button>
+      </div>}
+    </div>
+    <Button size="sm" disabled={saving||loadingImage||iconImageTasks>0} onClick={()=>{if(dirty)void save();else notice?.('Todo está guardado.');}} title={dirty?'Guardar los cambios ahora':'Todo está guardado'}><Save size={14}/>{saving?'Guardando…':saveError?'Reintentar':'Guardar ahora'}</Button>
+    <Button variant="outline" size="sm" onClick={()=>setLibraryOpen(true)} title="Ver y gestionar tus escenas"><FolderOpen size={15}/>Mis escenas<span className="layout-scene-count">{1+(tool.compositions?.length||0)}</span></Button>
+    <Button variant="outline" size="sm" onClick={()=>setTemplatesOpen(true)}><LayoutTemplate size={15}/>Plantillas</Button>
+  </>;
 
-  return <div className="layout-studio layout-editor" onKeyDown={deleteKey}>
+  return <div className={'layout-studio layout-editor' + (module === 'layout' ? ' layout-editor-figma' : '')} onKeyDown={deleteKey}>
     <ModuleHeader module={module} guide="layout-header" className="layout-header" eyebrow={eyebrow} compatibility={false}
       title={<span className="layout-scene-title">{activeSceneName}{composition && <Button className="layout-scene-rename" variant="ghost" size="icon" aria-label="Renombrar escena" title="Renombrar escena" disabled={sceneWorking} onClick={startRename}><Pencil size={13}/></Button>}</span>}
-      subtitle={subtitle ?? ((composition ? 'Escena guardada · ' : '') + 'Diseña el fondo y las ventanas que verá tu audiencia. La salida se actualiza sola.')}
+      subtitle={subtitle ?? ((composition ? 'Escena guardada · ' : '') + 'Arrastra el fondo y las ventanas para diseñar lo que verá tu audiencia. Se guarda solo.')}
       actions={<>
-        <span className={'layout-status is-'+saveState} role="status"><span className="layout-status-dot"/>{saveLabel}</span>
+        <span className={'layout-status is-'+saveState} role="status" title="Se guarda automáticamente y actualiza la salida del directo"><span className="layout-status-dot"/>{saveLabel}</span>
         <ModulePlatformCompatibility module={module}/>
         <ModuleTourButton module={module}/>
-        <Button size="icon" variant="ghost" disabled={!canUndo} onClick={undoChange} aria-label="Deshacer" title="Deshacer · Ctrl+Z"><Undo2 size={16}/></Button>
-        <Button size="icon" variant="ghost" disabled={!canRedo} onClick={redoChange} aria-label="Rehacer" title="Rehacer · Ctrl+Shift+Z"><Redo2 size={16}/></Button>
-        <div className="layout-scene-menu" ref={sceneMenuRef}>
-          <Button variant="outline" size="sm" aria-haspopup="menu" aria-expanded={sceneMenuOpen} disabled={sceneWorking} onClick={()=>setSceneMenuOpen(open=>!open)}><Layers size={14}/>Escena<ChevronDown size={13}/></Button>
-          {sceneMenuOpen&&<div className="layout-scene-menu-panel" role="menu" aria-label="Acciones de la escena">
-            <button type="button" role="menuitem" onClick={openCreateScene}><Plus size={15}/><span>Nueva escena<small>Crear desde cero o copiando esta</small></span></button>
-            <button type="button" role="menuitem" disabled={sceneWorking||sceneLimitReached} onClick={duplicateScene}><Copy size={15}/><span>Duplicar escena<small>{sceneLimitReached?'Máximo 20 escenas':'Crear una copia de esta escena'}</small></span></button>
-            <button type="button" role="menuitem" disabled={!composition||sceneWorking} onClick={startRename}><Pencil size={15}/><span>Renombrar escena<small>{composition?'Cambiar solo el nombre':'La escena principal no se puede renombrar'}</small></span></button>
-            <button type="button" role="menuitem" disabled={!composition||sceneWorking} onClick={startDelete}><Trash2 size={15}/><span>Eliminar escena<small>{composition?'Quitar esta escena y su enlace':'La escena principal no se puede eliminar'}</small></span></button>
-            <button type="button" role="menuitem" onClick={()=>{setSceneMenuOpen(false);setLibraryOpen(true);}}><FolderOpen size={15}/><span>Mis escenas<small>Ver, abrir y gestionar la biblioteca</small></span></button>
-          </div>}
-        </div>
-        <Button size="sm" disabled={!dirty||saving||loadingImage||iconImageTasks>0} onClick={save} title="Guardar los cambios ahora"><Save size={14}/>{saving?'Guardando…':saveError?'Reintentar':'Guardar ahora'}</Button>
-      </>}/>
+        {module === 'layout' ? null : editingActions}
+        <OutputLinks notice={notice} url={output} message={module === 'introOutro' ? 'Enlace de Intro y Outro copiado.' : `Enlace de ${activeSceneName} copiado.`} fallback="Salida" size="sm" iconSize={14}/>
+      </>}
+      secondaryActions={module === 'layout' ? <>
+        <span className="module-header-secondary-label">Edición</span>
+        {editingActions}
+      </> : null}/>
     {tool.error&&<p className="layout-alert error" role="alert">{tool.error}</p>}
     {saveError&&<p className="layout-alert error" role="alert">{saveError} Tus cambios siguen en el editor.</p>}
-    <div className="layout-toolbar" data-guide="layout-toolbar">
-      <div className="layout-toolbar-meta">
-        <Badge>{draft.format==='portrait'?'Vertical · 9:16':'Horizontal · 16:9'}</Badge>
-        <Badge>{width} × {height} px</Badge>
-        <Badge className={tooManyElements?'layout-elements-warning':undefined}>{draft.elements.length} {draft.elements.length===1?'elemento':'elementos'}</Badge>
-        <Badge>{themeLabel}</Badge>
-      </div>
-      <div className="layout-toolbar-actions">
-        <ModuleTourButton module={module}/>
-        <Button variant="outline" size="sm" onClick={()=>setLibraryOpen(true)}><FolderOpen size={15}/>Mis escenas<span className="layout-toolbar-count">{1+(tool.compositions?.length||0)}</span></Button>
-        <Button variant="outline" size="sm" onClick={()=>setTemplatesOpen(true)}><LayoutTemplate size={15}/>Plantillas</Button>
-        <OutputLinks notice={notice} url={output} message={module === 'introOutro' ? 'Enlace de Intro y Outro copiado.' : `Enlace de ${activeSceneName} copiado.`} fallback="Salida" openLabel="Ver salida" size="sm" iconSize={14}/>
-      </div>
-    </div>
     {templateUndo&&<div className="layout-undo-bar" role="status"><Wand2 size={15}/><span>Plantilla <strong>{templateUndo}</strong> aplicada.</span><Button variant="ghost" size="sm" onClick={undoTemplate}><Undo2 size={14}/>Deshacer plantilla</Button></div>}
-    <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Ajustes" monitorLabel="Lienzo"/>
+    {module === 'layout' ? <>
+      <div className="editor-mobile-view layout-figma-mobile" role="group" aria-label="Vista del módulo">
+        <Button size="sm" variant="outline" aria-pressed={mobileView==='layers'} onClick={()=>setMobileView('layers')}>Elementos</Button>
+        <Button size="sm" variant="outline" aria-pressed={mobileView==='monitor'} onClick={()=>setMobileView('monitor')}>Pantalla</Button>
+        <Button size="sm" variant="outline" aria-pressed={mobileView==='editor'} onClick={()=>setMobileView('editor')}>Propiedades</Button>
+      </div>
+      <div className="layout-figma-grid" data-view={mobileView}>
+        <aside className="layout-figma-side layout-figma-left" aria-label="Elementos de la escena">
+          <button type="button" data-guide="layout-setup" className={'layout-figma-scene'+(current?'':' is-active')} aria-label="Diseño de la escena" onClick={()=>{setSelected(null);setAddOpen(false);setMobileView('editor');}}>
+            <Monitor size={15}/>
+            <span><strong>{activeSceneName}</strong><small>Diseño de la escena</small></span>
+          </button>
+          <section className="layout-layers-section">
+            <div className="layout-layers-head"><div><h3><Layers size={14}/>Elementos</h3><p className="help">El primero se ve encima.</p></div><span className="layout-count">{draft.elements.length}</span></div>
+            {draft.elements.length?<div className="layout-layer-list">{layers.map((e,index)=>{
+              const Meta=elementKind(e.kind).Icon;
+              return <div className={'layout-layer-row'+(selected===e.id?' is-selected':'')+(draggedLayer===e.id?' is-dragging':'')+(dropLayer===e.id&&draggedLayer!==e.id?' is-drop-target':'')} data-element-id={e.id} key={e.id}
+                onDragOver={event=>{if(draggedLayer&&draggedLayer!==e.id){event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='move';setDropLayer(e.id);}}}
+                onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget))setDropLayer(current=>current===e.id?null:current)}}
+                onDrop={event=>{event.preventDefault();const from=draggedLayer||event.dataTransfer?.getData('text/plain');if(from&&from!==e.id)reorderLayer(from,e.id);setDraggedLayer(null);setDropLayer(null);}}>
+                <span className="layout-layer-drag" draggable title="Arrastra para cambiar el orden" aria-hidden="true" onDragStart={event=>beginLayerDrag(event,e.id)} onDragEnd={()=>{setDraggedLayer(null);setDropLayer(null);}}><GripVertical size={13}/></span>
+                <button type="button" className="layout-layer-select" aria-pressed={selected===e.id} onClick={()=>{setSelected(e.id);setAddOpen(false);setMobileView('editor');}}>
+                  <span className="layout-layer-kind"><Meta size={13}/></span>
+                  <span className="layout-layer-name">{elementDisplayName(e)}</span>
+                  {e.hidden&&<span className="layout-layer-state">Oculto</span>}
+                </button>
+                <div className="layout-layer-actions">
+                  <Button variant="ghost" size="icon" aria-label={(e.hidden?'Mostrar ':'Ocultar ')+elementDisplayName(e)} title={e.hidden?'Mostrar':'Ocultar'} onClick={()=>update(e.id,{hidden:!e.hidden})}>{e.hidden?<EyeOff size={13}/>:<Eye size={13}/>}</Button>
+                  <Button variant="ghost" size="icon" aria-label={'Traer adelante '+elementDisplayName(e)} title="Traer adelante" disabled={index===0} onClick={()=>moveLayer(e.id,1)}><ChevronUp size={13}/></Button>
+                  <Button variant="ghost" size="icon" aria-label={'Enviar atrás '+elementDisplayName(e)} title="Enviar atrás" disabled={index===layers.length-1} onClick={()=>moveLayer(e.id,-1)}><ChevronDown size={13}/></Button>
+                  <Button variant="destructive" size="icon" aria-label={'Eliminar elemento: '+elementDisplayName(e)} title="Eliminar elemento" onClick={()=>remove(e.id)}><Trash2 size={13}/></Button>
+                </div>
+              </div>;
+            })}</div>:<p className="help">Aún no hay elementos. Usa «Añadir» en la pantalla.</p>}
+          </section>
+        </aside>
+
+        <section className="layout-preview layout-figma-canvas" aria-label="Pantalla de la escena" data-guide="layout-preview">
+          <div className="layout-figma-canvas-bar">
+            <div className="layout-preview-title"><span>ESCENA</span><strong>{width} × {height}</strong></div>
+            <div className="layout-view-options">
+              <label className="layout-check"><input type="checkbox" checked={grid} onChange={e=>setGrid(e.target.checked)}/> Cuadrícula</label>
+              {grid&&<label className="layout-grid-size">Tamaño<Input type="number" min="1" max="128" value={gridSize} aria-label="Tamaño de la cuadrícula (px)" onChange={gridStepChange}/>px</label>}
+              {showInterfaceGuides&&draft.format==='portrait'&&<label className="layout-check" title="Muestra dónde quedan el perfil, los controles y los comentarios"><input type="checkbox" checked={guides} onChange={e=>setGuides(e.target.checked)}/> Zonas de TikTok</label>}
+            </div>
+          </div>
+          <p className="help layout-preview-help">Pantalla de {width} × {height} px · Arrastra para mover y pulsa un elemento para editarlo.</p>
+          {tooManyElements&&<p className="layout-performance-warning" role="status"><AlertTriangle size={14}/><span>Tienes más de {recommendedMaxElements} elementos. El editor y la salida pueden ir más lentos.</span></p>}
+          {!canAdd&&<p className="layout-performance-warning" role="status"><AlertTriangle size={14}/><span>Has llegado al máximo de {maxLayoutElements} elementos por escena.</span></p>}
+          <div className={'layout-stage '+draft.format} onPointerDown={event=>{if(event.target===event.currentTarget)setSelected(null);}}>
+            <LayoutCanvas document={draft} selected={selected} select={setSelected} update={update} updateBackground={patch=>commitEdit(scene=>({...scene,backgroundBounds:{...scene.backgroundBounds,...patch}}))} remove={remove} guides={guides&&showInterfaceGuides} grid={grid} gridSize={gridSize} selectedIcon={selectedIcon} selectIcon={chooseIcon} countdown={countdown} phase={phase}/>
+          </div>
+          <div className="layout-add-fab" ref={addMenuRef}>
+            <Button className="layout-add-fab-button" size="sm" aria-haspopup="menu" aria-expanded={addOpen} onClick={()=>setAddOpen(open=>!open)}><Plus size={16}/>Añadir</Button>
+            <div className={'layout-add-menu'+(addOpen?' is-open':'')} hidden={!addOpen} role="menu" aria-label="Añadir elemento">
+              <Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);add('text');}}><Type size={15}/>+ Texto</Button>
+              {allowCountdown&&<Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);add('countdown');}}><Timer size={15}/>+ Cuenta regresiva</Button>}
+              {showSceneElements&&<>
+                <Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);add('frame');}}><Frame size={15}/>+ Ventana</Button>
+                <Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);addMessengerCamera();}}><Camera size={15}/>+ Cámara flotante</Button>
+                <Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);add('taskbar');}}><PanelBottom size={15}/>+ Barra inferior</Button>
+                <Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);add('icons');}}><AppWindow size={15}/>+ Fila de iconos</Button>
+              </>}
+              <FilePicker label={imageTasks>0?'Preparando imagen…':'+ GIF o imagen'} inputLabel="Seleccionar GIF o imagen" icon={ImageIcon} title="GIF, PNG, JPG o WebP hasta 20 MB" accept="image/gif,image/png,image/jpeg,image/webp,.gif,.png,.jpg,.jpeg,.webp" disabled={!canAdd||imageTasks>0} onFile={file=>{setAddOpen(false);addImage(file);}}/>
+            </div>
+          </div>
+          <div className="layout-preview-foot">
+            <p className="help">Arrastra para mover. Usa las esquinas para cambiar el tamaño.</p>
+            <details className="layout-hints"><summary>Cómo usarlo en TikTok y atajos</summary><ul>
+              <li>En TikTok LIVE Studio, añade el enlace de salida como fuente de navegador de {width} × {height} px.</li>
+              <li>Las ventanas dejan ver la cámara o el juego que coloques debajo de la salida. Las guías y los avisos solo se ven aquí.</li>
+              <li>La salida se actualiza al instante y no hace falta recargar.</li>
+              <li><kbd>Alt</kbd> mueve sin imán · <kbd>Mayús</kbd> bloquea el eje · Flechas: 1 px · <kbd>Mayús</kbd> + flechas: 10 px.</li>
+              <li><kbd>Ctrl</kbd> + <kbd>Z</kbd> deshace · <kbd>Ctrl</kbd> + <kbd>Mayús</kbd> + <kbd>Z</kbd> rehace.</li>
+            </ul></details>
+          </div>
+        </section>
+
+        <aside className="layout-inspector layout-figma-side layout-figma-right" data-guide="layout-inspector" aria-label="Propiedades">
+          {current ? <>
+            <div className="layout-figma-inspector-head">
+              <Button className="layout-figma-back" variant="ghost" size="icon" aria-label="Volver a la escena" title="Volver a la escena · Esc" onClick={()=>setSelected(null)}><ChevronLeft size={16}/></Button>
+              <span className="layout-figma-kind">{KindIcon&&<KindIcon size={15}/>}</span>
+              <div><strong>{elementDisplayName(current)}</strong><small>{elementKind(current.kind).label===elementDisplayName(current)?'':elementKind(current.kind).label}</small></div>
+            </div>
+            <div className="layout-inspector-body">
+              <section className="layout-prop-group">
+                <div className="layout-block-head"><h3>{current.kind==='text'?'Texto':'Contenido'}</h3></div>
+                {current.kind!=='text'&&<label>{current.kind==='taskbar'?'Texto del botón':current.kind==='image'?'Nombre del elemento':current.kind==='countdown'?'Etiqueta del contador':'Título'}<Input maxLength={80} value={current.title} onChange={e=>update(current.id,{title:e.target.value})}/></label>}
+                {current.kind==='image'&&<>
+                  <img className="layout-image-thumbnail" src={current.image} alt="Vista previa del GIF o imagen"/>
+                  <FilePicker label={imageTasks>0?'Preparando imagen…':'Cambiar GIF o imagen'} inputLabel="Seleccionar GIF o imagen" accept="image/gif,image/png,image/jpeg,image/webp,.gif,.png,.jpg,.jpeg,.webp" disabled={imageTasks>0} onFile={file=>replaceImage(current.id,file)}/>
+                  <label>Ajuste de la imagen<Select value={current.fit||'cover'} onChange={e=>update(current.id,{fit:e.target.value})}><option value="cover">Llenar el espacio (recorta)</option><option value="contain">Ver la imagen completa</option><option value="stretch">Estirar</option></Select></label>
+                  <p className="help">Al cambiar el tamaño del marco, la imagen se ajusta al espacio.</p>
+                </>}
+                {current.kind!=='icons'&&current.kind!=='image'&&!messengerSelected&&<label>{current.kind==='taskbar'?'Reloj (vacío para ocultar)':current.kind==='countdown'?'Texto inferior':'Texto'}<Textarea rows={3} maxLength={300} value={current.text} onChange={e=>update(current.id,{text:e.target.value})}/></label>}
+                {current.kind==='text'&&current.title&&<Button variant="ghost" size="sm" onClick={()=>update(current.id,{title:''})}>Quitar encabezado</Button>}
+                {current.kind!=='text'&&!messengerSelected&&current.kind!=='image'&&number('fontSize',current.kind==='icons'?'Tamaño del texto de los iconos (px)':current.kind==='frame'?'Tamaño de texto de la ventana (px)':current.kind==='countdown'?'Tamaño del contador (px)':'Tamaño de texto (px)',10,maxLayoutFontSize)}
+                {showPhases&&<label>Mostrar en<Select value={current.phase||'both'} onChange={e=>update(current.id,{phase:e.target.value==='both'?undefined:e.target.value})}><option value="both">Cuenta regresiva y bienvenida</option><option value="countdown">Solo cuenta regresiva</option><option value="welcome">Solo bienvenida</option></Select></label>}
+              </section>
+              {current.kind==='text'&&<TextStyleControls element={current} change={patch=>update(current.id,patch)}/>}
+              <section className="layout-prop-group">
+                <div className="layout-block-head"><h3>Posición y tamaño</h3></div>
+                <div className="layout-field-grid">
+                  {number('x','X (px)',0,Math.min(99,100-current.w))}
+                  {number('y','Y (px)',0,Math.min(99,100-current.h))}
+                  {messengerSelected
+                    ? <LayoutNumberField key={current.id} label="Lado (px)" value={current.w*width/100} min={messengerCameraMinSide(width,height)} max={Math.max(messengerCameraMinSide(width,height),messengerCameraMaxSide(current,width,height))} onChange={side=>update(current.id,messengerCameraDimensions(side,width,height))}/>
+                    : <>{number('w','Ancho (px)',5,100-current.x)}{number('h','Alto (px)',current.kind==='taskbar'?1:5,100-current.y)}</>}
+                </div>
+                <p className="help">Arrastra el elemento en la pantalla o escribe los valores exactos.</p>
+              </section>
+              {messengerSelected&&<section className="layout-prop-group">
+                <div className="layout-block-head"><h3>Marco de la cámara</h3></div>
+                <label>Color del marco<span className="layout-color-field"><Input type="color" value={current.frameColor??defaultCameraColor} onChange={e=>update(current.id,{frameColor:e.target.value===defaultCameraColor?undefined:e.target.value})}/><span>{current.frameColor??defaultCameraColor}</span></span></label>
+                <div className="layout-inline-actions"><Button variant="outline" size="sm" disabled={!current.frameColor} onClick={()=>update(current.id,{frameColor:undefined})}>Restablecer color</Button></div>
+                <label className="layout-check"><input type="checkbox" checked={current.frameAnimated??false} onChange={e=>update(current.id,{frameAnimated:e.target.checked})}/> Animar colores del marco</label>
+              </section>}
+              {draft.theme==='xp'&&current.kind==='frame'&&<section className="layout-prop-group">
+                <details className="layout-advanced">
+                  <summary><span>Controles de ventana XP</span><span className="layout-fold-meta">Avanzado</span></summary>
+                  <p className="help">Arrastra los tres controles juntos dentro de la ventana.</p>
+                  <div className="layout-inline-actions"><Button variant="outline" size="sm" onClick={()=>update(current.id,{xpControls:{x:1,y:0}})}>Restablecer controles XP</Button></div>
+                  <div className="layout-field-grid">{controlPosition('x')}{controlPosition('y')}</div>
+                  <LayoutNumberField label="Tamaño de controles (%)" value={(current.xpControls?.scale??1)*100} min={50} max={400} onChange={value=>update(current.id,{xpControls:{x:current.xpControls?.x??1,y:current.xpControls?.y??0,scale:value/100}})}/>
+                </details>
+              </section>}
+              {current.kind==='icons'&&<section className="layout-prop-group">
+                <div className="layout-block-head"><h3>Iconos</h3></div>
+                <IconRowEditor key={current.id} row={current} selectedIcon={selectedIcon} selectIcon={setSelectedIcon} updateRow={patch=>update(current.id,patch)} updateIcon={updateIcon} notice={notice} imageTask={delta=>setIconImageTasks(count=>count+delta)} format={draft.format} canvasWidth={width} canvasHeight={height}/>
+              </section>}
+              <label className="layout-check"><input type="checkbox" checked={!current.hidden} onChange={e=>update(current.id,{hidden:!e.target.checked})}/> Visible en la salida</label>
+              <div className="layout-inspector-actions">
+                <Button size="sm" variant="outline" onClick={()=>change({elements:[...draft.elements.filter(e=>e.id!==selected),current]})}><Layers size={14}/>Traer al frente</Button>
+                {current.kind==='image'&&<Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>duplicateElement(current.id)}><Copy size={14}/>Duplicar</Button>}
+                <Button size="sm" variant="destructive" onClick={()=>remove(selected)}><Trash2 size={14}/>Eliminar</Button>
+              </div>
+            </div>
+          </> : <div className="layout-scene-panel">
+            <div className="layout-figma-inspector-head">
+              <span className="layout-figma-kind"><Palette size={15}/></span>
+              <div><strong>Escena</strong><small>Tema, fondo y tamaño</small></div>
+            </div>
+            <div className="layout-inspector-body">
+              {setupExtra}
+              <div className="layout-panel-block">
+                <div className="layout-block-head"><h3><Palette size={14}/>Tema</h3><span className="layout-block-meta">{themeLabel}</span></div>
+                <div className="layout-theme-grid">
+                  {Object.entries(themes).map(([id,name])=><button key={id} type="button" data-theme={id} className="layout-theme-card" aria-pressed={draft.theme===id} onClick={()=>change({theme:id})}>
+                    <span className="layout-theme-preview" aria-hidden="true" style={themePreviewStyle(id)}/><span className="layout-theme-name">{name}</span>
+                  </button>)}
+                  <button type="button" className="layout-theme-card is-manage" aria-pressed={Boolean(activeCustomTheme)} onClick={()=>setThemeOpen(true)}>
+                    <span className="layout-theme-preview layout-theme-preview-custom" aria-hidden="true"><Palette size={14}/></span>
+                    <span className="layout-theme-name">{activeCustomTheme ? activeCustomTheme.name : draft.customThemes?.length ? `${draft.customThemes.length} diseños propios` : 'Diseños propios'}</span>
+                    <small>{activeCustomTheme ? 'En uso · gestionar' : 'Crear o importar'}</small>
+                  </button>
+                </div>
+                {palette&&<details className="layout-advanced layout-theme-colors">
+                  <summary><span>Colores del tema</span><span className="layout-fold-meta">{themeLabel}</span></summary>
+                  <div className="layout-field-grid">
+                    {themeColorRoles.map(role=>{const label=draft.theme==='xp'?role.xpLabel??role.label:role.label;return <label key={role.key}>{label}<span className="layout-color-field"><Input type="color" aria-label={label+' del tema'} value={palette[role.key]} onChange={event=>setThemeColor(role.key,event.target.value)}/><span>{palette[role.key]}</span></span></label>;})}
+                  </div>
+                  {draft.themeColors?.[draft.theme]&&<Button variant="outline" size="sm" onClick={resetThemeColors}>Restablecer colores del tema</Button>}
+                </details>}
+              </div>
+              <details className="layout-fold" open>
+                <summary><span>Fondo</span><span className="layout-fold-meta">{backgroundLabel}</span></summary>
+                <div className="layout-fold-body">
+                  <div className="layout-segmented layout-segmented-2" role="group" aria-label="Tipo de fondo">
+                    <button type="button" aria-pressed={backgroundMode(draft)==='transparent'} disabled={loadingImage} title="Deja ver lo que hay detrás de la escena" onClick={()=>change({backgroundMode:'transparent',transparent:true,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}><EyeOff size={15}/>Sin fondo</button>
+                    <button type="button" aria-pressed={backgroundMode(draft)==='color'} disabled={loadingImage} onClick={()=>change({backgroundMode:'color',transparent:false,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}><Palette size={15}/>Color</button>
+                  </div>
+                  <label>Color de fondo<span className="layout-color-field"><Input type="color" value={draft.background} onChange={e=>change({background:e.target.value,backgroundMode:'color',transparent:false,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}/><span>{draft.background}</span></span></label>
+                </div>
+              </details>
+              <details className="layout-fold">
+                <summary><span>Tamaño de la pantalla</span><span className="layout-fold-meta">{width} × {height}</span></summary>
+                <div className="layout-fold-body">
+                  <label>Orientación<Select value={customResolution?'custom':preset} onChange={event=>{
+                    const format=event.target.value;
+                    setCustomResolution(format==='custom');
+                    if(format==='custom'){
+                      const input=event.currentTarget.closest('.layout-panel-setup, .layout-scene-panel')?.querySelector('[aria-label="Ancho de la pantalla (px)"]');
+                      input?.focus();input?.select();
+                    }else setCanvasSize(format==='portrait'?1080:1920,format==='portrait'?1920:1080);
+                  }}><option value="custom">Personalizado</option><option value="landscape">Horizontal · 16:9 (PC)</option><option value="portrait">Vertical · 9:16 (móvil)</option></Select></label>
+                  <div className="layout-field-grid">
+                    <LayoutNumberField label="Ancho de la pantalla (px)" value={width} min={240} max={7680} onChange={value=>resizeCanvas('width',value)}/>
+                    <LayoutNumberField label="Alto de la pantalla (px)" value={height} min={240} max={7680} onChange={value=>resizeCanvas('height',value)}/>
+                  </div>
+                  <p className="layout-note"><SlidersHorizontal size={13}/>{preset==='custom'?'Tamaño personalizado. Todo se adapta solo.':'Al cambiar la orientación, todo se adapta solo.'}</p>
+                </div>
+              </details>
+            </div>
+          </div>}
+        </aside>
+      </div>
+    </> : <>
+    <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Ajustes" monitorLabel="Pantalla"/>
     <div className="layout-editor-grid" data-view={mobileView}>
       <Card className="layout-options layout-panel layout-panel-setup" data-guide="layout-setup">
         <div className="layout-panel-head"><div><h2>{setupTitle}</h2><p className="help">{setupDescription}</p></div></div>
@@ -591,43 +865,25 @@ export function LayoutStudio({
             </button>)}
             <button type="button" className="layout-theme-card is-manage" aria-pressed={Boolean(activeCustomTheme)} onClick={()=>setThemeOpen(true)}>
               <span className="layout-theme-preview layout-theme-preview-custom" aria-hidden="true"><Palette size={14}/></span>
-              <span className="layout-theme-name">{activeCustomTheme ? activeCustomTheme.name : draft.customThemes?.length ? `${draft.customThemes.length} temas CSS` : 'Temas CSS'}</span>
+              <span className="layout-theme-name">{activeCustomTheme ? activeCustomTheme.name : draft.customThemes?.length ? `${draft.customThemes.length} diseños propios` : 'Diseños propios'}</span>
               <small>{activeCustomTheme ? 'En uso · gestionar' : 'Crear o importar'}</small>
             </button>
           </div>
-          <p className="layout-note"><Palette size={13}/>El tema cambia solo la apariencia. Se guarda dentro de esta escena; no crea una escena nueva.</p>
-          {palette&&<div className="layout-theme-colors">
-            <div className="layout-block-head"><h3><Palette size={14}/>Colores del tema</h3><span className="layout-block-meta">{themeLabel}</span></div>
+          <p className="layout-note"><Palette size={13}/>Cambia el aspecto de la escena sin tocar su contenido.</p>
+          {palette&&<details className="layout-advanced layout-theme-colors">
+            <summary><span>Colores del tema</span><span className="layout-fold-meta">{themeLabel}</span></summary>
             <div className="layout-field-grid">
               {themeColorRoles.map(role=>{const label=draft.theme==='xp'?role.xpLabel??role.label:role.label;return <label key={role.key}>{label}<span className="layout-color-field"><Input type="color" aria-label={label+' del tema'} value={palette[role.key]} onChange={event=>setThemeColor(role.key,event.target.value)}/><span>{palette[role.key]}</span></span></label>;})}
             </div>
             {draft.themeColors?.[draft.theme]&&<Button variant="outline" size="sm" onClick={resetThemeColors}>Restablecer colores del tema</Button>}
-            <p className="layout-note"><Palette size={13}/>Puedes cambiar los colores del tema predefinido sin modificar su estructura.</p>
-          </div>}
+            <p className="layout-note"><Palette size={13}/>Los cambios de color no modifican la estructura del tema.</p>
+          </details>}
         </div>
-        <details className="layout-fold" open>
-          <summary><span>Lienzo</span><span className="layout-fold-meta">{width} × {height}</span></summary>
-          <div className="layout-fold-body">
-            <label>Formato<Select value={customResolution?'custom':preset} onChange={event=>{
-              const format=event.target.value;
-              setCustomResolution(format==='custom');
-              if(format==='custom'){
-                const input=event.currentTarget.closest('.layout-panel-setup').querySelector('[aria-label="Ancho del lienzo (px)"]');
-                input?.focus();input?.select();
-              }else setCanvasSize(format==='portrait'?1080:1920,format==='portrait'?1920:1080);
-            }}><option value="custom">Personalizado</option><option value="landscape">Horizontal · 16:9</option><option value="portrait">Vertical · 9:16</option></Select></label>
-            <div className="layout-field-grid">
-              <LayoutNumberField label="Ancho del lienzo (px)" value={width} min={240} max={7680} onChange={value=>resizeCanvas('width',value)}/>
-              <LayoutNumberField label="Alto del lienzo (px)" value={height} min={240} max={7680} onChange={value=>resizeCanvas('height',value)}/>
-            </div>
-            <p className="layout-note"><SlidersHorizontal size={13}/>{preset==='custom'?'Tamaño personalizado. Los elementos conservan su posición proporcional.':'Al cambiar de formato, los elementos se adaptan de forma proporcional.'}</p>
-          </div>
-        </details>
         <details className="layout-fold" open>
           <summary><span>Fondo</span><span className="layout-fold-meta">{backgroundLabel}</span></summary>
           <div className="layout-fold-body">
             <div className="layout-segmented" role="group" aria-label="Tipo de fondo">
-              <button type="button" aria-pressed={backgroundMode(draft)==='transparent'} disabled={loadingImage} onClick={()=>change({backgroundMode:'transparent',transparent:true})}><EyeOff size={15}/>Transparente</button>
+              <button type="button" aria-pressed={backgroundMode(draft)==='transparent'} disabled={loadingImage} title="Deja ver lo que hay detrás de la escena" onClick={()=>change({backgroundMode:'transparent',transparent:true})}><EyeOff size={15}/>Sin fondo</button>
               <button type="button" aria-pressed={backgroundMode(draft)==='color'} disabled={loadingImage} onClick={()=>change({backgroundMode:'color',transparent:false})}><Palette size={15}/>Color</button>
               <button type="button" aria-pressed={backgroundMode(draft)===mediaMode} disabled={loadingImage} onClick={()=>change({backgroundMode:mediaMode,transparent:false})}><ImageIcon size={15}/>Imagen o video</button>
             </div>
@@ -635,42 +891,60 @@ export function LayoutStudio({
             <FilePicker label={loadingImage?'Preparando fondo…':hasMedia?'Cambiar archivo':'Subir imagen o video'} accept="image/*,video/mp4,video/webm,.mp4,.webm" disabled={loadingImage} onFile={uploadBackground}/>
             {hasMedia&&<>
               {draft.backgroundVideo ? <video className="layout-background-thumbnail" src={draft.backgroundVideo} muted playsInline preload="metadata"/> : <img className="layout-background-thumbnail" src={draft.backgroundImage} alt="Fondo seleccionado"/>}
-              <label>Ajuste del fondo<Select value={draft.backgroundFit||'cover'} onChange={e=>change({backgroundFit:e.target.value,backgroundMode:mediaMode,transparent:false})}><option value="cover">Rellenar (recortar bordes)</option><option value="contain">Mostrar completo</option><option value="stretch">Estirar</option></Select></label>
+              <label>Ajuste de la imagen<Select value={draft.backgroundFit||'cover'} onChange={e=>change({backgroundFit:e.target.value,backgroundMode:mediaMode,transparent:false})}><option value="cover">Llenar la pantalla (recorta los bordes)</option><option value="contain">Ver la imagen completa</option><option value="stretch">Estirar</option></Select></label>
               <Button variant="outline" size="sm" disabled={loadingImage} onClick={()=>change({backgroundImage:'',backgroundVideo:'',backgroundMode:'color',transparent:false})}>Quitar {draft.backgroundVideo?'video':'imagen'}</Button>
             </>}
             {backgroundMode(draft)!=='transparent'&&<>
-              <Button size="sm" variant="outline" onClick={()=>{setSelected(backgroundSelection);setMobileView('monitor');}}><MousePointer2 size={14}/>Editar fondo en el lienzo</Button>
-              <details><summary>Posición y tamaño exactos</summary>
+              <Button size="sm" variant="outline" onClick={()=>{setSelected(backgroundSelection);setMobileView('monitor');}}><MousePointer2 size={14}/>Ajustar el fondo en la pantalla</Button>
+              <details><summary>Ajustar posición y tamaño</summary>
               <div className="layout-field-grid">
                 {backgroundFields.map(({key,label,min,max})=><LayoutNumberField key={key} label={label} value={bounds[key]} min={min} max={max}
                   onChange={value=>commitEdit(scene=>({...scene,backgroundBounds:{...scene.backgroundBounds,[key]:value}}),'background-'+key)}/>)}
               </div>
               </details>
-              {draft.backgroundBounds&&<Button variant="outline" size="sm" onClick={()=>change({backgroundBounds:undefined})}>Restablecer al tamaño del lienzo</Button>}
+              {draft.backgroundBounds&&<Button variant="outline" size="sm" onClick={()=>change({backgroundBounds:undefined})}>Ajustar al tamaño de la pantalla</Button>}
             </>}
-            <p className="layout-note"><ImageIcon size={13}/>Imágenes compatibles con el navegador hasta 10 MB. Videos MP4 o WebM hasta 30 MB, en bucle y sin audio.</p>
+            <p className="layout-note"><ImageIcon size={13}/>Acepta imágenes hasta 10 MB y videos MP4 o WebM hasta 30 MB, sin audio y en bucle.</p>
+          </div>
+        </details>
+        <details className="layout-fold">
+          <summary><span>Tamaño de la pantalla</span><span className="layout-fold-meta">{width} × {height}</span></summary>
+          <div className="layout-fold-body">
+            <label>Orientación<Select value={customResolution?'custom':preset} onChange={event=>{
+              const format=event.target.value;
+              setCustomResolution(format==='custom');
+              if(format==='custom'){
+                const input=event.currentTarget.closest('.layout-panel-setup, .layout-scene-panel')?.querySelector('[aria-label="Ancho de la pantalla (px)"]');
+                input?.focus();input?.select();
+              }else setCanvasSize(format==='portrait'?1080:1920,format==='portrait'?1920:1080);
+            }}><option value="custom">Personalizado</option><option value="landscape">Horizontal · 16:9 (PC)</option><option value="portrait">Vertical · 9:16 (móvil)</option></Select></label>
+            <div className="layout-field-grid">
+              <LayoutNumberField label="Ancho de la pantalla (px)" value={width} min={240} max={7680} onChange={value=>resizeCanvas('width',value)}/>
+              <LayoutNumberField label="Alto de la pantalla (px)" value={height} min={240} max={7680} onChange={value=>resizeCanvas('height',value)}/>
+            </div>
+            <p className="layout-note"><SlidersHorizontal size={13}/>{preset==='custom'?'Tamaño personalizado. Todo se adapta solo.':'Al cambiar la orientación, todo se adapta solo.'}</p>
           </div>
         </details>
       </Card>
 
-      <section className="layout-preview layout-preview-body" aria-label="Lienzo de la escena" data-guide="layout-preview">
+      <section className="layout-preview layout-preview-body" aria-label="Pantalla de la escena" data-guide="layout-preview">
         <div className="layout-preview-bar">
           <div className="layout-preview-title"><span>VISTA PREVIA</span><strong>{width} × {height} px</strong></div>
           <div className="layout-view-options">
             <label className="layout-check"><input type="checkbox" checked={grid} onChange={e=>setGrid(e.target.checked)}/> Cuadrícula</label>
-            {grid&&<label className="layout-grid-size">Paso<Input type="number" min="1" max="128" value={gridSize} aria-label="Paso de cuadrícula (px)" onChange={gridStepChange}/>px</label>}
-            {showInterfaceGuides&&draft.format==='portrait'&&<label className="layout-check"><input type="checkbox" checked={guides} onChange={e=>setGuides(e.target.checked)}/> Guías de interfaz</label>}
+            {grid&&<label className="layout-grid-size">Tamaño<Input type="number" min="1" max="128" value={gridSize} aria-label="Tamaño de la cuadrícula (px)" onChange={gridStepChange}/>px</label>}
+            {showInterfaceGuides&&draft.format==='portrait'&&<label className="layout-check" title="Muestra dónde quedan el perfil, los controles y los comentarios"><input type="checkbox" checked={guides} onChange={e=>setGuides(e.target.checked)}/> Zonas de TikTok</label>}
           </div>
         </div>
-        <p className="help layout-preview-help">Lienzo de {width} × {height} px · Arrastra para mover y pulsa un elemento para editarlo.</p>
+        <p className="help layout-preview-help">Pantalla de {width} × {height} px · Arrastra para mover y pulsa un elemento para editarlo.</p>
         <div className="layout-addbar" role="group" aria-label="Añadir elemento">
           <span className="layout-addbar-title"><Plus size={14}/>Añadir</span>
           <Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>add('text')}><Type size={14}/>+ Texto</Button>
           {allowCountdown&&<Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>add('countdown')}><Timer size={14}/>+ Cuenta regresiva</Button>}
           {showSceneElements&&<>
-            <Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>add('frame')}><Frame size={14}/>+ Marco</Button>
-            <Button size="sm" variant="outline" disabled={!canAdd} onClick={addMessengerCamera}><Camera size={14}/>+ Cámara MSN Messenger</Button>
-            <Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>add('taskbar')}><PanelBottom size={14}/>+ Barra de tareas</Button>
+            <Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>add('frame')}><Frame size={14}/>+ Ventana</Button>
+            <Button size="sm" variant="outline" disabled={!canAdd} onClick={addMessengerCamera}><Camera size={14}/>+ Cámara flotante</Button>
+            <Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>add('taskbar')}><PanelBottom size={14}/>+ Barra inferior</Button>
             <Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>add('icons')}><AppWindow size={14}/>+ Fila de iconos</Button>
           </>}
           <FilePicker label={imageTasks>0?'Preparando imagen…':'+ GIF o imagen'} inputLabel="Seleccionar GIF o imagen" icon={ImageIcon} title="GIF, PNG, JPG o WebP hasta 20 MB" accept="image/gif,image/png,image/jpeg,image/webp,.gif,.png,.jpg,.jpeg,.webp" disabled={!canAdd||imageTasks>0} onFile={addImage}/>
@@ -681,12 +955,12 @@ export function LayoutStudio({
           <LayoutCanvas document={draft} selected={selected} select={setSelected} update={update} updateBackground={patch=>commitEdit(scene=>({...scene,backgroundBounds:{...scene.backgroundBounds,...patch}}))} remove={remove} guides={guides&&showInterfaceGuides} grid={grid} gridSize={gridSize} selectedIcon={selectedIcon} selectIcon={chooseIcon} countdown={countdown} phase={phase}/>
         </div>
         <div className="layout-preview-foot">
-          <p className="help">Arrastra para mover · Alt: libre · Mayús: bloquear eje · Flechas: 1 px · Mayús + flechas: 10 px</p>
-          <details className="layout-hints"><summary>Guías, salida y encuadre</summary><ul>
-            <li>Las guías y los indicadores de cámara o juego solo aparecen en este editor.</li>
-            <li>El espacio para la interfaz es orientativo. Configura la fuente de navegador en {width} × {height} px para que llene el encuadre.</li>
-            <li>Todas las ventanas tienen el interior transparente. Coloca las fuentes de cámara y juego debajo del overlay en TikTok LIVE Studio.</li>
-            <li>Los cambios se guardan automáticamente y actualizan la salida del directo.</li>
+          <p className="help">Arrastra para mover. Usa las esquinas para cambiar el tamaño.</p>
+          <details className="layout-hints"><summary>Cómo usarlo en TikTok y atajos</summary><ul>
+            <li>En TikTok LIVE Studio, añade el enlace de salida como fuente de navegador de {width} × {height} px.</li>
+            <li>Las ventanas dejan ver la cámara o el juego que coloques debajo de la salida. Las guías y los avisos solo se ven aquí.</li>
+            <li>La salida se actualiza al instante y no hace falta recargar.</li>
+            <li><kbd>Alt</kbd> mueve sin imán · <kbd>Mayús</kbd> bloquea el eje · Flechas: 1 px · <kbd>Mayús</kbd> + flechas: 10 px.</li>
             <li><kbd>Ctrl</kbd> + <kbd>Z</kbd> deshace · <kbd>Ctrl</kbd> + <kbd>Mayús</kbd> + <kbd>Z</kbd> rehace.</li>
           </ul></details>
         </div>
@@ -699,27 +973,33 @@ export function LayoutStudio({
         </div>
         {current?<div className="layout-inspector-body">
           <section className="layout-prop-group">
-            <div className="layout-block-head"><h3>Contenido</h3></div>
-            <label>{current.kind==='taskbar'?'Texto de Inicio':current.kind==='image'?'Nombre de la capa':current.kind==='countdown'?'Etiqueta del contador':'Título'}<Input maxLength={80} value={current.title} onChange={e=>update(current.id,{title:e.target.value})}/></label>
+            <div className="layout-block-head"><h3>{current.kind==='text'?'Texto':'Contenido'}</h3></div>
+            {current.kind!=='text'&&<label>{current.kind==='taskbar'?'Texto del botón':current.kind==='image'?'Nombre del elemento':current.kind==='countdown'?'Etiqueta del contador':'Título'}<Input maxLength={80} value={current.title} onChange={e=>update(current.id,{title:e.target.value})}/></label>}
             {current.kind==='image'&&<>
               <img className="layout-image-thumbnail" src={current.image} alt="Vista previa del GIF o imagen"/>
               <FilePicker label={imageTasks>0?'Preparando imagen…':'Cambiar GIF o imagen'} inputLabel="Seleccionar GIF o imagen" accept="image/gif,image/png,image/jpeg,image/webp,.gif,.png,.jpg,.jpeg,.webp" disabled={imageTasks>0} onFile={file=>replaceImage(current.id,file)}/>
-              <label>Ajuste de la imagen<Select value={current.fit||'contain'} onChange={e=>update(current.id,{fit:e.target.value})}><option value="contain">Mostrar completa</option><option value="cover">Rellenar (recortar bordes)</option><option value="stretch">Estirar</option></Select></label>
-              <p className="help">GIF, PNG, JPG o WebP hasta 20 MB. Puedes duplicar el elemento o volver a elegir el mismo archivo.</p>
+              <label>Ajuste de la imagen<Select value={current.fit||'cover'} onChange={e=>update(current.id,{fit:e.target.value})}><option value="cover">Llenar el espacio (recorta)</option><option value="contain">Ver la imagen completa</option><option value="stretch">Estirar</option></Select></label>
+              <p className="help">Al cambiar el tamaño del marco, la imagen se ajusta al espacio. GIF, PNG, JPG o WebP hasta 20 MB.</p>
             </>}
             {current.kind!=='icons'&&current.kind!=='image'&&!messengerSelected&&<label>{current.kind==='taskbar'?'Reloj (vacío para ocultar)':current.kind==='countdown'?'Texto inferior':'Texto'}<Textarea rows={3} maxLength={300} value={current.text} onChange={e=>update(current.id,{text:e.target.value})}/></label>}
-            {!messengerSelected&&current.kind!=='image'&&number('fontSize',current.kind==='icons'?'Tamaño del texto de los iconos (px)':current.kind==='frame'?'Tamaño de texto del marco (px)':current.kind==='countdown'?'Tamaño del contador (px)':'Tamaño de texto (px)',10,maxLayoutFontSize)}
+            {current.kind==='text'&&current.title&&<Button variant="ghost" size="sm" onClick={()=>update(current.id,{title:''})}>Quitar encabezado</Button>}
+            {current.kind!=='text'&&!messengerSelected&&current.kind!=='image'&&number('fontSize',current.kind==='icons'?'Tamaño del texto de los iconos (px)':current.kind==='frame'?'Tamaño de texto de la ventana (px)':current.kind==='countdown'?'Tamaño del contador (px)':'Tamaño de texto (px)',10,maxLayoutFontSize)}
             {showPhases&&<label>Mostrar en<Select value={current.phase||'both'} onChange={e=>update(current.id,{phase:e.target.value==='both'?undefined:e.target.value})}><option value="both">Cuenta regresiva y bienvenida</option><option value="countdown">Solo cuenta regresiva</option><option value="welcome">Solo bienvenida</option></Select></label>}
           </section>
+          {current.kind==='text'&&<TextStyleControls element={current} change={patch=>update(current.id,patch)}/>}
           <section className="layout-prop-group">
-            <div className="layout-block-head"><h3>Posición y tamaño</h3></div>
-            <div className="layout-field-grid">
-              {number('x','X (px)',0,Math.min(99,100-current.w))}
-              {number('y','Y (px)',0,Math.min(99,100-current.h))}
-              {messengerSelected
-                ? <LayoutNumberField key={current.id} label="Lado (px)" value={current.w*width/100} min={messengerCameraMinSide(width,height)} max={Math.max(messengerCameraMinSide(width,height),messengerCameraMaxSide(current,width,height))} onChange={side=>update(current.id,messengerCameraDimensions(side,width,height))}/>
-                : <>{number('w','Ancho (px)',5,100-current.x)}{number('h','Alto (px)',current.kind==='taskbar'?1:5,100-current.y)}</>}
-            </div>
+            <div className="layout-block-head"><h3>Colocación</h3></div>
+            <p className="help">Arrastra el elemento en la pantalla. Usa las esquinas para cambiar el tamaño.</p>
+            <details className="layout-advanced">
+              <summary><span>Ajustes exactos</span><span className="layout-fold-meta">{Math.round(current.w*width/100)} × {Math.round(current.h*height/100)} px</span></summary>
+              <div className="layout-field-grid">
+                {number('x','X (px)',0,Math.min(99,100-current.w))}
+                {number('y','Y (px)',0,Math.min(99,100-current.h))}
+                {messengerSelected
+                  ? <LayoutNumberField key={current.id} label="Lado (px)" value={current.w*width/100} min={messengerCameraMinSide(width,height)} max={Math.max(messengerCameraMinSide(width,height),messengerCameraMaxSide(current,width,height))} onChange={side=>update(current.id,messengerCameraDimensions(side,width,height))}/>
+                  : <>{number('w','Ancho (px)',5,100-current.x)}{number('h','Alto (px)',current.kind==='taskbar'?1:5,100-current.y)}</>}
+              </div>
+            </details>
           </section>
           {messengerSelected&&<section className="layout-prop-group">
             <div className="layout-block-head"><h3>Marco de la cámara</h3></div>
@@ -727,7 +1007,7 @@ export function LayoutStudio({
             <div className="layout-inline-actions"><Button variant="outline" size="sm" disabled={!current.frameColor} onClick={()=>update(current.id,{frameColor:undefined})}>Restablecer color</Button></div>
             <label className="layout-check"><input type="checkbox" checked={current.frameAnimated??false} onChange={e=>update(current.id,{frameAnimated:e.target.checked})}/> Animar colores del marco</label>
           </section>}
-          {draft.theme==='xp'&&['text','frame'].includes(current.kind)&&<section className="layout-prop-group">
+          {draft.theme==='xp'&&current.kind==='frame'&&<section className="layout-prop-group">
             <div className="layout-block-head"><h3>Controles de ventana</h3></div>
             <p className="help">Arrastra los tres controles XP juntos dentro de la ventana. Su posición se adapta al cambiar el tamaño.</p>
             <div className="layout-inline-actions"><Button variant="outline" size="sm" onClick={()=>update(current.id,{xpControls:{x:1,y:0}})}>Restablecer controles XP</Button></div>
@@ -745,9 +1025,9 @@ export function LayoutStudio({
             {current.kind==='image'&&<Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>duplicateElement(current.id)}><Copy size={14}/>Duplicar</Button>}
             <Button size="sm" variant="destructive" onClick={()=>remove(selected)}><Trash2 size={14}/>Eliminar</Button>
           </div>
-        </div>:selected===backgroundSelection&&backgroundMode(draft)!=='transparent'?<div className="layout-empty"><ImageIcon size={22}/><strong>Fondo seleccionado</strong><p>Arrastra el fondo para moverlo. Usa los bordes o las esquinas para cambiar su tamaño.</p></div>:<div className="layout-empty"><MousePointer2 size={22}/><strong>Ningún elemento seleccionado</strong><p>Pulsa una ventana del lienzo o una capa para editar sus propiedades.</p></div>}
+        </div>:selected===backgroundSelection&&backgroundMode(draft)!=='transparent'?<div className="layout-empty"><ImageIcon size={22}/><strong>Fondo seleccionado</strong><p>Arrastra el fondo para moverlo. Usa los bordes o las esquinas para cambiar su tamaño.</p></div>:<div className="layout-empty"><MousePointer2 size={22}/><strong>Ningún elemento seleccionado</strong><p>Toca un elemento de la pantalla para editar sus propiedades.</p></div>}
         <section className="layout-layers-section">
-          <div className="layout-layers-head"><div><h3><Layers size={14}/>Capas</h3><p className="help">El último aparece encima.</p></div><span className="layout-count">{draft.elements.length}</span></div>
+          <div className="layout-layers-head"><div><h3><Layers size={14}/>Elementos</h3><p className="help">El primero de la lista se ve encima.</p></div><span className="layout-count">{draft.elements.length}</span></div>
           {draft.elements.length?<div className="layout-layer-list">{layers.map((e,index)=>{
             const Meta=elementKind(e.kind).Icon;
             return <div className={'layout-layer-row'+(selected===e.id?' is-selected':'')} key={e.id}>
@@ -758,15 +1038,16 @@ export function LayoutStudio({
               </button>
               <div className="layout-layer-actions">
                 <Button variant="ghost" size="icon" aria-label={(e.hidden?'Mostrar ':'Ocultar ')+(e.title||'elemento')} title={e.hidden?'Mostrar':'Ocultar'} onClick={()=>update(e.id,{hidden:!e.hidden})}>{e.hidden?<EyeOff size={13}/>:<Eye size={13}/>}</Button>
-                <Button variant="ghost" size="icon" aria-label={'Subir '+(e.title||'elemento')} title="Subir capa" disabled={index===0} onClick={()=>moveLayer(e.id,1)}><ChevronUp size={13}/></Button>
-                <Button variant="ghost" size="icon" aria-label={'Bajar '+(e.title||'elemento')} title="Bajar capa" disabled={index===layers.length-1} onClick={()=>moveLayer(e.id,-1)}><ChevronDown size={13}/></Button>
-                <Button variant="destructive" size="icon" aria-label={'Eliminar elemento: '+(e.title||'Sin título')} title="Eliminar capa" onClick={()=>remove(e.id)}><Trash2 size={13}/></Button>
+                <Button variant="ghost" size="icon" aria-label={'Traer adelante '+(e.title||'elemento')} title="Traer adelante" disabled={index===0} onClick={()=>moveLayer(e.id,1)}><ChevronUp size={13}/></Button>
+                <Button variant="ghost" size="icon" aria-label={'Enviar atrás '+(e.title||'elemento')} title="Enviar atrás" disabled={index===layers.length-1} onClick={()=>moveLayer(e.id,-1)}><ChevronDown size={13}/></Button>
+                <Button variant="destructive" size="icon" aria-label={'Eliminar elemento: '+(e.title||'Sin título')} title="Eliminar elemento" onClick={()=>remove(e.id)}><Trash2 size={13}/></Button>
               </div>
             </div>;
-          })}</div>:<p className="help">No hay elementos. Añade un texto, cuenta regresiva, marco, barra de tareas o GIF desde la barra del lienzo.</p>}
+          })}</div>:<p className="help">Aún no hay elementos. Añádelos desde la barra «Añadir» de la pantalla.</p>}
         </section>
       </Card>
     </div>
+    </>}
 
     <Dialog open={libraryOpen} keepMounted onClose={()=>setLibraryOpen(false)} className="layout-dialog layout-dialog-library" backdropClassName="layout-dialog-backdrop" aria-label={libraryTitle}>
       <Button className="layout-dialog-close" variant="ghost" size="icon" aria-label="Cerrar biblioteca" onClick={()=>setLibraryOpen(false)}><X size={18}/></Button>
@@ -830,7 +1111,7 @@ export function LayoutStudio({
             </span>
           </button>)}
         </div>
-        <p className="help layout-dialog-footnote">{templateNote ?? `Las plantillas usan el tema activo (${themeLabel}) y el lienzo vertical. Después puedes cambiar el formato, el fondo o cualquier ventana.`}</p>
+        <p className="help layout-dialog-footnote">{templateNote ?? `Las plantillas usan el tema activo (${themeLabel}) y el tamaño vertical. Después puedes cambiar la orientación, el fondo o cualquier ventana.`}</p>
       </div>
     </Dialog>
 

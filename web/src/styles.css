@@ -48,3 +48,13 @@
 .sidebar-social-link:hover{background:#1a1b1e;color:#e4e4df}
 .sidebar-version{color:#757a84;font-size:10px;line-height:1.2;text-align:center;white-space:nowrap}
 .sidebar-version small{font-size:9px}
+
+/* Caja de texto del editor de escenas */
+.layout-item.layout-text-item{background:transparent;border:0;padding:0;box-shadow:none}
+.layout-item.layout-text-box{display:flex;flex-direction:column;justify-content:flex-start;gap:.25cqw;padding:.2cqw .35cqw;overflow:hidden;color:var(--layout-text,#fff);text-align:left}
+.layout-text-box .layout-title{display:block;padding:0;min-height:0;background:transparent;border:0;white-space:normal;overflow:visible;justify-content:flex-start;line-height:1.1;text-shadow:none}
+.layout-text-box .layout-title>span:first-child{overflow:visible;text-overflow:clip}
+.layout-text-box .layout-content{flex:0 1 auto;padding:0;background:transparent;white-space:pre-wrap;line-height:inherit;overflow:visible;overflow-wrap:anywhere}
+.layout-text-box .sb-text-fx{display:inline}
+.editable .layout-text-item{touch-action:none;cursor:move;user-select:none}
+.editable .layout-text-item.selected{outline:2px solid #b9f678;outline-offset:2px}

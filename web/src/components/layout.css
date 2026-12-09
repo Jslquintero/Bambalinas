@@ -1,6 +1,6 @@
 /*
  * Editor de escenas. Interfaz clara, en línea con el resto del estudio.
- * Los estilos del lienzo y de la salida viven en styles.css para no alterar
+ * Los estilos de la pantalla y de la salida viven en styles.css para no alterar
  * el overlay que se muestra en TikTok LIVE Studio.
  */
 
@@ -44,71 +44,6 @@
 .app-shell .layout-editor {
   display: grid;
   gap: 0;
-}
-
-.app-shell .layout-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-
-.app-shell .layout-heading {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  min-width: 0;
-}
-
-.app-shell .layout-heading-icon {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  border: 1px solid var(--studio-border);
-  border-radius: 13px;
-  background: var(--studio-surface-3);
-  color: #555550;
-}
-
-.app-shell .layout-heading-copy {
-  min-width: 0;
-}
-
-.app-shell .layout-heading-title {
-  margin: 0;
-  font-size: clamp(24px, 2.4vw, 31px);
-  font-weight: 650;
-  letter-spacing: -.9px;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.app-shell .layout-heading-subtitle {
-  max-width: 48ch;
-  margin-top: 6px;
-  color: var(--studio-muted);
-  font-size: 12px;
-  line-height: 1.6;
-  text-wrap: pretty;
-}
-
-.app-shell .layout-header-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.app-shell .layout-header-buttons {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
 .app-shell .layout-status {
@@ -165,35 +100,7 @@
   color: var(--studio-danger);
 }
 
-.app-shell .layout-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 0 0 14px;
-  border-bottom: 1px solid var(--studio-border);
-  margin-bottom: 14px;
-}
-
-.app-shell .layout-toolbar-meta,
-.app-shell .layout-toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.app-shell .layout-toolbar-actions {
-  gap: 8px;
-}
-
-.app-shell .layout-toolbar .badge {
-  font-size: 10px;
-  padding: 5px 8px;
-}
-
-.app-shell .layout-toolbar-count {
+.app-shell .layout-scene-count {
   display: inline-grid;
   place-items: center;
   min-width: 18px;
@@ -553,6 +460,56 @@
   padding: 2px 16px 14px;
 }
 
+/* Desplegables secundarios dentro de un panel o del inspector */
+.app-shell .layout-advanced {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--studio-border);
+}
+
+.app-shell .layout-advanced > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  list-style: none;
+  color: var(--studio-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-shell .layout-advanced > summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-shell .layout-advanced > summary::before {
+  content: '+';
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 1px solid var(--studio-border);
+  border-radius: 5px;
+  background: var(--studio-surface-2);
+  color: var(--studio-muted);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.app-shell .layout-advanced[open] > summary::before {
+  content: '−';
+}
+
+.app-shell .layout-advanced > summary .layout-fold-meta {
+  margin-left: auto;
+}
+
+.app-shell .layout-advanced > *:not(summary) {
+  margin-top: 8px;
+}
+
 .app-shell .layout-field-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -621,7 +578,7 @@
   background: #f5f5f2;
 }
 
-/* ---------- Lienzo / vista previa ---------- */
+/* ---------- Pantalla / vista previa ---------- */
 .app-shell .layout-preview-body {
   min-width: 0;
   display: flex;
@@ -729,12 +686,6 @@
   flex-shrink: 0;
   margin-top: 1px;
   color: var(--studio-warning);
-}
-
-.app-shell .layout-toolbar .badge.layout-elements-warning {
-  border-color: #e5dac2;
-  background: var(--studio-warning-soft);
-  color: #6f5520;
 }
 
 .app-shell .layout-library-progress {
@@ -897,6 +848,37 @@
 
 .app-shell .layout-inspector-actions .button:last-child {
   margin-left: auto;
+}
+
+.app-shell .layout-text-align {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 6px;
+}
+
+.app-shell .layout-text-align .button {
+  flex: 1;
+  min-height: 28px;
+}
+
+.app-shell .layout-text-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.app-shell .layout-editor-figma .text-effect-settings {
+  gap: 10px;
+}
+
+.app-shell .layout-editor-figma .text-effect-colors {
+  gap: 8px;
+}
+
+.app-shell .layout-editor-figma .text-effect-colors input[type="color"] {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
 }
 
 .app-shell .layout-empty {
@@ -1925,26 +1907,8 @@
 }
 
 @media (max-width: 760px) {
-  .app-shell .layout-header {
-    gap: 12px;
-  }
-
-  .app-shell .layout-header-actions {
-    width: 100%;
-    align-items: stretch;
-  }
-
-  .app-shell .layout-header-buttons {
-    justify-content: flex-start;
-  }
-
   .app-shell .layout-status {
     align-self: flex-start;
-  }
-
-  .app-shell .layout-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .app-shell .layout-addbar .button {
@@ -2090,4 +2054,539 @@
   background: #b9f678;
   border-color: #b9f678;
   box-shadow: 0 0 8px #b9f67888;
+}
+
+/* ---------- Editor de escenas estilo Figma (solo /layout) ---------- */
+.app-shell .layout-editor-figma {
+  --figma-accent: #0d99ff;
+  --figma-accent-soft: #e5f4ff;
+  --figma-bg: #f5f5f5;
+  --figma-border: #e6e6e6;
+  --figma-text: #1e1e1e;
+  --figma-muted: #757575;
+}
+
+.app-shell .layout-editor-figma .module-header {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+}
+
+.app-shell .layout-figma-grid {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr) 292px;
+  min-height: min(760px, calc(100vh - 240px));
+  border: 1px solid var(--figma-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.app-shell .layout-figma-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: min(760px, calc(100vh - 240px));
+  background: #fff;
+}
+
+.app-shell .layout-figma-left {
+  border-right: 1px solid var(--figma-border);
+}
+
+.app-shell .layout-figma-right {
+  border-left: 1px solid var(--figma-border);
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.app-shell .layout-figma-scene {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--figma-border);
+  background: #fff;
+  color: var(--figma-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-shell .layout-figma-scene:hover {
+  background: #fafafa;
+}
+
+.app-shell .layout-figma-scene.is-active {
+  background: var(--figma-accent-soft);
+}
+
+.app-shell .layout-figma-scene > svg {
+  flex-shrink: 0;
+  color: var(--figma-muted);
+}
+
+.app-shell .layout-figma-scene span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.app-shell .layout-figma-scene strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.app-shell .layout-figma-scene small {
+  color: var(--figma-muted);
+  font-size: 10px;
+}
+
+.app-shell .layout-editor-figma .layout-layers-section {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+  border: 0;
+  background: #fff;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.app-shell .layout-editor-figma .layout-layers-head {
+  align-items: center;
+  margin: 2px 4px 8px;
+}
+
+.app-shell .layout-editor-figma .layout-layers-head h3 {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--figma-muted);
+}
+
+.app-shell .layout-editor-figma .layout-layers-head .help {
+  display: none;
+}
+
+.app-shell .layout-editor-figma .layout-layer-list {
+  gap: 1px;
+  max-height: none;
+  overflow: visible;
+}
+
+.app-shell .layout-editor-figma .layout-layer-row {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.app-shell .layout-editor-figma .layout-layer-row:hover {
+  background: #f5f5f5;
+}
+
+.app-shell .layout-editor-figma .layout-layer-row.is-dragging {
+  opacity: .45;
+}
+
+.app-shell .layout-editor-figma .layout-layer-row.is-drop-target {
+  background: var(--figma-accent-soft);
+  box-shadow: inset 0 2px 0 var(--figma-accent);
+}
+
+.app-shell .layout-editor-figma .layout-layer-drag {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  align-self: stretch;
+  flex-shrink: 0;
+  color: var(--figma-muted);
+  opacity: .35;
+  cursor: grab;
+  user-select: none;
+}
+
+.app-shell .layout-editor-figma .layout-layer-drag:active {
+  cursor: grabbing;
+}
+
+.app-shell .layout-editor-figma .layout-layer-row:hover .layout-layer-drag,
+.app-shell .layout-editor-figma .layout-layer-row.is-selected .layout-layer-drag {
+  opacity: .9;
+}
+
+.app-shell .layout-editor-figma .layout-layer-row.is-selected {
+  border: 0;
+  background: var(--figma-accent-soft);
+}
+
+.app-shell .layout-editor-figma .layout-layer-select {
+  min-height: 28px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: var(--figma-text);
+}
+
+.app-shell .layout-editor-figma .layout-layer-row.is-selected .layout-layer-select {
+  color: #0b6fb8;
+}
+
+.app-shell .layout-editor-figma .layout-layer-kind {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  background: transparent;
+  color: var(--figma-muted);
+}
+
+.app-shell .layout-editor-figma .layout-layer-name {
+  font-size: 11px;
+}
+
+.app-shell .layout-editor-figma .layout-layer-actions {
+  opacity: 0;
+}
+
+.app-shell .layout-editor-figma .layout-layer-row:hover .layout-layer-actions,
+.app-shell .layout-editor-figma .layout-layer-row.is-selected .layout-layer-actions,
+.app-shell .layout-editor-figma .layout-layer-row:focus-within .layout-layer-actions {
+  opacity: 1;
+}
+
+.app-shell .layout-editor-figma .layout-layer-actions .button {
+  width: 22px;
+  min-height: 22px;
+}
+
+.app-shell .layout-editor-figma .layout-figma-canvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px 10px;
+  background: var(--figma-bg);
+  overflow: auto;
+}
+
+.app-shell .layout-editor-figma .layout-figma-canvas-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.app-shell .layout-editor-figma .layout-figma-canvas-bar .layout-preview-title > span {
+  font-size: 9px;
+  letter-spacing: .08em;
+}
+
+.app-shell .layout-editor-figma .layout-figma-canvas-bar .layout-preview-title > strong {
+  font-size: 11px;
+  color: var(--figma-text);
+}
+
+.app-shell .layout-editor-figma .layout-preview-help {
+  margin: 0;
+  color: var(--figma-muted);
+  font-size: 10px;
+}
+
+.app-shell .layout-editor-figma .layout-stage,
+.app-shell .layout-editor-figma .layout-stage.portrait,
+.app-shell .layout-editor-figma .layout-stage.landscape {
+  flex: 1;
+  width: 100%;
+  min-height: 380px;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.app-shell .layout-editor-figma .layout-stage .layout-canvas {
+  max-width: 100%;
+  border-radius: 2px;
+  box-shadow: 0 10px 30px #0000001f;
+}
+
+.app-shell .layout-editor-figma .layout-stage.portrait .layout-canvas {
+  max-width: 380px;
+}
+
+.app-shell .layout-editor-figma .layout-stage.landscape .layout-canvas {
+  max-width: min(100%, 780px);
+}
+
+.app-shell .layout-editor-figma .layout-add-fab {
+  position: absolute;
+  left: 18px;
+  top: 92px;
+  z-index: 30;
+}
+
+.app-shell .layout-editor-figma .layout-add-fab-button {
+  min-height: 30px;
+  padding: 5px 10px;
+  border-color: var(--figma-border);
+  background: #fff;
+  color: var(--figma-text);
+  box-shadow: 0 2px 8px #0000001a;
+}
+
+.app-shell .layout-editor-figma .layout-add-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: 238px;
+  padding: 5px;
+  border: 1px solid var(--figma-border);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 14px 40px #00000026;
+}
+
+.app-shell .layout-editor-figma .layout-add-menu[hidden] {
+  display: none;
+}
+
+.app-shell .layout-editor-figma .layout-add-menu .button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 30px;
+  border: 0;
+  border-radius: 5px;
+  font-size: 11px;
+  color: var(--figma-text);
+}
+
+.app-shell .layout-editor-figma .layout-add-menu .button:hover {
+  background: #f5f5f5;
+}
+
+.app-shell .layout-editor-figma .layout-figma-inspector-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--figma-border);
+  background: #fff;
+}
+
+.app-shell .layout-figma-kind {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background: #f3f3f3;
+  color: var(--figma-muted);
+}
+
+.app-shell .layout-editor-figma .layout-figma-back {
+  width: 24px;
+  min-height: 24px;
+  padding: 0;
+  flex-shrink: 0;
+  color: var(--figma-muted);
+}
+
+.app-shell .layout-editor-figma .layout-figma-back:hover {
+  background: #f5f5f5;
+  color: var(--figma-text);
+}
+
+.app-shell .layout-figma-inspector-head > div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.app-shell .layout-figma-inspector-head strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.app-shell .layout-figma-inspector-head small {
+  color: var(--figma-muted);
+  font-size: 10px;
+}
+
+.app-shell .layout-editor-figma .layout-inspector-body {
+  padding: 0 12px;
+}
+
+.app-shell .layout-editor-figma .layout-prop-group {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--figma-border);
+}
+
+.app-shell .layout-editor-figma .layout-prop-group:last-of-type {
+  border-bottom: 0;
+}
+
+.app-shell .layout-editor-figma .layout-block-head {
+  margin-bottom: 6px;
+}
+
+.app-shell .layout-editor-figma .layout-block-head h3 {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--figma-muted);
+}
+
+.app-shell .layout-editor-figma .layout-block-meta {
+  font-size: 9px;
+}
+
+.app-shell .layout-editor-figma .layout-prop-group > .help,
+.app-shell .layout-editor-figma .layout-inspector-body > .help {
+  margin: 0 0 6px;
+  font-size: 10px;
+  color: var(--figma-muted);
+}
+
+.app-shell .layout-editor-figma .layout-inspector-body label {
+  margin: 6px 0;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--figma-muted);
+}
+
+.app-shell .layout-editor-figma .layout-inspector-body .input {
+  min-height: 28px;
+  font-size: 11px;
+}
+
+.app-shell .layout-editor-figma .layout-field-grid {
+  gap: 0 8px;
+}
+
+.app-shell .layout-editor-figma .layout-inspector-actions {
+  padding: 10px 0;
+  gap: 6px;
+}
+
+.app-shell .layout-editor-figma .layout-check {
+  font-size: 10px;
+}
+
+.app-shell .layout-editor-figma .layout-scene-panel .layout-panel-block {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--figma-border);
+}
+
+.app-shell .layout-editor-figma .layout-scene-panel .layout-fold {
+  border-top: 0;
+  border-bottom: 1px solid var(--figma-border);
+}
+
+.app-shell .layout-editor-figma .layout-scene-panel .layout-fold summary {
+  padding: 10px 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--figma-muted);
+}
+
+.app-shell .layout-editor-figma .layout-scene-panel .layout-fold-body {
+  padding: 0 0 12px;
+}
+
+.app-shell .layout-editor-figma .layout-scene-panel .layout-note {
+  font-size: 10px;
+}
+
+.app-shell .layout-editor-figma .layout-scene-panel .layout-theme-grid {
+  gap: 6px;
+}
+
+.app-shell .layout-editor-figma .layout-scene-panel .layout-theme-card {
+  padding: 5px;
+  border-radius: 6px;
+}
+
+.app-shell .layout-editor-figma .layout-scene-panel .layout-theme-preview {
+  height: 30px;
+}
+
+.app-shell .layout-editor-figma .layout-scene-panel .layout-theme-name {
+  font-size: 9px;
+}
+
+.app-shell .layout-editor-figma .layout-scene-panel .layout-theme-card small {
+  font-size: 8px;
+}
+
+.app-shell .layout-editor-figma .layout-segmented-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app-shell .layout-editor-figma .layout-add-menu[hidden] {
+  display: none;
+}
+
+@media (max-width: 1200px) {
+  .app-shell .layout-figma-grid {
+    grid-template-columns: 220px minmax(0, 1fr) 280px;
+  }
+}
+
+@media (max-width: 980px) {
+  .app-shell .layout-figma-grid {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .app-shell .layout-figma-side {
+    max-height: none;
+  }
+
+  .app-shell .layout-figma-left,
+  .app-shell .layout-figma-right {
+    border: 0;
+  }
+
+  .app-shell .layout-figma-grid[data-view="layers"] .layout-figma-canvas,
+  .app-shell .layout-figma-grid[data-view="layers"] .layout-figma-right,
+  .app-shell .layout-figma-grid[data-view="monitor"] .layout-figma-left,
+  .app-shell .layout-figma-grid[data-view="monitor"] .layout-figma-right,
+  .app-shell .layout-figma-grid[data-view="editor"] .layout-figma-left,
+  .app-shell .layout-figma-grid[data-view="editor"] .layout-figma-canvas {
+    display: none;
+  }
+
+  .app-shell .layout-editor-figma .layout-add-fab {
+    position: static;
+  }
+
+  .app-shell .layout-editor-figma .layout-layer-drag {
+    display: none;
+  }
+
+  .app-shell .layout-editor-figma .layout-add-menu {
+    position: static;
+    width: 100%;
+  }
 }

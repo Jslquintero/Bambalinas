@@ -112,3 +112,14 @@ test('vertical templates fit the canvas, preserve theme and have independent edi
     assert.notEqual(createVerticalLayout(template,theme).elements[0].title,'Edited');
   }
 });
+test('text elements keep typography, alignment and shared text effects', () => {
+  const base=defaultLayout.elements.find(e=>e.kind==='text');
+  const text={...base,id:'text-custom',fontFamily:'serif',fontWeight:700,textAlign:'center',lineHeight:1.4,letterSpacing:1,textTransform:'uppercase',fontStyle:'italic',textEffect:'neon',textEffectColor:'#ff0000'};
+  const result=validateLayout({...structuredClone(defaultLayout),elements:[text]}).elements[0];
+  for(const [key,value] of Object.entries({fontFamily:'serif',fontWeight:700,textAlign:'center',lineHeight:1.4,letterSpacing:1,textTransform:'uppercase',fontStyle:'italic',textEffect:'neon',textEffectColor:'#ff0000'})) assert.equal(result[key],value);
+  assert.equal(result.textEffectColor2,'#ffffff');
+  for(const patch of [{fontFamily:'comic'},{fontWeight:350},{textAlign:'justify'},{lineHeight:3},{letterSpacing:30},{textTransform:'lowercase'},{fontStyle:'oblique'},{textEffect:'sparkle'},{textEffectColor:'red'}]){
+    const invalid=structuredClone(text);Object.assign(invalid,patch);
+    assert.throws(()=>validateLayout({...structuredClone(defaultLayout),elements:[invalid]}));
+  }
+});

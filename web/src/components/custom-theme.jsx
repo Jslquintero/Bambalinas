@@ -6,6 +6,7 @@ import { Button, Input } from './ui';
 import { Palette } from 'lucide-react';
 import { baseThemeCSS, maxCustomThemes, validateThemeCSS } from '../../../shared/custom-themes';
 import baseCSS from './custom-theme-base.css?raw';
+import effectsCSS from './text-effects.css?raw';
 import { readThemeFile, downloadThemeCSS } from '../lib/theme-files';
 import { CssReference } from './css-reference';
 import { ToggleRow } from './fields';
@@ -13,7 +14,7 @@ import { ToggleRow } from './fields';
 export function CustomThemeSurface({ css, children }) {
   const host=useRef(null),[root,setRoot]=useState(null);
   useLayoutEffect(()=>{setRoot(host.current.shadowRoot||host.current.attachShadow({mode:'open'}));},[]);
-  return <div ref={host} className="custom-theme-host">{root&&createPortal(<><style>{baseCSS}</style><style data-custom-css>{css}</style><div className="overlay-root">{children}</div></>,root)}</div>;
+  return <div ref={host} className="custom-theme-host">{root&&createPortal(<><style>{baseCSS}</style><style>{effectsCSS}</style><style data-custom-css>{css}</style><div className="overlay-root">{children}</div></>,root)}</div>;
 }
 export function ThemeSurface({ theme, children }) { return theme?<CustomThemeSurface css={theme.cssEnabled===false?'':theme.css}>{children}</CustomThemeSurface>:children; }
 

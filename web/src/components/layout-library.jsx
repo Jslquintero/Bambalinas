@@ -203,7 +203,7 @@ export function LayoutLibrary({ document, tool, api, notice, open, compositionId
           </span>
         </button>
         <div className="layout-composition-actions">
-          {outputLinks && <OutputLinks notice={notice} url={url} message={'Enlace de ' + item.name + ' copiado.'} fallback="Salida" openLabel="Ver salida" iconSize={13} size="sm" variant="ghost"/>}
+          {outputLinks && <OutputLinks notice={notice} url={url} message={'Enlace de ' + item.name + ' copiado.'} fallback="Salida" iconSize={13} size="sm" variant="ghost"/>}
           {showActivation && <Button size="sm" variant={inOutput ? 'outline' : 'ghost'} disabled={working || busy || inOutput} title={inOutput ? 'Esta escena ya está en la salida' : 'Mostrar esta escena en la salida'} aria-label={(inOutput ? 'En la salida: ' : 'Usar en la salida: ') + item.name} onClick={() => onActivate?.(item.id ?? null)}>{inOutput ? 'En la salida' : 'Usar en la salida'}</Button>}
           <Button size="sm" variant="outline" disabled={working || busy || atLimit} title={atLimit ? `Máximo ${maxScenes} escenas` : 'Crear una copia de esta escena'} aria-label={'Duplicar ' + item.name} onClick={() => duplicate(item)}><Copy size={13}/>Duplicar</Button>
           {item.id && <>
@@ -213,7 +213,7 @@ export function LayoutLibrary({ document, tool, api, notice, open, compositionId
         </div>
       </article>;
     })}</div>
-    <p className="help layout-library-foot">{footnote ?? `Hasta ${maxScenes} escenas. Los archivos exportados incluyen imágenes, GIF y temas (hasta 100 MB). En TikTok LIVE Studio, crea una fuente de enlace nueva por escena y pega la salida de su escena.`}</p>
+    <p className="help layout-library-foot">{footnote ?? `Hasta ${maxScenes} escenas. Puedes exportarlas e importarlas con sus imágenes y temas. En TikTok LIVE Studio, añade el enlace de cada escena como fuente de navegador.`}</p>
 
     <Dialog open={creating} onClose={() => !working && setCreating(false)} className="layout-dialog layout-dialog-scene" backdropClassName="layout-dialog-backdrop" aria-labelledby="layout-create-title">
       <Button className="layout-dialog-close" variant="ghost" size="icon" aria-label="Cerrar creación de escena" onClick={() => !working && setCreating(false)}><X size={18}/></Button>
@@ -232,7 +232,7 @@ export function LayoutLibrary({ document, tool, api, notice, open, compositionId
             </label>
             <label className={newMode === 'blank' ? 'is-selected' : ''}>
               <input type="radio" name="layout-scene-mode" value="blank" checked={newMode === 'blank'} onChange={() => setNewMode('blank')}/>
-              <span><strong>Empezar en blanco</strong><small>Conserva el tema, el lienzo y el fondo, pero sin ventanas ni elementos.</small></span>
+              <span><strong>Empezar en blanco</strong><small>Conserva el tema, el tamaño y el fondo, pero sin ventanas ni elementos.</small></span>
             </label>
           </fieldset>
           {createError && <p className="error" role="alert">{createError}</p>}

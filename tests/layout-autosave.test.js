@@ -28,7 +28,7 @@ test('layout JSON export and import create a portable copy without replacing the
   Object.defineProperty(input,'files',{configurable:true,value:[new f.window.File(['{}'],'invalido.json')]});
   input.dispatchEvent(new f.window.Event('change',{bubbles:true}));await pause(50);
   assert.equal(requests.length,1,'Invalid imports never reach the save API');
-  assert.equal(f.window.document.querySelector('.layout-inspector input').value,defaultLayout.elements[0].title);
+  assert.equal(f.window.document.querySelector('.layout-inspector textarea').value,defaultLayout.elements[0].text);
 });
 
 test('compositions open from the library and retain separate drafts and outputs',async t=>{
@@ -60,15 +60,15 @@ test('compositions open from the library and retain separate drafts and outputs'
   const currentItem = sidebar.querySelector('[aria-current="location"]');
   assert.equal(currentItem?.textContent, 'Editor de escenas');
   assert.equal(currentItem.hasAttribute('aria-expanded'), false);
-  await f.input('div:not([hidden]) > .layout-studio .layout-inspector input','Título A');
-  assert.equal(f.window.document.querySelector('div:not([hidden]) > .layout-studio .library-composition.is-active .title-text').textContent,'Título A','Active preview follows the draft');
+  await f.input('div:not([hidden]) > .layout-studio .layout-inspector textarea','Texto A');
+  assert.equal(f.window.document.querySelector('div:not([hidden]) > .layout-studio .library-composition.is-active .layout-content').textContent,'Texto A','Active preview follows the draft');
   await edit('Charla');
-  await f.input('div:not([hidden]) > .layout-studio .layout-inspector input','Título B');
+  await f.input('div:not([hidden]) > .layout-studio .layout-inspector textarea','Texto B');
   await edit('Gaming');
-  assert.equal(f.window.document.querySelector('div:not([hidden]) > .layout-studio .layout-inspector input').value,'Título A');
+  assert.equal(f.window.document.querySelector('div:not([hidden]) > .layout-studio .layout-inspector textarea').value,'Texto A');
   await until(()=>requests.filter(r=>r.url==='/api/layout/save-composition').length===2);
-  assert.equal(requests.find(r=>r.body.id==='scene-a').body.document.elements[0].title,'Título A');
-  assert.equal(requests.find(r=>r.body.id==='scene-b').body.document.elements[0].title,'Título B');
+  assert.equal(requests.find(r=>r.body.id==='scene-a').body.document.elements[0].text,'Texto A');
+  assert.equal(requests.find(r=>r.body.id==='scene-b').body.document.elements[0].text,'Texto B');
   const compositions = f.state.tools.layout.compositions.map(item => ({
     ...item, document: requests.find(r => r.body.id === item.id).body.document,
   }));
@@ -76,20 +76,20 @@ test('compositions open from the library and retain separate drafts and outputs'
   Object.defineProperty(f.window.navigator, 'clipboard', { value: { writeText: async url => copied.push(url) } });
   for (const item of compositions) {
     await edit(item.name);
-    const toolbar = activeEditor().querySelector('.layout-toolbar');
-    const url = toolbar.querySelector('a').href;
+    const header = activeEditor().querySelector('.layout-header');
+    const url = header.querySelector('a').href;
     assert.equal(new URL(url).pathname, '/output/layout/' + item.id);
     assert.equal(activeEditor().querySelector('.library-composition.is-active a').href, url);
-    [...toolbar.querySelectorAll('button')].find(button => button.textContent === 'Copiar salida').click();
+    [...header.querySelectorAll('button')].find(button => button.textContent === 'Copiar salida').click();
     assert.equal(copied.at(-1), url);
     const output = await fixture(t, async () => {}, new URL(url).pathname, compositions);
-    assert.equal(output.window.document.querySelector('.title-text')?.textContent, item.document.elements[0].title);
+    assert.equal(output.window.document.querySelector('.layout-content')?.textContent, item.document.elements[0].text);
     output.state.tools.layout.compositions = compositions.filter(other => other.id !== item.id);
     output.send();
     await until(() => !output.window.document.querySelector('.layout-canvas'));
   }
   const legacy = await fixture(t, async () => {}, '/?layout-output=1&composition=scene-b', compositions);
-  assert.equal(legacy.window.document.querySelector('.title-text')?.textContent, 'Título B');
+  assert.equal(legacy.window.document.querySelector('.layout-content')?.textContent, 'Texto B');
 });
 
 test('composition cards rename and delete saved layouts without opening them first', async t => {
@@ -195,66 +195,70 @@ test('new scenes can start blank and duplicate from the header', async t => {
 test('XP control size autosaves and survives position changes and dragging',async t=>{
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});
+  f.window.document.querySelector('.layout-layer-row[data-element-id="camera"] .layout-layer-select').click();await pause(40);
+  const camera=()=>requests.at(-1)?.elements.find(e=>e.id==='camera');
   await f.input('[aria-label="Tamaño de controles (%)"]','200');
-  await until(()=>requests.at(-1)?.elements[0].xpControls?.scale===2);
-  const element=f.window.document.querySelector('.layout-stage [data-element-id="welcome"]');
+  await until(()=>camera()?.xpControls?.scale===2);
+  const element=f.window.document.querySelector('.layout-stage [data-element-id="camera"]');
   const group=element.querySelector('.xp-controls');
   assert.equal(group.style.transform,'scale(2)');
   await f.input('[aria-label="Controles X (px)"]','40');
-  element.getBoundingClientRect=()=>({width:907.2/2,height:134.4/2});
+  element.getBoundingClientRect=()=>({width:907.2/2,height:460.8/2});
   group.setPointerCapture=()=>{};
   for(const [type,x,y] of [['pointerdown',100,50],['pointermove',110,60],['pointerup',110,60]])group.dispatchEvent(new f.window.MouseEvent(type,{bubbles:true,button:0,clientX:x,clientY:y}));
-  await until(()=>requests.at(-1)?.elements[0].xpControls?.y>0);
-  assert.equal(requests.at(-1).elements[0].xpControls.scale,2);
+  await until(()=>camera()?.xpControls?.y>0);
+  assert.equal(camera().xpControls.scale,2);
   const output=await fixture(t,async()=>{},true);
   output.state.tools.layout.document=structuredClone(requests.at(-1));output.state.tools.layout.revision++;output.send();await pause(30);
-  assert.equal(output.window.document.querySelector('[data-element-id="welcome"] .xp-controls').style.transform,'scale(2)');
+  assert.equal(output.window.document.querySelector('[data-element-id="camera"] .xp-controls').style.transform,'scale(2)');
   await f.click('Restablecer controles XP');
-  await until(()=>requests.at(-1).elements[0].xpControls.scale===undefined);
+  await until(()=>camera()?.xpControls.scale===undefined);
   assert.equal(group.style.transform,'scale(1)');
 });
 
 test('XP controls drag as one group without moving or deleting the window',async t=>{
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});
-  const element=f.window.document.querySelector('.layout-stage [data-element-id="welcome"]');
-  element.getBoundingClientRect=()=>({width:907.2/2,height:134.4/2});
+  f.window.document.querySelector('.layout-layer-row[data-element-id="camera"] .layout-layer-select').click();await pause(40);
+  const camera=()=>requests.at(-1)?.elements.find(e=>e.id==='camera');
+  const element=f.window.document.querySelector('.layout-stage [data-element-id="camera"]');
+  element.getBoundingClientRect=()=>({width:907.2/2,height:460.8/2});
   const group=element.querySelector('.xp-controls');group.setPointerCapture=()=>{};
   const close=group.querySelector('button');
   const pointer=(target,type,x,y)=>target.dispatchEvent(new f.window.MouseEvent(type,{bubbles:true,button:0,clientX:x,clientY:y}));
   pointer(close,'pointerdown',400,50);pointer(group,'pointermove',300,70);pointer(group,'pointerup',300,70);
   close.click();
   await until(()=>requests.length>0);
-  const saved=requests.at(-1).elements[0];
-  assert.equal(saved.id,'welcome');assert.equal(saved.x,5);assert.equal(saved.y,5);
+  const saved=camera();
+  assert.equal(saved.id,'camera');assert.equal(saved.x,5);assert.equal(saved.y,14);
   assert.ok(saved.xpControls.x<1&&saved.xpControls.y>0);
   assert.equal(group.children.length,3);
   await f.input('[aria-label="Controles X (px)"]','40');
   await f.input('[aria-label="Controles Y (px)"]','30');
-  await until(()=>Math.abs(requests.at(-1).elements[0].xpControls.y-(30-4)/(134.4-3-8-21))<.00001);
+  await until(()=>Math.abs(camera().xpControls.y-(30-4)/(460.8-3-8-21))<.00001);
   assert.equal(parseFloat(group.style.left),40);
   assert.equal(parseFloat(group.style.top),30);
-  assert.equal(requests.at(-1).elements[0].x,5);
-  assert.equal(requests.at(-1).elements[0].y,5);
+  assert.equal(camera().x,5);
+  assert.equal(camera().y,14);
   await f.input('[aria-label="Ancho (px)"]','180');
   await f.input('[aria-label="Alto (px)"]','96');
-  await until(()=>requests.at(-1).elements[0].w<20);
+  await until(()=>camera().w<20);
   assert.ok(parseFloat(group.style.left)+69<=174);
   assert.ok(parseFloat(group.style.top)+21<=93);
   const output=await fixture(t,async()=>{},true);
   output.state.tools.layout.document=structuredClone(requests.at(-1));output.state.tools.layout.revision++;output.send();await pause(30);
-  const preview=output.window.document.querySelector('[data-element-id="welcome"] .xp-controls');
+  const preview=output.window.document.querySelector('[data-element-id="camera"] .xp-controls');
   assert.equal(preview.style.left,group.style.left);
   assert.equal(preview.style.top,group.style.top);
-  const guides=[...f.window.document.querySelectorAll('label')].find(label=>label.textContent.includes('Guías de interfaz')).querySelector('input');
+  const guides=[...f.window.document.querySelectorAll('label')].find(label=>label.textContent.includes('Zonas de TikTok')).querySelector('input');
   guides.click();await pause(30);
   assert.ok(f.window.document.querySelector('.layout-stage .guide-left'));
   assert.ok(f.window.document.querySelector('.layout-stage .guide-right'));
   await f.click('Restablecer controles XP');
-  await until(()=>requests.at(-1).elements[0].xpControls.x===1);
-  assert.equal(requests.at(-1).elements[0].xpControls.y,0);
+  await until(()=>camera().xpControls.x===1);
+  assert.equal(camera().xpControls.y,0);
   close.click();await pause(30);
-  assert.equal(f.window.document.querySelector('.layout-stage [data-element-id="welcome"]'),null);
+  assert.equal(f.window.document.querySelector('.layout-stage [data-element-id="camera"]'),null);
 });
 
 test('background drags and resizes at preview scale, cancels and undoes one gesture',async t=>{
@@ -263,6 +267,7 @@ test('background drags and resizes at preview scale, cancels and undoes one gest
     saves.push(JSON.parse(options.body));
     return {ok:true,json:async()=>({ok:true,layoutRevision:100+saves.length})};
   });
+  f.window.document.querySelector('.layout-figma-scene').click();await pause(40);
   await f.click('Color');
   const canvas=f.window.document.querySelector('.layout-stage .layout-canvas');
   canvas.setPointerCapture=()=>{};
@@ -395,27 +400,27 @@ test('image elements render as portable media, resize and duplicate on the canva
 test('autosave serializes requests, retains newer edits and retries failures without manual saving',async t=>{
   const requests=[];
   const f=await fixture(t,(url,options)=>new Promise(resolve=>requests.push({url,body:JSON.parse(options.body),resolve})));
-  await f.input('.layout-inspector input','First edit');
+  await f.input('.layout-inspector textarea','First edit');
   await until(()=>requests.length===1);
-  await f.input('.layout-inspector input','Newer edit');
+  await f.input('.layout-inspector textarea','Newer edit');
   f.send();await pause(800);
   assert.equal(requests.length,1,'Only one save may be in flight');
-  assert.equal(f.window.document.querySelector('.layout-inspector input').value,'Newer edit');
+  assert.equal(f.window.document.querySelector('.layout-inspector textarea').value,'Newer edit');
   requests[0].resolve({ok:true,json:async()=>({ok:true,layoutRevision:101})});
   await until(()=>requests.length===2);
-  assert.equal(requests[1].body.elements[0].title,'Newer edit');
+  assert.equal(requests[1].body.elements[0].text,'Newer edit');
   requests[1].resolve({ok:true,json:async()=>({ok:true,layoutRevision:102})});
-  await until(()=>f.window.document.body.textContent.includes('Autoguardado · salida sincronizada'));
+  await until(()=>f.window.document.body.textContent.includes('Todo guardado'));
   f.state.tools.layout.revision=101;f.send();await pause(40);
-  assert.equal(f.window.document.querySelector('.layout-inspector input').value,'Newer edit','An older SSE must not restore stale elements');
-  await f.input('.layout-inspector input','Retry edit');await until(()=>requests.length===3);
+  assert.equal(f.window.document.querySelector('.layout-inspector textarea').value,'Newer edit','An older SSE must not restore stale elements');
+  await f.input('.layout-inspector textarea','Retry edit');await until(()=>requests.length===3);
   requests[2].resolve({ok:false,json:async()=>({error:'Disk unavailable'})});
   await until(()=>f.window.document.body.textContent.includes('Se reintentará automáticamente'));
   const unload=new f.window.Event('beforeunload',{cancelable:true});f.window.dispatchEvent(unload);assert.equal(unload.defaultPrevented,true);
   await until(()=>requests.length===4,7000);
-  assert.equal(requests[3].body.elements[0].title,'Retry edit');
+  assert.equal(requests[3].body.elements[0].text,'Retry edit');
   requests[3].resolve({ok:true,json:async()=>({ok:true,layoutRevision:103})});
-  await until(()=>f.window.document.body.textContent.includes('Autoguardado · salida sincronizada'));
+  await until(()=>f.window.document.body.textContent.includes('Todo guardado'));
 });
 
 test('custom CSS themes autosave valid code, isolate styles and retain their library across templates',async t=>{
@@ -506,8 +511,10 @@ test('layout properties use pixels and autosave the same geometry in both orient
   await until(()=>requests.length>0);
   const element=requests.at(-1).elements[0];
   for(const [key,expected] of Object.entries({x:10,y:10,w:50,h:10}))assert.ok(Math.abs(element[key]-expected)<.000001,key);
-  const select=[...f.window.document.querySelectorAll('label')].find(e=>e.textContent.startsWith('Formato')).querySelector('select');
+  f.window.document.querySelector('.layout-figma-scene').click();await pause(40);
+  const select=[...f.window.document.querySelectorAll('label')].find(e=>e.textContent.startsWith('Orientación')).querySelector('select');
   Object.getOwnPropertyDescriptor(f.window.HTMLSelectElement.prototype,'value').set.call(select,'landscape');select.dispatchEvent(new f.window.Event('change',{bubbles:true}));await pause(40);
+  f.window.document.querySelector('.layout-layer-row[data-element-id="welcome"] .layout-layer-select').click();await pause(40);
   assert.equal(field('X').value,'192');assert.equal(field('Y').value,'108');assert.equal(field('Ancho').value,'960');assert.equal(field('Alto').value,'108');
   field('Ancho').focus();await f.input('[aria-label="Ancho (px)"]','1');
   assert.equal(field('Ancho').value,'1','Intermediate typing must not immediately clamp the input');
@@ -518,26 +525,27 @@ test('layout properties use pixels and autosave the same geometry in both orient
 test('Ctrl+Z undoes layout edits and Ctrl+Shift+Z / Ctrl+Y redo them',async t=>{
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});
-  const title=()=>f.window.document.querySelector('.layout-inspector input');
+  const body=()=>f.window.document.querySelector('.layout-inspector textarea');
   const canvas=f.window.document.querySelector('.layout-stage .layout-canvas');
   const shortcut=extra=>canvas.dispatchEvent(new f.window.KeyboardEvent('keydown',{key:'z',bubbles:true,cancelable:true,...extra}));
-  const original=defaultLayout.elements[0].title;
-  assert.equal(title().value,original);
-  await f.input('.layout-inspector input','Escena editada');
-  assert.equal(title().value,'Escena editada');
+  const original=defaultLayout.elements[0].text;
+  assert.equal(body().value,original);
+  await f.input('.layout-inspector textarea','Escena editada');
+  assert.equal(body().value,'Escena editada');
   shortcut({ctrlKey:true});await pause(40);
-  assert.equal(title().value,original,'Ctrl+Z restores the previous document');
+  assert.equal(body().value,original,'Ctrl+Z restores the previous document');
   shortcut({ctrlKey:true,shiftKey:true});await pause(40);
-  assert.equal(title().value,'Escena editada','Ctrl+Shift+Z reapplies the edit');
+  assert.equal(body().value,'Escena editada','Ctrl+Shift+Z reapplies the edit');
   shortcut({ctrlKey:true});await pause(40);
   canvas.dispatchEvent(new f.window.KeyboardEvent('keydown',{key:'y',ctrlKey:true,bubbles:true,cancelable:true}));await pause(40);
-  assert.equal(title().value,'Escena editada','Ctrl+Y also redoes the edit');
+  assert.equal(body().value,'Escena editada','Ctrl+Y also redoes the edit');
 });
 
 test('premade theme colors can be customized per theme and reset',async t=>{
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});
   const canvas=()=>f.window.document.querySelector('.layout-stage .layout-canvas');
+  f.window.document.querySelector('.layout-figma-scene').click();await pause(40);
   assert.equal(f.window.document.querySelector('[aria-label="Acento y bordes del tema"]').value,'#0751e5');
   await f.input('[aria-label="Acento y bordes del tema"]','#ff0000');
   await until(()=>requests.at(-1)?.themeColors?.xp?.accent==='#ff0000');
@@ -557,22 +565,24 @@ test('premade theme colors can be customized per theme and reset',async t=>{
 test('custom canvas dimensions autosave and drive preview and pixel properties',async t=>{
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});
-  const select=[...f.window.document.querySelectorAll('label')].find(e=>e.textContent.startsWith('Formato')).querySelector('select');
+  f.window.document.querySelector('.layout-figma-scene').click();await pause(40);
+  const select=[...f.window.document.querySelectorAll('label')].find(e=>e.textContent.startsWith('Orientación')).querySelector('select');
   assert.equal(select.querySelector('[value="custom"]').disabled,false);
   Object.getOwnPropertyDescriptor(f.window.HTMLSelectElement.prototype,'value').set.call(select,'custom');
   select.dispatchEvent(new f.window.Event('change',{bubbles:true}));await pause(40);
   assert.equal(select.value,'custom');
-  assert.equal(f.window.document.activeElement.getAttribute('aria-label'),'Ancho del lienzo (px)');
-  await f.input('[aria-label="Ancho del lienzo (px)"]','');
-  await f.input('[aria-label="Ancho del lienzo (px)"]','1');
+  assert.equal(f.window.document.activeElement.getAttribute('aria-label'),'Ancho de la pantalla (px)');
+  await f.input('[aria-label="Ancho de la pantalla (px)"]','');
+  await f.input('[aria-label="Ancho de la pantalla (px)"]','1');
   assert.equal(f.window.document.activeElement.value,'1');
-  await f.input('[aria-label="Ancho del lienzo (px)"]','1440');
+  await f.input('[aria-label="Ancho de la pantalla (px)"]','1440');
   f.window.document.activeElement.blur();
-  await f.input('[aria-label="Alto del lienzo (px)"]','1440');
+  await f.input('[aria-label="Alto de la pantalla (px)"]','1440');
   await until(()=>requests.at(-1)?.canvasHeight===1440);
   const saved=requests.at(-1);
   assert.equal(saved.canvasWidth,1440);
   assert.equal(saved.elements[0].x,5);
+  f.window.document.querySelector('.layout-layer-row[data-element-id="welcome"] .layout-layer-select').click();await pause(40);
   assert.equal(f.window.document.querySelector('[aria-label="X (px)"]').value,'72');
   for(const plane of f.window.document.querySelectorAll('.layout-plane')){
     assert.equal(plane.dataset.width,'1440');assert.equal(plane.dataset.height,'1440');
