@@ -218,14 +218,6 @@ const xpIntroCSS = `:host {
   font-family: Tahoma, "Segoe UI", sans-serif;
   color: #fff;
 }
-[data-element-id="xp-welcome-bg"] .layout-fill {
-  width: 100%;
-  height: 100%;
-  background:
-    linear-gradient(180deg, #0a2f6f 0 6%, #e8b64a 6% 6.4%, transparent 6.4%),
-    linear-gradient(0deg, #0a2f6f 0 7%, #e8b64a 7% 7.4%, transparent 7.4%),
-    radial-gradient(ellipse at 28% 18%, #c3ddf5 0%, #7aa9dc 28%, #4a7fc4 52%, #2b5da5 76%, #173f7d 100%);
-}
 [data-element-id="xp-welcome-text"] .layout-content {
   justify-content: center;
   font-family: "Trebuchet MS", Tahoma, sans-serif;
@@ -271,7 +263,7 @@ export function upgradeXpFlagTheme(input) {
 
 const introXP = {
   name: 'Windows XP',
-  description: 'Inicio de Windows XP con barra de carga y pantalla de bienvenida.',
+  description: 'Inicio de Windows XP con barra de carga y mensaje de bienvenida.',
   theme: 'custom-xp-intro',
   background: '#000000',
   customThemes: [xpIntroTheme],
@@ -281,19 +273,17 @@ const introXP = {
     element('xp-windows', 'Windows', 'Windows', 'text', 18, 50, 54, 12, 132, { phase: 'countdown' }),
     element('xp-xp', 'XP', 'XP', 'text', 74, 50, 16, 12, 132, { phase: 'countdown' }),
     element('xp-loading-bar', 'Barra de carga', '', 'countdown', 28, 77.5, 44, 5, 20, { variant: 'bar', phase: 'countdown' }),
-    element('xp-welcome-bg', 'Fondo de bienvenida', '', 'fill', 0, 0, 100, 100, 20, { preset: 'xp-welcome', phase: 'welcome' }),
     element('xp-welcome-text', 'Bienvenida', 'welcome', 'text', 20, 44, 60, 12, 120, { phase: 'welcome' }),
   ],
 };
 
 const outroXP = {
   name: 'Windows XP',
-  description: 'Pantalla azul de Windows XP con el mensaje «Apagando directo».',
+  description: 'Mensaje «Apagando directo» al estilo Windows XP.',
   theme: 'custom-xp-intro',
   background: '#000000',
   customThemes: [xpIntroTheme],
   elements: [
-    element('xp-welcome-bg', 'Fondo de apagado', '', 'fill', 0, 0, 100, 100, 20, { preset: 'xp-welcome' }),
     element('xp-welcome-text', 'Apagando directo', 'Apagando directo', 'text', 10, 42, 80, 16, 86),
   ],
 };

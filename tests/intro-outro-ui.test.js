@@ -80,7 +80,7 @@ test('Intro y Outro mounts with tabs, countdown, themes, library and output cont
   assert.ok(welcomeTab, 'Falta la vista previa de bienvenida');
   welcomeTab.click();
   await until(() => studio.querySelector('.intro-outro-phase button[aria-pressed="true"]')?.textContent === 'Bienvenida');
-  assert.ok(customRoot()?.querySelector('.layout-fill'));
+  assert.equal(customRoot()?.querySelector('.layout-fill'), null, 'La bienvenida no usa un elemento de fondo especial');
   assert.equal(customRoot()?.querySelector('.layout-countdown-bar'), null, 'La barra de carga no debe verse durante la bienvenida');
 
   const start = [...studio.querySelectorAll('button')].find(button => button.textContent.trim() === 'Iniciar cuenta regresiva');

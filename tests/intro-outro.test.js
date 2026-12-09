@@ -160,12 +160,13 @@ test('the welcome window and the Windows XP template are ready', () => {
   assert.ok(xp.customThemes?.some(theme => theme.id === 'custom-xp-intro'));
   assert.match(xp.customThemes[0].css, /data:image\/png;base64,/);
   assert.ok(xp.elements.some(element => element.kind === 'countdown' && element.variant === 'bar'));
-  assert.ok(xp.elements.some(element => element.kind === 'fill' && element.phase === 'welcome'));
+  assert.ok(!xp.elements.some(element => element.kind === 'fill' && element.phase === 'welcome'));
+  assert.ok(xp.elements.some(element => element.kind === 'text' && element.phase === 'welcome'));
   assert.doesNotThrow(() => validateLayout(xp));
   const xpOutro = createBookendLayout('outro', 'xp');
   assert.equal(xpOutro.theme, 'custom-xp-intro');
   assert.ok(xpOutro.customThemes?.some(theme => theme.id === 'custom-xp-intro'));
-  assert.ok(xpOutro.elements.some(element => element.kind === 'fill' && element.preset === 'xp-welcome'));
+  assert.ok(!xpOutro.elements.some(element => element.kind === 'fill'));
   assert.ok(xpOutro.elements.some(element => element.kind === 'text' && element.text === 'Apagando directo'));
   assert.doesNotThrow(() => validateLayout(xpOutro));
 });
