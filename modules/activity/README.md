@@ -19,6 +19,8 @@ Registro combinado de chat y eventos del LIVE de TikTok y Twitch: comentarios, s
 - «Copiar salida» usa la dirección de red cuando está activo «Acceso desde otros equipos». Si cambias de red, vuelve a copiar y reemplaza la URL ya pegada en OBS: OBS no actualiza una fuente existente por sí solo.
 - Las salidas consultan `GET /api/output?tool=activity` cada ~300 ms, sin mantener una conexión SSE abierta.
 - Los espectadores conectados llegan en el mensaje periódico `RoomUserSeq` de TikTok: se muestra el número actual (y el pico del directo en el editor y en el tooltip). Si hace más de un minuto sin actualización, se usa el total de la sala que acompaña a cada entrada.
+- En Twitch no hay evento de espectadores: mientras el canal está en directo se consulta Helix cada minuto y se envía el `viewer_count` a la actividad.
+- Con TikTok y Twitch activos a la vez, la cabecera muestra un ojo con el nombre y el número de cada plataforma (`👁 TikTok 812 / 👁 Twitch 96`); con una sola plataforma queda el contador compacto. Cada número guarda su propio pico.
 - TikTok no emite un evento de salida por espectador: solo se puede observar cómo baja el contador de personas conectadas.
 
 Validación: `node --test tests/activity.test.js` cubre configuración, cola de eventos, contadores y plataformas; `node --test tests/center.test.js` comprueba la integración con el centro.

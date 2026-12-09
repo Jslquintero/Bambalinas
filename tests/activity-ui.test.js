@@ -209,6 +209,9 @@ test('activity editor previews sample rows and opens the floating window with ov
   assert.equal(doc.querySelectorAll('.activity-type-group').length, 2);
   assert.ok(doc.querySelector('.activity-type-group[data-platform="tiktok"]'));
   assert.ok(doc.querySelector('.activity-type-group[data-platform="twitch"]'));
+  await until(() => doc.querySelector('.activity-preview-stage .activity-viewers-group'));
+  assert.equal(doc.querySelectorAll('.activity-preview-stage .activity-viewers-group .activity-viewers').length, 2);
+  assert.match(doc.querySelector('.activity-preview-stage .activity-viewers-group').textContent.replace(/\s/g, ''), /TikTok\d+\/Twitch\d+/);
 
   const cssTab = [...doc.querySelectorAll('.editor-tabs-list .tabs-trigger')].find(button => button.textContent.trim() === 'CSS');
   assert.ok(cssTab);

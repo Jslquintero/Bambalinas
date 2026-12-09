@@ -96,6 +96,7 @@ export class TwitchService {
     this.streamId = '';
     this.lastChat = null;
     this.chatCount = 0;
+    this.viewerTimer = null;
     this.closed = false;
     this.session = typeof secrets?.sessionState === 'function' ? secrets.sessionState() : null;
     this.user = this.session?.user || null;
@@ -213,11 +214,46 @@ export class TwitchService {
 
   setLive(live, streamId = '', startedAt = 0) {
     const next = Boolean(live);
+    const wasLive = this.live;
     this.live = next;
     this.liveStartedAt = next ? (startedAt || this.liveStartedAt || this.now()) : 0;
     this.streamId = next ? (streamId || this.streamId) : '';
     this.liveRevision++;
+    if (next && !wasLive) this.startViewerPoll();
+    else if (!next) this.stopViewerPoll();
     this.changed();
+  }
+
+  // EventSub no envía el número de espectadores: se consulta Helix cada minuto
+  // mientras el canal está en directo para que Actividad pueda mostrarlo.
+  startViewerPoll() {
+    if (this.viewerTimer || this.closed) return;
+    this.viewerTimer = setInterval(() => { void this.pollViewers(); }, 60000);
+    this.viewerTimer.unref?.();
+  }
+
+  stopViewerPoll() {
+    if (!this.viewerTimer) return;
+    clearInterval(this.viewerTimer);
+    this.viewerTimer = null;
+  }
+
+  async pollViewers() {
+    const login = this.user?.login || this.channel();
+    if (!this.live || !login || !this.session?.accessToken) return false;
+    const query = new URLSearchParams({ user_login: login });
+    try {
+      const { response, body } = await this.request(helixUrl + '/streams?' + query, { headers: this.headers() });
+      if (!response.ok) return false;
+      const stream = body?.data?.[0];
+      const count = Math.floor(Number(stream?.viewer_count));
+      if (!Number.isFinite(count) || count < 0) return false;
+      this.emit({ platform: 'twitch', kind: 'viewers', viewers: count });
+      return true;
+    } catch (error) {
+      this.log('Twitch: ' + error.message);
+      return false;
+    }
   }
 
   // EventSub solo avisa de los cambios, así que al conectar se consulta si el
@@ -234,8 +270,11 @@ export class TwitchService {
       if (this.liveRevision !== revision) return this.live;
       const stream = body?.data?.[0];
       const live = stream?.type === 'live';
-      if (live) this.setLive(true, String(stream.id || ''), Date.parse(stream.started_at || '') || 0);
-      else if (this.live) this.setLive(false);
+      if (live) {
+        this.setLive(true, String(stream.id || ''), Date.parse(stream.started_at || '') || 0);
+        const count = Math.floor(Number(stream.viewer_count));
+        if (Number.isFinite(count) && count >= 0) this.emit({ platform: 'twitch', kind: 'viewers', viewers: count });
+      } else if (this.live) this.setLive(false);
       return live;
     } catch (error) {
       this.log('Twitch: ' + error.message);
@@ -403,6 +442,7 @@ export class TwitchService {
         this.sessionId = '';
         this.live = false;
         this.liveStartedAt = 0;
+        this.stopViewerPoll();
         this.liveRevision++;
         this.streamId = '';
         if (!settled) fail('No se pudo conectar con Twitch.');
@@ -505,6 +545,7 @@ export class TwitchService {
     this.subscribed.clear();
     this.live = false;
     this.liveStartedAt = 0;
+    this.stopViewerPoll();
     this.liveRevision++;
     this.streamId = '';
     this.lastChat = null;
@@ -523,6 +564,7 @@ export class TwitchService {
 
   close() {
     this.closed = true;
+    this.stopViewerPoll();
     const socket = this.socket;
     this.socket = null;
     this.connected = false;

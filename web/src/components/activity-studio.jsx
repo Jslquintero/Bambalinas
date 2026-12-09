@@ -222,12 +222,34 @@ function ActivityRow({ event, config }) {
   </li>;
 }
 
-export function ActivityBoard({ config: source, events = [], counters = {}, viewers = 0, peakViewers = 0, live = true, preview = false, previewWidth, onChange, onWindowChange, lockRef, onClose, windowMode = false, sourceMode = false }) {
+export function ActivityBoard({ config: source, events = [], counters = {}, viewers = 0, peakViewers = 0, viewersByPlatform, peakViewersByPlatform, platforms, live = true, preview = false, previewWidth, onChange, onWindowChange, lockRef, onClose, windowMode = false, sourceMode = false }) {
   const config = { ...defaultActivity, ...source };
   const windowConfig = { ...defaultActivity.window, ...(config.window || {}) };
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const viewerCount = Number.isFinite(Number(viewers)) ? Math.max(0, Math.floor(Number(viewers))) : 0;
+  const selectedPlatforms = Array.isArray(platforms)
+    ? platforms.filter(id => id === 'tiktok' || id === 'twitch')
+    : [];
+  const perPlatformViewers = viewersByPlatform && typeof viewersByPlatform === 'object' ? viewersByPlatform : null;
+  const perPlatformPeaks = peakViewersByPlatform && typeof peakViewersByPlatform === 'object' ? peakViewersByPlatform : null;
+  const platformViewerCount = id => {
+    const value = perPlatformViewers ? Number(perPlatformViewers[id]) : 0;
+    return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  };
+  const platformViewerPeak = id => {
+    const value = perPlatformPeaks ? Number(perPlatformPeaks[id]) : 0;
+    return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  };
+  // Con dos plataformas activas se muestra el desglose con su nombre; con una
+  // sola se conserva el contador compacto de siempre.
+  const splitViewers = selectedPlatforms.length > 1;
+  const viewerCount = selectedPlatforms.length === 1 && perPlatformViewers
+    ? platformViewerCount(selectedPlatforms[0])
+    : (Number.isFinite(Number(viewers)) ? Math.max(0, Math.floor(Number(viewers))) : 0);
   const viewerPeak = Number.isFinite(Number(peakViewers)) ? Math.max(0, Math.floor(Number(peakViewers))) : 0;
+  const viewerEntries = splitViewers
+    ? selectedPlatforms.map(id => ({ id, name: id === 'twitch' ? 'Twitch' : 'TikTok', count: platformViewerCount(id), peak: platformViewerPeak(id) }))
+    : [];
+  const hasViewers = splitViewers ? viewerEntries.some(entry => entry.count > 0) : viewerCount > 0;
   const width = resolveWidth(config, previewWidth);
   const canConfigure = typeof onChange === 'function';
   const canToggleWindow = windowMode && typeof onWindowChange === 'function';
@@ -285,7 +307,21 @@ export function ActivityBoard({ config: source, events = [], counters = {}, view
         <div className="activity-heading">
           <div className="activity-heading-main">
             {config.showStatus && <span className={live ? 'activity-status is-live' : 'activity-status'}><i/>{live ? 'En directo' : 'Sin conexión'}</span>}
-            {config.showViewers && live && viewerCount > 0 && <span className="activity-viewers" title={'Espectadores ahora' + (viewerPeak > 0 ? ' · pico ' + viewerPeak.toLocaleString('es') : '')}><Eye size={13} aria-hidden="true"/><b>{viewerCount.toLocaleString('es')}</b></span>}
+            {config.showViewers && live && hasViewers && (splitViewers
+              ? <span className="activity-viewers-group">
+                  {viewerEntries.map((entry, index) => {
+                    const title = 'Espectadores en ' + entry.name + ': ' + entry.count.toLocaleString('es') + (entry.peak > 0 ? ' · pico ' + entry.peak.toLocaleString('es') : '');
+                    return <span className="activity-viewers-item" key={entry.id}>
+                      {index > 0 && <span className="activity-viewers-separator" aria-hidden="true">/</span>}
+                      <span className="activity-viewers" data-platform={entry.id} title={title} aria-label={title}>
+                        <Eye size={13} aria-hidden="true"/>
+                        <span className="activity-viewers-label">{entry.name}</span>
+                        <b>{entry.count.toLocaleString('es')}</b>
+                      </span>
+                    </span>;
+                  })}
+                </span>
+              : <span className="activity-viewers" title={'Espectadores ahora' + (viewerPeak > 0 ? ' · pico ' + viewerPeak.toLocaleString('es') : '')}><Eye size={13} aria-hidden="true"/><b>{viewerCount.toLocaleString('es')}</b></span>)}
             {(config.title !== defaultActivity.title || !config.showStatus) && <strong>{config.title}</strong>}
           </div>
           {hasActions && <div className="activity-actions">
@@ -394,7 +430,7 @@ function ActivityFloatingBoard({ tool, online, token }) {
     return () => window.clearInterval(timer);
   }, [token, config.window?.clickThrough]);
   const close = () => { void closeCurrentOutputWindow().catch(() => {}); };
-  return <ActivityBoard config={config} events={tool.events} counters={tool.counters} viewers={tool.viewers} peakViewers={tool.peakViewers} live={tool.live} onChange={update} onWindowChange={updateWindow} lockRef={lockRef} onClose={close} windowMode/>;
+  return <ActivityBoard config={config} events={tool.events} counters={tool.counters} viewers={tool.viewers} peakViewers={tool.peakViewers} viewersByPlatform={tool.viewersByPlatform} peakViewersByPlatform={tool.peakViewersByPlatform} platforms={tool.platforms} live={tool.live} onChange={update} onWindowChange={updateWindow} lockRef={lockRef} onClose={close} windowMode/>;
 }
 
 export function ActivityOutput() {
@@ -427,7 +463,7 @@ export function ActivityOutput() {
   }, [floating]);
   return <div className={'activity-stage' + (floating ? ' activity-window-stage' : '')}>{online && tool && (floating
     ? <ActivityFloatingBoard tool={tool} online={online} token={token}/>
-    : <ActivityBoard config={tool.config} events={tool.events} counters={tool.counters} viewers={tool.viewers} peakViewers={tool.peakViewers} live={tool.live} sourceMode/>)}</div>;
+    : <ActivityBoard config={tool.config} events={tool.events} counters={tool.counters} viewers={tool.viewers} peakViewers={tool.peakViewers} viewersByPlatform={tool.viewersByPlatform} peakViewersByPlatform={tool.peakViewersByPlatform} platforms={tool.platforms} live={tool.live} sourceMode/>)}</div>;
 }
 
 function SampleSwitch({ showSample, setShowSample, hasEvents }) {
@@ -490,6 +526,13 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
     : tool.counters;
   const viewers = previewMode ? 128 : Math.max(0, Number(tool.viewers) || 0);
   const peakViewers = previewMode ? 342 : Math.max(0, Number(tool.peakViewers) || 0);
+  const viewersByPlatform = previewMode
+    ? (activePlatforms.length > 1 ? { tiktok: 812, twitch: 96 } : { tiktok: 128, twitch: 128 })
+    : tool.viewersByPlatform;
+  const peakViewersByPlatform = previewMode
+    ? (activePlatforms.length > 1 ? { tiktok: 1240, twitch: 210 } : { tiktok: 342, twitch: 342 })
+    : tool.peakViewersByPlatform;
+  const previewPlatforms = previewMode ? activePlatforms : tool.platforms;
   const windowOptions = { ...config.window, decorated: false };
 
   const update = (key, value) => setConfig(current => ({ ...current, [key]: value }));
@@ -544,7 +587,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
     if (await api('activity/reset')) notice('Contadores de actividad reiniciados.');
   }
 
-  const preview = <ActivityBoard config={config} events={rows} counters={counters} viewers={viewers} peakViewers={peakViewers} live={liveConnected} preview previewWidth={720}/>;
+  const preview = <ActivityBoard config={config} events={rows} counters={counters} viewers={viewers} peakViewers={peakViewers} viewersByPlatform={viewersByPlatform} peakViewersByPlatform={peakViewersByPlatform} platforms={previewPlatforms} live={liveConnected} preview previewWidth={720}/>;
 
   return <div className="activity-editor editor-workspace">
     <ModuleHeader module="activity" guide="activity-header" connections={connections}
@@ -653,7 +696,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
             <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
               enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
               selector=".activity-board" properties={activityCssProperties(config, resolveWidth(config, 720))}
-              selectors={['.activity-header', '.activity-heading', '.activity-status', '.activity-viewers', '.activity-counters', '.activity-feed', '.activity-row', '.activity-icon', '.activity-avatar', '.activity-copy', '.activity-platform', '.activity-name', '.activity-text', '.activity-empty']}
+              selectors={['.activity-header', '.activity-heading', '.activity-status', '.activity-viewers', '.activity-viewers-group', '.activity-viewers-label', '.activity-counters', '.activity-feed', '.activity-row', '.activity-icon', '.activity-avatar', '.activity-copy', '.activity-platform', '.activity-name', '.activity-text', '.activity-empty']}
               extraVariables={['--activity-type-color']}
               widget="activity" style="default" appearance={widgetThemeAppearance('activity', config)} notice={notice}
               onImportTheme={theme => setConfig(current => applyActivityWidgetTheme(current, theme))}/>

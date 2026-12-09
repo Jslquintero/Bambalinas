@@ -211,6 +211,26 @@ test('the live indicator follows stream events and the Helix stream query', asyn
   assert.equal(twitch.state().liveStartedAt, 0);
 });
 
+test('Twitch viewer counts are polled while live and sent to Actividad', async () => {
+  const emitted = [];
+  const twitch = service({
+    session: { accessToken: 'token', refreshToken: 'refresh', expiresAt: Date.now() + 600000, user: { id: '9', login: 'micanal' } },
+    fetch: async url => String(url).includes('/streams')
+      ? { ok: true, status: 200, json: async () => ({ data: [{ id: 'stream-1', type: 'live', viewer_count: 321 }] }) }
+      : { ok: true, status: 200, json: async () => ({ data: [{ id: '9' }] }) },
+  });
+  twitch.onEvent(event => emitted.push(event));
+  twitch.setLive(true, 'stream-1');
+  try {
+    assert.equal(await twitch.pollViewers(), true);
+    assert.deepEqual(emitted.at(-1), { platform: 'twitch', kind: 'viewers', viewers: 321 });
+    twitch.setLive(false);
+  } finally {
+    twitch.stopViewerPoll();
+  }
+  assert.equal(await twitch.pollViewers(), false, 'Sin directo no se consultan espectadores');
+});
+
 test('the streamer’s own chat messages reach the studio marked as self', async () => {
   let socket;
   const emitted = [];

@@ -167,6 +167,30 @@
 .activity-viewers b { font-weight: 700; }
 .activity-viewers svg { opacity: .78; }
 
+.activity-viewers-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.activity-viewers-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.activity-viewers-separator {
+  color: var(--activity-color, #f4f5f6);
+  font-size: .7em;
+  font-weight: 700;
+  opacity: .45;
+}
+
+.activity-viewers-label { opacity: .82; }
+
 .activity-actions {
   display: flex;
   align-items: center;

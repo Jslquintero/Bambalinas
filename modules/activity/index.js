@@ -18,7 +18,7 @@ function emptyCounters() {
   return Object.fromEntries(activityTypeIds.map(id => [id, 0]));
 }
 
-export function createActivityModule({ dataDir, changed, log, isLive = () => false } = {}) {
+export function createActivityModule({ dataDir, changed, log, isLive = () => false, platforms } = {}) {
   const file = path.join(dataDir, 'activity.json');
   let config = structuredClone(defaultActivity);
   let revision = Date.now();
@@ -28,9 +28,11 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
   const sessionCounters = { tiktok: emptyCounters(), twitch: emptyCounters() };
   const lastStreams = { tiktok: '', twitch: '' };
   let updatedAt = 0;
-  let viewers = 0;
-  let peakViewers = 0;
-  let viewersAt = 0;
+  // Cada plataforma informa de sus propios espectadores; el total es la suma y
+  // el editor puede mostrar el desglose cuando ambas están activas.
+  const viewersByPlatform = { tiktok: 0, twitch: 0 };
+  const peakViewersByPlatform = { tiktok: 0, twitch: 0 };
+  const viewersAt = { tiktok: 0, twitch: 0 };
   let closed = false;
   const seen = new Set();
   const joins = new Map();
@@ -42,6 +44,26 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
       for (const id of activityTypeIds) result[id] += platformCounters[id] || 0;
     }
     return result;
+  }
+
+  function totalViewers() {
+    return viewersByPlatform.tiktok + viewersByPlatform.twitch;
+  }
+
+  function totalPeakViewers() {
+    return peakViewersByPlatform.tiktok + peakViewersByPlatform.twitch;
+  }
+
+  // Plataformas activas en el selector superior. Sin datos se asume TikTok,
+  // que es la única que informaba de espectadores antes de Twitch.
+  function activePlatforms() {
+    try {
+      const list = typeof platforms === 'function' ? platforms() : platforms;
+      const result = Array.isArray(list) ? list.filter(id => id === 'tiktok' || id === 'twitch') : [];
+      return result.length ? result : ['tiktok'];
+    } catch {
+      return ['tiktok'];
+    }
   }
 
   function read(target) {
@@ -67,15 +89,17 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
     changed?.();
   }
 
-  // Dato de espectadores: acepta bajadas, ignora ceros y valores inválidos.
-  function setViewers(value) {
+  // Dato de espectadores por plataforma: acepta bajadas, ignora ceros y
+  // valores inválidos. El total se recalcula al consultar el estado.
+  function setViewers(value, platform = 'tiktok') {
+    const key = platform === 'twitch' ? 'twitch' : 'tiktok';
     const count = Math.floor(Number(value));
     if (!Number.isFinite(count) || count <= 0) return false;
     const next = Math.min(count, 100000000);
-    viewersAt = Date.now();
-    if (next === viewers) return false;
-    viewers = next;
-    if (next > peakViewers) peakViewers = next;
+    viewersAt[key] = Date.now();
+    if (next === viewersByPlatform[key]) return false;
+    viewersByPlatform[key] = next;
+    if (next > peakViewersByPlatform[key]) peakViewersByPlatform[key] = next;
     return true;
   }
 
@@ -98,7 +122,7 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
       }
       // TikTok incluye el total de la sala en cada entrada; úsalo solo si hace
       // mucho que no llega una actualización de RoomUserSeq.
-      if (now - viewersAt > 60000) setViewers(event.memberCount);
+      if (now - viewersAt.tiktok > 60000) setViewers(event.memberCount, 'tiktok');
     }
     if (clean.type === 'sub' && clean.userId) {
       const now = Date.now();
@@ -124,9 +148,12 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
     sessionCounters.twitch = emptyCounters();
     counters = emptyCounters();
     updatedAt = 0;
-    viewers = 0;
-    peakViewers = 0;
-    viewersAt = 0;
+    viewersByPlatform.tiktok = 0;
+    viewersByPlatform.twitch = 0;
+    peakViewersByPlatform.tiktok = 0;
+    peakViewersByPlatform.twitch = 0;
+    viewersAt.tiktok = 0;
+    viewersAt.twitch = 0;
     seen.clear();
     joins.clear();
     subs.clear();
@@ -149,8 +176,11 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
         revision,
         events: events.slice(-60),
         counters: { ...counters },
-        viewers,
-        peakViewers,
+        viewers: totalViewers(),
+        peakViewers: totalPeakViewers(),
+        viewersByPlatform: { ...viewersByPlatform },
+        peakViewersByPlatform: { ...peakViewersByPlatform },
+        platforms: activePlatforms(),
         total: Object.values(counters).reduce((sum, value) => sum + value, 0),
         updatedAt,
         live: Boolean(isLive()),
@@ -167,8 +197,11 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
         revision,
         events: visibleEvents(),
         counters: { ...counters },
-        viewers,
-        peakViewers,
+        viewers: totalViewers(),
+        peakViewers: totalPeakViewers(),
+        viewersByPlatform: { ...viewersByPlatform },
+        peakViewersByPlatform: { ...peakViewersByPlatform },
+        platforms: activePlatforms(),
         updatedAt,
         live: Boolean(isLive()),
         error,
@@ -195,8 +228,10 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
       return push(event);
     },
     viewers(event) {
-      const count = event && typeof event === 'object' ? event.viewers : event;
-      if (!setViewers(count)) return false;
+      const isObject = Boolean(event) && typeof event === 'object';
+      const count = isObject ? event.viewers : event;
+      const platform = isObject && event.platform === 'twitch' ? 'twitch' : 'tiktok';
+      if (!setViewers(count, platform)) return false;
       touch();
       return true;
     },
@@ -229,10 +264,10 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
       updatedAt = events.length ? Date.now() : 0;
       // TikTok reinicia la sala completa; Twitch solo retira su propia actividad
       // para no borrar la lista si ambas plataformas emiten a la vez.
+      viewersByPlatform[key] = 0;
+      peakViewersByPlatform[key] = 0;
+      viewersAt[key] = 0;
       if (key === 'tiktok') {
-        viewers = 0;
-        peakViewers = 0;
-        viewersAt = 0;
         seen.clear();
         joins.clear();
         subs.clear();

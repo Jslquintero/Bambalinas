@@ -149,6 +149,25 @@ test('activity records a rolling feed, counters, joins, subscriptions and stream
   assert.equal(module.state().peakViewers, 0);
 });
 
+test('activity tracks viewers per platform and totals them', t => {
+  const dataDir = scratch(t);
+  const module = createActivityModule({ dataDir, changed() {}, log() {}, platforms: () => ['tiktok', 'twitch'] });
+  t.after(() => module.close());
+  assert.deepEqual(module.state().platforms, ['tiktok', 'twitch']);
+  assert.deepEqual(module.state().viewersByPlatform, { tiktok: 0, twitch: 0 });
+  assert.equal(module.viewers({ platform: 'tiktok', viewers: 120 }), true);
+  assert.equal(module.viewers({ platform: 'twitch', viewers: 30 }), true);
+  assert.equal(module.state().viewers, 150);
+  assert.deepEqual(module.state().viewersByPlatform, { tiktok: 120, twitch: 30 });
+  assert.deepEqual(module.state().peakViewersByPlatform, { tiktok: 120, twitch: 30 });
+  assert.equal(module.state().peakViewers, 150);
+  // Un nuevo directo de Twitch solo reinicia los espectadores de Twitch.
+  assert.equal(module.beginStream('canal-twitch', 'twitch'), true);
+  assert.deepEqual(module.state().viewersByPlatform, { tiktok: 120, twitch: 0 });
+  assert.equal(module.state().viewers, 120);
+  assert.equal(module.state().peakViewers, 120);
+});
+
 test('activity uses the room total from joins while viewer stats are stale', t => {
   const dataDir = scratch(t);
   const module = createActivityModule({ dataDir, changed() {}, log() {} });

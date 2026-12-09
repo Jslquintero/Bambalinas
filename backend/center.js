@@ -47,7 +47,7 @@ export class Center extends EventEmitter {
     this.processes = processes || new ProcessManager(text => this.log(text));
     const context = { root, dataDir, desktop, settings: this.settings, twitch: this.twitch, processes: this.processes, log: text => this.log(text), changed: () => this.changed() };
     this.notifications = createNotificationsModule(context);
-    this.activity = createActivityModule({ ...context, isLive: () => Boolean(this.tts?.connected || this.twitch?.live) });
+    this.activity = createActivityModule({ ...context, isLive: () => Boolean(this.tts?.connected || this.twitch?.live), platforms: () => this.settings.read().Platforms });
     this.chat = createChatModule(context);
     this.spotify = createSpotifyModule(context);
     this.likes = createLikesModule(context);
@@ -181,7 +181,7 @@ export class Center extends EventEmitter {
     const platform = event.platform === 'twitch' ? 'twitch' : 'tiktok';
     const normalized = { ...event, platform };
     const alertType = event.kind === 'superfan' ? 'sub' : event.kind;
-    if (event.kind === 'viewers') { if (platform === 'tiktok') this.activity.viewers(event); return; }
+    if (event.kind === 'viewers') { this.activity.viewers(normalized); return; }
     if (platform === 'twitch') {
       if (event.kind === 'stream') {
         if (event.live && event.streamId) {
