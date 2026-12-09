@@ -91,7 +91,8 @@ test('image elements accept portable assets, duplicate files and the raised elem
   const duplicate={...image,id:'image-2',x:45};
   const document={...structuredClone(defaultLayout),elements:[image,duplicate]};
   assert.deepEqual(validateLayout(document).elements,[image,duplicate]);
-  for(const patch of [{image:'https://example.com/gato.gif'},{image:'data:image/gif;base64,YQ=='},{image:''},{fit:'invalid'},{image:undefined}]){
+  assert.equal(validateLayout({...document,elements:[{...image,asBackground:true}]}).elements[0].asBackground,true);
+  for(const patch of [{image:'https://example.com/gato.gif'},{image:'data:image/gif;base64,YQ=='},{image:''},{fit:'invalid'},{asBackground:'yes'},{image:undefined}]){
     const invalid=structuredClone(document);Object.assign(invalid.elements[0],patch);assert.throws(()=>validateLayout(invalid));
   }
   const withoutFit=structuredClone(document);delete withoutFit.elements[0].fit;

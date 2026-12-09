@@ -77,6 +77,8 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
   const canvasId=useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const visibleElements=document.elements.filter(e=>!e.hidden&&(!e.phase||e.phase==='both'||phase==='both'||e.phase===phase));
   const openings=visibleElements.filter(e=>e.kind!=='taskbar'&&e.kind!=='icons'&&e.kind!=='image'&&e.kind!=='countdown'&&e.kind!=='fill'&&e.kind!=='text');
+  const backgroundImages=visibleElements.filter(e=>e.kind==='image'&&e.asBackground);
+  const preserveAspect=fit=>fit==='stretch'?'none':fit==='contain'?'xMidYMid meet':'xMidYMid slice';
   // Rebind the SVG resource when a cutout is removed so composited media repaints too.
   const maskId=canvasId+'-mask-'+openings.length;
   const canvas = useRef(null), plane = useRef(null), drag = useRef(null);
@@ -159,17 +161,20 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
   };
   return <div ref={canvas} tabIndex={update?0:undefined} aria-label={update?'Pantalla editable. Selecciona un elemento y pulsa Supr para eliminarlo.':undefined} onPointerDown={clearSelection} className={`layout-canvas theme-${customTheme?'custom':document.theme} ${update?'editable':''}`} style={{aspectRatio:`${width} / ${height}`,...themeVars}} onPointerMove={move} onPointerUp={event=>end(event,true)} onPointerCancel={event=>end(event,false)} onLostPointerCapture={event=>{if(event.target===canvas.current)end(event,false);}}>
     <div ref={plane} className="layout-plane" data-width={width} data-height={height} style={{width,height,transform:`translate(-50%, -50%) scale(${scale})`}}><ThemeSurface theme={customTheme}>
-    {backgroundMode(document)!=='transparent'&&<svg className="layout-background" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true"><defs><mask key={maskId} id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}><rect width={width} height={height} fill="white"/>{openings.map(e=>{
+    {(backgroundMode(document)!=='transparent'||backgroundImages.length>0)&&<svg className="layout-background" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true"><defs><mask key={maskId} id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}><rect width={width} height={height} fill="white"/>{openings.map(e=>{
       if(e.kind===messengerCameraKind)return <MessengerCameraOpening key={e.id} element={e} width={width} height={height}/>;
       // Luna's transparent opening starts below the title, inside the 3px frame.
       // Cutting the entire outer rectangle also removes the background at rounded corners.
       const opening=customTheme&&apertures?.find(a=>a.id===e.id);if(opening)return <rect key={e.id} x={opening.x} y={opening.y} width={opening.w} height={opening.h} fill="black"/>;
       const xp=document.theme==='xp';
       return <rect key={e.id} x={e.x*width/100+(xp?3:0)} y={e.y*height/100+(xp?xpTitleHeight(e):0)} width={Math.max(0,e.w*width/100-(xp?6:0))} height={Math.max(0,e.h*height/100-(xp?xpTitleHeight(e)+3:0))} rx={xp?0:7} fill="black"/>;
-    })}</mask></defs><g mask={openings.length?`url(#${maskId})`:undefined}><rect {...bounds} fill={document.background}/>{backgroundMode(document)==='image'&&document.backgroundImage&&<image href={document.backgroundImage} {...bounds} preserveAspectRatio={document.backgroundFit==='stretch'?'none':document.backgroundFit==='contain'?'xMidYMid meet':'xMidYMid slice'}/>}
+    })}</mask></defs><g mask={openings.length?`url(#${maskId})`:undefined}>
+      {backgroundMode(document)!=='transparent'&&<rect {...bounds} fill={document.background}/>}
+      {backgroundMode(document)==='image'&&document.backgroundImage&&<image href={document.backgroundImage} {...bounds} preserveAspectRatio={preserveAspect(document.backgroundFit)}/>}
       {backgroundMode(document)==='video'&&<foreignObject {...bounds}>
         <video src={document.backgroundVideo} muted autoPlay loop playsInline style={{display:'block',width:'100%',height:'100%',objectFit:document.backgroundFit==='stretch'?'fill':document.backgroundFit||'cover'}}/>
       </foreignObject>}
+      {backgroundImages.map(e=><image key={e.id} href={e.image} x={e.x*width/100} y={e.y*height/100} width={e.w*width/100} height={e.h*height/100} preserveAspectRatio={preserveAspect(e.fit)}/>)}
     </g>{editingBackground&&<rect {...bounds} fill="transparent" style={{pointerEvents:'all',cursor:'move',touchAction:'none'}} onPointerDown={event=>beginBackground(event)}/>}</svg>}
     {visibleElements.map(e=>{
       const text=e.kind==='text';
@@ -184,12 +189,12 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
         color:effectColors[0],
         ...Object.fromEntries(effectColors.map((color,index)=>['--sb-fx-'+(index+1),color])),
       }:null;
-      const className=`${e.kind===messengerCameraKind?'':text?'layout-text-item layout-text-box':e.kind==='icons'?'layout-icon-row':e.kind==='image'?'layout-image-item':e.kind==='countdown'?'layout-countdown-item':e.kind==='fill'?'layout-fill-item':document.theme==='xp'?(e.kind==='taskbar'?'editable-taskbar':'xp-window'):'layout-element'} layout-item ${e.kind} ${selected===e.id?'selected':''}`;
-      return <div key={e.id} data-element-id={e.id} data-text-effect={text?(e.textEffect||'solid'):undefined} className={className} style={{containerType:e.kind==='taskbar'&&document.theme!=='xp'?'size':undefined,left:e.x+'%',top:e.y+'%',width:e.w+'%',height:e.h+'%',zIndex:document.elements.indexOf(e),backgroundColor:customTheme?undefined:'transparent',...(textStyle||{})}} onPointerDown={event=>begin(event,e)}>
+      const className=`${e.kind===messengerCameraKind?'':text?'layout-text-item layout-text-box':e.kind==='icons'?'layout-icon-row':e.kind==='image'?'layout-image-item'+(e.asBackground?' is-background':''):e.kind==='countdown'?'layout-countdown-item':e.kind==='fill'?'layout-fill-item':document.theme==='xp'?(e.kind==='taskbar'?'editable-taskbar':'xp-window'):'layout-element'} layout-item ${e.kind} ${selected===e.id?'selected':''}`;
+      return <div key={e.id} data-element-id={e.id} data-text-effect={text?(e.textEffect||'solid'):undefined} className={className} style={{containerType:e.kind==='taskbar'&&document.theme!=='xp'?'size':undefined,left:e.x+'%',top:e.y+'%',width:e.w+'%',height:e.h+'%',zIndex:e.asBackground?0:document.elements.indexOf(e),backgroundColor:customTheme?undefined:'transparent',...(textStyle||{})}} onPointerDown={event=>begin(event,e)}>
       {text?<>
         {e.title&&<div className="layout-title layout-text-title" style={{fontSize:`${Math.max(10,Math.round(e.fontSize*.72))/(width/100)}cqw`,fontWeight:800}}><span className="title-text sb-text-fx">{e.title}</span></div>}
         <div className="layout-content layout-text-body" style={{fontSize:`${e.fontSize/(width/100)}cqw`,fontWeight:e.fontWeight||600,backgroundColor:customTheme?undefined:'transparent'}}><span className="sb-text-fx">{e.text}</span></div>
-      </>:e.kind==='fill'?<div className={'layout-fill'+(e.preset?' preset-'+e.preset:'')} style={{backgroundColor:e.color||undefined}}/>:e.kind==='countdown'?(e.variant==='bar'?<div className="layout-countdown-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(countdownProgress*100)}><span className="layout-countdown-bar-fill" style={{width:`${countdownProgress*100}%`}}/></div>:<div className="layout-countdown" style={{fontSize:`${e.fontSize / (width/100)}cqw`}}>{e.title&&<span className="layout-countdown-label">{e.title}</span>}<strong className="layout-countdown-value">{formatCountdown(countdown?.remainingMs ?? countdown?.durationMs ?? 0)}</strong>{e.text&&<span className="layout-countdown-note">{e.text}</span>}</div>):e.kind==='image'?<img className="layout-image" src={e.image} alt="" draggable={false} style={{objectFit:e.fit||'cover'}}/>:e.kind===messengerCameraKind?<MessengerCameraFrame theme={document.theme} color={e.frameColor} animated={e.frameAnimated}/>:e.kind==='icons'?<IconRow row={e} theme={document.theme} selectedIcon={selected===e.id?selectedIcon:null} onSelect={update?iconId=>selectIcon?.(e.id,iconId):undefined}/>:document.theme==='xp'?<XpElement element={e} document={document} remove={remove} update={update} select={select}/>:e.kind==='taskbar'?<ThemedTaskbar element={e}/>: <><div className="layout-title" style={e.kind==='frame'?{fontSize:e.fontSize,lineHeight:1.2,minHeight:'1.2em'}:undefined}><span>{e.title}</span></div>
+      </>:e.kind==='fill'?<div className={'layout-fill'+(e.preset?' preset-'+e.preset:'')} style={{backgroundColor:e.color||undefined}}/>:e.kind==='countdown'?(e.variant==='bar'?<div className="layout-countdown-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(countdownProgress*100)}><span className="layout-countdown-bar-fill" style={{width:`${countdownProgress*100}%`}}/></div>:<div className="layout-countdown" style={{fontSize:`${e.fontSize / (width/100)}cqw`}}>{e.title&&<span className="layout-countdown-label">{e.title}</span>}<strong className="layout-countdown-value">{formatCountdown(countdown?.remainingMs ?? countdown?.durationMs ?? 0)}</strong>{e.text&&<span className="layout-countdown-note">{e.text}</span>}</div>):e.kind==='image'?(e.asBackground?null:<img className="layout-image" src={e.image} alt="" draggable={false} style={{objectFit:e.fit||'cover'}}/>):e.kind===messengerCameraKind?<MessengerCameraFrame theme={document.theme} color={e.frameColor} animated={e.frameAnimated}/>:e.kind==='icons'?<IconRow row={e} theme={document.theme} selectedIcon={selected===e.id?selectedIcon:null} onSelect={update?iconId=>selectIcon?.(e.id,iconId):undefined}/>:document.theme==='xp'?<XpElement element={e} document={document} remove={remove} update={update} select={select}/>:e.kind==='taskbar'?<ThemedTaskbar element={e}/>: <><div className="layout-title" style={e.kind==='frame'?{fontSize:e.fontSize,lineHeight:1.2,minHeight:'1.2em'}:undefined}><span>{e.title}</span></div>
       <div className="layout-content" style={{fontSize:`${e.fontSize / (width/100)}cqw`,backgroundColor:customTheme?undefined:'transparent',color:customTheme?undefined:'#fff'}}>{e.text}</div></>}
       {update&&selected===e.id&&elementHandles.map(([handle,label,style])=><button key={handle} className="layout-resize" data-handle={handle} style={style} aria-label={`Redimensionar desde ${label}`} onPointerDown={event=>begin(event,e,handle)}/>)}
       {update&&selected===e.id&&<button className="layout-move-handle" aria-label="Mover elemento" onPointerDown={event=>begin(event,e)}><MousePointer2 size="65%"/></button>}
@@ -428,6 +433,13 @@ export function LayoutStudio({
   const resizeCanvas=(key,value)=>setCanvasSize(key==='width'?Math.round(value):width,key==='height'?Math.round(value):height);
   const current = draft.elements.find(e=>e.id===selected);
   const messengerSelected=current?.kind===messengerCameraKind;
+  const setImageBackground = checked => {
+    if(!current||current.kind!=='image')return;
+    if(!checked){update(current.id,{asBackground:false});return;}
+    const image={...current,asBackground:true};
+    change({elements:[image,...draft.elements.filter(e=>e.id!==current.id)]});
+    setSelected(current.id);
+  };
   const KindIcon = current ? elementKind(current.kind).Icon : null;
   const defaultCameraColor=messengerCameraDefaultColor(draft.theme);
   const controlsBounds = current && xpControlsBounds(current,width,height);
@@ -678,7 +690,7 @@ export function LayoutStudio({
                 <button type="button" className="layout-layer-select" aria-pressed={selected===e.id} onClick={()=>{setSelected(e.id);setAddOpen(false);setMobileView('editor');}}>
                   <span className="layout-layer-kind"><Meta size={13}/></span>
                   <span className="layout-layer-name">{elementDisplayName(e)}</span>
-                  {e.hidden&&<span className="layout-layer-state">Oculto</span>}
+                  {e.hidden&&<span className="layout-layer-state">Oculto</span>}{e.kind==='image'&&e.asBackground&&<span className="layout-layer-state">Fondo</span>}
                 </button>
                 <div className="layout-layer-actions">
                   <Button variant="ghost" size="icon" aria-label={(e.hidden?'Mostrar ':'Ocultar ')+elementDisplayName(e)} title={e.hidden?'Mostrar':'Ocultar'} onClick={()=>update(e.id,{hidden:!e.hidden})}>{e.hidden?<EyeOff size={13}/>:<Eye size={13}/>}</Button>
@@ -748,6 +760,8 @@ export function LayoutStudio({
                   <FilePicker label={imageTasks>0?'Preparando imagen…':'Cambiar GIF o imagen'} inputLabel="Seleccionar GIF o imagen" accept="image/gif,image/png,image/jpeg,image/webp,.gif,.png,.jpg,.jpeg,.webp" disabled={imageTasks>0} onFile={file=>replaceImage(current.id,file)}/>
                   <label>Ajuste de la imagen<Select value={current.fit||'cover'} onChange={e=>update(current.id,{fit:e.target.value})}><option value="cover">Llenar el espacio (recorta)</option><option value="contain">Ver la imagen completa</option><option value="stretch">Estirar</option></Select></label>
                   <p className="help">Al cambiar el tamaño del marco, la imagen se ajusta al espacio.</p>
+                  <label className="layout-check"><input type="checkbox" checked={current.asBackground??false} onChange={e=>setImageBackground(e.target.checked)}/> Usar como fondo</label>
+                  <p className="help">Se mueve al fondo y se recorta en los interiores de las ventanas.</p>
                 </>}
                 {current.kind!=='icons'&&current.kind!=='image'&&!messengerSelected&&<label>{current.kind==='taskbar'?'Reloj (vacío para ocultar)':current.kind==='countdown'?'Texto inferior':'Texto'}<Textarea rows={3} maxLength={300} value={current.text} onChange={e=>update(current.id,{text:e.target.value})}/></label>}
                 {current.kind==='text'&&current.title&&<Button variant="ghost" size="sm" onClick={()=>update(current.id,{title:''})}>Quitar encabezado</Button>}
@@ -980,6 +994,8 @@ export function LayoutStudio({
               <FilePicker label={imageTasks>0?'Preparando imagen…':'Cambiar GIF o imagen'} inputLabel="Seleccionar GIF o imagen" accept="image/gif,image/png,image/jpeg,image/webp,.gif,.png,.jpg,.jpeg,.webp" disabled={imageTasks>0} onFile={file=>replaceImage(current.id,file)}/>
               <label>Ajuste de la imagen<Select value={current.fit||'cover'} onChange={e=>update(current.id,{fit:e.target.value})}><option value="cover">Llenar el espacio (recorta)</option><option value="contain">Ver la imagen completa</option><option value="stretch">Estirar</option></Select></label>
               <p className="help">Al cambiar el tamaño del marco, la imagen se ajusta al espacio. GIF, PNG, JPG o WebP hasta 20 MB.</p>
+              <label className="layout-check"><input type="checkbox" checked={current.asBackground??false} onChange={e=>setImageBackground(e.target.checked)}/> Usar como fondo</label>
+              <p className="help">Se mueve al fondo y se recorta en los interiores de las ventanas.</p>
             </>}
             {current.kind!=='icons'&&current.kind!=='image'&&!messengerSelected&&<label>{current.kind==='taskbar'?'Reloj (vacío para ocultar)':current.kind==='countdown'?'Texto inferior':'Texto'}<Textarea rows={3} maxLength={300} value={current.text} onChange={e=>update(current.id,{text:e.target.value})}/></label>}
             {current.kind==='text'&&current.title&&<Button variant="ghost" size="sm" onClick={()=>update(current.id,{title:''})}>Quitar encabezado</Button>}
@@ -1034,7 +1050,7 @@ export function LayoutStudio({
               <button type="button" className="layout-layer-select" aria-pressed={selected===e.id} onClick={()=>setSelected(e.id)}>
                 <span className="layout-layer-kind"><Meta size={13}/></span>
                 <span className="layout-layer-name">{e.title||elementKind(e.kind).label}</span>
-                {e.hidden&&<span className="layout-layer-state">Oculto</span>}
+                {e.hidden&&<span className="layout-layer-state">Oculto</span>}{e.kind==='image'&&e.asBackground&&<span className="layout-layer-state">Fondo</span>}
               </button>
               <div className="layout-layer-actions">
                 <Button variant="ghost" size="icon" aria-label={(e.hidden?'Mostrar ':'Ocultar ')+(e.title||'elemento')} title={e.hidden?'Mostrar':'Ocultar'} onClick={()=>update(e.id,{hidden:!e.hidden})}>{e.hidden?<EyeOff size={13}/>:<Eye size={13}/>}</Button>

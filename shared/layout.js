@@ -208,6 +208,10 @@ export function validateLayout(input) {
         if(!['contain','cover','stretch'].includes(e.fit))throw new Error('Ajuste de imagen inválido');
         result.fit=e.fit;
       }
+      if(e.asBackground!==undefined){
+        if(typeof e.asBackground!=='boolean')throw new Error('Uso como fondo inválido');
+        result.asBackground=e.asBackground;
+      }
     }
     if(e.kind==='countdown'&&e.variant!==undefined){
       if(!['text','bar'].includes(e.variant))throw new Error('Estilo de cuenta regresiva inválido');

@@ -397,6 +397,26 @@ test('image elements render as portable media, resize and duplicate on the canva
   assert.notEqual(elements[2].id,elements[0].id);
 });
 
+test('images marked as background are masked by window openings',async t=>{
+  const f=await fixture(t,async()=>({ok:true,json:async()=>({ok:true})}));
+  const asset='/notification-assets/'+'b'.repeat(64)+'.gif';
+  const image={...structuredClone(defaultLayout.elements[0]),id:'bg-image',kind:'image',title:'Fondo',text:'',image:asset,fit:'cover',asBackground:true,x:0,y:0,w:100,h:100};
+  const frame={...structuredClone(defaultLayout.elements[1]),id:'stage',kind:'frame',title:'Cámara',text:'',x:10,y:10,w:50,h:40};
+  f.state.tools.layout.document={...structuredClone(defaultLayout),transparent:true,backgroundMode:'transparent',elements:[image,frame]};
+  f.state.tools.layout.revision=101;f.send();
+  await until(()=>f.window.document.querySelector('.layout-image-item[data-element-id="bg-image"]'));
+  const canvas=f.window.document.querySelector('.layout-stage .layout-canvas');
+  const item=canvas.querySelector('[data-element-id="bg-image"]');
+  assert.equal(item.querySelector('img.layout-image'),null);
+  assert.ok(item.classList.contains('is-background'));
+  const svg=canvas.querySelector('.layout-background');
+  assert.ok(svg,'A masked background image forces the background SVG');
+  assert.equal(svg.querySelectorAll('image').length,1);
+  assert.equal(svg.querySelector('image').getAttribute('href'),asset);
+  assert.equal(svg.querySelectorAll('mask rect[fill="black"]').length,1);
+  assert.match(f.window.document.querySelector('.layout-layer-row[data-element-id="bg-image"]').textContent,/Fondo/);
+});
+
 test('autosave serializes requests, retains newer edits and retries failures without manual saving',async t=>{
   const requests=[];
   const f=await fixture(t,(url,options)=>new Promise(resolve=>requests.push({url,body:JSON.parse(options.body),resolve})));
