@@ -11,7 +11,7 @@ export function createNotificationsModule({ dataDir, changed, log }) {
   const assets=notificationAssets(dataDir);
   try { assets.seed(); } catch (e) { log('No se pudieron preparar los recursos de alerta: ' + e.message); }
   let revision=Date.now();
-  let config = structuredClone(defaultNotifications), error = '', current = null, timer = null, closed = false;
+  let config = structuredClone(defaultNotifications), error = '', current = null, timer = null, closed = false, queueEpoch = 0;
   const queue = [];
   const read=target=>migrateNotifications(JSON.parse(fs.readFileSync(target,'utf8').replace(/^\uFEFF/,'')));
   try { config = read(file);revision=fs.statSync(file).mtimeMs; }
@@ -27,7 +27,7 @@ export function createNotificationsModule({ dataDir, changed, log }) {
   return {
     assets,
     fonts,
-    state: () => ({ available: true, running: true, config, revision, fonts:fonts.state(), current, queued: queue.length, error, url: notificationOutputPath }),
+    state: () => ({ available: true, running: true, config, revision, fonts:fonts.state(), current, queued: queue.length, queueEpoch, error, url: notificationOutputPath }),
     health: async () => {}, start: async () => { changed(); },
     save(value) {
       const validated = validateNotifications(value);
@@ -36,7 +36,7 @@ export function createNotificationsModule({ dataDir, changed, log }) {
       if(fs.existsSync(file)){try{read(file);fs.copyFileSync(file,file+'.bak');}catch{}}
       fs.renameSync(file + '.tmp', file); config = validated; revision=Math.max(Date.now(),revision+1);error = '';
       if(!fs.existsSync(file+'.bak'))fs.copyFileSync(file,file+'.bak');
-      if (!config.enabled) { queue.length = 0; clearTimeout(timer); current = null; }
+      if (!config.enabled) { queue.length = 0; clearTimeout(timer); current = null; queueEpoch += 1; }
       changed();
     },
     enqueue(type, data = {}, draft) {
@@ -53,8 +53,8 @@ export function createNotificationsModule({ dataDir, changed, log }) {
       if (!current) next(); else changed();
       return true;
     },
-    clear() { queue.length = 0; clearTimeout(timer); current = null; changed(); },
-    skip: next,
+    clear() { queue.length = 0; clearTimeout(timer); current = null; queueEpoch += 1; changed(); },
+    skip() { queueEpoch += 1; next(); },
     close() { closed = true; clearTimeout(timer); queue.length = 0; current = null; },
   };
 }

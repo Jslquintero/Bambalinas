@@ -163,6 +163,22 @@ test('test alerts use draft styles without saving and queue stays bounded', t =>
   module.clear(); assert.equal(module.state().queued,0); assert.equal(module.state().current,null);
   module.close(); assert.equal(module.enqueue('follow'),false);
 });
+test('the output playback generation changes only on skip, clear or disable', t => {
+  const { module } = fixture(t);
+  const start = module.state().queueEpoch;
+  module.enqueue('follow', { user: 'Ana' });
+  module.enqueue('gift', { user: 'Luis' });
+  assert.equal(module.state().queueEpoch, start, 'La transición normal no reinicia la salida');
+  module.skip();
+  assert.equal(module.state().current.type, 'gift');
+  assert.equal(module.state().queueEpoch, start + 1);
+  module.clear();
+  assert.equal(module.state().queueEpoch, start + 2);
+  module.enqueue('follow', { user: 'Ana' });
+  module.save({ ...structuredClone(defaultNotifications), enabled: false });
+  assert.equal(module.state().queueEpoch, start + 3);
+  assert.equal(module.state().current, null);
+});
 
 test('GIF uploads preserve bytes, persist across restart and reject unsafe formats',t=>{
   const {module,context}=fixture(t);

@@ -845,21 +845,41 @@ test('media pickers restore the bundled default image and audio',async t=>{
   await click('Reiniciar audio');
   assert.match(sound(),/alerta_1_seguidor\.mp3/);
 });
-test('notification output is empty when idle, renders escaped events and clears expired or disconnected alerts',async t=>{
+test('notification output is empty when idle, renders escaped events and plays each alert for its full duration',async t=>{
   const {window,publish,disconnect}=await mount(t,'/?notifications-output=1');
   const state={tools:{notifications:{current:null}}};publish(state);await pause();
   assert.ok(window.document.documentElement.classList.contains('notifications-output'));
   assert.equal(window.document.documentElement.style.colorScheme,'normal','Embedded output must not inherit the dashboard dark color scheme');
   assert.equal(window.document.querySelector('.notification-banner'),null);
-  state.tools.notifications.current={id:'one',type:'gift',title:'<img src=x onerror=alert(1)>',message:'Gracias',style:{...defaultNotifications,textShadow:true},expiresAt:Date.now()+200};
+  state.tools.notifications.current={id:'one',type:'gift',title:'<img src=x onerror=alert(1)>',message:'Gracias',style:{...defaultNotifications,textShadow:true,duration:.3},expiresAt:Date.now()+5000};
   publish(state);await until(()=>window.document.querySelector('.notification-banner'));
   const banner=window.document.querySelector('.notification-banner');assert.equal(banner.querySelector('img'),null);
   assert.ok(banner.querySelector('.notification-copy').style.textShadow);
   publish(state);await pause();assert.equal(window.document.querySelector('.notification-banner'),banner,'SSE must not replay animation');
+  state.tools.notifications.current={...state.tools.notifications.current,id:'expired',expiresAt:Date.now()-1000};
+  publish(state);await pause();assert.equal(window.document.querySelector('.notification-banner'),banner,'An alert already expired in the centre is not replayed');
   await until(()=>!window.document.querySelector('.notification-banner'));
-  state.tools.notifications.current={...state.tools.notifications.current,id:'two',expiresAt:Date.now()+6000};publish(state);
+  state.tools.notifications.current={...state.tools.notifications.current,id:'two',expiresAt:Date.now()+5000};publish(state);
   await until(()=>window.document.querySelector('.notification-banner'));disconnect();
   await until(()=>!window.document.querySelector('.notification-banner'));
+});
+test('a queued alert waits for the current one instead of cutting it and a skip replaces it',async t=>{
+  const {window,publish}=await mount(t,'/?notifications-output=1');
+  const base={type:'follow',message:'Gracias',style:{...defaultNotifications,duration:.4},expiresAt:Date.now()+20000};
+  const showAlert=(current,queueEpoch=0)=>publish({tools:{notifications:{queueEpoch,current}}});
+  showAlert({...base,id:'first',title:'Primera'});
+  await until(()=>window.document.querySelector('.notification-banner strong')?.textContent==='Primera');
+  const first=window.document.querySelector('.notification-banner');
+  showAlert({...base,id:'second',title:'Segunda'});
+  await pause();
+  assert.equal(window.document.querySelector('.notification-banner'),first,'La alerta en pantalla no se corta');
+  assert.equal(first.querySelector('strong').textContent,'Primera');
+  await until(()=>window.document.querySelector('.notification-banner strong')?.textContent==='Segunda');
+  const second=window.document.querySelector('.notification-banner');
+  assert.notEqual(second,first);
+  showAlert({...base,id:'third',title:'Tercera'},1);
+  await until(()=>window.document.querySelector('.notification-banner strong')?.textContent==='Tercera');
+  assert.notEqual(window.document.querySelector('.notification-banner'),second,'Saltar descarta la alerta en pantalla');
 });
 
 test('video trimmer constrains the selected clip to the alert duration and saves audio volume',async t=>{
@@ -909,13 +929,13 @@ test('output starts media at the trim point, never replays on SSE and stops on c
   await until(()=>window.document.querySelector('video'));await pause();
   const video=window.document.querySelector('video'),audio=window.document.querySelector('audio');
   video.dispatchEvent(new window.Event('loadedmetadata'));audio.dispatchEvent(new window.Event('loadedmetadata'));await pause();
-  assert.ok(video.currentTime>=10&&video.currentTime<11);assert.equal(audio.volume,.25);
-  assert.ok(audio.currentTime>=3&&audio.currentTime<4);
+  assert.equal(video.currentTime,10);assert.equal(audio.volume,.25);
+  assert.equal(audio.currentTime,3);
   assert.equal(video.playCalls,1);assert.equal(audio.playCalls,1);
   publish(state);await pause();assert.equal(video.playCalls,1);assert.equal(audio.playCalls,1);
   video.currentTime=16;video.dispatchEvent(new window.Event('timeupdate'));assert.ok(video.pauseCalls>=1);
   audio.currentTime=5;audio.dispatchEvent(new window.Event('timeupdate'));assert.ok(audio.pauseCalls>=1);
-  publish({tools:{notifications:{current:null}}});await pause();assert.ok(audio.pauseCalls>=1);assert.equal(window.document.querySelector('video'),null);
+  publish({tools:{notifications:{queueEpoch:1,current:null}}});await until(()=>!window.document.querySelector('video'));assert.ok(audio.pauseCalls>=1);assert.equal(window.document.querySelector('video'),null);
 });
 
 test('video and audio picker uploads attach to their event and initialize a bounded trim',async t=>{

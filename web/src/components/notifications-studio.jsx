@@ -7,7 +7,7 @@ import { notificationFontStack, NotificationFontResource } from './notification-
 import { imageMimeFromBytes, maxImageBytes } from '../../../modules/notifications/image-files';
 import { inspectNotificationMedia } from '../lib/notification-media';
 import { MediaPicker, AlertAudio, AudioTrimmer, VideoClip } from './notification-media';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Film, Gift, Heart, ImagePlus, LogIn, Music2, PackageOpen, Share2, Star, Play, SkipForward, Trash2, SlidersHorizontal, Type, X } from 'lucide-react';
 import { Badge, Button, Card, Dialog, Input, Textarea } from './ui';
 import { Field, Toggle } from './fields';
@@ -91,7 +91,7 @@ export function NotificationVisual({ notification, live = false, bannerRef }) {
   let css = ''; try { if (style.cssEnabled) css = validateThemeCSS(style.customCss); } catch {}
   return <div className={'notification-position ' + style.position}><NotificationFontResource family={style.fontFamily}/><style>{css}</style>
     <div ref={bannerRef} className={'notification-banner layout-' + style.layout + ' animate-' + style.animation} data-text-effect={style.textEffect || 'solid'} style={{ background: style.background + Math.round(style.backgroundOpacity*2.55).toString(16).padStart(2,'0'), color: style.color, '--alert-accent': style.accent, '--sb-fx-1': style.textEffectColor || style.color, '--sb-fx-2': style.textEffectColor2 || style.accent, '--sb-fx-3': style.textEffectColor3 || '#7eeaff', '--sb-fx-4': style.textEffectColor4 || '#b7a3ff', '--sb-fx-5': style.textEffectColor5 || '#ffd166', fontSize: style.fontSize + 'px', borderRadius: style.radius + 'px', width:style.width+'px', padding:style.padding+'px', borderWidth:style.borderWidth+'px', boxShadow:style.shadow?undefined:'none', textAlign:style.textAlign, fontFamily:notificationFontStack(style.fontFamily),borderColor:style.accent+Math.round((style.borderOpacity??100)*2.55).toString(16).padStart(2,'0'),animationDuration:(style.animationSpeed??500)+'ms' }}>
-      {isLocalNotificationAsset('video',notification.video)?<VideoClip src={notification.video} start={notification.videoStart} end={notification.videoEnd} muted={!live||!!notification.audio||notification.videoMuted} volume={notification.volume} fit={style.imageFit} autoPlay expiresAt={notification.expiresAt} duration={style.duration} style={{width:style.imageSize+'px',height:style.imageSize+'px',maxWidth:'100%',borderRadius:style.imageRadius+'px',overflow:'hidden'}}/>:isLocalNotificationAsset('image',image)?<img className="notification-image" src={image} alt={style.layout==='image-only'?title:''} style={{width:style.imageSize+'px',height:style.imageSize+'px',objectFit:style.imageFit,borderRadius:style.imageRadius+'px'}}/>:<span className="notification-symbol"><Icon aria-hidden="true"/></span>}
+      {isLocalNotificationAsset('video',notification.video)?<VideoClip src={notification.video} start={notification.videoStart} end={notification.videoEnd} muted={!live||!!notification.audio||notification.videoMuted} volume={notification.volume} fit={style.imageFit} autoPlay style={{width:style.imageSize+'px',height:style.imageSize+'px',maxWidth:'100%',borderRadius:style.imageRadius+'px',overflow:'hidden'}}/>:isLocalNotificationAsset('image',image)?<img className="notification-image" src={image} alt={style.layout==='image-only'?title:''} style={{width:style.imageSize+'px',height:style.imageSize+'px',objectFit:style.imageFit,borderRadius:style.imageRadius+'px'}}/>:<span className="notification-symbol"><Icon aria-hidden="true"/></span>}
       {style.layout !== 'image-only' && <div className="notification-copy" style={{textShadow: style.textShadow ? '0 1px 2px #000, 0 2px 6px #000c' : undefined}}>
         <strong className="sb-text-fx" style={{fontWeight:style.fontWeight}}>{title}</strong><p className="sb-text-fx">{message}</p>
       </div>}
@@ -102,18 +102,43 @@ export function NotificationVisual({ notification, live = false, bannerRef }) {
 export function NotificationsOutput() {
   const { state, online } = useStudio('notifications');
   const current = state?.tools.notifications?.current;
-  const [expired, setExpired] = useState(null);
+  const queueEpoch = state?.tools.notifications?.queueEpoch ?? 0;
+  const [playing, setPlaying] = useState(null);
+  const pending = useRef([]);
+  const playingRef = useRef(null);
+  const seen = useRef('');
+  const epoch = useRef(null);
+  const timer = useRef(null);
   useEffect(() => {
     document.documentElement.classList.add('notifications-output');
     document.documentElement.style.colorScheme = 'normal';
     return () => {document.documentElement.classList.remove('notifications-output');document.documentElement.style.removeProperty('color-scheme');};
   }, []);
+  const reset = useCallback(() => {
+    clearTimeout(timer.current); pending.current = []; playingRef.current = null; seen.current = ''; setPlaying(null);
+  }, []);
+  // Cada alerta se muestra su duración completa desde que la salida la pinta.
+  // Las que ya vencieron en el centro se descartan para no acumular retraso.
+  const showNext = useCallback(() => {
+    clearTimeout(timer.current);
+    const now = Date.now();
+    let next = pending.current.shift() || null;
+    while (next && Number.isFinite(next.expiresAt) && next.expiresAt <= now) next = pending.current.shift() || null;
+    playingRef.current = next;
+    setPlaying(next);
+    if (next) timer.current = setTimeout(() => { playingRef.current = null; showNext(); }, Math.max(0, (Number(next.style?.duration) || 0) * 1000));
+  }, []);
   useEffect(() => {
-    if (!current) return;
-    const timer = setTimeout(() => setExpired(current.id), Math.max(0, current.expiresAt - Date.now()));
-    return () => clearTimeout(timer);
-  }, [current?.id, current?.expiresAt]);
-  return <div className="notification-stage output-stage">{online && current && current.expiresAt > Date.now() && expired !== current.id && <div key={current.id}><NotificationVisual notification={current} live/>{isLocalNotificationAsset('audio',current.audio) && <AlertAudio notification={current}/>}</div>}</div>;
+    if (!online) { reset(); epoch.current = null; seen.current = ''; return; }
+    if (epoch.current !== queueEpoch) { reset(); epoch.current = queueEpoch; }
+    if (!current || current.id === seen.current) return;
+    seen.current = current.id;
+    if (Number.isFinite(current.expiresAt) && current.expiresAt <= Date.now()) return;
+    pending.current.push(current);
+    if (!playingRef.current) showNext();
+  }, [current?.id, current?.expiresAt, queueEpoch, online, reset, showNext]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return <div className="notification-stage output-stage">{playing && <div key={playing.id}><NotificationVisual notification={playing} live/>{isLocalNotificationAsset('audio',playing.audio) && <AlertAudio notification={playing}/>}</div>}</div>;
 }
 
 export function NotificationsStudio({ tool, api, notice, connected, online, platforms, twitchConnected }) {

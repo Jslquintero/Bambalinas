@@ -17,7 +17,7 @@ export function MediaPicker({kind,src,name,busy,disabled,onFile,onRemove,onReset
 
 export function AlertAudio({notification}) {
   const ref=useRef(null),[blocked,setBlocked]=useState(false);
-  const {audio,volume=80,expiresAt,style,audioStart=0,audioEnd=0}=notification;
+  const {audio,volume=80,audioStart=0,audioEnd=0}=notification;
   const start=Math.max(0,Number(audioStart)||0), end=Math.max(0,Number(audioEnd)||0);
   useEffect(()=>{
     const player=ref.current;if(!player||!audio)return;
@@ -26,18 +26,15 @@ export function AlertAudio({notification}) {
     const play=()=>{
       if(started)return;
       started=true;
-      const offset=Math.max(0,(Date.now()-(expiresAt-style.duration*1000))/1000);
-      const from=start+offset;
-      if(Number.isFinite(player.duration)&&from>=player.duration)return;
-      if(end>0&&from>=end)return;
-      player.currentTime=from;
+      if(Number.isFinite(player.duration)&&start>=player.duration)return;
+      player.currentTime=start;
       player.play()?.catch(error=>{if(active&&error.name==='NotAllowedError')setBlocked(true);});
-      if(end>0)timer=setTimeout(()=>player.pause(),Math.max(0,(end-from)*1000));
+      if(end>0)timer=setTimeout(()=>player.pause(),Math.max(0,(end-start)*1000));
     };
     player.addEventListener('loadedmetadata',play);
     if(player.readyState>=1)play();
     return ()=>{active=false;clearTimeout(timer);player.removeEventListener('loadedmetadata',play);player.pause();};
-  },[audio,volume,expiresAt,style.duration,start,end]);
+  },[audio,volume,start,end]);
   return audio?<><audio ref={ref} src={audio} preload="auto" onTimeUpdate={()=>{if(end>0&&ref.current.currentTime>=end)ref.current.pause();}}/>{blocked&&<Button className="alert-enable-sound" onClick={()=>ref.current.play().then(()=>setBlocked(false)).catch(()=>{})}>Activar sonido</Button>}</>:null;
 }
 
@@ -174,19 +171,18 @@ export function AudioTrimmer({src,start=0,end=0,duration=0,limit=6,accent='#b9f6
   </div>;
 }
 
-export function VideoClip({src,start=0,end=6,muted=true,volume=80,autoPlay=false,expiresAt,duration,style,fit='contain'}) {
+export function VideoClip({src,start=0,end=6,muted=true,volume=80,autoPlay=false,style,fit='contain'}) {
   const ref=useRef(null),[blocked,setBlocked]=useState(false);
   useEffect(()=>{if(ref.current)ref.current.volume=volume/100;},[volume]);
   useEffect(()=>{
     const player=ref.current;let active=true,timer;
     const begin=()=>{
-      const offset=autoPlay&&expiresAt?Math.max(0,(Date.now()-(expiresAt-duration*1000))/1000):0;
-      player.currentTime=Math.min(start+offset,end);
-      if(autoPlay&&player.currentTime<end){player.play()?.catch(()=>{if(active)setBlocked(true);});timer=setTimeout(()=>player.pause(),Math.max(0,(end-player.currentTime)*1000));}
+      player.currentTime=start;
+      if(autoPlay&&start<end){player.play()?.catch(()=>{if(active)setBlocked(true);});timer=setTimeout(()=>player.pause(),Math.max(0,(end-start)*1000));}
     };
     player.addEventListener('loadedmetadata',begin);if(player.readyState>=1)begin();
     return ()=>{active=false;clearTimeout(timer);player.removeEventListener('loadedmetadata',begin);player.pause();};
-  },[src,start,end,autoPlay,expiresAt,duration]);
+  },[src,start,end,autoPlay]);
   const play=()=>{ref.current.currentTime=start;ref.current.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));};
   return <div className="alert-video-wrap" style={style}><video ref={ref} src={src} muted={muted} playsInline preload="metadata" style={{objectFit:fit,height:style?.height?'100%':undefined}} controls={!autoPlay} onTimeUpdate={()=>{if(ref.current.currentTime>=end)ref.current.pause();}} onSeeking={()=>{const player=ref.current;if(player.currentTime<start||player.currentTime>end)player.currentTime=start;}}/>{(!autoPlay||blocked)&&<Button variant="outline" size="sm" onClick={play}>{autoPlay?'Reproducir video':'Ver fragmento'}</Button>}</div>;
 }
