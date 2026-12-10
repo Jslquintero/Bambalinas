@@ -93,12 +93,6 @@ export function canvasSize(layout) {
 export function messengerCameraDimensions(side, width, height) {
   return {w: side / width * 100, h: side / height * 100};
 }
-export function messengerCameraMinSide(width, height) {
-  return Math.min(width, height) * .05;
-}
-export function messengerCameraMaxSide(element, width, height) {
-  return Math.min((100-element.x) * width / 100, (100-element.y) * height / 100);
-}
 export const maxBackgroundImageLength = 2000000;
 export const maxIconImageLength = 120000;
 export const maxLayoutImageLength = 6000000;
@@ -133,15 +127,13 @@ export function validateLayout(input) {
     }
   }
   const {width,height}=canvasSize(input);
-  const cameraMin=messengerCameraDimensions(messengerCameraMinSide(width,height),width,height);
   const ids = new Set();
   let imageLength=0;
   const elements = input.elements.map(e => {
     if (!e || typeof e.id !== 'string' || e.id.length > 80 || !e.id || ids.has(e.id) || typeof e.title !== 'string' || e.title.length > 80 || typeof e.text !== 'string' || e.text.length > 300 || !['text', 'frame', 'taskbar', 'icons', 'image', 'countdown', 'fill', messengerCameraKind].includes(e.kind) || typeof e.hidden !== 'boolean') throw new Error('Elemento inválido');
     ids.add(e.id);
     const messenger=e.kind===messengerCameraKind;
-    for (const [key, min, max] of [['x',0,99],['y',0,99],['w',messenger?cameraMin.w:5,100],['h',messenger?cameraMin.h:e.kind==='taskbar'?1:5,100],['fontSize',10,maxLayoutFontSize]]) if (!Number.isFinite(e[key]) || e[key] < min || e[key] > max) throw new Error('Dimensiones inválidas');
-    if (messenger && Math.abs(e.w*width/100-e.h*height/100) > .01) throw new Error('El marco de la cámara flotante debe ser cuadrado');
+    for (const [key, min, max] of [['x',0,99],['y',0,99],['w',5,100],['h',e.kind==='taskbar'?1:5,100],['fontSize',10,maxLayoutFontSize]]) if (!Number.isFinite(e[key]) || e[key] < min || e[key] > max) throw new Error('Dimensiones inválidas');
     if (e.x + e.w > 100.001 || e.y + e.h > 100.001) throw new Error('El elemento debe estar dentro del lienzo');
     const result=Object.fromEntries(['id','title','text','kind','hidden','x','y','w','h','fontSize'].map(k => [k,e[k]]));
     if(e.kind==='text'){

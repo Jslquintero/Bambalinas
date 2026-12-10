@@ -1,5 +1,3 @@
-import { messengerCameraKind, messengerCameraMinSide } from '../../../shared/layout.js';
-
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 
 // Pointer deltas are logical canvas pixels, independent of preview zoom.
@@ -15,27 +13,6 @@ export function gridTransform(element,dx,dy,width,height,{resize=false,step=8,sn
   };
   const handle=resize===true?'se':resize==='top'?'n':resize;
   if(!handle)return {x:axis('x',dx,width,0,Math.min(99,100-element.w)),y:axis('y',dy,height,0,Math.min(99,100-element.h))};
-  if(element.kind===messengerCameraKind){
-    const min=messengerCameraMinSide(width,height);
-    const current=element.w*width/100;
-    const dirX=handle.includes('e')?1:handle.includes('w')?-1:0;
-    const dirY=handle.includes('s')?1:handle.includes('n')?-1:0;
-    // Grow/shrink from the dominant axis of the handle being dragged.
-    const growth=dirX&&dirY
-      ?(Math.abs(dx)>=Math.abs(dy)?dirX*dx:dirY*dy)
-      :dirX?dirX*dx:dirY*dy;
-    // The opposite edge stays anchored, so the square must fit from that anchor.
-    const anchorX=dirX<0?(element.x+element.w)*width/100:element.x*width/100;
-    const anchorY=dirY<0?(element.y+element.h)*height/100:element.y*height/100;
-    const roomX=dirX<0?anchorX:width-anchorX;
-    const roomY=dirY<0?anchorY:height-anchorY;
-    const max=Math.min(roomX,roomY);
-    const side=Math.max(min,Math.min(max,quantize(current+growth)));
-    const next={w:side/width*100,h:side/height*100};
-    if(dirX<0)next.x=((element.x+element.w)*width/100-side)/width*100;
-    if(dirY<0)next.y=((element.y+element.h)*height/100-side)/height*100;
-    return next;
-  }
   const minW=5,minH=element.kind==='taskbar'?1:5;
   const movesW=handle.includes('w'),movesE=handle.includes('e'),movesN=handle.includes('n'),movesS=handle.includes('s');
   const rect={x:element.x,y:element.y,w:element.w,h:element.h};

@@ -25,12 +25,23 @@ test('grid resizing and movement respect canvas bounds at custom resolutions',()
   assert.equal(resized.h*2560/100,656);
 });
 
-test('Messenger camera resizes in square pixels from either axis and stays in bounds',()=>{
+test('Messenger camera resizes freely on each axis like a window and stays in bounds',()=>{
   const width=1080,height=1920;
   const element={kind:messengerCameraKind,x:50,y:50,...messengerCameraDimensions(432,width,height)};
-  for(const [dx,dy,side] of [[17,0,448],[0,17,448],[4000,0,540],[0,-4000,54]]){
-    assert.deepEqual(gridTransform(element,dx,dy,width,height,{resize:true}),messengerCameraDimensions(side,width,height));
+  const frame={...element,kind:'frame'};
+  for(const resize of ['w','e','n','s','nw','ne','sw','se']){
+    assert.deepEqual(
+      gridTransform(element,40,-60,width,height,{resize,snap:false}),
+      gridTransform(frame,40,-60,width,height,{resize,snap:false}),
+      `The ${resize} handle must behave like a window`,
+    );
   }
+  const wider=gridTransform(element,100,0,width,height,{resize:'e',snap:false});
+  assert.ok(Math.abs(wider.w-(element.w+100/width*100))<1e-9);
+  const taller=gridTransform(element,0,100,width,height,{resize:'s',snap:false});
+  assert.ok(Math.abs(taller.h-(element.h+100/height*100))<1e-9);
+  assert.equal(gridTransform(element,4000,0,width,height,{resize:'e'}).w,50);
+  assert.equal(gridTransform(element,0,4000,width,height,{resize:'s'}).h,50);
 });
 
 test('top taskbar handle resizes a docked bar without moving its bottom or sides',()=>{

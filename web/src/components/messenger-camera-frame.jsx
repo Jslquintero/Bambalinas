@@ -60,7 +60,7 @@ export function MessengerCameraFrame({ theme='xp', color, animated }) {
     ? `rgb(${tint.map(channel=>Math.round(channel+(gray-channel)*amount)).join(',')})`
     : original;
   const trim=(original,gray,amount)=>theme==='xp'?shade(original,gray,amount):original;
-  return <svg viewBox={`0 0 ${artSize} ${artSize}`} width="100%" height="100%" display="block" aria-hidden="true">
+  return <svg viewBox={`0 0 ${artSize} ${artSize}`} width="100%" height="100%" preserveAspectRatio="none" display="block" aria-hidden="true">
     <defs>
       <mask id={id+'-rim'} maskUnits="userSpaceOnUse" x="0" y="0" width={artSize} height={artSize}>
         <rect width={artSize} height={artSize} fill="white"/>

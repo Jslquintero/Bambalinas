@@ -68,9 +68,11 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  await click('+ Cámara flotante');
  assert.equal(window.document.querySelector('.layout-stage .messenger-camera .xp-title'),null);
  assert.ok(window.document.querySelector('.layout-stage .messenger-camera.selected .layout-source-placeholder.camera'));
- const sideInput=window.document.querySelector('[aria-label="Lado (px)"]');
- Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(sideInput,'384');
- sideInput.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
+ for(const label of ['Ancho (px)','Alto (px)']){
+  const input=window.document.querySelector(`[aria-label="${label}"]`);
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'384');
+  input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
+ }
  const rimColor=()=>window.document.querySelector('.layout-stage .messenger-camera stop').getAttribute('stop-color');
  const sceneMode=async()=>{window.document.querySelector('.layout-figma-scene').click();await pause();};
  const cameraLayer=async()=>{await click('Cámara flotante');await pause();};

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { defaultLayout, validateLayout, themes, themePalette, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, maxLayoutElements } from '../shared/layout.js';
+import { defaultLayout, validateLayout, themes, themePalette, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, maxLayoutElements, messengerCameraKind } from '../shared/layout.js';
 import { createLayoutModule } from '../backend/modules/layout.js';
 import { layoutOutputURL } from '../shared/layout-url.js';
 import { baseThemeCSS, validateThemeCSS } from '../shared/custom-themes.js';
@@ -101,6 +101,12 @@ test('image elements accept portable assets, duplicate files and the raised elem
   assert.equal(validateLayout({...structuredClone(defaultLayout),elements:many}).elements.length,maxLayoutElements);
   assert.throws(()=>validateLayout({...structuredClone(defaultLayout),elements:[...many,{...base,id:'element-extra'}]}),new RegExp('Máximo '+maxLayoutElements));
 });
+test('floating camera accepts free width and height like a window', () => {
+  const camera={id:'messenger',kind:messengerCameraKind,title:'Cámara flotante',text:'',x:10,y:10,w:40,h:20,fontSize:26,hidden:false};
+  assert.deepEqual(validateLayout({...structuredClone(defaultLayout),elements:[camera]}).elements,[camera]);
+  for(const patch of [{w:4},{h:4},{x:70},{y:90}]) assert.throws(()=>validateLayout({...structuredClone(defaultLayout),elements:[{...camera,...patch}]}));
+});
+
 test('vertical templates fit the canvas, preserve theme and have independent editable elements', () => {
   assert.equal(defaultLayout.format,'portrait');
   for(const template of Object.keys(layoutTemplates))for(const theme of Object.keys(themes)){

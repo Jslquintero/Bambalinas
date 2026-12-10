@@ -6,7 +6,7 @@ import { ModuleTourButton } from './module-tour';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { LayoutLibrary } from './layout-library';
 import { Button, Card, Dialog, Select, Input, Textarea, Badge } from './ui';
-import { maxLayoutFontSize, maxLayoutElements, recommendedMaxElements, themes, themePalettes, themeColorRoles, themePalette, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, backgroundBounds, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, messengerCameraMinSide, messengerCameraMaxSide, layoutFonts, layoutFontStack, layoutFontWeights } from '../../../shared/layout';
+import { maxLayoutFontSize, maxLayoutElements, recommendedMaxElements, themes, themePalettes, themeColorRoles, themePalette, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, backgroundBounds, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, layoutFonts, layoutFontStack, layoutFontWeights } from '../../../shared/layout';
 import { formatCountdown } from '../../../shared/intro-outro';
 import { MessengerCameraFrame, MessengerCameraOpening, messengerCameraDefaultColor } from './messenger-camera-frame';
 import { IconRow, IconRowEditor } from './icon-row';
@@ -418,8 +418,11 @@ export function LayoutStudio({
     const scale=Math.min(w,h)/Math.min(previous.width,previous.height);
     const elements=d.elements.map(e=>{
       if(e.kind!==messengerCameraKind)return e;
-      const side=Math.min(w,h,Math.max(messengerCameraMinSide(w,h),e.w*previous.width/100*scale));
-      const dimensions=messengerCameraDimensions(side,w,h);
+      // Keep the camera's pixel size and free aspect when the canvas changes.
+      const dimensions={
+        w:Math.min(100,Math.max(5,e.w*previous.width*scale/w)),
+        h:Math.min(100,Math.max(5,e.h*previous.height*scale/h)),
+      };
       return {...e,...dimensions,x:Math.min(e.x,100-dimensions.w),y:Math.min(e.y,100-dimensions.h)};
     });
     return {...d,canvasWidth:w,canvasHeight:h,format:h>w?'portrait':'landscape',elements};
@@ -769,9 +772,7 @@ export function LayoutStudio({
                 <div className="layout-field-grid">
                   {number('x','X (px)',0,Math.min(99,100-current.w))}
                   {number('y','Y (px)',0,Math.min(99,100-current.h))}
-                  {messengerSelected
-                    ? <LayoutNumberField key={current.id} label="Lado (px)" value={current.w*width/100} min={messengerCameraMinSide(width,height)} max={Math.max(messengerCameraMinSide(width,height),messengerCameraMaxSide(current,width,height))} onChange={side=>update(current.id,messengerCameraDimensions(side,width,height))}/>
-                    : <>{number('w','Ancho (px)',5,100-current.x)}{number('h','Alto (px)',current.kind==='taskbar'?1:5,100-current.y)}</>}
+                  {number('w','Ancho (px)',5,100-current.x)}{number('h','Alto (px)',current.kind==='taskbar'?1:5,100-current.y)}
                 </div>
                 <p className="help">Arrastra el elemento en la pantalla o escribe los valores exactos.</p>
               </section>
