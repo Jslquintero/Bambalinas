@@ -60,13 +60,23 @@ export function validateCountdownSettings(input = {}) {
   if (!Number.isInteger(welcomeMs) || welcomeMs < 0 || welcomeMs > 120000) {
     throw new Error('La pantalla de bienvenida debe durar entre 0 y 120 segundos.');
   }
-  return { durationMs, welcomeMs };
+  const welcomeEnabled = input?.welcomeEnabled === undefined ? welcomeMs > 0 : input.welcomeEnabled;
+  if (typeof welcomeEnabled !== 'boolean') {
+    throw new Error('La opción de bienvenida no es válida.');
+  }
+  return { durationMs, welcomeMs, welcomeEnabled };
+}
+
+export function welcomeEnabledFor(scene) {
+  const countdown = scene?.settings?.countdown;
+  if (typeof countdown?.welcomeEnabled === 'boolean') return countdown.welcomeEnabled;
+  return (Number(countdown?.welcomeMs) || 0) > 0;
 }
 
 export function welcomeRemainingFor(scene, now = Date.now()) {
   const runtime = scene?.runtime;
   const welcomeMs = Number(scene?.settings?.countdown?.welcomeMs) || 0;
-  if (!runtime || !runtime.endsAt || welcomeMs <= 0) return 0;
+  if (!welcomeEnabledFor(scene) || !runtime || !runtime.endsAt || welcomeMs <= 0) return 0;
   const finished = runtime.status === 'done' || (runtime.status === 'running' && Number(runtime.endsAt) <= now);
   if (!finished) return 0;
   return Math.max(0, Number(runtime.endsAt) + welcomeMs - now);
@@ -319,7 +329,7 @@ export function defaultIntroOutro() {
       settings: {
         audio: { url: '', name: '', volume: 80, loop: true, playAt: 'start' },
         welcomeAudio: { url: '', name: '', volume: 80, loop: false },
-        countdown: { durationMs: 10 * 60 * 1000, welcomeMs: 0 },
+        countdown: { durationMs: 10 * 60 * 1000, welcomeMs: 0, welcomeEnabled: false },
       },
       runtime: { status: 'idle', endsAt: 0, remainingMs: 10 * 60 * 1000 },
       revision: Date.now(),

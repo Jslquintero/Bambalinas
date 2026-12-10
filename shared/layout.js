@@ -106,6 +106,16 @@ export function createIconRow(id) {
 }
 function validRaster(image, maxLength) { return typeof image==='string' && image.length<=maxLength && (!image || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)); }
 export function backgroundMode(layout) { return layout.transparent ? 'transparent' : (layout.backgroundMode || (layout.backgroundImage ? 'image' : 'color')); }
+export function phaseBackgroundMode(layout, phase = 'both') {
+  if (phase === 'welcome') {
+    if (layout?.welcomeBackgroundMode !== undefined) return layout.welcomeBackgroundMode;
+    if (layout?.welcomeBackground !== undefined) return 'color';
+  }
+  return backgroundMode(layout);
+}
+export function phaseBackground(layout, phase = 'both') {
+  return phase === 'welcome' && layout?.welcomeBackground !== undefined ? layout.welcomeBackground : layout?.background;
+}
 export const backgroundFields = [
   {key:'x', label:'Posición X del fondo (px)', min:-32768, max:32768},
   {key:'y', label:'Posición Y del fondo (px)', min:-32768, max:32768},
@@ -255,6 +265,14 @@ export function validateLayout(input) {
     const video = input.backgroundVideo;
     if (!(video === '' && input.backgroundMode !== 'video') && !(typeof video==='string' && /^\/notification-assets\/[a-f0-9]{64}\.(mp4|webm)$/.test(video))) throw new Error('Video de fondo inválido');
     extras.backgroundVideo = video;
+  }
+  if (input.welcomeBackgroundMode !== undefined) {
+    if (!['transparent','color'].includes(input.welcomeBackgroundMode)) throw new Error('Tipo de fondo de bienvenida inválido');
+    extras.welcomeBackgroundMode = input.welcomeBackgroundMode;
+  }
+  if (input.welcomeBackground !== undefined) {
+    if (typeof input.welcomeBackground !== 'string' || !/^#[0-9a-f]{6}$/i.test(input.welcomeBackground)) throw new Error('Color de fondo de bienvenida inválido');
+    extras.welcomeBackground = input.welcomeBackground;
   }
   if (input.themeColors !== undefined) {
     if (!input.themeColors || typeof input.themeColors !== 'object' || Array.isArray(input.themeColors)) throw new Error('Colores del tema inválidos');

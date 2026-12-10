@@ -20,6 +20,7 @@ test('intro and outro start with editable scenes, a countdown and sensible defau
   const state = module.state();
   assert.equal(state.mode, 'hidden');
   assert.equal(state.intro.settings.countdown.durationMs, 600000);
+  assert.equal(state.intro.settings.countdown.welcomeEnabled, false);
   assert.deepEqual(state.intro.settings.welcomeAudio, { url: '', name: '', volume: 80, loop: false });
   assert.ok(state.intro.document.elements.some(element => element.kind === 'countdown'));
   assert.ok(!state.outro.document.elements.some(element => element.kind === 'countdown'));
@@ -59,6 +60,7 @@ test('settings reject unsafe audio, invalid volume and impossible durations', t 
   assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '', playAt: 'later' } } }), /audio/i);
   assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, countdown: { durationMs: 0 } } }), /cuenta regresiva/i);
   assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, countdown: { durationMs: 1000, welcomeMs: 120001 } } }), /bienvenida/i);
+  assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, countdown: { durationMs: 1000, welcomeEnabled: 'yes' } } }), /bienvenida/i);
   assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, welcomeAudio: { url: 'https://example.com/a.mp3' } } }), /bienvenida/i);
   assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, welcomeAudio: { url: '', volume: 101 } } }), /volumen/i);
   assert.throws(() => module.saveSettings({ kind: 'intro', settings: { audio: { url: '' }, welcomeAudio: { url: '', loop: 'yes' } } }), /bucle/i);
@@ -72,6 +74,7 @@ test('settings reject unsafe audio, invalid volume and impossible durations', t 
   assert.equal(state.intro.settings.welcomeAudio.volume, 70);
   assert.equal(state.intro.settings.countdown.durationMs, 120000);
   assert.equal(state.intro.settings.countdown.welcomeMs, 4000);
+  assert.equal(state.intro.settings.countdown.welcomeEnabled, true);
   assert.equal(state.intro.runtime.remainingMs, 120000);
   module.countdown({ action: 'start' });
   module.countdown({ action: 'pause' });
@@ -155,6 +158,8 @@ test('the welcome window and the Windows XP template are ready', () => {
   assert.equal(welcomeRemainingFor({ ...scene, runtime: { status: 'running', endsAt: now - 500 } }, now), 5500);
   assert.equal(welcomeRemainingFor({ ...scene, runtime: { status: 'done', endsAt: now - 7000 } }, now), 0);
   assert.equal(welcomeRemainingFor({ ...scene, settings: { countdown: { welcomeMs: 0 } } }, now), 0);
+  assert.equal(welcomeRemainingFor({ ...scene, settings: { countdown: { welcomeMs: 6000, welcomeEnabled: false } } }, now), 0, 'La bienvenida desactivada no se muestra aunque conserve la duración');
+  assert.equal(welcomeRemainingFor({ ...scene, settings: { countdown: { welcomeMs: 6000, welcomeEnabled: true } } }, now), 5000);
   const xp = createBookendLayout('intro', 'xp');
   assert.equal(xp.theme, 'custom-xp-intro');
   assert.ok(xp.customThemes?.some(theme => theme.id === 'custom-xp-intro'));
@@ -163,6 +168,10 @@ test('the welcome window and the Windows XP template are ready', () => {
   assert.ok(!xp.elements.some(element => element.kind === 'fill' && element.phase === 'welcome'));
   assert.ok(xp.elements.some(element => element.kind === 'text' && element.phase === 'welcome'));
   assert.doesNotThrow(() => validateLayout(xp));
+  const welcomeBackground = validateLayout({ ...structuredClone(xp), welcomeBackground: '#123456', welcomeBackgroundMode: 'color' });
+  assert.equal(welcomeBackground.welcomeBackground, '#123456');
+  assert.equal(welcomeBackground.welcomeBackgroundMode, 'color');
+  assert.throws(() => validateLayout({ ...structuredClone(xp), welcomeBackgroundMode: 'image' }), /bienvenida/i);
   const xpOutro = createBookendLayout('outro', 'xp');
   assert.equal(xpOutro.theme, 'custom-xp-intro');
   assert.ok(xpOutro.customThemes?.some(theme => theme.id === 'custom-xp-intro'));

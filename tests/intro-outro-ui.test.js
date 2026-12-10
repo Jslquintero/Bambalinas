@@ -76,12 +76,39 @@ test('Intro y Outro mounts with tabs, countdown, themes, library and output cont
   xp.click();
   const customRoot = () => studio.querySelector('.custom-theme-host')?.shadowRoot;
   await until(() => studio.querySelector('.layout-canvas.theme-custom') && customRoot()?.querySelector('.layout-countdown-bar'));
+  assert.equal(studio.querySelector('.intro-outro-phase'), null, 'La vista previa de bienvenida solo existe si está activada');
+  assert.equal(studio.querySelector('input[aria-label="Segundos de la pantalla de bienvenida"]'), null, 'La duración de la bienvenida es opcional');
+  const welcomeToggle = [...studio.querySelectorAll('.intro-outro-controls label.layout-check')].find(label => label.textContent.includes('Mostrar pantalla de bienvenida'));
+  assert.ok(welcomeToggle, 'Falta la opción para activar la bienvenida');
+  welcomeToggle.querySelector('input').click();
+  await until(() => studio.querySelector('.intro-outro-phase button'));
+  assert.ok(studio.querySelector('input[aria-label="Segundos de la pantalla de bienvenida"]'), 'La duración aparece al activar la bienvenida');
+  const xpSound = [...studio.querySelectorAll('button')].find(button => button.textContent.trim() === 'Usar sonido de Windows XP');
+  assert.ok(xpSound, 'Falta el sonido de bienvenida de Windows XP');
+  xpSound.click();
+  await until(() => [...studio.querySelectorAll('button')].some(button => button.textContent.trim() === 'Cambiar sonido'));
+  assert.ok(studio.querySelector('.intro-outro-controls')?.textContent.includes('El aviso suena en cuanto termina la música del Intro, nunca a la vez.'), 'La interfaz avisa de que los sonidos no se solapan');
   const welcomeTab = [...studio.querySelectorAll('.intro-outro-phase button')].find(button => button.textContent.trim() === 'Bienvenida');
   assert.ok(welcomeTab, 'Falta la vista previa de bienvenida');
   welcomeTab.click();
   await until(() => studio.querySelector('.intro-outro-phase button[aria-pressed="true"]')?.textContent === 'Bienvenida');
   assert.equal(customRoot()?.querySelector('.layout-fill'), null, 'La bienvenida no usa un elemento de fondo especial');
   assert.equal(customRoot()?.querySelector('.layout-countdown-bar'), null, 'La barra de carga no debe verse durante la bienvenida');
+  assert.deepEqual([...studio.querySelectorAll('.layout-layer-row')].map(row => row.dataset.elementId), ['xp-welcome-text'], 'En la bienvenida solo se listan sus elementos');
+  const backgroundLabel = [...studio.querySelectorAll('.layout-scene-panel label')].find(label => label.textContent.startsWith('Color de fondo'));
+  assert.ok(backgroundLabel, 'Falta el color de fondo de la bienvenida');
+  const backgroundInput = backgroundLabel.querySelector('input[type="color"]');
+  const setInputValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  setInputValue.call(backgroundInput, '#123456');
+  backgroundInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+  backgroundInput.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await until(() => customRoot()?.querySelector('svg.layout-background > g > rect')?.getAttribute('fill') === '#123456');
+  const countdownTab = [...studio.querySelectorAll('.intro-outro-phase button')].find(button => button.textContent.trim() === 'Cuenta regresiva');
+  countdownTab.click();
+  await until(() => [...studio.querySelectorAll('.layout-layer-row')].length === 5);
+  assert.ok(![...studio.querySelectorAll('.layout-layer-row')].some(row => row.dataset.elementId === 'xp-welcome-text'), 'La cuenta regresiva oculta los elementos de la bienvenida');
+  await until(() => customRoot()?.querySelector('svg.layout-background > g > rect')?.getAttribute('fill') === '#000000');
+  assert.equal(customRoot()?.querySelector('svg.layout-background > g > rect')?.getAttribute('fill'), '#000000', 'La cuenta regresiva conserva su propio fondo');
 
   const start = [...studio.querySelectorAll('button')].find(button => button.textContent.trim() === 'Iniciar cuenta regresiva');
   assert.ok(start);
@@ -123,4 +150,83 @@ test('the Intro y Outro output renders the intro layer and its live countdown', 
   assert.ok(window.document.querySelector('.intro-outro-layer.intro.is-visible'));
   assert.ok(window.document.querySelector('.intro-outro-layer.outro:not(.is-visible)'));
   assert.match(window.document.querySelector('.layout-countdown-value')?.textContent ?? '', /^(09|08):\d{2}$/);
+});
+
+function audioHarness(window) {
+  const events = [];
+  window.HTMLMediaElement.prototype.play = function () { events.push({ type: 'play', src: this.getAttribute('src') }); return Promise.resolve(); };
+  window.HTMLMediaElement.prototype.pause = function () { events.push({ type: 'pause', src: this.getAttribute('src') }); };
+  return events;
+}
+
+function welcomeOutput(introSrc, playAt) {
+  const tool = defaultIntroOutro();
+  tool.intro.settings.countdown = { durationMs: 600000, welcomeMs: 60000, welcomeEnabled: true };
+  tool.intro.settings.audio = { url: introSrc, name: 'intro.mp3', volume: 80, loop: true, playAt };
+  tool.intro.settings.welcomeAudio = { url: 'preset:xp-notification', name: '', volume: 80, loop: false };
+  return {
+    revision: Date.now(),
+    mode: 'intro',
+    intro: { document: tool.intro.document, settings: tool.intro.settings, runtime: { status: 'done', endsAt: Date.now() - 1000 } },
+    outro: { document: tool.outro.document, settings: tool.outro.settings },
+  };
+}
+
+test('the welcome sound plays after the intro music stops, never at the same time', async t => {
+  const { dom, window } = mount('http://127.0.0.1:17900/output/intro-outro');
+  t.after(() => dom.window.close());
+  const events = audioHarness(window);
+  const introSrc = '/notification-assets/' + 'a'.repeat(64) + '.mp3';
+  const output = welcomeOutput(introSrc, 'start');
+  window.fetch = async () => ({ ok: true, json: async () => ({ tools: { introOutro: output } }), headers: { get: () => '' } });
+  await until(() => window.document.querySelector('.intro-outro-layer.intro.is-visible'));
+  await until(() => events.some(event => event.type === 'play' && event.src !== introSrc) && events.some(event => event.type === 'pause' && event.src === introSrc));
+  const pausedIntro = events.findIndex(event => event.type === 'pause' && event.src === introSrc);
+  const welcomeStart = events.findIndex(event => event.type === 'play' && event.src !== introSrc);
+  assert.ok(!events.some(event => event.type === 'play' && event.src === introSrc), 'La música del Intro no se reproduce durante la bienvenida');
+  assert.ok(welcomeStart > pausedIntro, 'El aviso de bienvenida suena después de detener la música');
+});
+
+test('the welcome sound waits for music that starts at 00:00', async t => {
+  const { dom, window } = mount('http://127.0.0.1:17900/output/intro-outro');
+  t.after(() => dom.window.close());
+  const events = audioHarness(window);
+  const introSrc = '/notification-assets/' + 'b'.repeat(64) + '.mp3';
+  const output = welcomeOutput(introSrc, 'countdownEnd');
+  window.fetch = async () => ({ ok: true, json: async () => ({ tools: { introOutro: output } }), headers: { get: () => '' } });
+  await until(() => events.some(event => event.type === 'play' && event.src === introSrc));
+  assert.ok(!events.some(event => event.type === 'play' && event.src !== introSrc), 'El aviso no suena mientras la música del Intro está en marcha');
+  const introElement = [...window.document.querySelectorAll('.intro-outro-layer.intro audio')].find(audio => audio.getAttribute('src') === introSrc);
+  assert.ok(introElement, 'Falta el audio del Intro');
+  assert.equal(introElement.loop, false, 'La música suena una vez para dar paso al aviso');
+  introElement.dispatchEvent(new window.Event('ended'));
+  await until(() => events.some(event => event.type === 'play' && event.src !== introSrc));
+  assert.ok(events.findIndex(event => event.type === 'play' && event.src !== introSrc) > events.findIndex(event => event.type === 'play' && event.src === introSrc), 'El aviso suena al terminar la música');
+});
+
+test('the intro ends on the welcome screen without flashing the countdown again', async t => {
+  const { dom, window } = mount('http://127.0.0.1:17900/output/intro-outro');
+  t.after(() => dom.window.close());
+  const tool = defaultIntroOutro();
+  const document = {
+    ...tool.intro.document,
+    welcomeBackground: '#123456',
+    welcomeBackgroundMode: 'color',
+    elements: [
+      { id: 'countdown', kind: 'countdown', title: 'El directo comienza en', text: '', x: 8, y: 40, w: 84, h: 22, fontSize: 96, hidden: false, phase: 'countdown' },
+      { id: 'welcome', kind: 'text', title: '', text: '¡Bienvenido!', x: 8, y: 40, w: 84, h: 22, fontSize: 48, hidden: false, phase: 'welcome' },
+    ],
+  };
+  tool.intro.settings.countdown = { durationMs: 600000, welcomeMs: 5000, welcomeEnabled: true };
+  const output = {
+    revision: Date.now(),
+    mode: 'intro',
+    intro: { document, settings: tool.intro.settings, runtime: { status: 'done', endsAt: Date.now() - 6000 } },
+    outro: { document: tool.outro.document, settings: tool.outro.settings },
+  };
+  window.fetch = async () => ({ ok: true, json: async () => ({ tools: { introOutro: output } }), headers: { get: () => '' } });
+  await until(() => window.document.querySelector('.intro-outro-layer.intro'));
+  assert.equal(window.document.querySelector('.layout-countdown-value'), null, 'La cuenta regresiva no reaparece al terminar la bienvenida');
+  assert.ok(window.document.querySelector('.layout-canvas')?.textContent.includes('¡Bienvenido!'), 'La pantalla se queda en la bienvenida mientras se desvanece');
+  assert.equal(window.document.querySelector('svg.layout-background > g > rect')?.getAttribute('fill'), '#123456', 'La bienvenida usa su propio color de fondo');
 });

@@ -6,7 +6,7 @@ import { ModuleTourButton } from './module-tour';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { LayoutLibrary } from './layout-library';
 import { Button, Card, Dialog, Select, Input, Textarea, Badge } from './ui';
-import { maxLayoutFontSize, maxLayoutElements, recommendedMaxElements, themes, themePalettes, themeColorRoles, themePalette, layoutTemplates, createVerticalLayout, isCameraWindow, backgroundMode, backgroundBounds, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, layoutFonts, layoutFontStack, layoutFontWeights } from '../../../shared/layout';
+import { maxLayoutFontSize, maxLayoutElements, recommendedMaxElements, themes, themePalettes, themeColorRoles, themePalette, layoutTemplates, createVerticalLayout, isCameraWindow, phaseBackgroundMode, phaseBackground, backgroundBounds, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, layoutFonts, layoutFontStack, layoutFontWeights } from '../../../shared/layout';
 import { formatCountdown } from '../../../shared/intro-outro';
 import { MessengerCameraFrame, MessengerCameraOpening, messengerCameraDefaultColor } from './messenger-camera-frame';
 import { IconRow, IconRowEditor } from './icon-row';
@@ -89,7 +89,9 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
   const countdownProgress = countdownDuration > 0 ? Math.min(1, Math.max(0, 1 - countdownRemaining / countdownDuration)) : 0;
   const [previewBounds,setPreviewBounds] = useState(null);
   const bounds = {...backgroundBounds(document), ...previewBounds};
-  const editingBackground = updateBackground && backgroundMode(document)!=='transparent';
+  const backgroundForPhase = phaseBackgroundMode(document, phase);
+  const backgroundFill = phaseBackground(document, phase);
+  const editingBackground = updateBackground && backgroundForPhase!=='transparent';
   useLayoutEffect(()=>{
     const resize=()=>{if(canvas.current?.clientWidth&&canvas.current.clientHeight){setScale(Math.min(canvas.current.clientWidth/width,canvas.current.clientHeight/height));}};
     resize(); const observer=new ResizeObserver(resize);observer.observe(canvas.current);return ()=>observer.disconnect();
@@ -160,7 +162,7 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
   };
   return <div ref={canvas} tabIndex={update?0:undefined} aria-label={update?'Pantalla editable. Selecciona un elemento y pulsa Supr para eliminarlo.':undefined} onPointerDown={clearSelection} className={`layout-canvas theme-${customTheme?'custom':document.theme} ${update?'editable':''}`} style={{aspectRatio:`${width} / ${height}`,...themeVars}} onPointerMove={move} onPointerUp={event=>end(event,true)} onPointerCancel={event=>end(event,false)} onLostPointerCapture={event=>{if(event.target===canvas.current)end(event,false);}}>
     <div ref={plane} className="layout-plane" data-width={width} data-height={height} style={{width,height,transform:`translate(-50%, -50%) scale(${scale})`}}><ThemeSurface theme={customTheme}>
-    {(backgroundMode(document)!=='transparent'||backgroundImages.length>0)&&<svg className="layout-background" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true"><defs><mask key={maskId} id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}><rect width={width} height={height} fill="white"/>{openings.map(e=>{
+    {(backgroundForPhase!=='transparent'||backgroundImages.length>0)&&<svg className="layout-background" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true"><defs><mask key={maskId} id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}><rect width={width} height={height} fill="white"/>{openings.map(e=>{
       if(e.kind===messengerCameraKind)return <MessengerCameraOpening key={e.id} element={e} width={width} height={height}/>;
       // Luna's transparent opening starts below the title, inside the 3px frame.
       // Cutting the entire outer rectangle also removes the background at rounded corners.
@@ -168,9 +170,9 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
       const xp=document.theme==='xp';
       return <rect key={e.id} x={e.x*width/100+(xp?3:0)} y={e.y*height/100+(xp?xpTitleHeight(e):0)} width={Math.max(0,e.w*width/100-(xp?6:0))} height={Math.max(0,e.h*height/100-(xp?xpTitleHeight(e)+3:0))} rx={xp?0:7} fill="black"/>;
     })}</mask></defs><g mask={openings.length?`url(#${maskId})`:undefined}>
-      {backgroundMode(document)!=='transparent'&&<rect {...bounds} fill={document.background}/>}
-      {backgroundMode(document)==='image'&&document.backgroundImage&&<image href={document.backgroundImage} {...bounds} preserveAspectRatio={preserveAspect(document.backgroundFit)}/>}
-      {backgroundMode(document)==='video'&&<foreignObject {...bounds}>
+      {backgroundForPhase!=='transparent'&&<rect {...bounds} fill={backgroundFill}/>}
+      {backgroundForPhase==='image'&&document.backgroundImage&&<image href={document.backgroundImage} {...bounds} preserveAspectRatio={preserveAspect(document.backgroundFit)}/>}
+      {backgroundForPhase==='video'&&<foreignObject {...bounds}>
         <video src={document.backgroundVideo} muted autoPlay loop playsInline style={{display:'block',width:'100%',height:'100%',objectFit:document.backgroundFit==='stretch'?'fill':document.backgroundFit||'cover'}}/>
       </foreignObject>}
       {backgroundImages.map(e=><image key={e.id} href={e.image} x={e.x*width/100} y={e.y*height/100} width={e.w*width/100} height={e.h*height/100} preserveAspectRatio={preserveAspect(e.fit)}/>)}
@@ -238,6 +240,7 @@ const elementDisplayName = element => {
   return element.title || elementKind(element.kind).label;
 };
 const backgroundLabels = { transparent: 'Sin fondo', color: 'Color', image: 'Imagen', video: 'Video' };
+const inPhase = (element, phase) => !element?.phase || element.phase === 'both' || phase === 'both' || element.phase === phase;
 
 function TextStyleControls({ element, change }) {
   const align = element.textAlign || 'left';
@@ -280,6 +283,7 @@ export function LayoutStudio({
   showSceneElements = true,
   showInterfaceGuides = true,
   phase = 'both',
+  layerPhase = null,
   showPhases = false,
   setupExtra = null,
   setupTitle = 'Diseño de la escena',
@@ -311,12 +315,26 @@ export function LayoutStudio({
   const [addOpen,setAddOpen]=useState(false);
   const [draggedLayer,setDraggedLayer]=useState(null),[dropLayer,setDropLayer]=useState(null);
   const [mobileView,setMobileView]=useState('monitor');
+  const listPhase = showPhases ? (layerPhase ?? phase) : 'both';
+  const scopedPhase = listPhase === 'countdown' || listPhase === 'welcome';
   const output=outputUrl ?? layoutOutputURL(outputOrigin,compositionId);
   const composition=tool?.compositions?.find(item=>item.id===compositionId);
   const editorApi=useCallback((action,body)=>compositionId&&action==='layout/save'?api('layout/save-composition',{id:compositionId,document:body}):api(action,body),[api,compositionId]);
   const source=compositionId?composition:tool;
   const {draft,setDraft,dirty,saving,save,error:saveError}=useLayoutAutosave(source?.document,source?.revision,editorApi,iconImageTasks>0||imageTasks>0);
   const {commit,undo,redo,canUndo,canRedo}=useLayoutHistory(draft,setDraft);
+  const draftRef=useRef(null);
+  draftRef.current=draft;
+  useEffect(()=>{
+    if(!scopedPhase)return;
+    const elements=draftRef.current?.elements;
+    if(!elements)return;
+    setSelected(current=>{
+      if(typeof current!=='string')return current;
+      const element=elements.find(item=>item.id===current);
+      return element&&inPhase(element,listPhase)?current:null;
+    });
+  },[scopedPhase,listPhase]);
   useEffect(()=>{
     if(!libraryOpen&&!templatesOpen&&!themeOpen)return;
     const close=event=>{if(event.key==='Escape'){setLibraryOpen(false);setTemplatesOpen(false);setThemeOpen(false);}};
@@ -370,8 +388,11 @@ export function LayoutStudio({
     setSelected(current=>current===id?null:current);
   };
   const moveLayer = (id,direction) => commitEdit(d=>{
-    const elements=[...d.elements],index=elements.findIndex(e=>e.id===id),target=index+direction;
-    if(index<0||target<0||target>=elements.length)return d;
+    const elements=[...d.elements],index=elements.findIndex(e=>e.id===id);
+    if(index<0)return d;
+    let target=index+direction;
+    while(target>=0&&target<elements.length&&scopedPhase&&!inPhase(elements[target],listPhase))target+=direction;
+    if(target<0||target>=elements.length)return d;
     [elements[index],elements[target]]=[elements[target],elements[index]];
     return {...d,elements};
   });
@@ -400,7 +421,7 @@ export function LayoutStudio({
     }
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)&&!event.isComposing&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&!event.target.closest('button,a')){
       const element=draft.elements.find(e=>e.id===selected);
-      if(selected===backgroundSelection && backgroundMode(draft)!=='transparent'){
+      if(selected===backgroundSelection && phaseBackgroundMode(draft, phase)!=='transparent'){
         event.preventDefault();
         const step=event.shiftKey?10:1;
         const patch=transformBackground(backgroundBounds(draft),'move',event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0,event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0);
@@ -614,6 +635,11 @@ export function LayoutStudio({
     const {themeColors: _themeColors, ...rest} = d;
     return rest;
   },'theme-colors-reset:'+draft.theme);
+  const resetWelcomeBackground = () => commitEdit(d=>{
+    if(d.welcomeBackground===undefined&&d.welcomeBackgroundMode===undefined)return d;
+    const {welcomeBackground:_welcomeBackground,welcomeBackgroundMode:_welcomeBackgroundMode,...rest}=d;
+    return rest;
+  },'welcome-background-reset');
   const themePreviewStyle = id => {
     const base = themePalettes[id];
     const custom = draft.themeColors?.[id];
@@ -621,9 +647,15 @@ export function LayoutStudio({
     const merged = {...base, ...custom};
     return {borderTopColor:merged.title, background:merged.surface};
   };
-  const backgroundLabel = backgroundLabels[backgroundMode(draft)] ?? 'Fondo';
+  const welcomeBackgroundEditing = showPhases && phase === 'welcome';
+  const activeBackgroundMode = phaseBackgroundMode(draft, phase);
+  const activeBackground = phaseBackground(draft, phase);
+  const activeBackgroundLabel = backgroundLabels[activeBackgroundMode] ?? 'Fondo';
+  const hasWelcomeBackground = draft.welcomeBackground !== undefined || draft.welcomeBackgroundMode !== undefined;
   const bounds = backgroundBounds(draft);
-  const layers = [...draft.elements].reverse();
+  const layerElements = scopedPhase ? draft.elements.filter(element=>inPhase(element,listPhase)) : draft.elements;
+  const layers = [...layerElements].reverse();
+  const phaseLabel = listPhase === 'welcome' ? 'la bienvenida' : 'la cuenta regresiva';
   const canAdd = draft.elements.length < maxLayoutElements;
   const tooManyElements = draft.elements.length > recommendedMaxElements;
   const gridStepChange = event => {const next=Number(event.target.value);if(Number.isFinite(next))setGridSize(Math.min(128,Math.max(1,Math.round(next))));};
@@ -674,8 +706,8 @@ export function LayoutStudio({
             <span><strong>{activeSceneName}</strong><small>Diseño de la escena</small></span>
           </button>
           <section className="layout-layers-section">
-            <div className="layout-layers-head"><div><h3><Layers size={14}/>Elementos</h3><p className="help">El primero se ve encima.</p></div><span className="layout-count">{draft.elements.length}</span></div>
-            {draft.elements.length?<div className="layout-layer-list">{layers.map((e,index)=>{
+            <div className="layout-layers-head"><div><h3><Layers size={14}/>Elementos</h3><p className="help">{scopedPhase ? `Solo los de ${phaseLabel} · el primero se ve encima.` : 'El primero se ve encima.'}</p></div><span className="layout-count">{layerElements.length}</span></div>
+            {layerElements.length?<div className="layout-layer-list">{layers.map((e,index)=>{
               const Meta=elementKind(e.kind).Icon;
               return <div className={'layout-layer-row'+(selected===e.id?' is-selected':'')+(draggedLayer===e.id?' is-dragging':'')+(dropLayer===e.id&&draggedLayer!==e.id?' is-drop-target':'')} data-element-id={e.id} key={e.id}
                 onDragOver={event=>{if(draggedLayer&&draggedLayer!==e.id){event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='move';setDropLayer(e.id);}}}
@@ -686,6 +718,8 @@ export function LayoutStudio({
                   <span className="layout-layer-kind"><Meta size={13}/></span>
                   <span className="layout-layer-name">{elementDisplayName(e)}</span>
                   {e.hidden&&<span className="layout-layer-state">Oculto</span>}{e.kind==='image'&&e.asBackground&&<span className="layout-layer-state">Fondo</span>}
+                  {showPhases&&e.phase==='welcome'&&<span className="layout-layer-state">Bienvenida</span>}
+                  {showPhases&&e.phase==='countdown'&&<span className="layout-layer-state">Contador</span>}
                 </button>
                 <div className="layout-layer-actions">
                   <Button variant="ghost" size="icon" aria-label={(e.hidden?'Mostrar ':'Ocultar ')+elementDisplayName(e)} title={e.hidden?'Mostrar':'Ocultar'} onClick={()=>update(e.id,{hidden:!e.hidden})}>{e.hidden?<EyeOff size={13}/>:<Eye size={13}/>}</Button>
@@ -694,7 +728,7 @@ export function LayoutStudio({
                   <Button variant="destructive" size="icon" aria-label={'Eliminar elemento: '+elementDisplayName(e)} title="Eliminar elemento" onClick={()=>remove(e.id)}><Trash2 size={13}/></Button>
                 </div>
               </div>;
-            })}</div>:<p className="help">Aún no hay elementos. Usa «Añadir» en la pantalla.</p>}
+            })}</div>:<p className="help">{scopedPhase ? `No hay elementos en ${phaseLabel}. Añade uno desde la pantalla.` : 'Aún no hay elementos. Usa «Añadir» en la pantalla.'}</p>}
           </section>
         </aside>
 
@@ -717,7 +751,7 @@ export function LayoutStudio({
             <Button className="layout-add-fab-button" size="sm" aria-haspopup="menu" aria-expanded={addOpen} onClick={()=>setAddOpen(open=>!open)}><Plus size={16}/>Añadir</Button>
             <div className={'layout-add-menu'+(addOpen?' is-open':'')} hidden={!addOpen} role="menu" aria-label="Añadir elemento">
               <Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);add('text');}}><Type size={15}/>+ Texto</Button>
-              {allowCountdown&&<Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);add('countdown');}}><Timer size={15}/>+ Cuenta regresiva</Button>}
+              {allowCountdown&&!(scopedPhase&&listPhase==='welcome')&&<Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);add('countdown');}}><Timer size={15}/>+ Cuenta regresiva</Button>}
               {showSceneElements&&<>
                 <Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);add('frame');}}><Frame size={15}/>+ Ventana</Button>
                 <Button size="sm" variant="ghost" disabled={!canAdd} onClick={()=>{setAddOpen(false);addMessengerCamera();}}><Camera size={15}/>+ Cámara flotante</Button>
@@ -829,13 +863,17 @@ export function LayoutStudio({
                 </details>}
               </div>
               <details className="layout-fold" open>
-                <summary><span>Fondo</span><span className="layout-fold-meta">{backgroundLabel}</span></summary>
+                <summary><span>{welcomeBackgroundEditing ? 'Fondo de la bienvenida' : 'Fondo'}</span><span className="layout-fold-meta">{activeBackgroundLabel}</span></summary>
                 <div className="layout-fold-body">
-                  <div className="layout-segmented layout-segmented-2" role="group" aria-label="Tipo de fondo">
-                    <button type="button" aria-pressed={backgroundMode(draft)==='transparent'} title="Deja ver lo que hay detrás de la escena" onClick={()=>change({backgroundMode:'transparent',transparent:true,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}><EyeOff size={15}/>Sin fondo</button>
-                    <button type="button" aria-pressed={backgroundMode(draft)==='color'} onClick={()=>change({backgroundMode:'color',transparent:false,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}><Palette size={15}/>Color</button>
+                  <div className="layout-segmented layout-segmented-2" role="group" aria-label={welcomeBackgroundEditing ? 'Tipo de fondo de la bienvenida' : 'Tipo de fondo'}>
+                    <button type="button" aria-pressed={activeBackgroundMode==='transparent'} title="Deja ver lo que hay detrás de la escena" onClick={()=>welcomeBackgroundEditing?change({welcomeBackgroundMode:'transparent'}):change({backgroundMode:'transparent',transparent:true,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}><EyeOff size={15}/>Sin fondo</button>
+                    <button type="button" aria-pressed={activeBackgroundMode==='color'} onClick={()=>welcomeBackgroundEditing?change({welcomeBackgroundMode:'color',welcomeBackground:activeBackground}):change({backgroundMode:'color',transparent:false,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}><Palette size={15}/>Color</button>
                   </div>
-                  <label>Color de fondo<span className="layout-color-field"><Input type="color" value={draft.background} onChange={e=>change({background:e.target.value,backgroundMode:'color',transparent:false,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}/><span>{draft.background}</span></span></label>
+                  <label>Color de fondo<span className="layout-color-field"><Input type="color" value={activeBackground} onChange={e=>welcomeBackgroundEditing?change({welcomeBackground:e.target.value,welcomeBackgroundMode:'color'}):change({background:e.target.value,backgroundMode:'color',transparent:false,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}/><span>{activeBackground}</span></span></label>
+                  {welcomeBackgroundEditing
+                    ? <p className="layout-note">{hasWelcomeBackground?'Este color solo se usa en la bienvenida.':'La bienvenida usa el mismo fondo que la cuenta regresiva hasta que cambies este color.'}</p>
+                    : hasWelcomeBackground ? <p className="layout-note">La bienvenida tiene su propio fondo.</p> : null}
+                  {welcomeBackgroundEditing&&hasWelcomeBackground&&<div className="layout-inline-actions"><Button variant="outline" size="sm" onClick={resetWelcomeBackground}>Usar el fondo de la cuenta regresiva</Button></div>}
                 </div>
               </details>
               <details className="layout-fold">

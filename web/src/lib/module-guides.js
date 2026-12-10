@@ -106,7 +106,7 @@ export const moduleGuides = {
         id: 'controls',
         selector: '[data-guide="intro-outro-controls"]',
         title: 'Cuenta regresiva y audio',
-        description: 'Define cuántos minutos faltan, inicia, pausa o reinicia el contador y añade música opcional. También puedes cargar un sonido de bienvenida (o usar el de Windows XP) que suena justo al llegar a 00:00. Al llegar a 00:00, la capa de Intro se desvanece y la salida queda transparente.',
+        description: 'Define cuántos minutos faltan, inicia, pausa o reinicia el contador y añade música opcional. La pantalla de bienvenida es opcional: actívala y elige cuántos segundos dura tras el contador; también puedes cargar un sonido de bienvenida (o usar el de Windows XP) que suena al llegar a 00:00, después de la música del Intro y nunca a la vez. Sin bienvenida, al llegar a 00:00 la capa de Intro se desvanece y la salida queda transparente.',
       },
       {
         id: 'preview',
@@ -118,7 +118,7 @@ export const moduleGuides = {
         id: 'inspector',
         selector: '[data-guide="layout-inspector"]',
         title: 'Propiedades y elementos',
-        description: 'Ajusta el contenido, la etiqueta y el tamaño del contador; en «Forma» puedes elegir entre texto y barra de carga. Arrastra el elemento en la pantalla para colocarlo. En «Elementos» cambias la visibilidad y el orden. Para el tema, el fondo y el tamaño de la escena, pulsa el nombre de la escena en la columna izquierda.',
+        description: 'Ajusta el contenido, la etiqueta y el tamaño del contador; en «Forma» puedes elegir entre texto y barra de carga. Arrastra el elemento en la pantalla para colocarlo. En «Elementos» cambias la visibilidad y el orden; la lista muestra solo los elementos de la fase que estás editando (cuenta regresiva o bienvenida), y cada elemento indica a qué fase pertenece. En la bienvenida también puedes elegir un color de fondo propio, distinto al de la cuenta regresiva. Para el tema, el fondo y el tamaño de la escena, pulsa el nombre de la escena en la columna izquierda.',
       },
     ],
   },
