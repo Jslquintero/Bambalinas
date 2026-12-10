@@ -13,7 +13,7 @@ export function gridTransform(element,dx,dy,width,height,{resize=false,step=8,sn
   };
   const handle=resize===true?'se':resize==='top'?'n':resize;
   if(!handle)return {x:axis('x',dx,width,0,Math.min(99,100-element.w)),y:axis('y',dy,height,0,Math.min(99,100-element.h))};
-  const minW=5,minH=element.kind==='taskbar'?1:5;
+  const minW=element.kind==='fill'?1:5,minH=(element.kind==='taskbar'||element.kind==='fill')?1:5;
   const movesW=handle.includes('w'),movesE=handle.includes('e'),movesN=handle.includes('n'),movesS=handle.includes('s');
   const rect={x:element.x,y:element.y,w:element.w,h:element.h};
   if(movesW){

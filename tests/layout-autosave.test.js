@@ -397,6 +397,31 @@ test('image elements render as portable media, resize and duplicate on the canva
   assert.notEqual(elements[2].id,elements[0].id);
 });
 
+test('shape elements render, expose CSS variables and duplicate their class',async t=>{
+  const requests=[];
+  const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});
+  const shape={...structuredClone(defaultLayout.elements[0]),id:'shape-1',kind:'fill',title:'',text:'',shape:'ellipse',color:'#7dd3fc',stroke:'#a855f7',strokeWidth:4,radius:16,opacity:.8,asBackground:false,x:10,y:10,w:30,h:20,cssClass:'demo-shape'};
+  f.state.tools.layout.document={...structuredClone(defaultLayout),transparent:false,backgroundMode:'color',elements:[shape]};
+  f.state.tools.layout.revision=101;f.send();
+  await until(()=>f.window.document.querySelector('.layout-fill-item[data-element-id="shape-1"]'));
+  const canvas=f.window.document.querySelector('.layout-stage .layout-canvas');
+  const item=canvas.querySelector('[data-element-id="shape-1"]');
+  assert.ok(item.classList.contains('demo-shape'));
+  assert.equal(item.dataset.shape,'ellipse');
+  assert.equal(item.style.getPropertyValue('--shape-fill'),'#7dd3fc');
+  assert.ok(item.querySelector('.layout-shape-vector ellipse'));
+  item.setPointerCapture=()=>{};
+  item.dispatchEvent(new f.window.MouseEvent('pointerdown',{bubbles:true,button:0,clientX:100,clientY:100}));
+  await pause(30);
+  const duplicate=[...f.window.document.querySelectorAll('.layout-inspector-actions button')].find(button=>button.textContent.includes('Duplicar'));
+  assert.ok(duplicate);
+  duplicate.click();
+  await until(()=>requests.length>0);
+  const elements=requests.at(-1).elements;
+  assert.equal(elements.length,2);
+  assert.equal(elements[1].cssClass,'demo-shape');
+  assert.notEqual(elements[1].id,elements[0].id);
+});
 test('images marked as background are masked by window openings',async t=>{
   const f=await fixture(t,async()=>({ok:true,json:async()=>({ok:true})}));
   const asset='/notification-assets/'+'b'.repeat(64)+'.gif';

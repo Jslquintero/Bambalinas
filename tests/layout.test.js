@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { defaultLayout, validateLayout, themes, themePalette, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, maxLayoutElements, messengerCameraKind } from '../shared/layout.js';
+import { defaultLayout, validateLayout, themes, themePalette, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, createShapeElement, layoutShapes, maxLayoutElements, messengerCameraKind } from '../shared/layout.js';
 import { createLayoutModule } from '../backend/modules/layout.js';
+import { parseLayoutFile } from '../shared/layout-file.js';
 import { layoutOutputURL } from '../shared/layout-url.js';
 import { baseThemeCSS, validateThemeCSS } from '../shared/custom-themes.js';
 
@@ -100,6 +101,37 @@ test('image elements accept portable assets, duplicate files and the raised elem
   const many=Array.from({length:maxLayoutElements},(_,index)=>({...base,id:'element-'+index}));
   assert.equal(validateLayout({...structuredClone(defaultLayout),elements:many}).elements.length,maxLayoutElements);
   assert.throws(()=>validateLayout({...structuredClone(defaultLayout),elements:[...many,{...base,id:'element-extra'}]}),new RegExp('Máximo '+maxLayoutElements));
+});
+test('shape elements keep geometry, appearance and reusable CSS classes', () => {
+  const shape={...defaultLayout.elements[0],id:'shape-1',kind:'fill',title:'',text:'',shape:'ellipse',color:'#FFAA00',stroke:'#112233',strokeWidth:4,radius:24,opacity:.5,asBackground:true,cssClass:'mi-panel',x:10,y:10,w:30,h:20};
+  const result=validateLayout({...structuredClone(defaultLayout),elements:[shape]}).elements[0];
+  for(const [key,value] of Object.entries({shape:'ellipse',color:'#ffaa00',stroke:'#112233',strokeWidth:4,radius:24,opacity:.5,asBackground:true,cssClass:'mi-panel'})) assert.equal(result[key],value);
+  assert.equal(validateLayout({...structuredClone(defaultLayout),elements:[createShapeElement('shape-created')]}).elements[0].shape,'rect');
+  assert.equal(validateLayout({...structuredClone(defaultLayout),elements:[{...shape,w:1,h:1}]}).elements[0].h,1,'Shapes allow thin dividers');
+  assert.throws(()=>validateLayout({...structuredClone(defaultLayout),elements:[{...shape,w:.5}]}));
+  const preset={...shape,preset:'xp-flag'};
+  assert.equal(validateLayout({...structuredClone(defaultLayout),elements:[preset]}).elements[0].preset,'xp-flag');
+  for(const patch of [{shape:'star'},{color:'red'},{stroke:'red'},{strokeWidth:-1},{strokeWidth:41},{radius:-1},{radius:401},{opacity:-.1},{opacity:1.1},{asBackground:'yes'},{cssClass:'1panel'},{cssClass:'mi panel'},{cssClass:'a'.repeat(61)}]){
+    const invalid=structuredClone(shape);Object.assign(invalid,patch);assert.throws(()=>validateLayout({...structuredClone(defaultLayout),elements:[invalid]}));
+  }
+  const legacy={...shape};for(const key of ['shape','color','stroke','strokeWidth','radius','opacity','asBackground','cssClass'])delete legacy[key];
+  const legacyResult=validateLayout({...structuredClone(defaultLayout),elements:[legacy]}).elements[0];
+  assert.equal(legacyResult.shape,undefined);
+  assert.equal(legacyResult.color,undefined);
+  assert.deepEqual(Object.keys(layoutShapes),['rect','ellipse','triangle','line']);
+});
+test('the base theme CSS exposes the agent contract and remains valid', () => {
+  for(const token of ['CONTEXTO PARA AGENTES DE IA','.layout-fill-item','.layout-shape','.layout-shape-bg','--shape-fill','--shape-opacity','data-shape','data-text-effect','.mi-panel','@media']) assert.ok(baseThemeCSS.includes(token),token);
+  assert.equal(validateThemeCSS(baseThemeCSS),baseThemeCSS);
+  assert.ok(baseThemeCSS.length<=20000);
+});
+test('the shapes demo scene imports as a valid layout', () => {
+  const imported=parseLayoutFile(fs.readFileSync(new URL('../examples/escena-demo-formas.json',import.meta.url),'utf8'));
+  assert.equal(imported.name,'Escena compleja (demo)');
+  assert.equal(imported.document.theme,'custom-demo-neon');
+  assert.equal(imported.document.customThemes.length,1);
+  assert.equal(imported.document.elements.filter(e=>e.kind==='fill').length,10);
+  assert.equal(imported.document.elements.filter(e=>e.kind==='frame').length,2);
 });
 test('floating camera accepts free width and height like a window', () => {
   const camera={id:'messenger',kind:messengerCameraKind,title:'Cámara flotante',text:'',x:10,y:10,w:40,h:20,fontSize:26,hidden:false};

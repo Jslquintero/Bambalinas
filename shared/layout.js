@@ -104,6 +104,13 @@ export function createIcon(id, index=1) { return {id,name:'Acceso '+index,image:
 export function createIconRow(id) {
   return {id,title:'Fila de iconos',text:'',kind:'icons',x:5,y:86,w:84,h:10,fontSize:20,hidden:false,gap:20,align:'center',icons:Array.from({length:6},(_,i)=>createIcon(id+'-'+i,i+1))};
 }
+export const layoutShapes = { rect:'Rectángulo', ellipse:'Elipse', triangle:'Triángulo', line:'Línea' };
+export const maxShapeStroke = 40;
+export const maxShapeRadius = 400;
+export const defaultShapeColor = '#7dd3fc';
+export function createShapeElement(id, phaseFields = {}) {
+  return {id,kind:'fill',title:'',text:'',shape:'rect',color:defaultShapeColor,stroke:'#0f172a',strokeWidth:0,radius:16,opacity:1,asBackground:false,x:10,y:25,w:40,h:25,fontSize:26,hidden:false,...phaseFields};
+}
 function validRaster(image, maxLength) { return typeof image==='string' && image.length<=maxLength && (!image || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)); }
 export function backgroundMode(layout) { return layout.transparent ? 'transparent' : (layout.backgroundMode || (layout.backgroundImage ? 'image' : 'color')); }
 export function phaseBackgroundMode(layout, phase = 'both') {
@@ -143,9 +150,13 @@ export function validateLayout(input) {
     if (!e || typeof e.id !== 'string' || e.id.length > 80 || !e.id || ids.has(e.id) || typeof e.title !== 'string' || e.title.length > 80 || typeof e.text !== 'string' || e.text.length > 300 || !['text', 'frame', 'taskbar', 'icons', 'image', 'countdown', 'fill', messengerCameraKind].includes(e.kind) || typeof e.hidden !== 'boolean') throw new Error('Elemento inválido');
     ids.add(e.id);
     const messenger=e.kind===messengerCameraKind;
-    for (const [key, min, max] of [['x',0,99],['y',0,99],['w',5,100],['h',e.kind==='taskbar'?1:5,100],['fontSize',10,maxLayoutFontSize]]) if (!Number.isFinite(e[key]) || e[key] < min || e[key] > max) throw new Error('Dimensiones inválidas');
+    for (const [key, min, max] of [['x',0,99],['y',0,99],['w',e.kind==='fill'?1:5,100],['h',(e.kind==='taskbar'||e.kind==='fill')?1:5,100],['fontSize',10,maxLayoutFontSize]]) if (!Number.isFinite(e[key]) || e[key] < min || e[key] > max) throw new Error('Dimensiones inválidas');
     if (e.x + e.w > 100.001 || e.y + e.h > 100.001) throw new Error('El elemento debe estar dentro del lienzo');
     const result=Object.fromEntries(['id','title','text','kind','hidden','x','y','w','h','fontSize'].map(k => [k,e[k]]));
+    if(e.cssClass!==undefined){
+      if(typeof e.cssClass!=='string'||e.cssClass.length>60||(e.cssClass&&!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(e.cssClass)))throw new Error('Clase CSS inválida');
+      if(e.cssClass)result.cssClass=e.cssClass;
+    }
     if(e.kind==='text'){
       if(e.fontFamily!==undefined){
         if(!layoutFonts.some(([id]) => id === e.fontFamily)) throw new Error('Fuente de texto inválida');
@@ -224,9 +235,33 @@ export function validateLayout(input) {
         if(typeof e.preset!=='string'||!/^[a-z0-9-]{1,40}$/.test(e.preset))throw new Error('Estilo de fondo inválido');
         result.preset=e.preset;
       }
+      if(e.shape!==undefined){
+        if(typeof e.shape!=='string'||!Object.hasOwn(layoutShapes,e.shape))throw new Error('Tipo de forma inválido');
+        result.shape=e.shape;
+      }
       if(e.color!==undefined){
         if(typeof e.color!=='string'||!/^#[0-9a-f]{6}$/i.test(e.color))throw new Error('Color de fondo inválido');
         result.color=e.color.toLowerCase();
+      }
+      if(e.stroke!==undefined){
+        if(typeof e.stroke!=='string'||!/^#[0-9a-f]{6}$/i.test(e.stroke))throw new Error('Color del borde inválido');
+        result.stroke=e.stroke.toLowerCase();
+      }
+      if(e.strokeWidth!==undefined){
+        if(!Number.isFinite(e.strokeWidth)||e.strokeWidth<0||e.strokeWidth>maxShapeStroke)throw new Error('Grosor del borde inválido');
+        result.strokeWidth=e.strokeWidth;
+      }
+      if(e.radius!==undefined){
+        if(!Number.isFinite(e.radius)||e.radius<0||e.radius>maxShapeRadius)throw new Error('Radio de la forma inválido');
+        result.radius=e.radius;
+      }
+      if(e.opacity!==undefined){
+        if(!Number.isFinite(e.opacity)||e.opacity<0||e.opacity>1)throw new Error('Opacidad de la forma inválida');
+        result.opacity=e.opacity;
+      }
+      if(e.asBackground!==undefined){
+        if(typeof e.asBackground!=='boolean')throw new Error('Uso como fondo inválido');
+        result.asBackground=e.asBackground;
       }
     }
     if(e.phase!==undefined){

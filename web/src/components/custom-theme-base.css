@@ -22,6 +22,16 @@
 .layout-countdown-label,.layout-countdown-note{font-size:.26em;font-weight:600;letter-spacing:.04em;opacity:.9}
 .layout-countdown-value{display:block;font-size:1em;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .layout-fill{width:100%;height:100%}
+.layout-fill-item{padding:0;border:0;background:transparent;overflow:visible}
+.layout-shape{display:block;width:100%;height:100%;opacity:var(--shape-opacity,1)}
+.layout-shape-rect{box-sizing:border-box;border:var(--shape-stroke-width,0) solid var(--shape-stroke,transparent);border-radius:var(--shape-radius,0);background:var(--shape-fill,transparent)}
+.layout-shape-vector{display:block;width:100%;height:100%;opacity:var(--shape-opacity,1);overflow:visible}
+.layout-shape-vector .shape-fill{fill:var(--shape-fill,transparent)}
+.layout-shape-vector .shape-stroke{fill:none;stroke:var(--shape-stroke,transparent);stroke-width:var(--shape-stroke-width,0);stroke-linecap:round;stroke-linejoin:round}
+.layout-shape-vector .shape-fill.shape-stroke{fill:var(--shape-fill,transparent)}
+.layout-shape-bg{fill:var(--shape-fill,transparent);stroke:var(--shape-stroke,transparent);stroke-width:var(--shape-stroke-width,0);stroke-linecap:round;stroke-linejoin:round;opacity:var(--shape-opacity,1)}
+.layout-shape-bg.is-line{fill:none}
+.editable .layout-fill-item.is-background:not(.selected){outline:1px dashed #b9f67866;outline-offset:-1px}
 .layout-countdown-bar{position:relative;width:100%;height:100%;padding:3px;border:2px solid #e6e6e6;border-radius:9px;background:#050505;overflow:hidden}
 .layout-countdown-bar-fill{display:block;height:100%;border-radius:6px;background:repeating-linear-gradient(90deg,#2f6fd0 0 18%,#7fb2ff 18% 22%,#2f6fd0 22% 48%,#7fb2ff 48% 52%,#2f6fd0 52% 78%,#7fb2ff 78% 82%,#2f6fd0 82% 100%);box-shadow:inset 0 0 6px #bfe0ff88;transition:width .25s linear}
 .selected{outline:2px solid #c9ffbb;outline-offset:-2px}

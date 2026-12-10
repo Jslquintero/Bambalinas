@@ -2030,6 +2030,69 @@
   height: 100%;
 }
 
+.layout-fill-item {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.layout-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: var(--shape-opacity, 1);
+}
+
+.layout-shape-rect {
+  box-sizing: border-box;
+  border: var(--shape-stroke-width, 0) solid var(--shape-stroke, transparent);
+  border-radius: var(--shape-radius, 0);
+  background: var(--shape-fill, transparent);
+}
+
+.layout-shape-vector {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: var(--shape-opacity, 1);
+  overflow: visible;
+}
+
+.layout-shape-vector .shape-fill {
+  fill: var(--shape-fill, transparent);
+}
+
+.layout-shape-vector .shape-stroke {
+  fill: none;
+  stroke: var(--shape-stroke, transparent);
+  stroke-width: var(--shape-stroke-width, 0);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.layout-shape-vector .shape-fill.shape-stroke {
+  fill: var(--shape-fill, transparent);
+}
+
+.layout-shape-bg {
+  fill: var(--shape-fill, transparent);
+  stroke: var(--shape-stroke, transparent);
+  stroke-width: var(--shape-stroke-width, 0);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: var(--shape-opacity, 1);
+}
+
+.layout-shape-bg.is-line {
+  fill: none;
+}
+
+.editable .layout-fill-item.is-background:not(.selected) {
+  outline: 1px dashed #b9f67866;
+  outline-offset: -1px;
+}
+
 .layout-countdown-bar {
   position: relative;
   width: 100%;

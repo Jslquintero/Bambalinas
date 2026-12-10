@@ -44,6 +44,13 @@ test('Messenger camera resizes freely on each axis like a window and stays in bo
   assert.equal(gridTransform(element,0,4000,width,height,{resize:'s'}).h,50);
 });
 
+test('shape handles resize down to thin dividers while windows keep their minimum',()=>{
+  const shape={kind:'fill',x:20,y:20,w:40,h:30};
+  assert.deepEqual(gridTransform(shape,-1000,0,1000,1000,{resize:'e',snap:false}),{w:1});
+  assert.deepEqual(gridTransform(shape,0,-1000,1000,1000,{resize:'s',snap:false}),{h:1});
+  assert.equal(gridTransform({...shape,kind:'frame'},-1000,0,1000,1000,{resize:'e',snap:false}).w,5);
+  assert.equal(gridTransform({...shape,kind:'frame'},0,-1000,1000,1000,{resize:'s',snap:false}).h,5);
+});
 test('top taskbar handle resizes a docked bar without moving its bottom or sides',()=>{
   const bar={kind:'taskbar',x:0,y:96,w:100,h:4};
   assert.deepEqual(gridTransform(bar,50,-40,1200,1000,{resize:'top'}),{y:92,h:8});
