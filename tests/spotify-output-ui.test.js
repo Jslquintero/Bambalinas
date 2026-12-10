@@ -26,6 +26,7 @@ for (const source of ['aimp', 'windows']) test(`Local output shows artwork witho
   f.spotify.playback.source = source;
   f.spotify.playback.image = 'data:image/png;base64,aGVsbG8=';
   await f.publish();
+  await until(() => widget(f.window.document)?.querySelector('img.music-cover')?.getAttribute('src') === f.spotify.playback.image);
   const output = widget(f.window.document);
   assert.doesNotMatch(output.querySelector('.music-now').textContent, /AIMP|Spotify|Windows/i);
   assert.equal(output.querySelector('.music-title').tagName, 'SPAN');
@@ -70,13 +71,13 @@ test('Spotify CD Retro is available as both a layout and a theme', async t => {
   const output = await setup(t, '/output/music');
   output.spotify.config = config;
   await output.publish();
-  const shadow = widget(output.window.document);
-  assert.ok(shadow.querySelector('.player-cd-retro.music-cd-retro'));
-  assert.deepEqual([...shadow.querySelectorAll('.music-cd-label')].map(label => label.textContent), ['Pista', 'Artista']);
+  const shadow = () => widget(output.window.document);
+  await until(() => shadow()?.querySelector('.player-cd-retro.music-cd-retro'));
+  assert.deepEqual([...shadow().querySelectorAll('.music-cd-label')].map(label => label.textContent), ['Pista', 'Artista']);
   assert.equal(output.window.document.querySelector('.spotify-stage').style.height, '264px');
   output.spotify.config.playerStyle = 'vertical';
   await output.publish();
-  assert.ok(shadow.querySelector('.player-vertical.music-cd-retro'));
+  await until(() => shadow()?.querySelector('.player-vertical.music-cd-retro'));
 });
 
 test('Spotify title marquee is configurable in both directions', async t => {
