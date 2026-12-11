@@ -1,11 +1,36 @@
 import { validateCustomThemes } from './custom-themes.js';
 import { textEffectColorKeys, validateTextEffect } from './text-effects.js';
-export const themes = { xp: 'Windows XP', dark: 'Estudio oscuro', neon: 'Neón', minimal: 'Minimalista' };
+export const themes = {
+  xp: 'Windows XP',
+  dark: 'Estudio oscuro',
+  neon: 'Neón',
+  minimal: 'Minimalista',
+  midnight: 'Medianoche',
+  sunset: 'Atardecer',
+  ocean: 'Océano',
+  forest: 'Bosque',
+  candy: 'Candy',
+  retro: 'Retro',
+  aurora: 'Aurora animada',
+  synthwave: 'Synthwave',
+  pulse: 'Pulso neón',
+  lava: 'Lava animada',
+};
 export const themePalettes = {
   xp: { accent:'#0751e5', surface:'#245edb', title:'#0865f5', text:'#ffffff' },
   dark: { accent:'#526079', surface:'#161e2d', title:'#303f59', text:'#f5f7ff' },
   neon: { accent:'#cf68ff', surface:'#170d26', title:'#522672', text:'#f7e5ff' },
   minimal: { accent:'#c7cbd2', surface:'#ffffff', title:'#f0f1f4', text:'#212630' },
+  midnight: { accent:'#4f8cff', surface:'#0b1220', title:'#16233b', text:'#e8efff' },
+  sunset: { accent:'#ff7a59', surface:'#2a1220', title:'#5b1f36', text:'#ffe9e3' },
+  ocean: { accent:'#22b8cf', surface:'#082a33', title:'#0d4655', text:'#e0fbff' },
+  forest: { accent:'#4ade80', surface:'#0f2318', title:'#1d4d33', text:'#e6ffef' },
+  candy: { accent:'#f472b6', surface:'#fff0f7', title:'#ffd6e8', text:'#4a1733' },
+  retro: { accent:'#c98a3c', surface:'#f3e7cf', title:'#dcc199', text:'#3b2b17' },
+  aurora: { accent:'#5eead4', surface:'#0b1324', title:'#123a4a', text:'#eafffb' },
+  synthwave: { accent:'#ff4fd8', surface:'#140a2b', title:'#3b115e', text:'#fce7ff' },
+  pulse: { accent:'#39ff88', surface:'#06120b', title:'#0d3b22', text:'#e8fff1' },
+  lava: { accent:'#ff8a3d', surface:'#1e0a06', title:'#4d1608', text:'#ffece2' },
 };
 export const themeColorRoles = [
   { key:'accent', label:'Acento y bordes' },
@@ -99,7 +124,23 @@ export const maxLayoutImageLength = 6000000;
 export const recommendedMaxElements = 30;
 export const maxLayoutElements = 200;
 export const layoutAssetImagePattern = /^\/notification-assets\/[a-f0-9]{64}\.(png|gif|jpg|webp)$/;
-export const iconStyles = {theme:'Usar tema del layout',xp:'Acceso directo Windows',dark:'Oscuro',neon:'Neón',minimal:'Minimalista'};
+export const iconStyles = {
+  theme:'Usar tema del layout',
+  xp:'Acceso directo Windows',
+  dark:'Oscuro',
+  neon:'Neón',
+  minimal:'Minimalista',
+  midnight:'Medianoche',
+  sunset:'Atardecer',
+  ocean:'Océano',
+  forest:'Bosque',
+  candy:'Candy',
+  retro:'Retro',
+  aurora:'Aurora animada',
+  synthwave:'Synthwave',
+  pulse:'Pulso neón',
+  lava:'Lava animada',
+};
 export function createIcon(id, index=1) { return {id,name:'Acceso '+index,image:'',size:64,labelPosition:'bottom',style:'theme'}; }
 export function createIconRow(id) {
   return {id,title:'Fila de iconos',text:'',kind:'icons',x:5,y:86,w:84,h:10,fontSize:20,hidden:false,gap:20,align:'center',icons:Array.from({length:6},(_,i)=>createIcon(id+'-'+i,i+1))};

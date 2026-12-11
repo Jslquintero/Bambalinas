@@ -363,6 +363,76 @@
   background: #fafafa;
 }
 
+.app-shell .layout-theme-card[data-theme="midnight"] .layout-theme-preview {
+  border-top-color: #16233b;
+  background: #0b1220;
+  box-shadow: inset 0 0 14px #4f8cff3d;
+}
+
+.app-shell .layout-theme-card[data-theme="sunset"] .layout-theme-preview {
+  border-top-color: #5b1f36;
+  background: #2a1220;
+  box-shadow: inset 0 0 14px #ff7a5933;
+}
+
+.app-shell .layout-theme-card[data-theme="ocean"] .layout-theme-preview {
+  border-top-color: #0d4655;
+  background: #082a33;
+  box-shadow: inset 0 0 14px #22b8cf38;
+}
+
+.app-shell .layout-theme-card[data-theme="forest"] .layout-theme-preview {
+  border-top-color: #1d4d33;
+  background: #0f2318;
+  box-shadow: inset 0 0 14px #4ade8033;
+}
+
+.app-shell .layout-theme-card[data-theme="candy"] .layout-theme-preview {
+  border-top-color: #ffd6e8;
+  background: #fff0f7;
+}
+
+.app-shell .layout-theme-card[data-theme="retro"] .layout-theme-preview {
+  border-top-color: #dcc199;
+  background: #f3e7cf;
+}
+
+.app-shell .layout-theme-card[data-theme="aurora"] .layout-theme-preview {
+  border-top-color: #123a4a;
+  background: linear-gradient(120deg, #0b1324, #123a4a, #a78bfa, #5eead4, #0b1324);
+  background-size: 300% 300%;
+  animation: layout-theme-aurora-flow 8s ease-in-out infinite;
+}
+
+.app-shell .layout-theme-card[data-theme="synthwave"] .layout-theme-preview {
+  border-top-color: #3b115e;
+  background: repeating-linear-gradient(90deg, #140a2b 0 10px, #3b115e 10px 14px, #22d3ee33 14px 16px);
+  background-size: 22px 100%;
+  animation: layout-theme-synthwave-scan 1.6s linear infinite;
+}
+
+.app-shell .layout-theme-card[data-theme="pulse"] .layout-theme-preview {
+  border-top-color: #0d3b22;
+  background: #06120b;
+  animation: layout-theme-pulse-glow 2.4s ease-in-out infinite;
+}
+
+.app-shell .layout-theme-card[data-theme="lava"] .layout-theme-preview {
+  border-top-color: #4d1608;
+  background: linear-gradient(120deg, #1e0a06, #4d1608, #ff8a3d, #e03d00, #1e0a06);
+  background-size: 300% 300%;
+  animation: layout-theme-lava-flow 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .layout-theme-card[data-theme="aurora"] .layout-theme-preview,
+  .app-shell .layout-theme-card[data-theme="synthwave"] .layout-theme-preview,
+  .app-shell .layout-theme-card[data-theme="pulse"] .layout-theme-preview,
+  .app-shell .layout-theme-card[data-theme="lava"] .layout-theme-preview {
+    animation: none;
+  }
+}
+
 .app-shell .layout-theme-preview-custom {
   display: grid;
   place-items: center;

@@ -186,7 +186,7 @@ test('live output has transparent window interiors in every theme, without edito
  window.eval(fs.readFileSync(new URL('../dist'+asset,import.meta.url),'utf8'));
  await until(()=>stream||polls>0);
  const {createVerticalLayout,themes,createIconRow}=await import('../shared/layout.js');
- const cameraColors={xp:'#b8e2f6',dark:'#303f59',neon:'#522672',minimal:'#f0f1f4'};
+ const cameraColors={xp:'#b8e2f6',dark:'#303f59',neon:'#522672',minimal:'#f0f1f4',midnight:'#1b2a4a',sunset:'#5b1f36',ocean:'#0d4655',forest:'#1d4d33',candy:'#ffd6e8',retro:'#dcc199',aurora:'#123a4a',synthwave:'#3b115e',pulse:'#0d3b22',lava:'#4d1608'};
  for(const theme of Object.keys(themes)){
    const layout={...createVerticalLayout('gaming',theme),transparent:false,backgroundMode:'image',backgroundImage:'data:image/png;base64,aGVsbG8=',backgroundFit:'contain'};
    layout.elements.push(createIconRow('icons'));
