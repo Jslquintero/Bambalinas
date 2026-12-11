@@ -504,8 +504,8 @@ test('custom CSS themes autosave valid code, isolate styles and retain their lib
   assert.ok(f.window.document.querySelector('.custom-theme-host'));
   await until(()=>requests.at(-1).elements[0].title==='En directo.exe');
   assert.equal(requests.at(-1).customThemes[0].name,'Mi overlay');
-  await f.click('Duplicar tema');await until(()=>f.window.document.querySelectorAll('.custom-theme-list button').length===2);
-  await f.click('Eliminar tema CSS');assert.equal(f.window.document.querySelectorAll('.custom-theme-list button').length,1);
+  await f.window.document.querySelector('[aria-label="Duplicar tema Mi overlay"]').click();await until(()=>f.window.document.querySelectorAll('.custom-theme-chip').length===2);
+  await f.window.document.querySelector('[aria-label="Eliminar tema Mi overlay (copia)"]').click();assert.equal(f.window.document.querySelectorAll('.custom-theme-chip').length,1);
   await until(()=>requests.at(-1).customThemes?.length===1&&requests.at(-1).theme==='dark');
 });
 
@@ -537,7 +537,7 @@ test('CSS files import without replacing existing themes and exports preserve th
   await upload('Roto.css','.layout-title { color: red;');
   await until(()=>f.window.document.querySelector('.custom-theme-editor > [role="alert"]'));
   await pause(800);assert.equal(requests.length,count,'Invalid imports must not change the document');
-  assert.equal(f.window.document.querySelectorAll('.custom-theme-list button').length,2);
+  assert.equal(f.window.document.querySelectorAll('.custom-theme-chip').length,2);
   await upload('No es CSS.txt',css);assert.match(f.window.document.querySelector('.custom-theme-editor > [role="alert"]').textContent,/archivo \.css/);
   await f.click('Descargar plantilla');
   const {baseThemeCSS}=await import('../shared/custom-themes.js');

@@ -460,7 +460,7 @@ body {
 
 .app-shell .layout-layers button[aria-pressed="true"],
 .app-shell .icon-picker button[aria-pressed="true"],
-.app-shell .custom-theme-list button.active,
+.app-shell .custom-theme-list .custom-theme-chip.active,
 .app-shell .editor-mobile-view [aria-pressed="true"],
 .app-shell .notification-types [aria-pressed="true"] {
   border-color: var(--studio-text);
@@ -833,13 +833,13 @@ body {
   color: var(--studio-muted);
 }
 
-.app-shell .custom-theme-list button {
+.app-shell .custom-theme-list .custom-theme-chip {
   background: #fafaf8;
   border-color: var(--studio-border);
   color: #3c3c38;
 }
 
-.app-shell .custom-theme-list button:hover {
+.app-shell .custom-theme-list .custom-theme-chip:hover {
   background: #f1f1ee;
 }
 
