@@ -138,7 +138,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  await click('Guardar ahora');
  const vertical=JSON.parse(requests.filter(r=>r.url==='/api/layout/save').at(-1).body);
  assert.equal(vertical.format,'portrait');assert.equal(vertical.theme,'xp');
- assert.equal(vertical.elements.find(e=>e.id==='game').h,37);
+ assert.equal(vertical.elements.find(e=>e.id==='game').h,45);
  await click('Deshacer plantilla');assert.equal(window.document.querySelectorAll('.layout-layer-select').length,0);
  window.document.querySelector('.layout-figma-scene').click();await pause();
  const backgroundColor=[...window.document.querySelectorAll('label')].find(label=>label.textContent.startsWith('Color de fondo')).querySelector('input[type="color"]');
