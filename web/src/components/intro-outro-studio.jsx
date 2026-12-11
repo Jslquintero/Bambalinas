@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Clapperboard, EyeOff, Music2, Pause, Play, Radio, RotateCcw, Timer, Trash2 } from 'lucide-react';
+import { Bell, Clapperboard, Coffee, EyeOff, Keyboard, Music2, Pause, Play, Radio, RotateCcw, Timer, Trash2 } from 'lucide-react';
 import { Badge, Button, Select } from './ui';
 import { FilePicker } from './ui/file-picker';
 import { LayoutCanvas, LayoutStudio } from './layout-studio';
@@ -9,6 +9,7 @@ import { useOutputOrigin } from '../hooks/use-output-origin';
 import { readMediaData } from '../lib/layout-image';
 import { bookendTemplates, createBookendLayout, formatCountdown, remainingFor, welcomeEnabledFor, welcomeRemainingFor } from '../../../shared/intro-outro';
 import { introOutroOutputURL } from '../../../shared/intro-outro-url';
+import { sceneKeys } from '../../../shared/scene-keys';
 import xpNotificationSound from '../assets/windows-xp-notification.mp3';
 import './intro-outro.css';
 
@@ -33,6 +34,79 @@ function settingsStatus({ dirty, saving, error }) {
   if (saving) return { state: 'saving', label: 'Guardando ajustes…' };
   if (dirty) return { state: 'dirty', label: 'Cambios pendientes…' };
   return { state: 'saved', label: 'Ajustes sincronizados' };
+}
+
+const modifierOrder = ['Ctrl', 'Alt', 'Shift'];
+function splitShortcut(value) {
+  const parts = String(value || '').split('+').map(part => part.trim()).filter(Boolean);
+  return { key: parts.length ? parts[parts.length - 1] : '', mods: parts.slice(0, -1) };
+}
+
+function BrbControls({ scene, api, notice, online }) {
+  const saveApi = useCallback((action, body, options) => api(action, { kind: 'brb', settings: body }, options), [api]);
+  const { settings, update, dirty, saving, error } = useSettingsAutosave(scene.settings, saveApi, online, { action: 'introOutro/save-settings' });
+  const saveStatus = settingsStatus({ dirty, saving, error });
+  const hotkey = settings.hotkey ?? '';
+  const parsed = splitShortcut(hotkey);
+  const [mods, setMods] = useState(parsed.mods);
+  const [key, setKey] = useState(parsed.key);
+  useEffect(() => {
+    const next = splitShortcut(hotkey);
+    setMods(next.mods);
+    setKey(next.key);
+  }, [hotkey]);
+
+  const commit = (nextMods, nextKey) => {
+    setMods(nextMods);
+    setKey(nextKey);
+    if (!nextKey || !nextMods.length) return;
+    update('hotkey', [...modifierOrder.filter(mod => nextMods.includes(mod)), nextKey].join('+'));
+  };
+
+  const status = scene.hotkeyStatus ?? 'disabled';
+  const statusLabel = status === 'active' ? 'Atajo global activo'
+    : status === 'starting' ? 'Registrando atajo…'
+      : status === 'error' ? (scene.hotkeyError || 'No se pudo registrar el atajo global.')
+        : status === 'unsupported' ? (scene.hotkeyError || 'Los atajos globales solo están disponibles en Windows.')
+          : 'El atajo global está desactivado.';
+  const statusTone = status === 'active' ? 'is-active' : status === 'error' || status === 'unsupported' ? 'is-error' : '';
+  const valid = Boolean(key && mods.length);
+
+  const toggle = async () => {
+    if (await api('introOutro/brb', { visible: !scene.visible })) {
+      notice(scene.visible ? 'Pantalla BRB ocultada.' : 'Pantalla BRB visible en la salida.', { type: 'info' });
+    }
+  };
+  const retry = async () => {
+    if (await api('introOutro/save-settings', { kind: 'brb', settings })) notice('Atajo de BRB actualizado.', { type: 'info' });
+  };
+
+  return <section className="intro-outro-controls" data-guide="intro-outro-brb" aria-label="Pantalla BRB y atajo global">
+    <div className="layout-block-head"><h3><Coffee size={14}/>Pantalla BRB</h3><span className="layout-block-meta">{scene.visible ? 'Visible' : 'Oculta'}</span></div>
+    <p className={'intro-outro-status is-' + (scene.visible ? 'running' : 'idle')} role="status">
+      {scene.visible ? 'La pantalla BRB está visible en la salida.' : 'La pantalla BRB está oculta.'}
+    </p>
+    <div className="intro-outro-control-actions">
+      <Button size="sm" disabled={!online} onClick={toggle}><Coffee size={14}/>{scene.visible ? 'Ocultar BRB ahora' : 'Mostrar BRB ahora'}</Button>
+    </div>
+    <div className="layout-block-head intro-outro-audio-head"><h3><Keyboard size={14}/>Atajo global</h3><span className="layout-block-meta">{hotkey || 'Sin atajo'}</span></div>
+    <div className="intro-outro-key-picker" role="group" aria-label="Combinación de teclas del atajo BRB">
+      {modifierOrder.map(mod => <button key={mod} type="button" aria-pressed={mods.includes(mod)}
+        disabled={!online}
+        onClick={() => commit(mods.includes(mod) ? mods.filter(item => item !== mod) : [...mods, mod], key)}>{mod}</button>)}
+      <Select aria-label="Tecla del atajo BRB" value={sceneKeys.includes(key) ? key : ''} disabled={!online}
+        onChange={event => commit(mods, event.target.value)}>
+        <option value="">Elegir tecla</option>
+        {key && !sceneKeys.includes(key) && <option value={key}>{key}</option>}
+        {sceneKeys.map(option => <option key={option} value={option}>{option}</option>)}
+      </Select>
+    </div>
+    <p className={'intro-outro-hotkey-status ' + statusTone} role="status">{statusLabel}</p>
+    {!valid && <p className="intro-outro-hotkey-warning" role="alert">Elige al menos Ctrl, Alt o Shift y una tecla para que el atajo funcione.</p>}
+    {status === 'error' && <Button size="sm" variant="outline" disabled={!online} onClick={retry}>Volver a registrar</Button>}
+    <p className="layout-note"><Coffee size={13}/>Pulsa el atajo en cualquier momento para mostrar u ocultar la pantalla. Se captura en todo Windows: evita combinaciones que uses al escribir o jugar. Coloca esta misma fuente de navegador en las escenas donde quieras que aparezca; cuando está oculta es transparente.</p>
+    <span className={'layout-status intro-outro-save is-' + saveStatus.state} role="status"><span className="layout-status-dot"/>{saveStatus.label}</span>
+  </section>;
 }
 
 function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode = 'hidden', phase = 'countdown', onPhaseChange, onWelcomeEnabledChange, welcomeRemaining = 0 }) {
@@ -211,7 +285,7 @@ function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode 
 
 export function IntroOutroStudio({ tool, api, notice, online }) {
   const [kind, setKind] = useState('intro');
-  const [selected, setSelected] = useState({ intro: null, outro: null });
+  const [selected, setSelected] = useState({ intro: null, outro: null, brb: null });
   const [previewPhase, setPreviewPhase] = useState('countdown');
   const initialized = useRef(false);
   const outputOrigin = useOutputOrigin();
@@ -226,7 +300,7 @@ export function IntroOutroStudio({ tool, api, notice, online }) {
   useEffect(() => {
     if (initialized.current || !tool?.intro || !tool?.outro) return;
     initialized.current = true;
-    setSelected({ intro: tool.intro.activeId ?? null, outro: tool.outro.activeId ?? null });
+    setSelected({ intro: tool.intro.activeId ?? null, outro: tool.outro.activeId ?? null, brb: tool.brb?.activeId ?? null });
   }, [tool]);
 
   useEffect(() => {
@@ -266,8 +340,12 @@ export function IntroOutroStudio({ tool, api, notice, online }) {
   const controlMode = async mode => {
     if (await api('introOutro/mode', { mode })) notice(mode === 'outro' ? 'Outro activado en la salida.' : 'Salida oculta.', { type: 'info' });
   };
+  const brbVisible = Boolean(tool?.brb?.visible);
+  const toggleBrb = async () => {
+    if (await api('introOutro/brb', { visible: !brbVisible })) notice(brbVisible ? 'Pantalla BRB ocultada.' : 'Pantalla BRB visible en la salida.', { type: 'info' });
+  };
 
-  if (!tool?.intro || !tool?.outro || !scene) return <div className="intro-outro-loading" role="status">Cargando Intro y Outro…</div>;
+  if (!tool?.intro || !tool?.outro || !tool?.brb || !scene) return <div className="intro-outro-loading" role="status">Cargando Intro, Outro y BRB…</div>;
 
   const compositionId = selected[kind] ?? null;
   const shapedTool = {
@@ -283,24 +361,27 @@ export function IntroOutroStudio({ tool, api, notice, online }) {
     : null;
   const output = introOutroOutputURL(outputOrigin);
   const mode = tool.mode ?? 'hidden';
-  const modeLabel = mode === 'hidden' ? 'Salida oculta'
-    : mode === 'outro' ? 'Outro en pantalla'
-      : welcomeRemaining > 0 ? 'Bienvenida en pantalla'
-        : introRemaining > 0 ? 'Intro en pantalla' : 'Intro finalizada · transparente';
-  const modeTone = mode === 'outro' || (mode === 'intro' && (introRemaining > 0 || welcomeRemaining > 0)) ? 'success' : undefined;
+  const modeLabel = brbVisible ? 'BRB en pantalla'
+    : mode === 'hidden' ? 'Salida oculta'
+      : mode === 'outro' ? 'Outro en pantalla'
+        : welcomeRemaining > 0 ? 'Bienvenida en pantalla'
+          : introRemaining > 0 ? 'Intro en pantalla' : 'Intro finalizada · transparente';
+  const modeTone = brbVisible || mode === 'outro' || (mode === 'intro' && (introRemaining > 0 || welcomeRemaining > 0)) ? 'success' : undefined;
   const phase = kind === 'intro' ? (welcomeEnabled ? previewPhase : 'countdown') : 'both';
   const layerPhase = kind === 'intro' && welcomeEnabled ? previewPhase : 'both';
 
   return <div className="intro-outro-studio">
-    <div className="intro-outro-tabs">
-      <div className="intro-outro-tab-list" role="tablist" aria-label="Escena de entrada o salida">
+    <div className="intro-outro-tabs" data-guide="intro-outro-tabs">
+      <div className="intro-outro-tab-list" role="tablist" aria-label="Escena de entrada, salida o pausa">
         <button type="button" role="tab" aria-selected={kind === 'intro'} className={kind === 'intro' ? 'is-active' : ''} onClick={() => setKind('intro')}><Radio size={16}/>Intro</button>
         <button type="button" role="tab" aria-selected={kind === 'outro'} className={kind === 'outro' ? 'is-active' : ''} onClick={() => setKind('outro')}><Clapperboard size={16}/>Outro</button>
+        <button type="button" role="tab" aria-selected={kind === 'brb'} className={kind === 'brb' ? 'is-active' : ''} onClick={() => setKind('brb')}><Coffee size={16}/>BRB</button>
       </div>
       <div className="intro-outro-global">
         <Badge className={modeTone}>{modeLabel}</Badge>
+        <Button size="sm" variant="outline" disabled={!online} onClick={toggleBrb}><Coffee size={14}/>{brbVisible ? 'Ocultar BRB' : 'Mostrar BRB'}</Button>
         <Button size="sm" variant="outline" disabled={!online} onClick={() => controlMode('outro')}><Clapperboard size={14}/>Activar Outro</Button>
-        <Button size="sm" variant="ghost" disabled={!online || mode === 'hidden'} onClick={() => controlMode('hidden')}><EyeOff size={14}/>Ocultar todo</Button>
+        <Button size="sm" variant="ghost" disabled={!online || (mode === 'hidden' && !brbVisible)} onClick={() => controlMode('hidden')}><EyeOff size={14}/>Ocultar todo</Button>
       </div>
     </div>
     <LayoutStudio
@@ -311,23 +392,37 @@ export function IntroOutroStudio({ tool, api, notice, online }) {
       compositionId={compositionId}
       open={openScene}
       module="introOutro"
-      eyebrow={kind === 'intro' ? 'ENTRADA DEL DIRECTO' : 'SALIDA DEL DIRECTO'}
-      subtitle={kind === 'intro' ? 'Diseña la pantalla de espera. El contador se desvanece al llegar a 00:00.' : 'Diseña la despedida. Se activa manualmente al terminar el directo.'}
+      eyebrow={kind === 'intro' ? 'ENTRADA DEL DIRECTO' : kind === 'outro' ? 'SALIDA DEL DIRECTO' : 'PAUSA DEL DIRECTO'}
+      subtitle={kind === 'intro'
+        ? 'Diseña la pantalla de espera. El contador se desvanece al llegar a 00:00.'
+        : kind === 'outro'
+          ? 'Diseña la despedida. Se activa manualmente al terminar el directo.'
+          : 'Diseña la pantalla que aparece al pulsar el atajo BRB y se oculta al volver a pulsarlo.'}
       templates={bookendTemplates[kind]}
       createTemplate={(template, theme) => createBookendLayout(kind, template, theme)}
       templateNote="Las plantillas aplican el tema recomendado y un tamaño vertical. Después puedes cambiar el tema, el fondo o cualquier elemento."
       allowCountdown={kind === 'intro'}
       showSceneElements={false}
-      setupExtra={<IntroOutroControls key={kind} kind={kind} scene={scene} api={api} notice={notice} online={online} remaining={remaining} mode={mode} phase={phase} onPhaseChange={kind === 'intro' ? setPreviewPhase : undefined} onWelcomeEnabledChange={kind === 'intro' ? setWelcomeEnabled : undefined} welcomeRemaining={welcomeRemaining}/>}
-      setupTitle="Escena y contador"
-      setupDescription={kind === 'intro' ? 'Cuenta regresiva, bienvenida, música, tema y fondo de la entrada.' : 'Música, tema y fondo de la despedida.'}
+      setupExtra={kind === 'brb'
+        ? <BrbControls key={kind} scene={scene} api={api} notice={notice} online={online}/>
+        : <IntroOutroControls key={kind} kind={kind} scene={scene} api={api} notice={notice} online={online} remaining={remaining} mode={mode} phase={phase} onPhaseChange={kind === 'intro' ? setPreviewPhase : undefined} onWelcomeEnabledChange={kind === 'intro' ? setWelcomeEnabled : undefined} welcomeRemaining={welcomeRemaining}/>}
+      setupTitle={kind === 'brb' ? 'Pantalla de pausa' : 'Escena y contador'}
+      setupDescription={kind === 'intro'
+        ? 'Cuenta regresiva, bienvenida, música, tema y fondo de la entrada.'
+        : kind === 'outro'
+          ? 'Música, tema y fondo de la despedida.'
+          : 'Atajo global, tema y fondo de la pantalla BRB.'}
       countdown={countdown}
       phase={phase}
       layerPhase={layerPhase}
       showPhases={kind === 'intro'}
       outputUrl={output}
-      libraryTitle={kind === 'intro' ? 'Mis escenas de Intro' : 'Mis escenas de Outro'}
-      libraryDescription={kind === 'intro' ? 'Elige la escena de espera que quieres editar. La marcada como «En la salida» es la que se muestra en el widget.' : 'Elige la escena de despedida que quieres editar. La marcada como «En la salida» es la que se muestra en el widget.'}
+      libraryTitle={kind === 'intro' ? 'Mis escenas de Intro' : kind === 'outro' ? 'Mis escenas de Outro' : 'Mis escenas de BRB'}
+      libraryDescription={kind === 'intro'
+        ? 'Elige la escena de espera que quieres editar. La marcada como «En la salida» es la que se muestra en el widget.'
+        : kind === 'outro'
+          ? 'Elige la escena de despedida que quieres editar. La marcada como «En la salida» es la que se muestra en el widget.'
+          : 'Elige la pantalla de pausa que quieres editar. La marcada como «En la salida» es la que aparece con el atajo BRB.'}
       libraryFootnote="Hasta 20 escenas. La escena marcada como «En la salida» es la que se muestra en el widget. La salida es una sola fuente transparente para TikTok LIVE Studio."
       libraryOutputLinks={false}
       activeSceneId={scene.activeId ?? null}
@@ -352,6 +447,8 @@ export function IntroOutroOutput() {
 
   const intro = tool?.intro;
   const outro = tool?.outro;
+  const brb = tool?.brb;
+  const brbVisible = Boolean(brb?.visible);
   const mode = tool?.mode ?? 'hidden';
   const introRuntime = intro?.runtime;
   const introRemaining = remainingFor(intro, now);
@@ -451,9 +548,9 @@ export function IntroOutroOutput() {
     return () => introAudio.removeEventListener('ended', playWelcome);
   }, [welcomeWaitsForIntro, welcomeAudio, introAudio, introVisible, introPhase, introRunKey, welcomeSettings.volume, welcomeSettings.loop]);
 
-  if (!intro?.document && !outro?.document) return null;
+  if (!intro?.document && !outro?.document && !brb?.document) return null;
 
-  return <div className="intro-outro-output" data-mode={mode}>
+  return <div className="intro-outro-output" data-mode={brbVisible ? 'brb' : mode}>
     <div className={'intro-outro-layer intro' + (introVisible ? ' is-visible' : '')} aria-hidden={!introVisible}>
       {intro?.document && <LayoutCanvas document={intro.document} phase={renderedIntroPhase} countdown={{ remainingMs: introRemaining, durationMs: introDuration, status: intro.runtime?.status }}/>}
       {introUrl && <audio ref={setIntroAudio} src={introUrl} preload="auto" loop={intro.settings.audio.loop} aria-hidden="true"/>}
@@ -463,6 +560,9 @@ export function IntroOutroOutput() {
       {outro?.document && <LayoutCanvas document={outro.document}/>}
       {outroUrl && <audio ref={setOutroAudio} src={outroUrl} preload="auto" loop={outro.settings.audio.loop} aria-hidden="true"/>}
     </div>
-    {blocked && (introVisible || outroVisible) && <button type="button" className="intro-outro-audio-unlock" onClick={() => void unlockAudio()}>Activar audio</button>}
+    <div className={'intro-outro-layer brb' + (brbVisible ? ' is-visible' : '')} aria-hidden={!brbVisible}>
+      {brb?.document && <LayoutCanvas document={brb.document}/>}
+    </div>
+    {blocked && !brbVisible && (introVisible || outroVisible) && <button type="button" className="intro-outro-audio-unlock" onClick={() => void unlockAudio()}>Activar audio</button>}
   </div>;
 }

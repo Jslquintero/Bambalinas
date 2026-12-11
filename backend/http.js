@@ -87,6 +87,7 @@ export function createDashboardServer(center, profiles) {
     const previous = center;
     previous.off('state', publish);
     await previous.close().catch(error => next.log(error.message));
+    next.enableHotkeys();
     center = next;
     activeProfileId = id;
     token = randomBytes(32).toString('hex');
@@ -331,7 +332,7 @@ export function createDashboardServer(center, profiles) {
       let result;
       try { result = await command; } finally { commands.delete(command); }
       if (!result) return json(res, 404, { error: 'No encontrado' });
-      json(res, 200, { ok: true, ...(['connect','spotify/connect','twitch/connect','ads/refresh-scenes','notifications/upload','notifications/fonts/install','activity/save','chat/save','likes/save','likes/export','gifters/save','gifters/export','auction/save','auction/export','points/save','points/export','points/adjust','wheel/save','wheel/spin','wheel/clear','giveaway/save','giveaway/draw','giveaway/promote','giveaway/auto','giveaway/clear','giveaway/reset','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename','introOutro/save','introOutro/create','introOutro/save-composition','introOutro/rename','introOutro/activate','introOutro/save-settings','introOutro/countdown','introOutro/mode'].includes(action)?result:{}), ...(action==='notifications/save'?{notificationRevision:activeCenter.notifications.state().revision}:{}), ...(action==='layout/save'?{layoutRevision:activeCenter.tools.layout.state().revision}:{}) });
+      json(res, 200, { ok: true, ...(['connect','spotify/connect','twitch/connect','ads/refresh-scenes','notifications/upload','notifications/fonts/install','activity/save','chat/save','likes/save','likes/export','gifters/save','gifters/export','auction/save','auction/export','points/save','points/export','points/adjust','wheel/save','wheel/spin','wheel/clear','giveaway/save','giveaway/draw','giveaway/promote','giveaway/auto','giveaway/clear','giveaway/reset','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename','introOutro/save','introOutro/create','introOutro/save-composition','introOutro/rename','introOutro/activate','introOutro/save-settings','introOutro/countdown','introOutro/mode','introOutro/brb'].includes(action)?result:{}), ...(action==='notifications/save'?{notificationRevision:activeCenter.notifications.state().revision}:{}), ...(action==='layout/save'?{layoutRevision:activeCenter.tools.layout.state().revision}:{}) });
     } catch (error) {
       if (!res.headersSent) json(res, 400, { error: error.message });
       else res.end();

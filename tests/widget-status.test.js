@@ -10,6 +10,7 @@ test('widget status distinguishes disconnected sources, hidden outputs and stopp
   assert.equal(widgetStatus({ id: 'introOutro', tool: { mode: 'intro' }, state, online: true }).label, 'Intro en pantalla');
   assert.equal(widgetStatus({ id: 'introOutro', tool: { mode: 'outro' }, state, online: true }).label, 'Outro en pantalla');
   assert.equal(widgetStatus({ id: 'introOutro', tool: { mode: 'hidden' }, state, online: true }).label, 'Oculto');
+  assert.equal(widgetStatus({ id: 'introOutro', tool: { mode: 'intro', brb: { visible: true } }, state, online: true }).label, 'BRB en pantalla');
   assert.equal(widgetStatus({ id: 'social', tool: { config: { enabled: true } }, state, online: true }).label, 'En pantalla');
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: true, ads: [] } }, state, online: true }).label, 'Sin anuncios');
   assert.equal(widgetStatus({ id: 'banners', tool: { config: { enabled: false, ads: [] } }, state, online: true }).label, 'Oculto');
@@ -36,13 +37,14 @@ test('widget status distinguishes disconnected sources, hidden outputs and stopp
 });
 
 test('visible count ignores stopped tools and disabled outputs', () => {
-  const widgets = [{ id: 'layout' }, { id: 'likes' }, { id: 'spotify' }];
+  const widgets = [{ id: 'layout' }, { id: 'likes' }, { id: 'spotify' }, { id: 'introOutro' }];
   const tools = {
     layout: { running: true },
     likes: { config: { enabled: true } },
     spotify: { config: { enabled: false } },
+    introOutro: { mode: 'hidden', brb: { visible: true } },
   };
-  assert.equal(visibleCount(widgets, tools), 2);
+  assert.equal(visibleCount(widgets, tools), 3);
 });
 
 test('widget summaries read counters and relative activity without inventing data', () => {
@@ -68,6 +70,7 @@ test('widget summaries read counters and relative activity without inventing dat
   assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [{}] }, phase: 'spinning' }, state: {}, now }), 'Girando la rueda…');
   assert.equal(widgetSummary({ id: 'wheel', tool: { config: { items: [{}] }, phase: 'result', chosenText: 'Baila' }, state: {}, now }), 'Desafío: Baila');
   assert.equal(widgetSummary({ id: 'introOutro', tool: { mode: 'hidden', intro: { settings: { countdown: { durationMs: 600000 } } } }, state: {}, now }), 'Cuenta regresiva de 10 min · Salida oculta');
+  assert.equal(widgetSummary({ id: 'introOutro', tool: { mode: 'hidden', brb: { visible: true }, intro: { settings: { countdown: { durationMs: 600000 } } } }, state: {}, now }), 'Cuenta regresiva de 10 min · BRB en pantalla');
   assert.match(widgetSummary({ id: 'auction', tool: { status: 'live', round: 2, participants: 3, remainingMs: 5000, source: 'twitch', totalBits: 250 }, state: {}, now }), /3 pujas · 250 bits · quedan 5 s/);
   assert.match(widgetSummary({ id: 'auction', tool: { status: 'live', round: 2, participants: 3, source: 'both', totalBits: 250, totalDiamonds: 900 }, state: {}, now }), /250 bits · 900 ◆/);
   assert.match(widgetSummary({ id: 'auction', tool: { status: 'idle', round: 0, participants: 0, source: 'tiktok', totalDiamonds: 900 }, state: {}, now }), /0 pujas · 900 ◆/);

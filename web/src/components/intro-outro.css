@@ -164,6 +164,73 @@
   flex-wrap: wrap;
 }
 
+.intro-outro-key-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.intro-outro-key-picker button {
+  border: 1px solid var(--studio-border-strong, #cfcfc9);
+  border-radius: 7px;
+  padding: 7px 10px;
+  background: var(--studio-surface, #fff);
+  color: var(--studio-text, #171716);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.intro-outro-key-picker button[aria-pressed="true"] {
+  background: var(--studio-text, #171716);
+  border-color: var(--studio-text, #171716);
+  color: var(--studio-surface, #fff);
+}
+
+.intro-outro-key-picker button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.intro-outro-key-picker .input {
+  width: auto;
+  min-width: 116px;
+  padding: 7px 9px;
+  font-size: 11px;
+}
+
+.intro-outro-hotkey-status {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--studio-surface-2, #fafaf8);
+  border: 1px solid var(--studio-border, #e3e3df);
+  color: var(--studio-muted, #6c6c67);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.intro-outro-hotkey-status.is-active {
+  background: var(--studio-success-soft, #eef5f0);
+  border-color: #b9d9c7;
+  color: var(--studio-success, #2f6d4f);
+}
+
+.intro-outro-hotkey-status.is-error {
+  background: #fdecea;
+  border-color: #f0b8b3;
+  color: #b42318;
+}
+
+.intro-outro-hotkey-warning {
+  margin: 0;
+  color: var(--studio-warning, #8a6425);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .intro-outro-audio-head {
   margin-top: 10px !important;
 }

@@ -34,6 +34,7 @@ export function widgetStatus({ id, tool, state, online }) {
 
   if (id === 'introOutro') {
     if (tool.available === false) return { label: 'No disponible', tone: 'muted' };
+    if (tool.brb?.visible) return { label: 'BRB en pantalla', tone: 'live' };
     if (tool.mode === 'intro') return { label: 'Intro en pantalla', tone: 'live' };
     if (tool.mode === 'outro') return { label: 'Outro en pantalla', tone: 'live' };
     return { label: 'Oculto', tone: 'muted' };
@@ -100,7 +101,7 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
   if (id === 'introOutro') {
     const minutes = Math.round((Number(tool.intro?.settings?.countdown?.durationMs) || 0) / 60000);
     const duration = minutes > 0 ? 'Cuenta regresiva de ' + minutes + ' min' : 'Sin cuenta regresiva';
-    const mode = tool.mode === 'intro' ? 'Intro en pantalla' : tool.mode === 'outro' ? 'Outro en pantalla' : 'Salida oculta';
+    const mode = tool.brb?.visible ? 'BRB en pantalla' : tool.mode === 'intro' ? 'Intro en pantalla' : tool.mode === 'outro' ? 'Outro en pantalla' : 'Salida oculta';
     return duration + ' · ' + mode;
   }
 
@@ -205,7 +206,7 @@ export function visibleCount(widgets, tools) {
     const tool = tools?.[id];
     if (!tool) return false;
     if (id === 'layout' || id === 'ads') return !!tool.running;
-    if (id === 'introOutro') return tool.mode === 'intro' || tool.mode === 'outro';
+    if (id === 'introOutro') return Boolean(tool.brb?.visible) || tool.mode === 'intro' || tool.mode === 'outro';
     return tool.config?.enabled !== false;
   }).length;
 }

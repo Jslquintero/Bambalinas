@@ -44,7 +44,7 @@ const RIOT_RANK_VISIBLE = false;
 const allWidgets = [
   { id: 'riot', title: 'Tarjeta de rango', description: 'Rango actual de LoL o TFT.', icon: Trophy, color: 'mint', action: 'Configurar rango' },
   { id: 'layout', title: 'Editor de escenas', description: 'Escenas, temas y salidas del directo.', icon: Monitor, color: 'violet', action: 'Abrir editor' },
-  { id: 'introOutro', title: 'Intro y Outro', description: 'Starting Soon con contador, transición y audio opcional.', icon: CirclePlay, color: 'violet', action: 'Abrir editor' },
+  { id: 'introOutro', title: 'Intro y Outro', description: 'Starting Soon con contador, despedida y pantalla BRB con atajo global.', icon: CirclePlay, color: 'violet', action: 'Abrir editor' },
   { id: 'ads', title: 'Cola de anuncios', description: 'Cola de videos para anuncios.', icon: Clapperboard, color: 'orange', action: 'Gestionar anuncios' },
   { id: 'banners', title: 'Anuncios rotativos', description: 'Espacio publicitario con imágenes y SVG animados.', icon: GalleryHorizontal, color: 'violet', action: 'Configurar banners' },
   { id: 'notifications', title: 'Alertas del directo', description: 'Alertas de seguidores, regalos y más.', icon: Bell, color: 'mint', action: 'Configurar alertas' },

@@ -94,13 +94,19 @@ export const moduleGuides = {
 
   introOutro: {
     title: 'Intro y Outro',
-    root: '.layout-studio',
+    root: '.intro-outro-studio',
     elements: [
       {
         id: 'header',
         selector: '[data-guide="layout-header"]',
         title: 'Cabecera, escena y salida',
-        description: 'Aquí ves la escena de Intro u Outro que estás editando, el estado de autoguardado y los botones para deshacer o rehacer. El menú Escena crea, duplica, renombra o elimina variantes; Mis escenas y Plantillas están también en esta cabecera, junto al enlace de salida.',
+        description: 'Aquí ves la escena de Intro, Outro o BRB que estás editando, el estado de autoguardado y los botones para deshacer o rehacer. El menú Escena crea, duplica, renombra o elimina variantes; Mis escenas y Plantillas están también en esta cabecera, junto al enlace de salida.',
+      },
+      {
+        id: 'tabs',
+        selector: '[data-guide="intro-outro-tabs"]',
+        title: 'Intro, Outro y BRB',
+        description: 'Cambia de pestaña para diseñar la entrada, la despedida o la pantalla de pausa. En BRB configuras un atajo global: al pulsarlo aparece la pantalla y al volver a pulsarlo se oculta. Los botones de la derecha también muestran u ocultan el BRB y controlan la salida.',
       },
       {
         id: 'controls',

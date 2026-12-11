@@ -27,7 +27,7 @@ import { createGiveawayModule } from '../modules/giveaway/index.js';
 import { createRiotModule } from '../modules/riot/index.js';
 
 export class Center extends EventEmitter {
-  constructor({ root, dataDir = path.join(root, 'data'), processes, tools, legacyFile = path.resolve(root, '..', 'tts', 'settings.json'), desktop } = {}) {
+  constructor({ root, dataDir = path.join(root, 'data'), processes, tools, legacyFile = path.resolve(root, '..', 'tts', 'settings.json'), desktop, hotkeys = false } = {}) {
     super(); this.root = root; this.events = []; this.closing = false;
     // TikTok puede anunciar la misma suscripción como `sub` y `superfan`; se
     // evita mostrar dos alertas idénticas para el mismo usuario.
@@ -70,6 +70,7 @@ export class Center extends EventEmitter {
     this.twitch.onEvent(event => this.onLiveEvent(event));
     this.riot = createRiotModule(context);
     this.introOutro = createIntroOutroModule(context);
+    this.hotkeys = Boolean(hotkeys);
     this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, activity: this.activity, chat: this.chat, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, giveaway:this.giveaway, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
   }
   log(text) {
@@ -233,6 +234,9 @@ export class Center extends EventEmitter {
     }
   }
   changed() { if (!this.closing) this.emit('state'); }
+  // Se activa cuando el centro ya es el perfil activo: cambiar de perfil cierra
+  // el centro anterior antes de registrar el atajo global del nuevo.
+  enableHotkeys() { if (this.hotkeys) this.introOutro.enableHotkey(); }
   snapshot() {
     return { backend: 'node', settings: this.settings.read(), twitch: this.twitch.state(), tools: Object.fromEntries(Object.entries(this.tools).map(([key, value]) => [key, value.state()])), tts: this.tts.state(), events: [...this.events] };
   }
@@ -330,6 +334,7 @@ export class Center extends EventEmitter {
       case 'introOutro/save-settings': return this.introOutro.saveSettings(body);
       case 'introOutro/countdown': return this.introOutro.countdown(body);
       case 'introOutro/mode': return this.introOutro.setMode(body);
+      case 'introOutro/brb': return this.introOutro.setBrbVisible(body);
       case 'settings': this.settings.save(body); this.log('Configuración de voz guardada'); break;
       case 'stream/save': {
         const current = this.settings.read();

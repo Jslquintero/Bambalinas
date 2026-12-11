@@ -8,18 +8,23 @@ import {
   defaultIntroOutro,
   introOutroKinds,
   maxIntroOutroCompositions,
-  upgradeXpFlagTheme,
   validateIntroOutroSettings,
 } from '../../shared/intro-outro.js';
+import { createGlobalHotkey } from './global-hotkey.js';
 
 const runtimeStatuses = ['idle', 'running', 'paused', 'done'];
 const modes = ['hidden', 'intro', 'outro'];
 
-export function createIntroOutroModule({ dataDir, changed, log }) {
+export function createIntroOutroModule({ dataDir, changed, log, hotkey = createGlobalHotkey() }) {
   const file = path.join(dataDir, 'intro-outro.json');
-  let saved = defaultIntroOutro();
+  const defaults = defaultIntroOutro();
+  let saved = defaults;
   let revision = Date.now();
   let error = '';
+  let brbVisible = false;
+  let hotkeyEnabled = false;
+  let registeredChord = '';
+  let lastHotkeyPress = 0;
 
   const nameOf = value => {
     if (typeof value !== 'string' || !value.trim() || value.trim().length > 80) {
@@ -45,7 +50,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
 
   const normalizeScene = (kind, scene, now = Date.now()) => {
     if (!scene || typeof scene !== 'object' || Array.isArray(scene)) throw new Error('Escena inválida');
-    const document = validateLayout(upgradeXpFlagTheme(scene.document));
+    const document = validateLayout(scene.document);
     const sceneRevision = Number.isFinite(scene.revision) ? scene.revision : now;
     const ids = new Set();
     const compositions = (Array.isArray(scene.compositions) ? scene.compositions : []).slice(0, maxIntroOutroCompositions).map(item => {
@@ -56,7 +61,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
       return {
         id: item.id,
         name: nameOf(item.name),
-        document: validateLayout(upgradeXpFlagTheme(item.document)),
+        document: validateLayout(item.document),
         revision: Number.isFinite(item.revision) ? item.revision : sceneRevision,
       };
     });
@@ -74,8 +79,9 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
       mode: modes.includes(raw?.mode) ? raw.mode : 'hidden',
       intro: normalizeScene('intro', raw?.intro, now),
       outro: normalizeScene('outro', raw?.outro, now),
+      brb: raw?.brb ? normalizeScene('brb', raw.brb, now) : { ...defaults.brb, revision: now },
     };
-    revision = Math.max(saved.intro.revision, saved.outro.revision, now);
+    revision = Math.max(saved.intro.revision, saved.outro.revision, saved.brb.revision, now);
   } catch (cause) {
     if (cause.code !== 'ENOENT') error = 'No se pudo cargar intro-outro.json: ' + cause.message;
   }
@@ -92,6 +98,36 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
     changed();
   };
 
+  // El estado visible de BRB es de sesión: cambia la revisión para que la
+  // salida lo reciba sin reescribir el archivo (puede contener imágenes grandes).
+  const touch = () => {
+    revision = Math.max(Date.now(), revision + 1);
+    changed();
+  };
+
+  const setVisible = visible => {
+    if (brbVisible === visible) return;
+    brbVisible = visible;
+    touch();
+  };
+
+  const applyHotkey = () => {
+    if (!hotkeyEnabled) return;
+    const chord = saved.brb.settings.hotkey;
+    const status = hotkey.state().status;
+    if (registeredChord === chord && (status === 'active' || status === 'starting')) return;
+    registeredChord = chord;
+    hotkey.start(chord, {
+      onPress: () => {
+        const now = Date.now();
+        if (now - lastHotkeyPress < 400) return;
+        lastHotkeyPress = now;
+        setVisible(!brbVisible);
+      },
+      onStatus: () => changed(),
+    });
+  };
+
   const snapshotScene = (kind, scene, now = Date.now()) => {
     if (kind !== 'intro') return scene;
     return { ...scene, runtime: normalizeRuntime(scene.runtime, scene.settings.countdown.durationMs, now) };
@@ -99,6 +135,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
 
   const snapshot = () => {
     const now = Date.now();
+    const hotkeyState = hotkey.state();
     return {
       available: true,
       running: true,
@@ -108,11 +145,17 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
       mode: saved.mode,
       intro: snapshotScene('intro', saved.intro, now),
       outro: saved.outro,
+      brb: {
+        ...saved.brb,
+        visible: brbVisible,
+        hotkeyStatus: hotkeyState.status,
+        hotkeyError: hotkeyState.error,
+      },
     };
   };
 
   const sceneOf = kind => {
-    if (!introOutroKinds.includes(kind)) throw new Error('Escena de entrada o salida inválida.');
+    if (!introOutroKinds.includes(kind)) throw new Error('Escena de Intro, Outro o BRB inválida.');
     return saved[kind];
   };
 
@@ -132,11 +175,15 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
           document: activeLayout(state.outro),
           settings: state.outro.settings,
         },
+        brb: {
+          document: activeLayout(state.brb),
+          visible: state.brb.visible,
+        },
       };
     },
     saveDocument(input) {
       const scene = sceneOf(input.kind);
-      const next = { ...scene, document: validateLayout(upgradeXpFlagTheme(input.document)), revision: Math.max(Date.now(), scene.revision + 1) };
+      const next = { ...scene, document: validateLayout(input.document), revision: Math.max(Date.now(), scene.revision + 1) };
       persist({ ...saved, [input.kind]: next });
       return { layoutRevision: next.revision };
     },
@@ -144,7 +191,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
       const scene = sceneOf(input.kind);
       const item = scene.compositions.find(entry => entry.id === input.id);
       if (!item) throw new Error('Escena no encontrada');
-      const next = { ...item, document: validateLayout(upgradeXpFlagTheme(input.document)), revision: Math.max(Date.now(), item.revision + 1) };
+      const next = { ...item, document: validateLayout(input.document), revision: Math.max(Date.now(), item.revision + 1) };
       persist({
         ...saved,
         [input.kind]: { ...scene, compositions: scene.compositions.map(entry => entry.id === next.id ? next : entry) },
@@ -157,7 +204,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
       const item = {
         id: randomUUID(),
         name: nameOf(input.name),
-        document: validateLayout(upgradeXpFlagTheme(input.document)),
+        document: validateLayout(input.document),
         revision: Date.now(),
       };
       persist({ ...saved, [input.kind]: { ...scene, compositions: [...scene.compositions, item] } });
@@ -210,6 +257,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
         }
       }
       persist({ ...saved, [input.kind]: next });
+      if (input.kind === 'brb') applyHotkey();
       return { introOutroRevision: revision };
     },
     countdown(input) {
@@ -222,6 +270,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
         const remaining = runtime.status === 'paused' && runtime.remainingMs > 0 ? runtime.remainingMs : scene.settings.countdown.durationMs;
         runtime = { status: 'running', endsAt: now + remaining, remainingMs: remaining };
         mode = 'intro';
+        brbVisible = false;
       } else if (input.action === 'pause') {
         runtime = runtime.status === 'running'
           ? { status: 'paused', endsAt: 0, remainingMs: Math.max(0, runtime.endsAt - now) }
@@ -229,6 +278,7 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
       } else {
         runtime = { status: 'idle', endsAt: 0, remainingMs: scene.settings.countdown.durationMs };
         mode = 'hidden';
+        brbVisible = false;
       }
       persist({ ...saved, mode, intro: { ...scene, runtime } });
       return {};
@@ -245,11 +295,22 @@ export function createIntroOutroModule({ dataDir, changed, log }) {
             : { status: 'done', endsAt: 0, remainingMs: 0 },
         };
       }
+      brbVisible = false;
       persist({ ...saved, mode: input.mode, intro });
       return {};
     },
+    setBrbVisible(input) {
+      if (typeof input?.visible !== 'boolean') throw new Error('Estado de la pantalla BRB inválido.');
+      setVisible(input.visible);
+      return { visible: brbVisible };
+    },
+    enableHotkey() {
+      hotkeyEnabled = true;
+      applyHotkey();
+      return hotkey.state();
+    },
     health: async () => {},
-    start: async () => { changed(); },
-    close: () => {},
+    start: async () => { hotkeyEnabled = true; applyHotkey(); changed(); },
+    close: () => { hotkey.stop(); },
   };
 }

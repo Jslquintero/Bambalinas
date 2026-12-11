@@ -7,10 +7,11 @@ const principal = { id: 'default', name: 'Principal' };
 const profileId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 export class StudioProfiles {
-  constructor(root, { dataDir = path.join(root, 'data'), desktop } = {}) {
+  constructor(root, { dataDir = path.join(root, 'data'), desktop, hotkeys = false } = {}) {
     this.root = root;
     this.dataDir = dataDir;
     this.desktop = desktop;
+    this.hotkeys = hotkeys;
     this.file = path.join(this.dataDir, 'profiles.json');
     this.current = { activeId: principal.id, items: [principal] };
     try {
@@ -50,6 +51,7 @@ export class StudioProfiles {
       dataDir: primary ? this.dataDir : path.join(this.dataDir, 'profiles', id),
       legacyFile: primary && !this.desktop ? undefined : null,
       desktop: this.desktop,
+      hotkeys: this.hotkeys,
     });
   }
 

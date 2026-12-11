@@ -44,6 +44,8 @@ En **Escenas → Intro y Outro** puedes diseñar la pantalla de **Starting Soon*
 
 La salida es una sola: `/output/intro-outro`. Puedes personalizar el fondo, los textos, el contador, los temas, la biblioteca de escenas y las plantillas, además de añadir música opcional para la espera y la despedida.
 
+La pestaña **BRB** diseña la pantalla de pausa. Configura un atajo global (por defecto `Ctrl+Shift+B`): al pulsarlo aparece la pantalla y al volver a pulsarlo se oculta con un fundido. Coloca la misma fuente de navegador en las escenas donde quieras que aparezca; cuando está oculta es transparente. Los atajos globales están disponibles en Windows.
+
 ## Plataformas, perfiles y actualizaciones
 
 El **menú superior** agrupa el perfil local, la selección y conexión de plataformas y el acceso desde otros equipos. Para configurar cada cuenta, usa **Configurar cuentas** o abre **Plataformas** en el menú lateral. La versión y los enlaces oficiales (web, repositorio y Discord) están en el pie de la barra lateral. Usa un perfil distinto si quieres guardar voces, escenas y ajustes separados para cada canal o tipo de directo.

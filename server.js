@@ -23,12 +23,16 @@ try {
   const dataDir = process.env.STUDIO_DATA_DIR;
   if (desktop && (!dataDir || !process.env.STUDIO_TIKTOK_EXE)) throw new Error('Faltan rutas de la instalación de Bambalinas.');
   if (desktop && process.env.STUDIO_IMPORT_FROM) importStudioData(root, process.env.STUDIO_IMPORT_FROM, dataDir);
-  profiles = new StudioProfiles(root, desktop ? { dataDir, desktop: { connector: process.env.STUDIO_TIKTOK_EXE } } : undefined);
+  profiles = new StudioProfiles(root, {
+    ...(desktop ? { dataDir, desktop: { connector: process.env.STUDIO_TIKTOK_EXE } } : {}),
+    hotkeys: process.platform === 'win32',
+  });
 } catch (error) {
   if (desktop) console.log('STUDIO_ERROR ' + error.message.replace(/[\r\n]/g, ' '));
   throw error;
 }
 const center = profiles.open();
+center.enableHotkeys();
 const dashboard = createDashboardServer(center, profiles);
 dashboard.server.once('error', async error => {
   if (desktop) console.log('STUDIO_ERROR ' + (error.code === 'EADDRINUSE'

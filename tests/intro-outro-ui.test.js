@@ -20,7 +20,7 @@ function mount(url) {
   return { dom, window };
 }
 
-test('Intro y Outro mounts with tabs, countdown, themes, library and output controls', async t => {
+test('Intro y Outro mounts with tabs, countdown, themes, BRB, library and output controls', async t => {
   const { dom, window } = mount('http://127.0.0.1:17900/intro-outro');
   t.after(() => dom.window.close());
   let stream;
@@ -35,6 +35,13 @@ test('Intro y Outro mounts with tabs, countdown, themes, library and output cont
   tool.running = true;
   tool.url = '/output/intro-outro#tiktok.studio';
   tool.error = '';
+  tool.intro.document = {
+    ...tool.intro.document,
+    elements: [
+      ...tool.intro.document.elements.map(element => ({ ...element, phase: 'countdown' })),
+      { id: 'intro-welcome-text', title: 'Bienvenida', text: '¡Bienvenido!', kind: 'text', x: 20, y: 44, w: 60, h: 12, fontSize: 60, hidden: false, phase: 'welcome' },
+    ],
+  };
   const state = {
     token: 'test-token',
     settings: { ...defaults, Username: 'usuario' },
@@ -60,24 +67,6 @@ test('Intro y Outro mounts with tabs, countdown, themes, library and output cont
   assert.ok([...studio.querySelectorAll('button')].some(button => button.textContent.trim() === 'Plantillas'));
   assert.ok([...studio.querySelectorAll('button')].some(button => button.textContent.trim().startsWith('Mis escenas')));
 
-  const templates = [...studio.querySelectorAll('button')].find(button => button.textContent.trim() === 'Plantillas');
-  templates.click();
-  await until(() => studio.querySelector('.layout-template-card'));
-  const neon = [...studio.querySelectorAll('.layout-template-card')].find(button => button.textContent.includes('Starting Soon neón'));
-  assert.ok(neon, 'Falta la plantilla Starting Soon neón');
-  neon.click();
-  await until(() => studio.querySelector('.layout-canvas.theme-neon'));
-  assert.match(studio.querySelector('.layout-countdown-value')?.textContent ?? '', /^\d{2}:\d{2}$/);
-
-  templates.click();
-  await until(() => studio.querySelector('.layout-template-card'));
-  const xp = [...studio.querySelectorAll('.layout-template-card')].find(button => button.textContent.includes('Windows XP'));
-  assert.ok(xp, 'Falta la plantilla Windows XP');
-  xp.click();
-  const customRoot = () => studio.querySelector('.custom-theme-host')?.shadowRoot;
-  await until(() => studio.querySelector('.layout-canvas.theme-custom') && customRoot()?.querySelector('.layout-countdown-bar'));
-  assert.equal(studio.querySelector('.intro-outro-phase'), null, 'La vista previa de bienvenida solo existe si está activada');
-  assert.equal(studio.querySelector('input[aria-label="Segundos de la pantalla de bienvenida"]'), null, 'La duración de la bienvenida es opcional');
   const welcomeToggle = [...studio.querySelectorAll('.intro-outro-controls label.layout-check')].find(label => label.textContent.includes('Mostrar pantalla de bienvenida'));
   assert.ok(welcomeToggle, 'Falta la opción para activar la bienvenida');
   welcomeToggle.querySelector('input').click();
@@ -92,9 +81,8 @@ test('Intro y Outro mounts with tabs, countdown, themes, library and output cont
   assert.ok(welcomeTab, 'Falta la vista previa de bienvenida');
   welcomeTab.click();
   await until(() => studio.querySelector('.intro-outro-phase button[aria-pressed="true"]')?.textContent === 'Bienvenida');
-  assert.equal(customRoot()?.querySelector('.layout-fill'), null, 'La bienvenida no usa un elemento de fondo especial');
-  assert.equal(customRoot()?.querySelector('.layout-countdown-bar'), null, 'La barra de carga no debe verse durante la bienvenida');
-  assert.deepEqual([...studio.querySelectorAll('.layout-layer-row')].map(row => row.dataset.elementId), ['xp-welcome-text'], 'En la bienvenida solo se listan sus elementos');
+  assert.ok([...studio.querySelectorAll('.layout-layer-row')].some(row => row.dataset.elementId === 'intro-welcome-text'), 'La bienvenida lista sus elementos');
+  assert.ok(![...studio.querySelectorAll('.layout-layer-row')].some(row => row.dataset.elementId === 'intro-countdown'), 'La bienvenida oculta el contador');
   const backgroundLabel = [...studio.querySelectorAll('.layout-scene-panel label')].find(label => label.textContent.startsWith('Color de fondo'));
   assert.ok(backgroundLabel, 'Falta el color de fondo de la bienvenida');
   const backgroundInput = backgroundLabel.querySelector('input[type="color"]');
@@ -102,13 +90,13 @@ test('Intro y Outro mounts with tabs, countdown, themes, library and output cont
   setInputValue.call(backgroundInput, '#123456');
   backgroundInput.dispatchEvent(new window.Event('input', { bubbles: true }));
   backgroundInput.dispatchEvent(new window.Event('change', { bubbles: true }));
-  await until(() => customRoot()?.querySelector('svg.layout-background > g > rect')?.getAttribute('fill') === '#123456');
+  await until(() => studio.querySelector('svg.layout-background > g > rect')?.getAttribute('fill') === '#123456');
   const countdownTab = [...studio.querySelectorAll('.intro-outro-phase button')].find(button => button.textContent.trim() === 'Cuenta regresiva');
   countdownTab.click();
-  await until(() => [...studio.querySelectorAll('.layout-layer-row')].length === 5);
-  assert.ok(![...studio.querySelectorAll('.layout-layer-row')].some(row => row.dataset.elementId === 'xp-welcome-text'), 'La cuenta regresiva oculta los elementos de la bienvenida');
-  await until(() => customRoot()?.querySelector('svg.layout-background > g > rect')?.getAttribute('fill') === '#000000');
-  assert.equal(customRoot()?.querySelector('svg.layout-background > g > rect')?.getAttribute('fill'), '#000000', 'La cuenta regresiva conserva su propio fondo');
+  await until(() => [...studio.querySelectorAll('.layout-layer-row')].some(row => row.dataset.elementId === 'intro-countdown'));
+  assert.ok(![...studio.querySelectorAll('.layout-layer-row')].some(row => row.dataset.elementId === 'intro-welcome-text'), 'La cuenta regresiva oculta los elementos de la bienvenida');
+  await until(() => studio.querySelector('svg.layout-background > g > rect')?.getAttribute('fill') === '#0b1020');
+  assert.equal(studio.querySelector('svg.layout-background > g > rect')?.getAttribute('fill'), '#0b1020', 'La cuenta regresiva conserva su propio fondo');
 
   const start = [...studio.querySelectorAll('button')].find(button => button.textContent.trim() === 'Iniciar cuenta regresiva');
   assert.ok(start);
@@ -116,16 +104,38 @@ test('Intro y Outro mounts with tabs, countdown, themes, library and output cont
   await until(() => requests.some(request => request.url === '/api/introOutro/countdown'));
   assert.deepEqual(JSON.parse(requests.find(request => request.url === '/api/introOutro/countdown').body), { action: 'start' });
 
+  const templates = [...studio.querySelectorAll('button')].find(button => button.textContent.trim() === 'Plantillas');
+  templates.click();
+  await until(() => studio.querySelector('.layout-template-card'));
+  assert.ok(![...studio.querySelectorAll('.layout-template-card')].some(button => button.textContent.includes('Windows XP')), 'La plantilla Windows XP ya no está disponible');
+  const neon = [...studio.querySelectorAll('.layout-template-card')].find(button => button.textContent.includes('Starting Soon neón'));
+  assert.ok(neon, 'Falta la plantilla Starting Soon neón');
+  neon.click();
+  await until(() => studio.querySelector('.layout-canvas.theme-neon'));
+  assert.match(studio.querySelector('.layout-countdown-value')?.textContent ?? '', /^\d{2}:\d{2}$/);
+
   studio.querySelectorAll('.intro-outro-tab-list button')[1].click();
   await until(() => studio.querySelector('.intro-outro-controls')?.textContent.includes('Activar Outro'));
   assert.ok([...studio.querySelectorAll('button')].some(button => button.textContent.trim() === 'Activar Outro'));
   const outroTemplates = [...studio.querySelectorAll('button')].find(button => button.textContent.trim() === 'Plantillas');
   outroTemplates.click();
   await until(() => studio.querySelector('.layout-template-card'));
-  const xpOutro = [...studio.querySelectorAll('.layout-template-card')].find(button => button.textContent.includes('Windows XP'));
-  assert.ok(xpOutro, 'Falta la plantilla Windows XP del Outro');
-  xpOutro.click();
-  await until(() => studio.querySelector('.layout-canvas.theme-custom') && customRoot()?.textContent.includes('Apagando directo'));
+  const outroNeon = [...studio.querySelectorAll('.layout-template-card')].find(button => button.textContent.includes('Nos vemos pronto'));
+  assert.ok(outroNeon, 'Falta la plantilla Nos vemos pronto');
+  outroNeon.click();
+  await until(() => studio.querySelector('.layout-canvas.theme-neon')?.textContent.includes('NOS VEMOS PRONTO'));
+
+  studio.querySelectorAll('.intro-outro-tab-list button')[2].click();
+  await until(() => studio.querySelector('[data-guide="intro-outro-brb"]'));
+  const brb = studio.querySelector('[data-guide="intro-outro-brb"]');
+  assert.ok(brb.textContent.includes('Atajo global'), 'Falta el atajo global del BRB');
+  assert.equal(studio.querySelectorAll('.intro-outro-key-picker button[aria-pressed="true"]').length, 2, 'Ctrl+Shift debe estar activo por defecto');
+  assert.equal(studio.querySelector('.intro-outro-key-picker select')?.value, 'B');
+  const showBrb = [...studio.querySelectorAll('button')].find(button => button.textContent.trim() === 'Mostrar BRB ahora');
+  assert.ok(showBrb, 'Falta el control manual del BRB');
+  showBrb.click();
+  await until(() => requests.some(request => request.url === '/api/introOutro/brb'));
+  assert.deepEqual(JSON.parse(requests.find(request => request.url === '/api/introOutro/brb').body), { visible: true });
 });
 
 test('the Intro y Outro output renders the intro layer and its live countdown', async t => {
@@ -144,11 +154,16 @@ test('the Intro y Outro output renders the intro layer and its live countdown', 
       document: tool.outro.document,
       settings: tool.outro.settings,
     },
+    brb: {
+      document: tool.brb.document,
+      visible: true,
+    },
   };
   window.fetch = async () => ({ ok: true, json: async () => ({ tools: { introOutro: output } }), headers: { get: () => '' } });
   await until(() => window.document.querySelector('.intro-outro-layer'));
   assert.ok(window.document.querySelector('.intro-outro-layer.intro.is-visible'));
   assert.ok(window.document.querySelector('.intro-outro-layer.outro:not(.is-visible)'));
+  assert.ok(window.document.querySelector('.intro-outro-layer.brb.is-visible'), 'La capa BRB aparece cuando está visible');
   assert.match(window.document.querySelector('.layout-countdown-value')?.textContent ?? '', /^(09|08):\d{2}$/);
 });
 
