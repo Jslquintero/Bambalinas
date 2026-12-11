@@ -318,7 +318,6 @@ export function IntroOutroStudio({ tool, api, notice, online }) {
       templateNote="Las plantillas aplican el tema recomendado y un tamaño vertical. Después puedes cambiar el tema, el fondo o cualquier elemento."
       allowCountdown={kind === 'intro'}
       showSceneElements={false}
-      showInterfaceGuides={false}
       setupExtra={<IntroOutroControls key={kind} kind={kind} scene={scene} api={api} notice={notice} online={online} remaining={remaining} mode={mode} phase={phase} onPhaseChange={kind === 'intro' ? setPreviewPhase : undefined} onWelcomeEnabledChange={kind === 'intro' ? setWelcomeEnabled : undefined} welcomeRemaining={welcomeRemaining}/>}
       setupTitle="Escena y contador"
       setupDescription={kind === 'intro' ? 'Cuenta regresiva, bienvenida, música, tema y fondo de la entrada.' : 'Música, tema y fondo de la despedida.'}

@@ -105,7 +105,7 @@ const elementHandles = [
   ['se','inferior derecha',{right:0,bottom:0,cursor:'nwse-resize'}],
 ];
 
-export function LayoutCanvas({ document, selected, select, update, updateBackground, remove, guides=false, selectedIcon, selectIcon, grid=false, gridSize=8, countdown=null, phase='both' }) {
+export function LayoutCanvas({ document, selected, select, update, updateBackground, remove, selectedIcon, selectIcon, grid=false, gridSize=8, countdown=null, phase='both' }) {
   const customTheme=document.customThemes?.find(theme=>theme.id===document.theme);
   const palette=themePalette(document);
   const themeVars=palette?{'--layout-accent':palette.accent,'--layout-surface':palette.surface,'--layout-title':palette.title,'--layout-text':palette.text}:undefined;
@@ -246,7 +246,6 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
       <span className="background-move" title="Mover fondo" onPointerDown={event=>beginBackground(event)}><MousePointer2 size="65%"/></span>
     </div>}
     {update&&grid&&<svg className="layout-grid-overlay" width={width} height={height} aria-hidden="true"><defs><pattern id={'grid-'+maskId} width={gridSize} height={gridSize} patternUnits="userSpaceOnUse"><path d={`M ${gridSize} 0 H 0 V ${gridSize}`} fill="none" stroke="#a7c5e9" strokeOpacity=".22" strokeWidth={Math.min(2,1/scale)}/></pattern></defs><rect width="100%" height="100%" fill={`url(#grid-${maskId})`}/></svg>}</div>
-    {guides&&document.format==='portrait'&&<div className="layout-guides" aria-hidden="true"><span className="guide-top">Perfil</span><span className="guide-left">Margen</span><span className="guide-right">Controles</span><span className="guide-bottom">Comentarios e interacción · espacio orientativo</span></div>}
   </div>;
 }
 
@@ -343,7 +342,6 @@ export function LayoutStudio({
   templateNote,
   allowCountdown = false,
   showSceneElements = true,
-  showInterfaceGuides = true,
   phase = 'both',
   layerPhase = null,
   showPhases = false,
@@ -361,7 +359,7 @@ export function LayoutStudio({
 }) {
   const outputOrigin = useOutputOrigin();
   const [selected,setSelected]=useState('welcome');
-  const [guides,setGuides]=useState(false), [templateUndo,setTemplateUndo]=useState('');
+  const [templateUndo,setTemplateUndo]=useState('');
   const [customResolution,setCustomResolution]=useState(false);
   const [grid,setGrid]=useState(true),[gridSize,setGridSize]=useState(8);
   const [selectedIcon,setSelectedIcon]=useState(null),[iconImageTasks,setIconImageTasks]=useState(0),[imageTasks,setImageTasks]=useState(0);
@@ -806,14 +804,13 @@ export function LayoutStudio({
             <div className="layout-view-options">
               <label className="layout-check"><input type="checkbox" checked={grid} onChange={e=>setGrid(e.target.checked)}/> Cuadrícula</label>
               {grid&&<label className="layout-grid-size">Tamaño<Input type="number" min="1" max="128" value={gridSize} aria-label="Tamaño de la cuadrícula (px)" onChange={gridStepChange}/>px</label>}
-              {showInterfaceGuides&&draft.format==='portrait'&&<label className="layout-check" title="Muestra dónde quedan el perfil, los controles y los comentarios"><input type="checkbox" checked={guides} onChange={e=>setGuides(e.target.checked)}/> Zonas de TikTok</label>}
             </div>
           </div>
           <p className="help layout-preview-help">Pantalla de {width} × {height} px · Arrastra para mover y pulsa un elemento para editarlo.</p>
           {tooManyElements&&<p className="layout-performance-warning" role="status"><AlertTriangle size={14}/><span>Tienes más de {recommendedMaxElements} elementos. El editor y la salida pueden ir más lentos.</span></p>}
           {!canAdd&&<p className="layout-performance-warning" role="status"><AlertTriangle size={14}/><span>Has llegado al máximo de {maxLayoutElements} elementos por escena.</span></p>}
           <div className={'layout-stage '+draft.format} onPointerDown={event=>{if(event.target===event.currentTarget)setSelected(null);}}>
-            <LayoutCanvas document={draft} selected={selected} select={setSelected} update={update} updateBackground={patch=>commitEdit(scene=>({...scene,backgroundBounds:{...scene.backgroundBounds,...patch}}))} remove={remove} guides={guides&&showInterfaceGuides} grid={grid} gridSize={gridSize} selectedIcon={selectedIcon} selectIcon={chooseIcon} countdown={countdown} phase={phase}/>
+            <LayoutCanvas document={draft} selected={selected} select={setSelected} update={update} updateBackground={patch=>commitEdit(scene=>({...scene,backgroundBounds:{...scene.backgroundBounds,...patch}}))} remove={remove} grid={grid} gridSize={gridSize} selectedIcon={selectedIcon} selectIcon={chooseIcon} countdown={countdown} phase={phase}/>
           </div>
           <div className="layout-add-fab" ref={addMenuRef}>
             <Button className="layout-add-fab-button" size="sm" aria-haspopup="menu" aria-expanded={addOpen} onClick={()=>setAddOpen(open=>!open)}><Plus size={16}/>Añadir</Button>
@@ -834,7 +831,7 @@ export function LayoutStudio({
             <p className="help">Arrastra para mover. Usa las esquinas para cambiar el tamaño.</p>
             <details className="layout-hints"><summary>Cómo usarlo en TikTok y atajos</summary><ul>
               <li>En TikTok LIVE Studio, añade el enlace de salida como fuente de navegador de {width} × {height} px.</li>
-              <li>Las ventanas dejan ver la cámara o el juego que coloques debajo de la salida. Las guías y los avisos solo se ven aquí.</li>
+              <li>Las ventanas dejan ver la cámara o el juego que coloques debajo de la salida. Los avisos solo se ven aquí.</li>
               <li>La salida se actualiza al instante y no hace falta recargar.</li>
               <li><kbd>Alt</kbd> mueve sin imán · <kbd>Mayús</kbd> bloquea el eje · Flechas: 1 px · <kbd>Mayús</kbd> + flechas: 10 px.</li>
               <li><kbd>Ctrl</kbd> + <kbd>Z</kbd> deshace · <kbd>Ctrl</kbd> + <kbd>Mayús</kbd> + <kbd>Z</kbd> rehace.</li>

@@ -86,24 +86,24 @@ export const legacyLayout = {
 const element = (id, title, text, kind, x, y, w, h, fontSize=30) => ({id,title,text,kind,x,y,w,h,fontSize,hidden:false});
 export const layoutTemplates = {
   gaming: { name:'Gaming vertical', description:'Cámara arriba, juego protagonista y cierre con tus redes.', elements:[
-    element('welcome','En directo.exe','@tu_usuario  •  GAMING LIVE','text',5,5,84,7,34),
-    element('camera','Cámara.exe','','frame',5,14,84,24),
-    element('game','Juego.exe','','frame',5,40,84,37),
-    element('social','Comunidad.txt','¡Sígueme y juega con nosotros!','text',5,79,84,6,28),
+    element('welcome','En directo.exe','@tu_usuario  •  GAMING LIVE','text',5,5,90,7,34),
+    element('camera','Cámara.exe','','frame',5,14,90,23),
+    element('game','Juego.exe','','frame',5,41,90,45),
+    element('social','Comunidad.txt','¡Sígueme y juega con nosotros!','text',5,89,90,6,28),
     element('bar','start','','taskbar',0,97.9166666667,100,2.0833333333),
   ]},
   chatting: { name:'Charlando', description:'Tu cámara en grande y una tarjeta para el tema del directo.', elements:[
-    element('welcome','En directo.exe','@tu_usuario  •  HABLEMOS','text',5,5,84,7,34),
-    element('camera','Cámara.exe','','frame',5,14,84,51),
-    element('topic','Tema de hoy.txt','Escribe aquí el tema del directo','text',5,67,84,10,32),
-    element('social','Comunidad.txt','Tu comentario forma parte del directo','text',5,79,84,6,28),
+    element('welcome','En directo.exe','@tu_usuario  •  HABLEMOS','text',5,5,90,7,34),
+    element('camera','Cámara.exe','','frame',5,14,90,50),
+    element('topic','Tema de hoy.txt','Escribe aquí el tema del directo','text',5,67,90,14,32),
+    element('social','Comunidad.txt','Tu comentario forma parte del directo','text',5,87,90,8,28),
     element('bar','start','','taskbar',0,97.9166666667,100,2.0833333333),
   ]},
   gameplay: { name:'Juego en grande', description:'Más altura para el juego, con cámara compacta y tu nombre.', elements:[
-    element('camera','Cámara.exe','','frame',5,6,40,17),
-    element('welcome','En directo.exe','@tu_usuario\nGAMING LIVE','text',47,6,42,17,32),
-    element('game','Juego.exe','','frame',5,25,84,52),
-    element('social','Comunidad.txt','¡Bienvenidos al stream!','text',5,79,84,6,28),
+    element('camera','Cámara.exe','','frame',5,5,43,17),
+    element('welcome','En directo.exe','@tu_usuario\nGAMING LIVE','text',52,5,43,17,32),
+    element('game','Juego.exe','','frame',5,25,90,57),
+    element('social','Comunidad.txt','¡Bienvenidos al stream!','text',5,87,90,8,28),
     element('bar','start','','taskbar',0,97.9166666667,100,2.0833333333),
   ]},
 };

@@ -203,7 +203,7 @@ test('XP control size autosaves and survives position changes and dragging',asyn
   const group=element.querySelector('.xp-controls');
   assert.equal(group.style.transform,'scale(2)');
   await f.input('[aria-label="Controles X (px)"]','40');
-  element.getBoundingClientRect=()=>({width:907.2/2,height:460.8/2});
+  element.getBoundingClientRect=()=>({width:972/2,height:441.6/2});
   group.setPointerCapture=()=>{};
   for(const [type,x,y] of [['pointerdown',100,50],['pointermove',110,60],['pointerup',110,60]])group.dispatchEvent(new f.window.MouseEvent(type,{bubbles:true,button:0,clientX:x,clientY:y}));
   await until(()=>camera()?.xpControls?.y>0);
@@ -222,7 +222,7 @@ test('XP controls drag as one group without moving or deleting the window',async
   f.window.document.querySelector('.layout-layer-row[data-element-id="camera"] .layout-layer-select').click();await pause(40);
   const camera=()=>requests.at(-1)?.elements.find(e=>e.id==='camera');
   const element=f.window.document.querySelector('.layout-stage [data-element-id="camera"]');
-  element.getBoundingClientRect=()=>({width:907.2/2,height:460.8/2});
+  element.getBoundingClientRect=()=>({width:972/2,height:441.6/2});
   const group=element.querySelector('.xp-controls');group.setPointerCapture=()=>{};
   const close=group.querySelector('button');
   const pointer=(target,type,x,y)=>target.dispatchEvent(new f.window.MouseEvent(type,{bubbles:true,button:0,clientX:x,clientY:y}));
@@ -235,7 +235,7 @@ test('XP controls drag as one group without moving or deleting the window',async
   assert.equal(group.children.length,3);
   await f.input('[aria-label="Controles X (px)"]','40');
   await f.input('[aria-label="Controles Y (px)"]','30');
-  await until(()=>Math.abs(camera().xpControls.y-(30-4)/(460.8-3-8-21))<.00001);
+  await until(()=>Math.abs(camera().xpControls.y-(30-4)/(441.6-3-8-21))<.00001);
   assert.equal(parseFloat(group.style.left),40);
   assert.equal(parseFloat(group.style.top),30);
   assert.equal(camera().x,5);
@@ -250,10 +250,6 @@ test('XP controls drag as one group without moving or deleting the window',async
   const preview=output.window.document.querySelector('[data-element-id="camera"] .xp-controls');
   assert.equal(preview.style.left,group.style.left);
   assert.equal(preview.style.top,group.style.top);
-  const guides=[...f.window.document.querySelectorAll('label')].find(label=>label.textContent.includes('Zonas de TikTok')).querySelector('input');
-  guides.click();await pause(30);
-  assert.ok(f.window.document.querySelector('.layout-stage .guide-left'));
-  assert.ok(f.window.document.querySelector('.layout-stage .guide-right'));
   await f.click('Restablecer controles XP');
   await until(()=>camera().xpControls.x===1);
   assert.equal(camera().xpControls.y,0);
@@ -548,7 +544,7 @@ test('layout properties use pixels and autosave the same geometry in both orient
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});
   const field=name=>f.window.document.querySelector(`[aria-label="${name} (px)"]`);
-  assert.equal(field('X').value,'54');assert.equal(field('Y').value,'96');assert.equal(field('Ancho').value,'907.2');
+  assert.equal(field('X').value,'54');assert.equal(field('Y').value,'96');assert.equal(field('Ancho').value,'972');
   await f.input('[aria-label="Ancho (px)"]','540');
   await f.input('[aria-label="X (px)"]','108');
   await f.input('[aria-label="Y (px)"]','192');

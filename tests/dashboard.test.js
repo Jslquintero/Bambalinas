@@ -221,7 +221,7 @@ test('live output has transparent window interiors in every theme, without edito
      assert.equal(content.style.backgroundColor,'transparent',theme+' interior');
      assert.equal(content.parentElement.style.backgroundColor,'transparent',theme+' window');
    }
-   assert.equal(window.document.querySelectorAll('.layout-source-placeholder,.layout-guides').length,0);
+   assert.equal(window.document.querySelectorAll('.layout-source-placeholder').length,0);
  }
 });
 
