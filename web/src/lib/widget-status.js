@@ -86,6 +86,14 @@ export function widgetStatus({ id, tool, state, online }) {
     return { label: 'Listo', tone: 'live' };
   }
 
+  if (id === 'quiz') {
+    if (!tool.config?.questions?.length) return { label: 'Sin preguntas', tone: 'warn' };
+    if (tool.phase === 'question') return { label: 'Pregunta activa', tone: 'live' };
+    if (tool.phase === 'reveal') return { label: 'Mostrando respuesta', tone: 'live' };
+    if (tool.phase === 'summary') return { label: 'Podio en pantalla', tone: 'live' };
+    return { label: 'Listo', tone: 'live' };
+  }
+
   return { label: 'En pantalla', tone: 'live' };
 }
 
@@ -172,6 +180,23 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     return formatNumber(participants) + ' participantes · ' + winners + (winners === 1 ? ' ganador' : ' ganadores') + ' · ' + substitutes + ' suplentes';
   }
 
+  if (id === 'quiz') {
+    if (tool.phase === 'question') {
+      const remaining = Math.max(0, Math.ceil((Number(tool.endsAt) - now) / 1000));
+      return 'Pregunta ' + (Number(tool.questionIndex) + 1) + ' de ' + (Number(tool.totalQuestions) || 0) + ' · quedan ' + remaining + ' s';
+    }
+    if (tool.phase === 'reveal') return tool.lastAnswer ? 'Respuesta: ' + tool.lastAnswer : 'Mostrando la respuesta…';
+    if (tool.phase === 'summary') {
+      const top = (tool.summary?.ranking || []).filter(person => person.correct > 0).slice(0, 3);
+      if (!top.length) return 'Ronda terminada sin aciertos.';
+      return 'Top 3: ' + top.map(person => person.name + ' (' + person.correct + ')').join(' · ');
+    }
+    const questions = tool.config?.questions?.length || 0;
+    const seconds = Number(tool.config?.answerSeconds) || 20;
+    const points = Number(tool.config?.pointsPerCorrect) || 0;
+    return formatNumber(questions) + (questions === 1 ? ' pregunta' : ' preguntas') + ' · ' + seconds + ' s · ' + formatNumber(points) + ' pts por acierto';
+  }
+
   if (id === 'social') {
     const channels = (tool.config?.channels || []).filter(channel => channel?.enabled).length;
     const interval = Number(tool.config?.interval) || 6;
@@ -212,5 +237,5 @@ export function visibleCount(widgets, tools) {
 }
 
 export function lastActivityAt(tools) {
-  return Math.max(0, ...['likes', 'gifters', 'points', 'auction', 'wheel', 'giveaway'].map(id => Number(tools?.[id]?.updatedAt) || 0));
+  return Math.max(0, ...['likes', 'gifters', 'points', 'auction', 'wheel', 'giveaway', 'quiz'].map(id => Number(tools?.[id]?.updatedAt) || 0));
 }

@@ -9,9 +9,9 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 const mimeTypes = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
-const outputTools = new Set(['ads', 'riot', 'spotify', 'likes', 'gifters', 'auction', 'points', 'wheel', 'giveaway', 'notifications', 'activity', 'chat', 'commands', 'layout', 'introOutro', 'social', 'banners']);
+const outputTools = new Set(['ads', 'riot', 'spotify', 'likes', 'gifters', 'auction', 'points', 'wheel', 'giveaway', 'quiz', 'notifications', 'activity', 'chat', 'commands', 'layout', 'introOutro', 'social', 'banners']);
 const outputStreamLifetime = 3000;
-const widgetNames = { ads: 'Cola de anuncios', riot: 'Tarjeta de rango', layout: 'Escenas', introOutro: 'Intro y Outro', banners: 'Ad Banner Rotator', notifications: 'Notificaciones', activity: 'Actividad del directo', chat: 'Chat flotante', likes: 'Top likes', gifters: 'Top gifters', auction: 'Subasta', points: 'Puntos del canal', wheel: 'Rueda de desafíos', giveaway: 'Sorteo', social: 'Social Media Rotator', commands: 'Comandos de chat', 'commands-list': 'Lista de comandos', spotify: 'Canción actual' };
+const widgetNames = { ads: 'Cola de anuncios', riot: 'Tarjeta de rango', layout: 'Escenas', introOutro: 'Intro y Outro', banners: 'Ad Banner Rotator', notifications: 'Notificaciones', activity: 'Actividad del directo', chat: 'Chat flotante', likes: 'Top likes', gifters: 'Top gifters', auction: 'Subasta', points: 'Puntos del canal', wheel: 'Rueda de desafíos', giveaway: 'Sorteo', quiz: 'Quiz del chat', social: 'Social Media Rotator', commands: 'Comandos de chat', 'commands-list': 'Lista de comandos', spotify: 'Canción actual' };
 const directory = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Widgets · Bambalinas</title><style>body{font:1rem/1.5 system-ui;background:#17191c;color:#f4f5f6;max-width:44rem;margin:8vh auto;padding:0 1rem}ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.6rem;list-style:none;padding:0}a{display:block;padding:.8rem 1rem;background:#282c30;color:#d5efbd;border-radius:.6rem}a:hover,a:focus-visible{background:#384135}</style>
 <h1>Widgets de Bambalinas</h1><p>Abre un widget o copia su enlace para usarlo en TikTok LIVE Studio.</p><ul>${Object.entries(widgetNames).map(([id, name]) => {
@@ -134,7 +134,7 @@ export function createDashboardServer(center, profiles) {
           || (url.pathname === '/commands' && ['commands-output', 'commands-list-output'].some(key => url.searchParams.has(key)));
         const allowed = page || url.pathname === rankCardOutputPath || url.pathname === songOutputPath || layoutOutputId(url.pathname) !== undefined
           || introOutroOutputMatch(url.pathname)
-          || /^\/(assets|notification-assets|notification-fonts|social-assets|ad-videos|banner-assets)\//.test(url.pathname)
+          || /^\/(assets|notification-assets|notification-fonts|social-assets|ad-videos|banner-assets|quiz-assets)\//.test(url.pathname)
           || (url.pathname === '/api/events' && outputTools.has(url.searchParams.get('output')))
           || (url.pathname === '/api/output' && outputTools.has(url.searchParams.get('tool')));
         if (!allowed || req.method !== 'GET') return json(res, 403, { error: 'Solo se comparten las salidas' });
@@ -200,6 +200,14 @@ export function createDashboardServer(center, profiles) {
         }
         if (url.pathname.startsWith('/banner-assets/')) {
           const asset = center.banners.assets.read(url.pathname.slice('/banner-assets/'.length));
+          if (!asset) return json(res, 404, { error: 'Imagen no encontrada' });
+          const headers = { 'Content-Type': asset.mime, 'Content-Length': asset.bytes.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' };
+          if (asset.mime === 'image/svg+xml') headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
+          res.writeHead(200, headers);
+          return res.end(asset.bytes);
+        }
+        if (url.pathname.startsWith('/quiz-assets/')) {
+          const asset = center.quiz.assets.read(url.pathname.slice('/quiz-assets/'.length));
           if (!asset) return json(res, 404, { error: 'Imagen no encontrada' });
           const headers = { 'Content-Type': asset.mime, 'Content-Length': asset.bytes.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' };
           if (asset.mime === 'image/svg+xml') headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
@@ -289,7 +297,7 @@ export function createDashboardServer(center, profiles) {
       let bytes = 0; const chunks = [];
       for await (const chunk of req) {
         bytes += chunk.length;
-        if (bytes > (url.pathname==='/api/notifications/upload'||url.pathname==='/api/banners/upload'||url.pathname==='/api/social/upload'?43000000:['/api/layout/save','/api/layout/create','/api/layout/save-composition','/api/introOutro/save','/api/introOutro/create','/api/introOutro/save-composition'].includes(url.pathname)?8000000:url.pathname==='/api/spotify/save'?850000:url.pathname==='/api/commands/save'?600000:url.pathname==='/api/social/save'?19000000:url.pathname==='/api/banners/save'?80000:url.pathname==='/api/activity/save'?60000:url.pathname==='/api/auction/save'?80000:url.pathname==='/api/points/save'?200000:url.pathname==='/api/wheel/save'?100000:url.pathname==='/api/giveaway/save'?100000:20000)) { json(res, 413, { error: 'Solicitud demasiado grande' }); return; }
+        if (bytes > (url.pathname==='/api/notifications/upload'||url.pathname==='/api/banners/upload'||url.pathname==='/api/social/upload'||url.pathname==='/api/quiz/upload'?43000000:['/api/layout/save','/api/layout/create','/api/layout/save-composition','/api/introOutro/save','/api/introOutro/create','/api/introOutro/save-composition'].includes(url.pathname)?8000000:url.pathname==='/api/spotify/save'?850000:url.pathname==='/api/commands/save'?600000:url.pathname==='/api/social/save'?19000000:url.pathname==='/api/banners/save'?80000:url.pathname==='/api/activity/save'?60000:url.pathname==='/api/auction/save'?80000:url.pathname==='/api/points/save'?200000:url.pathname==='/api/wheel/save'?100000:url.pathname==='/api/giveaway/save'?100000:url.pathname==='/api/quiz/save'?300000:20000)) { json(res, 413, { error: 'Solicitud demasiado grande' }); return; }
         chunks.push(chunk);
       }
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
@@ -332,7 +340,7 @@ export function createDashboardServer(center, profiles) {
       let result;
       try { result = await command; } finally { commands.delete(command); }
       if (!result) return json(res, 404, { error: 'No encontrado' });
-      json(res, 200, { ok: true, ...(['connect','spotify/connect','twitch/connect','ads/refresh-scenes','notifications/upload','notifications/fonts/install','activity/save','chat/save','likes/save','likes/export','gifters/save','gifters/export','auction/save','auction/export','points/save','points/export','points/adjust','wheel/save','wheel/spin','wheel/clear','giveaway/save','giveaway/draw','giveaway/promote','giveaway/auto','giveaway/clear','giveaway/reset','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename','introOutro/save','introOutro/create','introOutro/save-composition','introOutro/rename','introOutro/activate','introOutro/save-settings','introOutro/countdown','introOutro/mode','introOutro/brb'].includes(action)?result:{}), ...(action==='notifications/save'?{notificationRevision:activeCenter.notifications.state().revision}:{}), ...(action==='layout/save'?{layoutRevision:activeCenter.tools.layout.state().revision}:{}) });
+      json(res, 200, { ok: true, ...(['connect','spotify/connect','twitch/connect','ads/refresh-scenes','notifications/upload','notifications/fonts/install','activity/save','chat/save','likes/save','likes/export','gifters/save','gifters/export','auction/save','auction/export','points/save','points/export','points/adjust','wheel/save','wheel/spin','wheel/clear','giveaway/save','giveaway/draw','giveaway/promote','giveaway/auto','giveaway/clear','giveaway/reset','quiz/save','quiz/upload','quiz/start','quiz/next','quiz/skip','quiz/stop','quiz/clear','quiz/reset','social/save','social/upload','banners/save','banners/upload','layout/create','layout/save-composition','layout/rename','introOutro/save','introOutro/create','introOutro/save-composition','introOutro/rename','introOutro/activate','introOutro/save-settings','introOutro/countdown','introOutro/mode','introOutro/brb'].includes(action)?result:{}), ...(action==='notifications/save'?{notificationRevision:activeCenter.notifications.state().revision}:{}), ...(action==='layout/save'?{layoutRevision:activeCenter.tools.layout.state().revision}:{}) });
     } catch (error) {
       if (!res.headersSent) json(res, 400, { error: error.message });
       else res.end();

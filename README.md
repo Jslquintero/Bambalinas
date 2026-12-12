@@ -20,6 +20,7 @@ Si ya usabas Stream Buddy, tus perfiles, ajustes y escenas se migran automática
    - **TTS con puntos**: en **Chat en voz alta → Lectura y filtros** activa **Leer por puntos** y define el coste. Solo se cobra cuando usan el comando de voz.
    - **Texto en pantalla**: en **Comandos de chat** hay un comando fijo `!escribir` (editable y desactivable). El viewer escribe `!escribir tu texto` y aparece 10 segundos en la salida de Comandos, con el coste y los efectos que configures.
    - **Rueda de desafíos**: define tus retos, el comando y el coste. Cuando alguien lo escribe, gasta sus puntos y la rueda gira en el directo hasta mostrar un desafío al azar. También puede girar con una recompensa de puntos del canal de Twitch: Twitch descuenta sus puntos y no se toca el saldo interno.
+   - **Quiz del chat**: mezcla trivias con respuesta libre, preguntas con imagen u opciones A/B/C/D y rondas de ahorcado. El primer acierto de cada pregunta suma los puntos configurados y, al terminar, la salida muestra el top 3 con medallas. El banco de preguntas se puede importar y exportar como JSON, las imágenes pueden ser archivos o URLs https y puedes generar plantillas con instrucciones para que una IA cree el quiz.
    - **Twitch**: con Twitch conectado, el chat, los bits, las suscripciones y los follows también suman puntos internos. Son los puntos de Bambalinas, no los Channel Points nativos de Twitch.
 
 ## Muestra un overlay en tu directo

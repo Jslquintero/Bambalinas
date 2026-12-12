@@ -23,6 +23,7 @@ import { createBannersModule } from '../modules/banners/index.js';
 import { createPointsModule } from '../modules/points/index.js';
 import { createWheelModule } from '../modules/wheel/index.js';
 import { createGiveawayModule } from '../modules/giveaway/index.js';
+import { createQuizModule } from '../modules/quiz/index.js';
 
 import { createRiotModule } from '../modules/riot/index.js';
 
@@ -58,6 +59,19 @@ export class Center extends EventEmitter {
     this.points = createPointsModule({ ...context, platforms: () => this.settings.read().Platforms, speak: (user, text) => this.tts.enqueue(user, text), reply: (target, message) => this.replyToChat(target, message) });
     this.wheel = createWheelModule({ ...context, charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
     this.giveaway = createGiveawayModule({ ...context, activeViewers: () => this.activeViewers() });
+    this.quiz = createQuizModule({
+      ...context,
+      award: ({ id, points, reason }) => {
+        if (!this.points.state().config.enabled) return false;
+        try {
+          const result = this.points.adjust({ userId: id, delta: points, reason });
+          return result ? { ok: true, points: result.delta } : false;
+        } catch (error) {
+          this.log('No se pudieron sumar los puntos del quiz: ' + error.message);
+          return false;
+        }
+      },
+    });
     this.commands = createCommandsModule({ ...context, reply: (target, message) => this.replyToChat(target, message), charge: (event, cost, label) => this.points.chargeCommand(event, cost, label), deny: (event, message) => this.points.deny(event, message) });
     this.tts = new TTSModule({ ...context, charge: (event, cost) => this.points.chargeTts(event, cost), onComment: event => {
       return this.handleComment(event, this.settings.read().Username);
@@ -71,7 +85,7 @@ export class Center extends EventEmitter {
     this.riot = createRiotModule(context);
     this.introOutro = createIntroOutroModule(context);
     this.hotkeys = Boolean(hotkeys);
-    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, activity: this.activity, chat: this.chat, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, giveaway:this.giveaway, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
+    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, activity: this.activity, chat: this.chat, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, giveaway:this.giveaway, quiz:this.quiz, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
   }
   log(text) {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
@@ -116,7 +130,9 @@ export class Center extends EventEmitter {
     if (this.points.matchesCommand(event)) return this.points.receive(event, owner);
     if (this.commands.matches(event)) return this.commands.receive(event, owner);
     if (this.tts.isCommandText(event.text)) return false;
-    return this.points.receive(event, owner);
+    const pointsResult = this.points.receive(event, owner);
+    const quizResult = this.quiz.receive(event, owner);
+    return quizResult || pointsResult;
   }
   // Viewers con actividad reciente de TikTok o Twitch para el sorteo automático.
   // Puntos aporta su última actividad y avatar; la actividad del directo cubre
@@ -297,6 +313,14 @@ export class Center extends EventEmitter {
       case 'giveaway/auto': return this.giveaway.autoParticipants();
       case 'giveaway/clear': this.giveaway.clearResult();break;
       case 'giveaway/reset': this.giveaway.reset();break;
+      case 'quiz/save': this.quiz.save(body);return {notificationRevision:this.quiz.state().revision};
+      case 'quiz/upload': return this.quiz.assets.upload(body);
+      case 'quiz/start': this.quiz.startRound();break;
+      case 'quiz/next': this.quiz.nextQuestion();break;
+      case 'quiz/skip': this.quiz.skipQuestion();break;
+      case 'quiz/stop': this.quiz.endRound();break;
+      case 'quiz/clear': this.quiz.clear();break;
+      case 'quiz/reset': this.quiz.reset();break;
       case 'social/save': this.social.save(body);return {notificationRevision:this.social.state().revision};
       case 'social/upload': return this.social.assets.upload(body);
       case 'banners/save': this.banners.save(body);return {notificationRevision:this.banners.state().revision};
@@ -402,6 +426,7 @@ export class Center extends EventEmitter {
     this.points.close();
     this.wheel.close();
     this.giveaway.close();
+    this.quiz.close();
     this.social.close();
     this.banners.close();
     this.commands.close();

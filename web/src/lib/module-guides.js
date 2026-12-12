@@ -597,6 +597,49 @@ export const moduleGuides = {
     ],
   },
 
+  quiz: {
+    title: 'Quiz del chat',
+    root: '.quiz-editor',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="quiz-header"]',
+        title: 'Cabecera y salida',
+        description: 'El título del módulo, la compatibilidad con TikTok y Twitch y el enlace que se añade al directo para mostrar el quiz.',
+      },
+      {
+        id: 'questions',
+        selector: '[data-guide="quiz-questions"]',
+        title: 'Banco de preguntas',
+        description: 'Añade preguntas de trivia o de ahorcado. Pulsa una pregunta para abrir su editor en una ventana: tipo, respuesta libre u opciones A/B/C/D, imagen opcional (archivo o URL https) y palabra del ahorcado. Puedes reordenar, duplicar, eliminar, importar y exportar el banco como JSON, o generar una plantilla con instrucciones para una IA.',
+      },
+      {
+        id: 'round',
+        selector: '[data-guide="quiz-round"]',
+        title: 'Reglas de la ronda',
+        description: 'Define el tiempo para responder, cuánto se muestra la respuesta, cuántos puntos gana el primer acierto, cuántas preguntas entran en la ronda y cuántos fallos admite el ahorcado.',
+      },
+      {
+        id: 'design',
+        selector: '[data-guide="quiz-design"]',
+        title: 'Diseño del quiz',
+        description: 'Elige la posición, el ancho, los colores, la opacidad, los bordes y el efecto del título. La tarjeta muestra la imagen o un icono a la izquierda y la pregunta a la derecha.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="quiz-preview"]',
+        title: 'Vista previa',
+        description: 'Así se verá la pregunta, el tablero del ahorcado o el podio en el directo. Activa «Ver ejemplo» para colocar la fuente en TikTok LIVE Studio antes de la primera ronda.',
+      },
+      {
+        id: 'control',
+        selector: '[data-guide="quiz-control"]',
+        title: 'Control de la ronda',
+        description: 'Inicia la ronda, pasa a la siguiente pregunta, salta una pregunta, termina la ronda o limpia el podio. El panel muestra el ranking completo con aciertos y puntos.',
+      },
+    ],
+  },
+
   social: {
     title: 'Social Media Rotator',
     root: '.social-editor',
