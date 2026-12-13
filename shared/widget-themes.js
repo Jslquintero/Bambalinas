@@ -165,7 +165,7 @@ const specs = {
     styleLabels: Object.fromEntries(playerStyles.map(style => [style, style])),
     styleKey: 'playerStyle',
     defaultStyle: 'compact',
-    appearance: ['playerStyle', 'coverStyle', 'theme', 'coverGlow', 'coverBlur', 'magicColors', 'tintColor', 'revealAnimation', 'exitAnimation', 'titleMotion', 'hideVisualizer', 'outputWidth', 'outputHeight'],
+    appearance: ['playerStyle', 'coverStyle', 'theme', 'coverGlow', 'coverBlur', 'magicColors', 'cardShadow', 'tintColor', 'revealAnimation', 'exitAnimation', 'titleMotion', 'hideVisualizer', 'outputWidth', 'outputHeight'],
     validate: validateSpotifyConfig,
     validateAppearance: value => validateSpotifyConfig({ ...appearanceDefaults, ...value }),
   },

@@ -144,12 +144,13 @@ test('Spotify HTTP connect requires CSRF token and callback validates OAuth stat
 
 test('Spotify appearance persists and rejects unsafe media settings', t => {
   const f = fixture(t);
-  f.spotify.save({ clientId, mode:'api', playerStyle:'gallery', coverStyle:'canvas', canvasUrl:'https://example.com/loop.mp4', coverGlow:true, coverBlur:true, magicColors:true, tintColor:'#aa3377', revealAnimation:'swing-left', exitAnimation:'tilt-right', idleCover:'data:image/png;base64,YQ==' });
+  f.spotify.save({ clientId, mode:'api', playerStyle:'gallery', coverStyle:'canvas', canvasUrl:'https://example.com/loop.mp4', coverGlow:true, coverBlur:true, magicColors:true, cardShadow:false, tintColor:'#aa3377', revealAnimation:'swing-left', exitAnimation:'tilt-right', idleCover:'data:image/png;base64,YQ==' });
   const restored = createSpotifyModule(f.options); t.after(() => restored.close());
   assert.equal(restored.state().config.playerStyle,'gallery');
   assert.equal(restored.state().config.coverGlow,true);
+  assert.equal(restored.state().config.cardShadow,false);
   assert.equal(restored.state().config.exitAnimation,'tilt-right');
-  for (const invalid of [{canvasUrl:'javascript:alert(1)'},{idleCover:'data:image/svg+xml;base64,YQ=='},{playerStyle:'bad'},{tintColor:'red'},{coverGlow:'true'}]) assert.throws(() => f.spotify.save({clientId,...invalid}));
+  for (const invalid of [{canvasUrl:'javascript:alert(1)'},{idleCover:'data:image/svg+xml;base64,YQ=='},{playerStyle:'bad'},{tintColor:'red'},{coverGlow:'true'},{cardShadow:'true'}]) assert.throws(() => f.spotify.save({clientId,...invalid}));
   assert.equal(f.spotify.state().config.playerStyle,'gallery');
 });
 

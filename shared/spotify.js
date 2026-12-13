@@ -21,7 +21,7 @@ export const coverStyles = ['square', 'canvas', 'vinyl', 'none', ...Object.keys(
 export const spotifyThemes = ['dark', 'light', 'tinted', 'gradient', 'transparent', 'cd-retro', 'xp', 'wmp', 'winamp', 'ipod', 'vaporwave', 'neon', 'radio', 'cassette', 'marquee', 'amber', 'glass', 'editorial', 'lagoon', 'plum', 'orbital', 'polaroid', 'holographic', 'frame', 'mosaic'];
 export const animationStyles = ['original', 'fade', 'slide-left', 'slide-right', 'slide-top', 'slide-bottom', 'grow', 'shrink', 'swing-left', 'swing-right', 'tilt-right', 'tilt-left'];
 export const titleMotionStyles = ['none', 'right-to-left', 'left-to-right'];
-export const appearanceDefaults = { playerStyle: 'compact', coverStyle: 'square', coverGlow: false, coverBlur: false, magicColors: false, tintColor: '#1ed760', idleCover: '', canvasUrl: '', revealAnimation: 'original', exitAnimation: 'original', titleMotion: 'none', customCss: {}, cssEnabled: true, outputWidth: 0, outputHeight: 0, hideDelay:0, songChangeOnly:false, visibleDuration:5, hideVisualizer:false };
+export const appearanceDefaults = { playerStyle: 'compact', coverStyle: 'square', coverGlow: false, coverBlur: false, magicColors: false, cardShadow: true, tintColor: '#1ed760', idleCover: '', canvasUrl: '', revealAnimation: 'original', exitAnimation: 'original', titleMotion: 'none', customCss: {}, cssEnabled: true, outputWidth: 0, outputHeight: 0, hideDelay:0, songChangeOnly:false, visibleDuration:5, hideVisualizer:false };
 export function validateAppearance(value) {
   const c = { ...appearanceDefaults, ...value };
   if (!c.customCss || typeof c.customCss !== 'object' || Array.isArray(c.customCss) || Object.keys(c.customCss).some(key => !playerStyles.includes(key)) || Object.values(c.customCss).some(css => typeof css !== 'string' || css.length > 12000)) throw new Error('CSS inválido: máximo 12 000 caracteres por diseño.');
@@ -30,7 +30,7 @@ export function validateAppearance(value) {
   for (const [key, options] of [['playerStyle', playerStyles], ['coverStyle', coverStyles], ['revealAnimation', animationStyles], ['exitAnimation', animationStyles], ['titleMotion', titleMotionStyles]]) {
     if (!options.includes(c[key])) throw new Error('Opción de apariencia de Spotify inválida: ' + key);
   }
-  for (const key of ['coverGlow', 'coverBlur', 'magicColors', 'songChangeOnly', 'hideVisualizer']) if (typeof c[key] !== 'boolean') throw new Error('Ajuste de Spotify inválido: ' + key);
+  for (const key of ['coverGlow', 'coverBlur', 'magicColors', 'cardShadow', 'songChangeOnly', 'hideVisualizer']) if (typeof c[key] !== 'boolean') throw new Error('Ajuste de Spotify inválido: ' + key);
   for (const [key,min] of [['hideDelay',0],['visibleDuration',1]]) if (!Number.isInteger(c[key]) || c[key]<min || c[key]>300) throw new Error('Duración de Spotify inválida: ' + key);
   if (!/^#[\da-f]{6}$/i.test(c.tintColor)) throw new Error('Color de Spotify inválido.');
   if (typeof c.idleCover !== 'string' || c.idleCover.length > 700000 || (c.idleCover && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(c.idleCover))) throw new Error('La carátula debe ser PNG, JPG o WebP de hasta 500 KB.');
@@ -40,8 +40,8 @@ export function validateAppearance(value) {
 }
 const playerSizes = {
   __proto__: null,
-  ticker: [600, 96],
-  stacked: [360, 300],
+  ticker: [600, 98],
+  stacked: [360, 330],
   orbital: [600, 180],
   ribbon: [600, 124],
   sleeve: [420, 200],
@@ -53,7 +53,11 @@ const playerSizes = {
   'cd-retro': [552, 264],
   shell: [600, 280],
   ipod: [320, 420],
-  amber: [600, 280]
+  amber: [600, 280],
+  polaroid: [600, 210],
+  holographic: [600, 194],
+  frame: [600, 210],
+  mosaic: [600, 190]
 };
 export function spotifySize(style, config = {}) {
   const [width, height] = playerSizes[style] || (style ? [600, 180] : playerSizes.compact);

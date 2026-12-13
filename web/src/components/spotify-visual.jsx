@@ -63,9 +63,10 @@ export function SpotifyVisual({ playback, config = {}, theme }) {
   const artwork = c.coverStyle === 'canvas' && c.canvasUrl && failedVideo !== c.canvasUrl ? <video key={c.canvasUrl} className="music-cover" src={c.canvasUrl} poster={playback.image || undefined} autoPlay muted loop playsInline onError={() => setFailedVideo(c.canvasUrl)}/> : playback.image ? <img className="music-cover" src={playback.image} alt="Carátula del álbum"/> : <div className="music-cover music-placeholder"><Music2 size={38}/></div>;
   const cdPlayer = c.playerStyle === 'cd-retro';
   const playerTheme = spotifyPlayerTheme(c.theme, c.playerStyle);
+  const shadow = c.cardShadow === false ? ' no-card-shadow' : '';
   if(['shell','amber'].includes(c.playerStyle)) {
     const filled = Math.min(32,Math.max(0,Math.round(playback.duration ? progress / playback.duration * 32 : 0)));
-    return <article className={`music-now music-${playerTheme} player-shell music-terminal player-${c.playerStyle}`} style={{'--music-accent':color || c.tintColor}}>
+    return <article className={`music-now music-${playerTheme} player-shell music-terminal player-${c.playerStyle}${shadow}`} style={{'--music-accent':color || c.tintColor}}>
       <header className="music-terminal-header"><span>root@bambalinas</span><span className="music-terminal-controls" aria-hidden="true">− ▫ <b>×</b></span></header>
       <div className="music-terminal-body"><div className="music-terminal-command"><span>root@bambalinas&gt;</span> ./music <span>--nowPlaying</span></div>
         <div className="music-terminal-line"><strong>Title:</strong> <SongTitle playback={playback} local={localTitle} motion={c.titleMotion}/></div>
@@ -75,7 +76,7 @@ export function SpotifyVisual({ playback, config = {}, theme }) {
       </div>
     </article>;
   }
-  return <article className={`music-now music-${playerTheme} player-${c.playerStyle} cover-${c.coverStyle}${c.coverGlow ? ' cover-glow' : ''}${playback.playing ? '' : ' is-paused'}${c.hideVisualizer ? ' hide-visualizer' : ''}`} style={{'--music-accent':color || c.tintColor}}>
+  return <article className={`music-now music-${playerTheme} player-${c.playerStyle} cover-${c.coverStyle}${c.coverGlow ? ' cover-glow' : ''}${playback.playing ? '' : ' is-paused'}${c.hideVisualizer ? ' hide-visualizer' : ''}${shadow}`} style={{'--music-accent':color || c.tintColor}}>
     {c.coverBlur && playback.image && <img className="music-blur" src={playback.image} alt=""/>}
     {c.playerStyle === 'macos' && <div className="music-window-dots"><i/><i/><i/><span>Ahora escuchando</span></div>}
     {cdPlayer && <div className="player-caption">CD Audio</div>}

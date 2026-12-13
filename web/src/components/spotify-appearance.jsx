@@ -27,6 +27,10 @@ export function SpotifyDesignSettings({ config, update }) {
   return <div className="spotify-form">
     <StyleChoices title="Formato del reproductor" field="playerStyle" values={playerStyles} config={config} update={update}/>
     <div className="spotify-form spotify-divider">
+      <h3>Tarjeta</h3>
+      <Toggle name="cardShadow" label="Sombra de la tarjeta" description="Añade profundidad al reproductor. Desactívala si quieres integrarlo con el fondo." settings={config} update={update}/>
+    </div>
+    <div className="spotify-form spotify-divider">
       <h3>Nombre de la canción</h3>
       <label>Movimiento del título
         <Select value={config.titleMotion || 'none'} onChange={event => update('titleMotion', event.target.value)}>
