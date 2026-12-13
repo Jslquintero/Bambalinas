@@ -1,6 +1,6 @@
 export const moduleGuides = {
   tts: {
-    title: 'Estudio de voz',
+    title: 'Texto a voz',
     root: 'main',
     elements: [
       {
@@ -93,7 +93,7 @@ export const moduleGuides = {
   },
 
   introOutro: {
-    title: 'Intro y Outro',
+    title: 'Intro, Outro y BRB',
     root: '.intro-outro-studio',
     elements: [
       {
@@ -186,7 +186,7 @@ export const moduleGuides = {
   },
 
   banners: {
-    title: 'Ad Banner Rotator',
+    title: 'Anuncios rotativos',
     root: '.banner-editor',
     elements: [
       {
@@ -272,7 +272,7 @@ export const moduleGuides = {
   },
 
   activity: {
-    title: 'Actividad del directo',
+    title: 'Chat y eventos',
     root: '.activity-editor',
     elements: [
       {
@@ -334,7 +334,7 @@ export const moduleGuides = {
         id: 'settings',
         selector: '[data-guide="chat-settings"]',
         title: 'Ajustes del chat',
-        description: 'La pestaña Chat elige la plataforma, el límite de caracteres y si se ve el nombre. Filtros comparte usuarios ocultos y palabras prohibidas con Chat en voz alta y Comandos. Estilo cambia tipografía, colores, borde, velocidad, carriles y la zona de la pantalla donde aparecen.',
+        description: 'La pestaña Chat elige la plataforma, el límite de caracteres y si se ve el nombre. Filtros comparte usuarios ocultos y palabras prohibidas con Texto a voz y Comandos. Estilo cambia tipografía, colores, borde, velocidad, carriles y la zona de la pantalla donde aparecen.',
       },
       {
         id: 'preview',
@@ -469,7 +469,7 @@ export const moduleGuides = {
         id: 'tabs',
         selector: '[data-guide="points-tabs"]',
         title: 'Espectadores y diseño',
-        description: 'Las pestañas de arriba abren cómo se gana, los saldos de cada espectador y el diseño del overlay. En Espectadores eliges a un viewer de la lista para darle o quitarle puntos. Los comandos con coste y el texto en pantalla se configuran en Comandos de chat; el TTS, en Chat en voz alta.',
+        description: 'Las pestañas de arriba abren cómo se gana, los saldos de cada espectador y el diseño del overlay. En Espectadores eliges a un viewer de la lista para darle o quitarle puntos. Los comandos con coste y el texto en pantalla se configuran en Comandos de chat; el TTS, en Texto a voz.',
       },
     ],
   },
@@ -641,7 +641,7 @@ export const moduleGuides = {
   },
 
   social: {
-    title: 'Social Media Rotator',
+    title: 'Redes sociales',
     root: '.social-editor',
     elements: [
       {
@@ -721,7 +721,7 @@ export const moduleGuides = {
   },
 
   spotify: {
-    title: 'Música en directo',
+    title: 'Canción actual',
     root: '.spotify-studio',
     elements: [
       {

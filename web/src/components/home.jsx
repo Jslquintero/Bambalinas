@@ -18,9 +18,10 @@ function useNow(interval = 10000) {
   return now;
 }
 
-export function Home({ widgets, state, online, open, notice }) {
+export function Home({ families = [], state, online, open, notice }) {
   const outputOrigin = useOutputOrigin();
   const now = useNow();
+  const widgets = families.flatMap(family => family.items);
   const connected = online && !!state?.tts?.connected;
   const [onboarding, setOnboarding] = useState(readOnboarding);
   const updateOnboarding = useCallback(patch => setOnboarding(previous => {
@@ -71,9 +72,14 @@ export function Home({ widgets, state, online, open, notice }) {
         <h2 id="outputs-heading">Salidas del directo</h2>
         <p>Copia una URL para usarla en TikTok LIVE Studio.</p>
       </div>
-      <div className="home-widget-list">
-      {widgets.map(module => <WidgetRow key={module.id} module={module} tool={state?.tools[module.id]}
-        online={online} open={open} state={state} now={now} onCopied={() => updateOnboarding({ copied: true })}/>)}
+      <div className="home-widget-families">
+      {families.map(family => <section className="home-widget-family" key={family.id} aria-labelledby={`home-family-${family.id}`}>
+        <h3 className="home-family-heading" id={`home-family-${family.id}`}>{family.title}</h3>
+        <div className="home-widget-list">
+          {family.items.map(module => <WidgetRow key={module.id} module={module} tool={state?.tools[module.id]}
+            online={online} open={open} state={state} now={now} onCopied={() => updateOnboarding({ copied: true })}/>)}
+        </div>
+      </section>)}
       </div>
     </section>
   </div>;

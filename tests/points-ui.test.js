@@ -142,7 +142,7 @@ test('voice reading filters charge TTS with points and reveal the cost field', a
   const doc = window.document;
   publish(baseState());
   await until(() => doc.querySelector('.home-status'));
-  nav(doc, 'Chat en voz alta').click();
+  nav(doc, 'Texto a voz').click();
   await until(() => doc.querySelector('.voice-grid'));
   const rulesTab = [...doc.querySelectorAll('[role="tab"]')].find(tab => tab.textContent.includes('Lectura y filtros'));
   rulesTab.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));

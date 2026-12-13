@@ -1,7 +1,7 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, Brain, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Megaphone, Menu, MessageSquare, Monitor, Music2, PartyPopper, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, Brain, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Menu, MessageSquare, Monitor, Music2, PartyPopper, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
 import { siDiscord, siGithub } from 'simple-icons';
 import { appLinks } from '../../shared/app-info';
 import { Button, Card } from './components/ui';
@@ -38,6 +38,7 @@ import { UpdateDialog } from './components/update-dialog';
 import { useUpdateCheck } from './hooks/use-update-check';
 import { StudioProfileContext } from './hooks/use-studio-profile';
 import { availableModules, hiddenWithoutTikTok, normalizePlatforms } from './lib/platform-scope';
+import { moduleFamilies } from './lib/module-families';
 
 // Oculta la Tarjeta de rango del menú y de «Salidas del directo» hasta contar
 // con una API key oficial de Riot. Cambia a true para volver a mostrarla.
@@ -45,17 +46,17 @@ const RIOT_RANK_VISIBLE = false;
 const allWidgets = [
   { id: 'riot', title: 'Tarjeta de rango', description: 'Rango actual de LoL o TFT.', icon: Trophy, color: 'mint', action: 'Configurar rango' },
   { id: 'layout', title: 'Editor de escenas', description: 'Escenas, temas y salidas del directo.', icon: Monitor, color: 'violet', action: 'Abrir editor' },
-  { id: 'introOutro', title: 'Intro y Outro', description: 'Starting Soon con contador, despedida y pantalla BRB con atajo global.', icon: CirclePlay, color: 'violet', action: 'Abrir editor' },
+  { id: 'introOutro', title: 'Intro, Outro y BRB', description: 'Starting Soon con contador, despedida y pantalla BRB con atajo global.', icon: CirclePlay, color: 'violet', action: 'Abrir editor' },
   { id: 'ads', title: 'Cola de anuncios', description: 'Cola de videos para anuncios.', icon: Clapperboard, color: 'orange', action: 'Gestionar anuncios' },
   { id: 'banners', title: 'Anuncios rotativos', description: 'Espacio publicitario con imágenes y SVG animados.', icon: GalleryHorizontal, color: 'violet', action: 'Configurar banners' },
   { id: 'notifications', title: 'Alertas del directo', description: 'Alertas de seguidores, regalos y más.', icon: Bell, color: 'mint', action: 'Configurar alertas' },
-  { id: 'activity', title: 'Actividad del directo', description: 'Chat y eventos de TikTok y Twitch en una sola lista.', icon: Radio, color: 'mint', action: 'Configurar actividad' },
+  { id: 'activity', title: 'Chat y eventos', description: 'Chat y eventos de TikTok y Twitch en una sola lista.', icon: Radio, color: 'mint', action: 'Configurar actividad' },
   { id: 'chat', title: 'Chat flotante', description: 'Comentarios deslizándose al estilo NicoNico Douga.', icon: MessageSquare, color: 'violet', action: 'Configurar chat' },
   { id: 'likes', title: 'Quién da más «Me gusta»', description: 'Clasificación de likes en directo.', icon: Heart, color: 'orange', action: 'Configurar Top likes' },
   { id: 'gifters', title: 'Quién envía más regalos', description: 'Clasificación de regalos en directo.', icon: Gift, color: 'mint', action: 'Configurar Top gifters' },
   { id: 'points', title: 'Puntos del canal', description: 'Premia la participación en TikTok y Twitch y gástalos en comandos.', icon: Coins, color: 'violet', action: 'Configurar puntos' },
   { id: 'auction', title: 'Subasta con regalos', description: 'Host live auctions where viewers bid with gifts to reach the top.', icon: Gavel, color: 'orange', action: 'Configurar subasta' },
-  { id: 'social', title: 'Mostrar redes sociales', description: 'Highlight your social channels with eye-catching pop-up rotations.', icon: Share2, color: 'violet', action: 'Configurar redes' },
+  { id: 'social', title: 'Redes sociales', description: 'Highlight your social channels with eye-catching pop-up rotations.', icon: Share2, color: 'violet', action: 'Configurar redes' },
   { id: 'commands', title: 'Comandos de chat', description: 'GIF, sonidos y lista de comandos en TikTok y Twitch.', icon: Sparkles, color: 'violet', action: 'Configurar comandos' },
   { id: 'wheel', title: 'Rueda de desafíos', description: 'Haz que tu comunidad gaste puntos o canjee una recompensa de Twitch para girar la rueda.', icon: Dices, color: 'violet', action: 'Configurar rueda' },
   { id: 'giveaway', title: 'Sorteo', description: 'Elige ganadores y suplentes con un sorteo visual de tragaperras.', icon: PartyPopper, color: 'orange', action: 'Configurar sorteo' },
@@ -63,25 +64,37 @@ const allWidgets = [
   { id: 'spotify', title: 'Canción actual', description: 'Canción actual, artista y carátula.', icon: Music2, color: 'mint', action: 'Configurar música' },
 ];
 const widgets = allWidgets.filter(({ id }) => RIOT_RANK_VISIBLE || id !== 'riot');
-const adWidgets = widgets.filter(({ id }) => id === 'ads' || id === 'banners');
-const rankingWidgets = widgets.filter(({ id }) => id === 'likes' || id === 'gifters' || id === 'points' || id === 'auction');
-const sceneWidgets = widgets.filter(({ id }) => id === 'layout' || id === 'introOutro');
-const widgetItems = widgets.filter(({ id }) => !['ads','banners','likes','gifters','points','auction','layout','introOutro'].includes(id));
-const rankingsIndex = widgetItems.findIndex(({ id }) => id === 'social');
-widgetItems.splice(rankingsIndex < 0 ? widgetItems.length : rankingsIndex, 0, {
-  id: 'rankings', title: 'Clasificaciones', icon: Trophy, items: rankingWidgets,
-});
-widgetItems.splice(widgetItems.findIndex(({ id }) => id === 'notifications'), 0, {
-  id: 'publicidad', title: 'Publicidad', icon: Megaphone, items: adWidgets,
-});
+const widgetById = new Map(widgets.map(widget => [widget.id, widget]));
+// El TTS no tiene salida propia, así que solo aparece en el menú.
+const navigationOnly = {
+  tts: { id: 'tts', title: 'Texto a voz', icon: AudioLines },
+};
+// Cualquier widget que no esté asignado a una familia (por ejemplo, la Tarjeta
+// de rango si se vuelve a mostrar) cae en «Otras herramientas» en vez de
+// desaparecer del menú.
+const familyModuleIds = new Set(moduleFamilies.flatMap(family => family.modules));
+const ungroupedWidgets = widgets.filter(widget => !familyModuleIds.has(widget.id));
+const widgetFamilySource = ungroupedWidgets.length
+  ? [...moduleFamilies, { id: 'other', title: 'Otras herramientas', modules: ungroupedWidgets.map(widget => widget.id) }]
+  : moduleFamilies;
 const navigationGroups = [
   { id: 'general', title: 'General', items: [
     { id: 'home', title: 'Vista general', icon: LayoutDashboard },
-    { id: 'tts', title: 'Chat en voz alta', icon: AudioLines },
   ] },
-  { id: 'scenes', title: 'Escenas', items: sceneWidgets },
-  { id: 'widgets', title: 'Herramientas del directo', items: widgetItems },
+  ...widgetFamilySource.map(family => ({
+    id: family.id,
+    title: family.title,
+    items: family.modules
+      .map(id => widgetById.get(id) ?? navigationOnly[id])
+      .filter(Boolean)
+      .map(({ id, title, icon }) => ({ id, title, icon })),
+  })),
 ];
+const widgetFamilies = widgetFamilySource.map(family => ({
+  id: family.id,
+  title: family.title,
+  items: family.modules.map(id => widgetById.get(id)).filter(Boolean),
+}));
 const navigationItems = navigationGroups.flatMap(group => group.items.flatMap(item => item.items ?? [item]));
 function navigationTrail(view, compositions = []){
   if (view === 'platforms') return ['General', 'Plataformas'];
@@ -121,7 +134,7 @@ export default function App(){
  const t=state?.tts;
  const platforms = normalizePlatforms(state?.settings?.Platforms);
  const platformKey = platforms.join(',');
- const visibleWidgets = availableModules(widgets, platforms);
+ const visibleFamilies = availableModules(widgetFamilies, platforms);
  const visibleNavigationGroups = availableModules(navigationGroups, platforms);
  useEffect(() => {
    if (!view || platforms.includes('tiktok') || !hiddenWithoutTikTok.has(view)) return;
@@ -143,16 +156,16 @@ export default function App(){
  <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button>{currentTrail.map((crumb,index)=>index===currentTrail.length-1?<strong key={`${crumb}-${index}`}>{crumb}</strong>:<span className="breadcrumb-crumb" key={`${crumb}-${index}`}>{crumb}<ChevronRight size={14} aria-hidden="true"/></span>)}</div><div className="topbar-actions"><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice} navigate={go} profiles={state?.profiles}/></div></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
  <ActivePlatformsProvider platforms={platforms}><OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'platforms' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'chat' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'giveaway' && view !== 'quiz' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
- {view==='home'&&<Home widgets={visibleWidgets} state={state} online={online} open={open} notice={notice}/>}
+ {view==='home'&&<Home families={visibleFamilies} state={state} online={online} open={open} notice={notice}/>}
  <div hidden={view!=='platforms'}>{state?<PlatformsStudio state={state} online={online} api={api} notice={notice}/>:view==='platforms'&&<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='tts'}>{state?<VoiceStudio state={state} api={api} notice={notice} online={online}/>:<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='layout'}>{state&&<LayoutStudio tool={state.tools.layout} api={api} notice={notice} open={go}/>}</div>
-  <div hidden={view!=='introOutro'}>{state?.tools.introOutro?<IntroOutroStudio tool={state.tools.introOutro} api={api} notice={notice} online={online}/>:view==='introOutro'&&<Card className="loading" role="status">{state?'Reinicia Bambalinas para cargar Intro y Outro.':'Conectando con tu estudio…'}</Card>}</div>
+  <div hidden={view!=='introOutro'}>{state?.tools.introOutro?<IntroOutroStudio tool={state.tools.introOutro} api={api} notice={notice} online={online}/>:view==='introOutro'&&<Card className="loading" role="status">{state?'Reinicia Bambalinas para cargar Intro, Outro y BRB.':'Conectando con tu estudio…'}</Card>}</div>
  {state?.tools.layout.compositions?.map(composition=><div key={composition.id} hidden={view!=='layout:'+composition.id}><CompositionEditor active={view==='layout:'+composition.id} tool={state.tools.layout} compositionId={composition.id} api={api} notice={notice} open={go}/></div>)}
  {view==='riot' && state?.tools.riot && <RiotStudio tool={state.tools.riot} fonts={state.tools.notifications?.fonts} online={online} api={api} notice={notice}/>}
  {view==='ads'&&state?.tools.ads?.config && <AdsStudio outputConnected={state.adsOutputConnected} tool={state.tools.ads} token={state.token} api={api} notice={notice}/>}
  <div hidden={view!=='notifications'}>{state?.tools.notifications?<NotificationsStudio tool={state.tools.notifications} api={api} notice={notice} connected={online&&t?.connected} online={online} platforms={state?.settings?.Platforms} twitchConnected={Boolean(state?.twitch?.connected)}/>:view==='notifications'&&<Card className="loading">{state?'Reinicia Bambalinas para cargar el módulo de notificaciones.':'Conectando con tu estudio…'}</Card>}</div>
- <div hidden={view!=='activity'}>{state?.tools.activity?<ActivityStudio tool={state.tools.activity} fonts={state.tools.notifications?.fonts} api={api} notice={notice} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms} online={online} token={state.token}/>:view==='activity'&&<Card className="loading">{state?'Reinicia Bambalinas para cargar Actividad del directo.':'Conectando con tu estudio…'}</Card>}</div>
+ <div hidden={view!=='activity'}>{state?.tools.activity?<ActivityStudio tool={state.tools.activity} fonts={state.tools.notifications?.fonts} api={api} notice={notice} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms} online={online} token={state.token}/>:view==='activity'&&<Card className="loading">{state?'Reinicia Bambalinas para cargar Chat y eventos.':'Conectando con tu estudio…'}</Card>}</div>
  <div hidden={view!=='chat'}>{state?.tools.chat?<ChatStudio tool={state.tools.chat} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online} tiktokConnected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms} active={view==='chat'}/>:view==='chat'&&<Card className="loading">{state?'Reinicia Bambalinas para cargar el Chat flotante.':'Conectando con tu estudio…'}</Card>}</div>
  <div hidden={view!=='likes'}>{state?.tools.likes?<LikesStudio tool={state.tools.likes} api={api} notice={notice} online={online} connected={online&&t?.connected}/>:view==='likes'&&<Card>Reinicia Bambalinas para cargar Top likes.</Card>}</div>
  <div hidden={view!=='gifters'}>{state?.tools.gifters?<GiftersStudio tool={state.tools.gifters} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='gifters'&&<Card>Reinicia Bambalinas para cargar Top gifters.</Card>}</div>
@@ -161,8 +174,8 @@ export default function App(){
  <div hidden={view!=='wheel'}>{state?.tools.wheel?<WheelStudio tool={state.tools.wheel} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>:view==='wheel'&&<Card>Reinicia Bambalinas para cargar la Rueda de desafíos.</Card>}</div>
  <div hidden={view!=='giveaway'}>{state?.tools.giveaway?<GiveawayStudio tool={state.tools.giveaway} api={api} notice={notice} online={online}/>:view==='giveaway'&&<Card>Reinicia Bambalinas para cargar Sorteo.</Card>}</div>
   <div hidden={view!=='quiz'}>{state?.tools.quiz?<QuizStudio tool={state.tools.quiz} api={api} notice={notice} online={online}/>:view==='quiz'&&<Card>Reinicia Bambalinas para cargar el Quiz del chat.</Card>}</div>
-  <div hidden={view!=='social'}>{state?.tools.social?<SocialStudio tool={state.tools.social} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online}/>:view==='social'&&<Card>Reinicia Bambalinas para cargar Social Media Rotator.</Card>}</div>
- <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Bambalinas para cargar Ad Banner Rotator.</Card>}</div>
+  <div hidden={view!=='social'}>{state?.tools.social?<SocialStudio tool={state.tools.social} fonts={state.tools.notifications?.fonts} api={api} notice={notice} online={online}/>:view==='social'&&<Card>Reinicia Bambalinas para cargar Redes sociales.</Card>}</div>
+ <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Bambalinas para cargar Anuncios rotativos.</Card>}</div>
  <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>}</div>
  <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Bambalinas para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
  </main></OutputOriginProvider></ActivePlatformsProvider></StudioProfileContext.Provider></div><TikTokVerifyDialog state={state} online={online} api={api} notice={notice}/><UpdateDialog {...updateCheck}/><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;

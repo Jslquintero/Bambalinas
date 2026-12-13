@@ -762,11 +762,11 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   }
 
   return <div className="social-editor editor-workspace">
-    <ModuleHeader module="social" guide="social-header" title="Social Media Rotator"
+    <ModuleHeader module="social" guide="social-header" title="Redes sociales"
       subtitle="Tus redes se turnan en pantalla con un pop-up animado."
       actions={<>
         <ModuleTourButton module="social"/>
-        <OutputLinks notice={notice} url={url} message="Enlace de Social Media Rotator copiado." iconSize={15} size="sm"/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Redes sociales copiado." iconSize={15} size="sm"/>
       </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Redes" monitorLabel="Vista previa"/>
     <div className="editor-workspace-grid" data-view={mobileView}>

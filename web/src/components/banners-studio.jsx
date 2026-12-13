@@ -560,11 +560,11 @@ export function BannersStudio({ tool, api, notice, online }) {
   }
 
   return <div className="banner-editor editor-workspace">
-    <ModuleHeader module="banners" guide="banners-header" title="Ad Banner Rotator"
+    <ModuleHeader module="banners" guide="banners-header" title="Anuncios rotativos"
       subtitle="Un espacio publicitario con imágenes y SVG, animado con un toque corporativo."
       actions={<>
         <ModuleTourButton module="banners"/>
-        <OutputLinks notice={notice} url={url} message="Enlace de Ad Banner Rotator copiado." iconSize={15} size="sm"/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Anuncios rotativos copiado." iconSize={15} size="sm"/>
       </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Anuncios" monitorLabel="Vista previa"/>
     <div className="editor-workspace-grid" data-view={mobileView}>

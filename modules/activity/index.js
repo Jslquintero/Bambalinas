@@ -273,8 +273,8 @@ export function createActivityModule({ dataDir, changed, log, isLive = () => fal
         subs.clear();
       }
       log?.(key === 'twitch'
-        ? 'Actividad del directo reiniciada: nuevo directo de Twitch detectado.'
-        : 'Actividad del directo reiniciada: nuevo directo detectado.');
+        ? 'Se reinició Chat y eventos: nuevo directo de Twitch detectado.'
+        : 'Se reinició Chat y eventos: nuevo directo detectado.');
       touch();
       return true;
     },

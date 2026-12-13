@@ -42,7 +42,7 @@ export function VoiceStudio({ state, api, notice, online = true }) {
   } catch(error){notice(error.message,{type:'error'});}
  };
  return <>
- <ModuleHeader module="tts" guide="tts-heading" title="Estudio de voz" subtitle="Una voz que suena como tu comunidad."
+ <ModuleHeader module="tts" guide="tts-heading" title="Texto a voz" subtitle="Una voz que suena como tu comunidad."
   actions={<><ModuleTourButton module="tts"/>{!r.pocketBundled&&<Button variant="outline" size="sm" title="Instala el motor local y descarga el modelo en español" disabled={!r.pocketSetupAvailable||task?.running||t.speaking} onClick={repair}><Wrench size={15}/>Reparar voces</Button>}{repairPending&&<Button variant="outline" size="sm" disabled={task?.running} onClick={()=>api('tts/refresh')}><RefreshCw size={15}/>Detectar voces y audio</Button>}</>}/>
  {!r.pocketBundled&&!r.pocketSetupAvailable&&<p role="alert" className="notice notice-warning">Reinicia Bambalinas para cargar la versión actual del servidor.</p>}
  {repairPending&&<Card className="task" role="status"><strong>{repairTask.name}</strong><p>{repairTask.message}</p><progress max="100" value={repairTask.progress||0}/></Card>}

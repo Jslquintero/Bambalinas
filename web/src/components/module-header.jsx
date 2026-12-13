@@ -6,15 +6,15 @@ import { useActivePlatforms } from '../hooks/use-active-platforms';
 import './module-header.css';
 
 const moduleMeta = {
-  tts: { icon: AudioLines, tone: 'mint', title: 'Estudio de voz' },
+  tts: { icon: AudioLines, tone: 'mint', title: 'Texto a voz' },
   platforms: { icon: Plug, tone: 'mint', title: 'Plataformas del directo' },
   layout: { icon: Monitor, tone: 'violet', title: 'Escena principal' },
-  introOutro: { icon: CirclePlay, tone: 'violet', title: 'Intro y Outro' },
+  introOutro: { icon: CirclePlay, tone: 'violet', title: 'Intro, Outro y BRB' },
   riot: { icon: Trophy, tone: 'mint', title: 'Tarjeta de rango' },
   ads: { icon: Clapperboard, tone: 'orange', title: 'Cola de anuncios' },
-  banners: { icon: GalleryHorizontal, tone: 'violet', title: 'Ad Banner Rotator' },
+  banners: { icon: GalleryHorizontal, tone: 'violet', title: 'Anuncios rotativos' },
   notifications: { icon: Bell, tone: 'mint', title: 'Notificaciones' },
-  activity: { icon: Radio, tone: 'mint', title: 'Actividad del directo' },
+  activity: { icon: Radio, tone: 'mint', title: 'Chat y eventos' },
   chat: { icon: MessageSquare, tone: 'pink', title: 'Chat flotante' },
   likes: { icon: Heart, tone: 'pink', title: 'Top likes' },
   gifters: { icon: Gift, tone: 'amber', title: 'Top gifters' },
@@ -23,9 +23,9 @@ const moduleMeta = {
   wheel: { icon: Dices, tone: 'violet', title: 'Rueda de desafíos' },
   giveaway: { icon: PartyPopper, tone: 'orange', title: 'Sorteo' },
   quiz: { icon: Brain, tone: 'violet', title: 'Quiz del chat' },
-  social: { icon: Share2, tone: 'violet', title: 'Social Media Rotator' },
+  social: { icon: Share2, tone: 'violet', title: 'Redes sociales' },
   commands: { icon: Sparkles, tone: 'violet', title: 'Comandos de chat' },
-  spotify: { icon: Music2, tone: 'mint', title: 'Música en directo' },
+  spotify: { icon: Music2, tone: 'mint', title: 'Canción actual' },
 };
 
 export function ModulePlatformCompatibility({ module }) {

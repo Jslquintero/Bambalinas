@@ -20,7 +20,7 @@ function mount(url) {
   return { dom, window };
 }
 
-test('Intro y Outro mounts with tabs, countdown, themes, BRB, library and output controls', async t => {
+test('Intro, Outro y BRB mounts with tabs, countdown, themes, BRB, library and output controls', async t => {
   const { dom, window } = mount('http://127.0.0.1:17900/intro-outro');
   t.after(() => dom.window.close());
   let stream;
@@ -54,13 +54,13 @@ test('Intro y Outro mounts with tabs, countdown, themes, BRB, library and output
   };
   await until(() => stream);
   stream.onmessage({ data: JSON.stringify(state) });
-  await until(() => window.document.body.textContent.includes('Intro y Outro'));
-  const nav = [...window.document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Intro y Outro');
-  assert.ok(nav, 'Falta el acceso a Intro y Outro');
+  await until(() => window.document.body.textContent.includes('Intro, Outro y BRB'));
+  const nav = [...window.document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Intro, Outro y BRB');
+  assert.ok(nav, 'Falta el acceso a Intro, Outro y BRB');
   nav.click();
   await until(() => window.document.querySelector('.intro-outro-controls'));
   const studio = window.document.querySelector('.intro-outro-studio');
-  assert.ok(studio, 'Falta el panel de Intro y Outro');
+  assert.ok(studio, 'Falta el panel de Intro, Outro y BRB');
   assert.equal(window.location.pathname, '/intro-outro');
   assert.equal(studio.querySelector('.layout-countdown-value')?.textContent, '10:00');
   assert.ok(studio.querySelector('[data-guide="intro-outro-controls"]'));
@@ -138,7 +138,7 @@ test('Intro y Outro mounts with tabs, countdown, themes, BRB, library and output
   assert.deepEqual(JSON.parse(requests.find(request => request.url === '/api/introOutro/brb').body), { visible: true });
 });
 
-test('the Intro y Outro output renders the intro layer and its live countdown', async t => {
+test('the Intro, Outro y BRB output renders the intro layer and its live countdown', async t => {
   const { dom, window } = mount('http://127.0.0.1:17900/output/intro-outro');
   t.after(() => dom.window.close());
   const tool = defaultIntroOutro();

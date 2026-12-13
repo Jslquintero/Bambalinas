@@ -17,7 +17,7 @@ Si ya usabas Stream Buddy, tus perfiles, ajustes y escenas se migran automática
 3. Elige qué quieres mostrar, por ejemplo **Notificaciones**, **Top likes** o una escena con marcos para tu cámara y tu juego.
 4. Con **Puntos del canal**, tu audiencia escribe `!puntos`, acumula saldo por participar y lo gasta en acciones del directo:
    - **Comandos con coste**: cada comando de **Comandos de chat** tiene un campo **Coste en puntos**. Si el viewer no tiene saldo, el comando no se ejecuta.
-   - **TTS con puntos**: en **Chat en voz alta → Lectura y filtros** activa **Leer por puntos** y define el coste. Solo se cobra cuando usan el comando de voz.
+   - **TTS con puntos**: en **Texto a voz → Lectura y filtros** activa **Leer por puntos** y define el coste. Solo se cobra cuando usan el comando de voz.
    - **Texto en pantalla**: en **Comandos de chat** hay un comando fijo `!escribir` (editable y desactivable). El viewer escribe `!escribir tu texto` y aparece 10 segundos en la salida de Comandos, con el coste y los efectos que configures.
    - **Rueda de desafíos**: define tus retos, el comando y el coste. Cuando alguien lo escribe, gasta sus puntos y la rueda gira en el directo hasta mostrar un desafío al azar. También puede girar con una recompensa de puntos del canal de Twitch: Twitch descuenta sus puntos y no se toca el saldo interno.
    - **Quiz del chat**: mezcla trivias con respuesta libre, preguntas con imagen u opciones A/B/C/D y rondas de ahorcado. El primer acierto de cada pregunta suma los puntos configurados y, al terminar, la salida muestra el top 3 con medallas. El banco de preguntas se puede importar y exportar como JSON, las imágenes pueden ser archivos o URLs https y puedes generar plantillas con instrucciones para que una IA cree el quiz.
@@ -31,9 +31,9 @@ Un overlay es un elemento que aparece encima del vídeo, como una alerta o un ma
 2. En TikTok LIVE Studio, añade una fuente de **Enlace**. Pega el enlace que copiaste.
 3. Mantén Bambalinas en ejecución mientras transmites.
 
-Para mostrar el chat y los eventos del directo en una sola lista, abre **Actividad del directo**. Combina eventos de TikTok y Twitch y cada fila lleva el badge de su plataforma. Desde su editor puedes abrir una ventana flotante con opacidad, click-through y tamaño ajustable.
+Para mostrar el chat y los eventos del directo en una sola lista, abre **Chat y eventos**. Combina eventos de TikTok y Twitch y cada fila lleva el badge de su plataforma. Desde su editor puedes abrir una ventana flotante con opacidad, click-through y tamaño ajustable.
 
-Si quieres el efecto de comentarios deslizándose estilo NicoNico Douga, abre **Chat flotante**. Muestra el chat de TikTok o de Twitch, uno a la vez, con carriles, colores por usuario y salida transparente para colocar sobre el directo. Sus filtros de usuarios y palabras prohibidas se comparten con **Chat en voz alta** y **Comandos de chat**.
+Si quieres el efecto de comentarios deslizándose estilo NicoNico Douga, abre **Chat flotante**. Muestra el chat de TikTok o de Twitch, uno a la vez, con carriles, colores por usuario y salida transparente para colocar sobre el directo. Sus filtros de usuarios y palabras prohibidas se comparten con **Texto a voz** y **Comandos de chat**.
 
 Las salidas usan consultas ligeras en vez de conexiones permanentes, así que puedes repartir varios widgets entre escenas sin agotar el límite de conexiones del navegador de TikTok. Si usas muchas fuentes de **Enlace**, desactiva **Mantener siempre activa** en las que estén en escenas que no están al aire. Después de actualizar Bambalinas, recarga la fuente en TikTok (o reinicia TikTok LIVE Studio) para que cargue el panel nuevo.
 
@@ -41,7 +41,7 @@ Si solo quieres preparar el diseño, puedes editar tus escenas y probar la voz s
 
 ## Pantalla de espera y despedida
 
-En **Escenas → Intro y Outro** puedes diseñar la pantalla de **Starting Soon** y la despedida. Define cuántos minutos faltan y pulsa **Iniciar cuenta regresiva**. Al llegar a `00:00`, la capa de Intro se desvanece y la fuente de TikTok queda transparente sin cambiar de escena. Al terminar el directo, pulsa **Activar Outro** para que la despedida entre con un fundido.
+En **Escenas y pantallas → Intro, Outro y BRB** puedes diseñar la pantalla de **Starting Soon** y la despedida. Define cuántos minutos faltan y pulsa **Iniciar cuenta regresiva**. Al llegar a `00:00`, la capa de Intro se desvanece y la fuente de TikTok queda transparente sin cambiar de escena. Al terminar el directo, pulsa **Activar Outro** para que la despedida entre con un fundido.
 
 La salida es una sola: `/output/intro-outro`. Puedes personalizar el fondo, los textos, el contador, los temas, la biblioteca de escenas y las plantillas, además de añadir música opcional para la espera y la despedida.
 

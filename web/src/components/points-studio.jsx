@@ -284,7 +284,7 @@ export function PointsStudio({tool,api,notice,online,connected,twitchConnected=f
           <li><code>{config.checkin.command}</code><span>Reclamar los puntos de presencia desde TikTok o Twitch.</span></li>
           <li><code>{config.checkin.balanceCommand}</code><span>Ver el saldo en pantalla y, en Twitch, también en el chat.</span></li>
         </ul>
-        <p className="help">Los comandos con coste y el texto en pantalla se configuran en <b>Comandos de chat</b>. El coste del TTS se configura en <b>Chat en voz alta → Lectura y filtros</b>.</p>
+        <p className="help">Los comandos con coste y el texto en pantalla se configuran en <b>Comandos de chat</b>. El coste del TTS se configura en <b>Texto a voz → Lectura y filtros</b>.</p>
       </Card>
     </div>}
 

@@ -127,7 +127,7 @@ export function SpotifyStudio({ tool, api, notice, online }) {
     : 'Cambios guardados automáticamente';
 
   return <div className="spotify-studio">
-    <ModuleHeader module="spotify" guide="spotify-heading" title="Música en directo"
+    <ModuleHeader module="spotify" guide="spotify-heading" title="Canción actual"
       subtitle="Muestra la canción, el artista y la carátula en tu transmisión."
       actions={<>
         <ModuleTourButton module="spotify"/>

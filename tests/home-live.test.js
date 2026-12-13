@@ -73,7 +73,7 @@ test('home shows live state, onboarding and typed connection notices', async t =
   assert.equal(likes.querySelector('.home-status').textContent, 'Sin conectar');
   assert.match(likes.querySelector('.home-widget-meta').textContent, /4 usuarios/);
 
-  const social = rows.find(row => row.querySelector('h3')?.textContent === 'Mostrar redes sociales');
+  const social = rows.find(row => row.querySelector('h3')?.textContent === 'Redes sociales');
   assert.equal(social.querySelector('.home-status').textContent, 'En pantalla');
 
   const connect = [...doc.querySelectorAll('.first-run button')].find(button => button.textContent.trim() === 'Conectar');

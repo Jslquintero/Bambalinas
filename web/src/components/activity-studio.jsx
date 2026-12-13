@@ -300,7 +300,7 @@ export function ActivityBoard({ config: source, events = [], counters = {}, view
       {windowConfig.clickThrough ? <Lock size={15}/> : <LockOpen size={15}/>}
     </button>
   </>;
-  const board = <section className={'activity-board activity-position-' + config.position + ' activity-animation-' + config.animation + (preview ? ' activity-preview-board' : '') + (windowMode ? ' activity-window-board' : '') + (sourceMode ? ' activity-source-board' : '') + (windowMode && windowConfig.clickThrough ? ' is-click-through' : '') + (settingsOpen ? ' is-settings-open' : '')} style={vars} aria-label="Actividad del directo" onMouseDown={windowMode ? dragWindow : undefined}>
+  const board = <section className={'activity-board activity-position-' + config.position + ' activity-animation-' + config.animation + (preview ? ' activity-preview-board' : '') + (windowMode ? ' activity-window-board' : '') + (sourceMode ? ' activity-source-board' : '') + (windowMode && windowConfig.clickThrough ? ' is-click-through' : '') + (settingsOpen ? ' is-settings-open' : '')} style={vars} aria-label="Chat y eventos" onMouseDown={windowMode ? dragWindow : undefined}>
     <NotificationFontResource family={config.fontFamily}/>
     <div className="activity-content">
       {config.showHeader && <header className="activity-header">
@@ -595,7 +595,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
       actions={<>
         <Badge className={dirty ? 'warn' : 'success'}>{saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado'}</Badge>
         <ModuleTourButton module="activity"/>
-        <CopyLinkButton url={sourceUrl} notice={notice} message="Salida de Actividad copiada." fallback="Salida de Actividad" size="sm" title={'URL para OBS: ' + sourceUrl} aria-label={'Copiar salida de Actividad: ' + sourceUrl}>
+        <CopyLinkButton url={sourceUrl} notice={notice} message="Salida de Chat y eventos copiada." fallback="Salida de Chat y eventos" size="sm" title={'URL para OBS: ' + sourceUrl} aria-label={'Copiar salida de Chat y eventos: ' + sourceUrl}>
           <Copy size={15}/>Copiar salida
         </CopyLinkButton>
       </>}/>

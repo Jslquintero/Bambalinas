@@ -336,7 +336,7 @@ function ScreenTextCommandDialog({ open, row, locked, busy, dirty, blocked, onBl
               <Field label="Coste en puntos" hint="0 = gratis. Se descuenta al usar el comando.">{id => <Input id={id} type="number" min="0" max="1000000" value={row.cost ?? 0} onChange={event => onEdit(row.id, 'cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
             </div>
             <Field label="Texto a mostrar" hint="Usa {texto} para lo que escriba el viewer y {usuario} para su nombre.">{id => <Input id={id} value={row.text ?? ''} maxLength={300} onChange={event => onEdit(row.id, 'text', event.target.value)}/>}</Field>
-            <Field label="Palabras prohibidas" hint="Se comparten con Chat en voz alta. Una por línea; si el texto las contiene, no se muestra en pantalla.">{id => <Textarea id={id} rows={4} value={(blocked ?? []).join('\n')} onChange={event => onBlockedChange(event.target.value.split('\n'))}/>}</Field>
+            <Field label="Palabras prohibidas" hint="Se comparten con Texto a voz. Una por línea; si el texto las contiene, no se muestra en pantalla.">{id => <Textarea id={id} rows={4} value={(blocked ?? []).join('\n')} onChange={event => onBlockedChange(event.target.value.split('\n'))}/>}</Field>
             <div className="actions">
               <Button variant="outline" size="sm" disabled={locked} onClick={() => onBlockedChange([...new Set([...(blocked ?? []), ...defaultBlocked])])}>Añadir lista recomendada</Button>
             </div>

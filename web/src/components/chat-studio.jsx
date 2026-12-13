@@ -358,7 +358,7 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
             <Field label="Usuarios ocultos" hint="Uno por línea. Útil para bots como Nightbot o Moobot.">{id =>
               <Textarea id={id} rows={3} value={(config.hiddenUsers || []).join('\n')} onChange={event => update('hiddenUsers', event.target.value.split(/[\n,]/))}/>
             }</Field>
-            <Field label="Palabras prohibidas" hint="Se comparten con Chat en voz alta y Comandos de chat. Una por línea; si el comentario las contiene, no se muestra.">{id =>
+            <Field label="Palabras prohibidas" hint="Se comparten con Texto a voz y Comandos de chat. Una por línea; si el comentario las contiene, no se muestra.">{id =>
               <Textarea id={id} rows={4} value={(blocked ?? []).join('\n')} onChange={event => setBlocked(event.target.value.split('\n'))}/>
             }</Field>
             <div className="chat-filter-actions">

@@ -123,7 +123,7 @@ const specs = {
   },
   activity: {
     id: 'activity',
-    label: 'Actividad del directo',
+    label: 'Chat y eventos',
     cssMax: 20000,
     styles: ['default'],
     styleLabels: { default: 'Clásico' },

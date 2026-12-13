@@ -1,4 +1,4 @@
-# Actividad del directo
+# Chat y eventos
 
 Registro combinado de chat y eventos del LIVE de TikTok y Twitch: comentarios, seguidores, compartidos, regalos, bits, suscripciones, cofres y entradas.
 

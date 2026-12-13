@@ -750,7 +750,7 @@ export function LayoutStudio({
         <span className={'layout-status is-'+saveState} role="status" title="Se guarda automáticamente y actualiza la salida del directo"><span className="layout-status-dot"/>{saveLabel}</span>
         <ModulePlatformCompatibility module={module}/>
         <ModuleTourButton module={module}/>
-        <OutputLinks notice={notice} url={output} message={module === 'introOutro' ? 'Enlace de Intro y Outro copiado.' : `Enlace de ${activeSceneName} copiado.`} fallback="Salida" size="sm" iconSize={14}/>
+        <OutputLinks notice={notice} url={output} message={module === 'introOutro' ? 'Enlace de Intro, Outro y BRB copiado.' : `Enlace de ${activeSceneName} copiado.`} fallback="Salida" size="sm" iconSize={14}/>
       </>}
       secondaryActions={<>
         <span className="module-header-secondary-label">Edición</span>

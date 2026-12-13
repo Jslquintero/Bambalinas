@@ -16,7 +16,7 @@ export function createBannersModule({ dataDir, changed, log } = {}) {
   try {
     read(file);
   } catch (e) {
-    if (e.code !== 'ENOENT') error = 'No se pudo cargar Ad Banner Rotator: ' + e.message;
+    if (e.code !== 'ENOENT') error = 'No se pudo cargar Anuncios rotativos: ' + e.message;
   }
 
   function persist(value) {
@@ -37,7 +37,7 @@ export function createBannersModule({ dataDir, changed, log } = {}) {
       try {
         persist(next);
       } catch (e) {
-        error = 'No se pudo guardar Ad Banner Rotator: ' + e.message;
+        error = 'No se pudo guardar Anuncios rotativos: ' + e.message;
         log?.(error);
         throw new Error(error);
       }
