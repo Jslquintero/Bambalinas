@@ -2,7 +2,7 @@ import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
 import { AudioLines, Bell, Brain, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Menu, MessageSquare, Monitor, Music2, PartyPopper, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
-import { siDiscord, siGithub } from 'simple-icons';
+import { siDiscord, siGithub, siPaypal } from 'simple-icons';
 import { appLinks } from '../../shared/app-info';
 import { Button, Card } from './components/ui';
 import { useRoute } from './hooks/use-route';
@@ -145,6 +145,7 @@ export default function App(){
  return <div className="app-shell" ref={appShell}><aside className={menu?'sidebar mobile-open':'sidebar'}><a className="brand" href="/" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('home');}}} aria-label="Bambalinas inicio"><span className="brand-mark"><AudioLines/></span><span>Bamba<span className="brand-light">linas</span><small>CENTRO DE DIRECTO</small></span></a>
  <SidebarNavigation groups={visibleNavigationGroups} view={view} go={go}/><div className="sidebar-bottom">
    <div className="sidebar-footer">
+     <a className="sidebar-donate" href={appLinks.donate} target="_blank" rel="noopener noreferrer" title="Donar por PayPal" aria-label="Donar por PayPal"><BrandIcon icon={siPaypal} size={14}/><span>Donar</span></a>
      <div className="sidebar-social" aria-label="Enlaces oficiales">
        <a className="sidebar-social-link" href={appLinks.website} target="_blank" rel="noopener noreferrer" title="Web oficial" aria-label="Web oficial"><Globe size={16} aria-hidden="true"/></a>
        <a className="sidebar-social-link" href={appLinks.repository} target="_blank" rel="noopener noreferrer" title="Repositorio en GitHub" aria-label="Repositorio en GitHub"><BrandIcon icon={siGithub}/></a>
