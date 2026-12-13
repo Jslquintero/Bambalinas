@@ -927,6 +927,11 @@ html.social-output #root {
   overflow: hidden;
 }
 
+/* La sombra de la tarjeta es opcional: se desactiva desde Estilo. */
+.social-card.social-no-card-shadow {
+  box-shadow: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .social-card,
   .social-copy { animation: none !important; }

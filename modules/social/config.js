@@ -295,6 +295,7 @@ export const defaultSocial = {
   imageRadiusBR: 20,
   imageRadiusBL: 20,
   imageShadow: true,
+  cardShadow: true,
   textShadow: false,
   textEffect: 'solid',
   textEffectColor: '#ffffff',
@@ -368,7 +369,7 @@ function validateSocialDesign(value) {
   }
   result.qrPalette = value.qrPalette;
   result.qrShape = value.qrShape;
-  for (const key of ['showIcon', 'showIconBackdrop', 'showLabel', 'showHandle', 'showUrl', 'textShadow', 'imageShadow']) {
+  for (const key of ['showIcon', 'showIconBackdrop', 'showLabel', 'showHandle', 'showUrl', 'textShadow', 'imageShadow', 'cardShadow']) {
     if (typeof value[key] !== 'boolean') throw new Error('Estado inválido');
     result[key] = value[key];
   }

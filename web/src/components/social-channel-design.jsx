@@ -220,6 +220,7 @@ export function SocialStyleSettings({ design, update }) {
       <DesignSelect name="borderStyle" label="Tipo de borde" options={socialBorderStyles} design={design} update={update}/>
       <DesignSelect name="borderEffect" label="Efecto del borde" options={socialBorderEffects} design={design} update={update}/>
     </div>
+    <Toggle name="cardShadow" label="Sombra de la tarjeta" description="Añade profundidad a la tarjeta. Desactívala si quieres integrarla con el fondo." settings={design} update={update}/>
     <Toggle name="textShadow" label="Sombra de texto" settings={design} update={update}/>
     <Field label="Color de la sombra">{id => <Input id={id} type="color" value={design.shadowColor}
       onChange={event => update('shadowColor', event.target.value)}/>}</Field>
