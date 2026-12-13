@@ -120,6 +120,20 @@ test('chat studio renders the preview, sends a test comment and saves the platfo
   platformSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
   await until(() => requests.some(request => request.url === '/api/chat/save' && request.body?.platform === 'twitch'));
 
+  const rowsField = [...doc.querySelectorAll('.chat-editor .field')].find(field => field.querySelector('label')?.textContent === 'Filas');
+  assert.ok(rowsField, 'el editor permite elegir la cantidad de filas');
+  const rowsInput = rowsField.querySelector('input[type="number"]');
+  assert.equal(rowsInput.min, '1');
+  assert.equal(rowsInput.max, '20');
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(rowsInput, '1');
+  rowsInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await until(() => requests.some(request => request.url === '/api/chat/save' && request.body?.lanes === 1));
+
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(rowsInput, '40');
+  rowsInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await until(() => requests.some(request => request.url === '/api/chat/save' && request.body?.lanes === 20));
+  assert.equal(rowsInput.value, '20', 'el campo limita las filas al máximo de 20');
+
   const blockedInput = [...doc.querySelectorAll('.chat-editor textarea')].find(area => area.value === 'tonto');
   assert.ok(blockedInput, 'el editor muestra la lista compartida de palabras prohibidas');
   Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(blockedInput, 'tonto\nspam');

@@ -138,6 +138,11 @@
   align-items: center;
 }
 
+.form-row.chat-row-3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 10px;
+}
+
 .chat-colors {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;

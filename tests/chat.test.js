@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createChatModule } from '../modules/chat/index.js';
 import {
   chatColorForUser,
+  chatLaneWait,
   chatOutputPath,
   chatPalette,
   cleanChatEvent,
@@ -35,11 +36,41 @@ test('chat configuration validates platform, direction, colors and screen area',
   assert.throws(() => validateChat({ ...defaultChat, speed: 2 }));
   assert.throws(() => validateChat({ ...defaultChat, fontSize: 5 }));
   assert.throws(() => validateChat({ ...defaultChat, outlineWidth: 9 }));
+  assert.equal(validateChat({ ...defaultChat, lanes: 1 }).lanes, 1);
   assert.throws(() => validateChat({ ...defaultChat, lanes: 21 }));
   assert.throws(() => validateChat({ ...defaultChat, areaTop: 60, areaHeight: 50 }));
   assert.throws(() => validateChat({ ...defaultChat, color: 'white' }));
   assert.throws(() => validateChat({ ...defaultChat, outline: '#fff' }));
   assert.equal(chatOutputPath, '/?chat-output=1#tiktok.studio');
+});
+
+test('chat spacing leaves room for the widest message in the same row', () => {
+  const duration = 9000;
+  const viewport = 1280;
+  const narrow = chatLaneWait(200, 0, duration, viewport);
+  assert.equal(chatLaneWait(200, 200, duration, viewport), narrow);
+  assert.ok(chatLaneWait(800, 200, duration, viewport) > narrow, 'un mensaje ancho necesita más espera aunque el anterior sea estrecho');
+  assert.equal(chatLaneWait(0, 0, duration, viewport), 750);
+});
+
+test('chat single-row schedule never overlaps consecutive messages', () => {
+  const duration = 9000;
+  const viewport = 1280;
+  const widths = [320, 900, 140, 700, 1100, 220];
+  let previous = null;
+  let now = 0;
+  for (const width of widths) {
+    if (previous) now += chatLaneWait(width, previous.width, duration, viewport);
+    const current = { width, speed: (viewport + width) / duration, start: now };
+    if (previous) {
+      for (let t = current.start; t <= previous.start + duration; t += 10) {
+        const previousRight = viewport - previous.speed * (t - previous.start) + previous.width;
+        const currentLeft = viewport - current.speed * (t - current.start);
+        assert.ok(currentLeft >= previousRight - 0.01, 'los mensajes se solapan a los ' + t + ' ms');
+      }
+    }
+    previous = current;
+  }
 });
 
 test('hidden users are normalized and deduplicated', () => {

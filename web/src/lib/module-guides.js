@@ -334,7 +334,7 @@ export const moduleGuides = {
         id: 'settings',
         selector: '[data-guide="chat-settings"]',
         title: 'Ajustes del chat',
-        description: 'La pestaña Chat elige la plataforma, el límite de caracteres y si se ve el nombre. Filtros comparte usuarios ocultos y palabras prohibidas con Texto a voz y Comandos. Estilo cambia tipografía, colores, borde, velocidad, carriles y la zona de la pantalla donde aparecen.',
+        description: 'La pestaña Chat elige la plataforma, el límite de caracteres, la cantidad de filas y si se ve el nombre. Filtros comparte usuarios ocultos y palabras prohibidas con Texto a voz y Comandos. Estilo cambia tipografía, colores, borde, velocidad y la zona de la pantalla donde aparecen.',
       },
       {
         id: 'preview',

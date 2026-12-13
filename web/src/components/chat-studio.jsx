@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Eye, Filter, MessageSquare, Palette, Play, Radio, Trash2 } from 'lucide-react';
+import { Eye, Filter, MessageSquare, Palette, Play, Radio, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Input, Select, Textarea } from './ui';
 import { Field, NumberSettings, Toggle } from './fields';
 import { EditorTabs } from './editor-tabs';
 import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
-import { CopyLinkButton } from './output-controls';
+import { OutputLinks } from './output-controls';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useStudio } from '../hooks/use-studio';
@@ -15,6 +15,7 @@ import { defaultBlocked } from '../../../shared/blocked-words';
 import {
   chatColorForUser,
   chatFonts,
+  chatLaneWait,
   chatOutputPath,
   chatSamples,
   chatWeights,
@@ -36,6 +37,33 @@ function estimateWidth(item, config) {
     units += wide ? 1 : 0.56;
   }
   return Math.ceil(units * config.fontSize + config.fontSize * 1.2);
+}
+
+// El ancho real depende de la tipografía elegida, así que se mide el texto con
+// los mismos estilos del escenario. Si no se puede medir (por ejemplo en un DOM
+// sin maquetación) se usa la estimación por caracteres.
+function measureWidth(stage, item, config) {
+  if (!stage) return estimateWidth(item, config);
+  const doc = stage.ownerDocument || document;
+  const node = doc.createElement('span');
+  node.className = 'chat-danmaku';
+  node.setAttribute('aria-hidden', 'true');
+  node.style.visibility = 'hidden';
+  node.style.animation = 'none';
+  node.style.left = '0';
+  node.style.right = 'auto';
+  node.style.top = '0';
+  if (config.showName) {
+    const name = doc.createElement('b');
+    name.textContent = item.user;
+    node.append(name, doc.createTextNode(': '));
+  }
+  node.append(doc.createTextNode(item.text));
+  stage.appendChild(node);
+  const width = node.getBoundingClientRect().width;
+  node.remove();
+  const outline = Math.max(0, Number(config.outlineWidth) || 0);
+  return width > 0 ? width + outline * 2 + 4 : estimateWidth(item, config);
 }
 
 function outlineShadow(width, color) {
@@ -172,26 +200,33 @@ export function DanmakuStage({ config: source, comments = [], preview = false })
       const maxLanes = Math.max(1, Math.floor(area / laneHeight));
       const laneCount = config.lanes > 0 ? Math.min(config.lanes, maxLanes) : maxLanes;
       if (lanesRef.current.length !== laneCount) {
-        lanesRef.current = Array.from({ length: laneCount }, (_, index) => lanesRef.current[index] || { freeAt: 0 });
+        lanesRef.current = Array.from({ length: laneCount }, (_, index) => lanesRef.current[index] || { at: 0, width: 0 });
       }
+      const item = queueRef.current[0];
+      if (!item) return;
+      const duration = config.speed * 1000;
+      const viewport = size.width || 1280;
+      const width = measureWidth(stageRef.current, item, config);
       const now = Date.now();
+      // Cada mensaje tarda lo mismo en cruzar, así que cuanto más ancho es más
+      // rápido se mueve. Se espera lo necesario para el más ancho de los dos
+      // (el anterior y el nuevo) y así el nuevo nunca lo alcanza ni lo pisa.
+      const freeAt = state => {
+        if (!state?.at) return 0;
+        return state.at + chatLaneWait(width, state.width, duration, viewport);
+      };
       let lane = -1;
       for (let offset = 0; offset < laneCount; offset++) {
         const index = (nextLaneRef.current + offset) % laneCount;
-        if ((lanesRef.current[index]?.freeAt || 0) <= now) {
+        if (freeAt(lanesRef.current[index]) <= now) {
           lane = index;
           break;
         }
       }
       if (lane < 0) return;
       nextLaneRef.current = (lane + 1) % laneCount;
-      const item = queueRef.current.shift();
-      const duration = config.speed * 1000;
-      const width = estimateWidth(item, config);
-      const viewport = size.width || 1280;
-      // Tiempo que tarda la cola del mensaje en terminar de entrar por la derecha.
-      const occupied = Math.max(500, duration * width / (width + viewport)) + 250;
-      lanesRef.current[lane].freeAt = now + occupied;
+      queueRef.current.shift();
+      lanesRef.current[lane] = { at: now, width };
       const entry = {
         ...item,
         key: item.id + '-' + (++spawnCountRef.current),
@@ -320,9 +355,7 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
         <Badge className={dirty ? 'warn' : 'success'}>{saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado'}</Badge>
         <ModulePlatformCompatibility module="chat"/>
         <ModuleTourButton module="chat"/>
-        <CopyLinkButton url={url} notice={notice} message="Salida del Chat flotante copiada." fallback="Salida del Chat flotante" size="sm" title={'URL para OBS: ' + url} aria-label={'Copiar salida del Chat flotante: ' + url}>
-          <Copy size={15}/>Copiar salida
-        </CopyLinkButton>
+        <OutputLinks url={url} notice={notice} message="Salida del Chat flotante copiada." fallback="Salida del Chat flotante" copyLabel="Copiar salida" openLabel="Abrir salida" iconSize={15} size="sm"/>
       </>}/>
     <div className="chat-toolbar" data-guide="chat-test">
       <Button onClick={sendTest}><Play size={15}/>Probar comentario</Button>
@@ -340,12 +373,20 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
               </Select>}</Field>
               <Field label="Límite de caracteres" hint="Los mensajes más largos no se muestran.">{id => <Input id={id} type="number" min="1" max="500" value={config.charLimit} onChange={event => update('charLimit', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
             </div>
-            <div className="form-row">
+            <div className="form-row chat-row-3">
               <Field label="Máximo en pantalla">{id => <Input id={id} type="number" min="1" max="60" value={config.maxOnScreen} onChange={event => update('maxOnScreen', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
               <Field label="Dirección">{id => <Select id={id} value={config.direction} onChange={event => update('direction', event.target.value)}>
                 <option value="rtl">Derecha a izquierda</option>
                 <option value="ltr">Izquierda a derecha</option>
               </Select>}</Field>
+              <Field label="Filas" hint="Vacío = automático (1 a 20).">{id =>
+                <Input id={id} type="number" min="1" max="20" step="1" placeholder="Automático" value={config.lanes > 0 ? config.lanes : ''} onChange={event => {
+                  const raw = event.target.value;
+                  if (raw === '') return update('lanes', 0);
+                  const parsed = Math.round(Number(raw));
+                  if (Number.isFinite(parsed)) update('lanes', Math.min(20, Math.max(1, parsed)));
+                }}/>
+              }</Field>
             </div>
             <div className="chat-toggles">
               <Toggle name="hideCommands" label="Ocultar comandos (!)" settings={config} update={update}/>
@@ -390,10 +431,9 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
             <Toggle name="colorize" label="Color por usuario" description="Cada nombre recibe un color de la paleta, como en NicoNico Douga." settings={config} update={update}/>
             <NumberSettings settings={config} update={update} fields={[
               ['speed', 'Cruce · s', 3, 30],
-              ['lanes', 'Carriles (0 = auto)', 0, 20],
               ['laneGap', 'Separación · px', 0, 30],
             ]}/>
-            <p className="help">Más segundos significa un recorrido más lento. Los carriles en 0 se calculan según el alto disponible.</p>
+            <p className="help">Más segundos significa un recorrido más lento. La separación es el espacio vertical entre filas; la cantidad de filas se elige en la pestaña Chat.</p>
             <NumberSettings settings={config} update={update} fields={[
               ['areaTop', 'Inicio · %', 0, 100],
               ['areaHeight', 'Alto · %', 10, 100],

@@ -33,7 +33,7 @@ Un overlay es un elemento que aparece encima del vídeo, como una alerta o un ma
 
 Para mostrar el chat y los eventos del directo en una sola lista, abre **Chat y eventos**. Combina eventos de TikTok y Twitch y cada fila lleva el badge de su plataforma. Desde su editor puedes abrir una ventana flotante con opacidad, click-through y tamaño ajustable.
 
-Si quieres el efecto de comentarios deslizándose estilo NicoNico Douga, abre **Chat flotante**. Muestra el chat de TikTok o de Twitch, uno a la vez, con carriles, colores por usuario y salida transparente para colocar sobre el directo. Sus filtros de usuarios y palabras prohibidas se comparten con **Texto a voz** y **Comandos de chat**.
+Si quieres el efecto de comentarios deslizándose estilo NicoNico Douga, abre **Chat flotante**. Muestra el chat de TikTok o de Twitch, uno a la vez, con filas configurables (desde una sola fila hasta varias), colores por usuario y salida transparente para colocar sobre el directo. Sus filtros de usuarios y palabras prohibidas se comparten con **Texto a voz** y **Comandos de chat**.
 
 Las salidas usan consultas ligeras en vez de conexiones permanentes, así que puedes repartir varios widgets entre escenas sin agotar el límite de conexiones del navegador de TikTok. Si usas muchas fuentes de **Enlace**, desactiva **Mantener siempre activa** en las que estén en escenas que no están al aire. Después de actualizar Bambalinas, recarga la fuente en TikTok (o reinicia TikTok LIVE Studio) para que cargue el panel nuevo.
 

@@ -106,6 +106,15 @@ export function normalizeHiddenUsers(value) {
     .filter(Boolean))].slice(0, 100);
 }
 
+// Tiempo mínimo antes de lanzar otro mensaje en la misma fila. Como todos
+// cruzan en el mismo tiempo, los más anchos se mueven más rápido: hay que
+// esperar según el más ancho de los dos para que el nuevo no alcance al anterior.
+export function chatLaneWait(width, previousWidth, duration, viewport) {
+  const reference = Math.max(Number(width) || 0, Number(previousWidth) || 0);
+  const screen = Number(viewport) || 1280;
+  return Math.max(500, (Number(duration) || 0) * reference / (reference + screen)) + 250;
+}
+
 export function chatColorForUser(user) {
   const name = String(user ?? '');
   let hash = 0;
