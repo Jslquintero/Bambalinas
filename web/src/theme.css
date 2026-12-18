@@ -199,6 +199,11 @@ body {
   color: var(--studio-subtle);
 }
 
+.app-shell .sidebar-version:hover {
+  background: #f1f1ee;
+  color: var(--studio-text);
+}
+
 .app-shell .sidebar-social-link {
   color: #85857f;
 }

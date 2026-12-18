@@ -57,8 +57,46 @@ Todo módulo nuevo debe reutilizar los componentes existentes de `web/src/compon
 - Frontend/estilos en `web/` y `src-tauri/` para la app de escritorio.
 - Requiere Node.js `>=22.12`.
 
+## Novedades por versión (obligatorio antes de publicar)
+
+Las novedades que muestra la app **no se generan desde los commits**: se escriben a mano en `shared/release-notes.json`.
+
+Antes de lanzar el flujo de publicación de una versión nueva:
+
+1. Calcula la versión que se va a publicar. El flujo la calcula con `scripts/next-release.py`: si `package.json` ya supera la última etiqueta estable, usa esa versión; si no, incrementa el último número de la última etiqueta `vX.Y.Z` (por ejemplo, `0.3.23` → `0.3.24`).
+2. Añade en `shared/release-notes.json` la entrada de esa versión exacta, ordenada de más reciente a más antigua. No dejes solo una entrada de ejemplo o de una versión anterior: el flujo falla si falta la versión que va a publicar.
+3. La entrada debe tener esta forma:
+   ```json
+   {
+     "version": "0.3.24",
+     "date": "2026-12-17",
+     "groups": [
+       { "kind": "new", "items": ["Novedad visible para el usuario."] },
+       { "kind": "improved", "items": ["Mejora concreta."] },
+       { "kind": "fixed", "items": ["Corrección concreta."] }
+     ]
+   }
+   ```
+   - `version` debe ser `X.Y.Z` (sin `v`) y coincidir exactamente con la versión a publicar.
+   - `date` es opcional, formato `YYYY-MM-DD`.
+   - `kind` solo admite `new` (Novedades), `improved` (Mejoras) y `fixed` (Correcciones).
+   - Cada grupo debe incluir al menos un texto no vacío en `items`; escribe frases para usuarios finales, sin nombres internos de archivos ni detalles técnicos.
+   - Puedes omitir grupos que no apliquen, pero la entrada debe tener al menos un grupo.
+4. Valida el archivo antes de publicar:
+   - `node scripts/release-notes.mjs check <version>`
+   - `node --test tests/release-notes.test.js` (solo ese archivo; no ejecutar la suite completa).
+5. Sube el cambio a la rama principal como un commit normal (por ejemplo, `docs(release): añadir novedades de 0.3.24`).
+
+Qué hace el flujo de publicación con ese archivo:
+
+- `scripts/next-release.py` valida la entrada **antes** de modificar versiones o crear la etiqueta. Si falta o es inválida, aborta sin publicar.
+- El workflow `.github/workflows/windows-release.yml` incluye las notas en `latest.json` (campo `notes`) y en la release de GitHub (`latest.json` lo lee el actualizador de Tauri para mostrar las novedades antes de instalar).
+- La app empaqueta `shared/release-notes.json`: en Tauri muestra la ventana de novedades una vez al arrancar con una versión nueva y el botón de versión del footer del sidebar la reabre.
+- No hay que editar `latest.json`, la release de GitHub ni el diálogo de actualización a mano.
+
 ## Convenciones de trabajo
 
+- **Commits:** usar `tipo(ámbito): resumen` en imperativo siempre que sea posible (`feat(quiz): añadir módulo...`, `fix(chat): corregir...`, `test(spotify): ...`). Tipos habituales: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `chore`, `build` y `ci`. Evitar commits de merge con `pull --rebase` o squash.
 - Mantener el estilo, nombres y patrones del código existente.
 - Hacer cambios mínimos y localizados; no reformatear archivos ajenos a la tarea.
 - No borrar ni sobrescribir trabajo del usuario sin investigarlo antes.

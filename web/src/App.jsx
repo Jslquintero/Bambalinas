@@ -36,7 +36,9 @@ import { guideFor } from './lib/module-guides';
 import { ToastRegion } from './components/toast';
 import { TikTokVerifyDialog } from './components/tiktok-verify-dialog';
 import { UpdateDialog } from './components/update-dialog';
+import { ReleaseNotesDialog } from './components/release-notes-dialog';
 import { useUpdateCheck } from './hooks/use-update-check';
+import { useReleaseNotes } from './hooks/use-release-notes';
 import { StudioProfileContext } from './hooks/use-studio-profile';
 import { availableModules, hiddenWithoutTikTok, normalizePlatforms } from './lib/platform-scope';
 import { moduleFamilies } from './lib/module-families';
@@ -114,7 +116,7 @@ function navigationTrail(view, compositions = []){
   return [];
 }
 export default function App(){
- const {state,notice,toasts,dismissToast,online,api}=useStudio();const updateCheck=useUpdateCheck();const [view,setView]=useRoute(),[menu,setMenu]=useState(false); const discovered=useRef(null);
+ const {state,notice,toasts,dismissToast,online,api}=useStudio();const updateCheck=useUpdateCheck();const releaseNotes=useReleaseNotes();const [view,setView]=useRoute(),[menu,setMenu]=useState(false); const discovered=useRef(null);
  useExternalLinks(notice);
  const appShell = useRef(null);
  const profileId = state?.profiles?.activeId ?? 'default';
@@ -153,7 +155,7 @@ export default function App(){
        <a className="sidebar-social-link" href={appLinks.repository} target="_blank" rel="noopener noreferrer" title="Repositorio en GitHub" aria-label="Repositorio en GitHub"><BrandIcon icon={siGithub}/></a>
        <a className="sidebar-social-link" href={appLinks.discord} target="_blank" rel="noopener noreferrer" title="Discord oficial" aria-label="Discord oficial"><BrandIcon icon={siDiscord}/></a>
      </div>
-     <span className="sidebar-version">Bambalinas <small>v{__APP_VERSION__}</small></span>
+     <button type="button" className="sidebar-version" onClick={releaseNotes.show} title="Ver novedades de esta versión" aria-label={`Ver novedades de Bambalinas v${__APP_VERSION__}`}><Sparkles size={10} aria-hidden="true"/><span>Bambalinas <small>v{__APP_VERSION__}</small></span></button>
    </div>
   </div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
  <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button>{currentTrail.map((crumb,index)=>index===currentTrail.length-1?<strong key={`${crumb}-${index}`}>{crumb}</strong>:<span className="breadcrumb-crumb" key={`${crumb}-${index}`}>{crumb}<ChevronRight size={14} aria-hidden="true"/></span>)}</div><div className="topbar-actions"><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice} navigate={go} profiles={state?.profiles}/></div></header>
@@ -182,7 +184,7 @@ export default function App(){
  <div hidden={view!=='banners'}>{state?.tools.banners?<BannersStudio tool={state.tools.banners} api={api} notice={notice} online={online}/>:view==='banners'&&<Card>Reinicia Bambalinas para cargar Anuncios rotativos.</Card>}</div>
  <div hidden={view!=='commands'}>{state?.tools.commands&&<CommandsStudio tool={state.tools.commands} api={api} notice={notice} online={online} connected={online&&t?.connected} twitchConnected={online&&Boolean(state?.twitch?.connected)} platforms={platforms}/>}</div>
  <div hidden={view!=='spotify'}>{state?.tools.spotify?<SpotifyStudio tool={state.tools.spotify} api={api} notice={notice} online={online}/>:view==='spotify'&&<Card className="loading" role="status">{state?'Reinicia Bambalinas para cargar el módulo de música.':'Conectando con tu estudio…'}</Card>}</div>
- </main></OutputOriginProvider></ActivePlatformsProvider></StudioProfileContext.Provider></div><TikTokVerifyDialog state={state} online={online} api={api} notice={notice}/><UpdateDialog {...updateCheck}/><ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
+ </main></OutputOriginProvider></ActivePlatformsProvider></StudioProfileContext.Provider></div><TikTokVerifyDialog state={state} online={online} api={api} notice={notice}/><ReleaseNotesDialog open={releaseNotes.open} entries={releaseNotes.entries} version={__APP_VERSION__} onClose={releaseNotes.close}/>{!releaseNotes.open && <UpdateDialog {...updateCheck}/>}<ToastRegion toasts={toasts} onDismiss={dismissToast}/><ModuleTour key={tourModule ?? 'none'} module={tourModule}/></div>;
 }
 
 function BrandIcon({ icon, size = 16 }) {

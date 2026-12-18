@@ -1,0 +1,49 @@
+[
+  {
+    "version": "0.3.24",
+    "date": "2026-12-17",
+    "groups": [
+      {
+        "kind": "new",
+        "items": [
+          "Módulo de Censura rápida con atajo global.",
+          "Botón de donación por PayPal en el pie del panel.",
+          "Filas configurables y salida propia para el Chat flotante."
+        ]
+      },
+      {
+        "kind": "improved",
+        "items": [
+          "Navegación agrupada por familias de herramientas.",
+          "Sombra opcional en las tarjetas de Redes sociales.",
+          "Acceso directo a la web oficial actualizada desde el panel."
+        ]
+      },
+      {
+        "kind": "fixed",
+        "items": [
+          "Corrección de los formatos de música compatibles."
+        ]
+      }
+    ]
+  },
+  {
+    "version": "0.3.23",
+    "date": "2026-12-12",
+    "groups": [
+      {
+        "kind": "new",
+        "items": [
+          "Módulo de Quiz del chat para lanzar preguntas y respuestas en directo.",
+          "Pantalla BRB con atajo global para pausas breves."
+        ]
+      },
+      {
+        "kind": "improved",
+        "items": [
+          "Se retiró la plantilla Windows XP del editor de escenas."
+        ]
+      }
+    ]
+  }
+]

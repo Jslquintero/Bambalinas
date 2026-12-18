@@ -121,6 +121,10 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $visibility -ne 'PUBLIC') { throw 'The destination must be a public GitHub repository.' }
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $tag = $env:RELEASE_TAG
+          $notes = (& node scripts/release-notes.mjs text $version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or !$notes) { throw "Could not read release notes for $version." }
+          $markdown = (& node scripts/release-notes.mjs markdown $version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or !$markdown) { throw "Could not format release notes for $version." }
           $bundle = 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis'
           $installer = @(Get-ChildItem -LiteralPath $bundle -Filter "*_${version}_x64-setup.exe")
           if ($installer.Count -ne 1) { throw "Expected one Windows x64 installer for $version." }
@@ -140,8 +144,11 @@ jobs:
           $output = New-Item -ItemType Directory -Force -Path .tmp/release
           Copy-Item -LiteralPath $exe -Destination "$output/Bambalinas-Setup.exe"
           Copy-Item -LiteralPath "$exe.sig" -Destination "$output/Bambalinas-Setup.exe.sig"
+          $notesFile = "$output/release-notes.md"
+          Set-Content -LiteralPath $notesFile -Value $markdown -Encoding utf8
           @{
             version = $version
+            notes = $notes
             pub_date = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
             platforms = @{
               'windows-x86_64' = @{
@@ -153,7 +160,7 @@ jobs:
 
           $draft = gh release view $tag --repo $env:RELEASE_REPOSITORY --json isDraft --jq .isDraft
           if ($LASTEXITCODE -ne 0) {
-            $createArgs = @('release', 'create', $tag, '--repo', $env:RELEASE_REPOSITORY, '--draft', '--title', "Bambalinas $version", '--generate-notes')
+            $createArgs = @('release', 'create', $tag, '--repo', $env:RELEASE_REPOSITORY, '--draft', '--title', "Bambalinas $version", '--notes-file', $notesFile)
             if ($env:RELEASE_REPOSITORY -eq $env:GITHUB_REPOSITORY) { $createArgs += '--verify-tag' }
             gh @createArgs
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
