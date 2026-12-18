@@ -1,3 +1,13 @@
+.voice-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px 12px; align-items: end; margin: 12px 0; }
+.voice-fields .field { margin: 0; min-width: 0; gap: 4px; }
+.voice-fields .field > label { font-size: 11px; }
+.voice-fields .input, .voice-fields select, .voice-fields textarea { min-height: 32px; padding: 5px 8px; font-size: 13px; }
+.voice-fields textarea { min-height: 88px; }
+.voice-fields-help { margin: 0 0 12px; }
+.voice-field-actions { margin: -4px 0 12px; }
+.voice-fields-timeout { grid-template-columns: minmax(0, 200px) minmax(0, 1fr); align-items: start; }
+.voice-field-grow { min-width: 0; }
+@media (max-width: 640px) { .voice-fields-timeout { grid-template-columns: minmax(0, 1fr); } }
 .timeout-section { margin-top: 16px; }
 .timeout-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .timeout-section h4 { margin: 0; font-size: 14px; color: var(--studio-text, #171716); }

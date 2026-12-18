@@ -56,13 +56,36 @@ export function VoiceStudio({ state, api, notice, online = true }) {
  <TabsContent value="voice">
   <div className="panel-heading"><span className="module-icon mint"><AudioLines/></span><div><h3>Tu identidad sonora</h3><p className="muted">Elige cómo quieres sonar en el directo.</p></div></div>
   {toggle('Enabled','Lectura de comentarios','Activa la voz de tu comunidad.')}
-  {field('Engine','Motor de voz',{options:[{id:'Windows',name:'Windows · voces instaladas'},...(r.pocketInstalled||pocketActive?[{id:'PocketTTS',name:'Pocket TTS · español'}]:[])]})}
-  {pocketActive?<>{pocketVoiceReady&&<Field label="Voz de Pocket TTS">{id=><VoiceSelect id={id} value={settings.PocketVoice} groups={pocketVoiceGroups} onChange={e=>update('PocketVoice',e.target.value)}/>}</Field>}<p className="help">{r.pocketBundled?'Lola está disponible sin conexión. Las demás voces se descargan al usarlas.':r.pocketInstalled?'Modelo en español · velocidad fija.':'Pulsa Reparar voces para instalar el motor de voz.'}</p></>:<><Field label="Voz de Windows">{id=><VoiceSelect id={id} value={settings.Voice} groups={windowsVoiceGroups} placeholder="Voz predeterminada de Windows" onChange={e=>update('Voice',e.target.value)}/>}</Field><Button variant="ghost" size="sm" onClick={()=>api('tts/windows-voices')}>Administrar voces de Windows ↗</Button></>}
-  <div className="form-row">{!pocketActive&&field('Speed','Velocidad',{type:'number',min:.5,max:2,step:.1,required:true})}{field('Volume','Volumen · 0 a 100',{type:'number',min:0,max:100,required:true})}</div>
-  {field('AudioDevice','Salida de audio',{options:options(r.devices,settings.AudioDevice,'Dispositivo predeterminado de Windows')})}
-  <p className="help">Elige el dispositivo que captura TikTok LIVE Studio.</p>
+  <div className="voice-fields">
+   {field('Engine','Motor de voz',{options:[{id:'Windows',name:'Windows · voces instaladas'},...(r.pocketInstalled||pocketActive?[{id:'PocketTTS',name:'Pocket TTS · español'}]:[])]})}
+   {pocketActive?pocketVoiceReady&&<Field label="Voz de Pocket TTS">{id=><VoiceSelect id={id} value={settings.PocketVoice} groups={pocketVoiceGroups} onChange={e=>update('PocketVoice',e.target.value)}/>}</Field>:<Field label="Voz de Windows">{id=><VoiceSelect id={id} value={settings.Voice} groups={windowsVoiceGroups} placeholder="Voz predeterminada de Windows" onChange={e=>update('Voice',e.target.value)}/>}</Field>}
+  </div>
+  {pocketActive?<p className="help voice-fields-help">{r.pocketBundled?'Lola está disponible sin conexión. Las demás voces se descargan al usarlas.':r.pocketInstalled?'Modelo en español · velocidad fija.':'Pulsa Reparar voces para instalar el motor de voz.'}</p>:<div className="actions voice-field-actions"><Button variant="ghost" size="sm" onClick={()=>api('tts/windows-voices')}>Administrar voces de Windows ↗</Button></div>}
+  <div className="voice-fields">
+   {!pocketActive&&field('Speed','Velocidad',{type:'number',min:.5,max:2,step:.1,required:true})}
+   {field('Volume','Volumen · 0 a 100',{type:'number',min:0,max:100,required:true})}
+   {field('AudioDevice','Salida de audio',{options:options(r.devices,settings.AudioDevice,'Dispositivo predeterminado de Windows')})}
+  </div>
+  <p className="help voice-fields-help">Elige el dispositivo que captura TikTok LIVE Studio.</p>
  </TabsContent>
- <TabsContent value="rules"><h3>Qué comentarios leer</h3>{toggle('ReadAll','Leer todos los comentarios','Desactívalo para leer solo mensajes con comando.')}{toggle('ReadByPoints','Leer por puntos','Cobra puntos cuando el viewer usa el comando de activación. Leer todos los comentarios no cuesta.')}{settings.ReadByPoints&&field('PointsCost','Puntos por mensaje',{type:'number',min:1,max:1000000,required:true})}{field('Command','Comando de activación',{maxLength:30,placeholder:'!tts'})}<div className="form-row">{field('Cooldown','Espera por usuario · segundos',{type:'number',min:0,max:3600,required:true})}{field('MaxLength','Máximo de caracteres',{type:'number',min:1,max:500,required:true})}</div>{field('MaxQueue','Límite de mensajes en cola',{type:'number',min:1,max:200,required:true})}{toggle('BlockLinks','Bloquear enlaces')}{field('Blocked','Palabras o frases bloqueadas · una por línea (coincidencia de palabra completa)',{multiline:true})}<div className="actions"><Button variant="outline" size="sm" onClick={()=>update('Blocked',[...new Set([...(settings.Blocked||[]),...defaultBlocked])])}>Añadir lista recomendada</Button></div>{toggle('TimeoutOnBlocked','Tiempo fuera por palabra bloqueada','Silencia al usuario unos minutos si intenta decir una palabra de la lista.')}{settings.TimeoutOnBlocked&&field('TimeoutMinutes','Duración del tiempo fuera · minutos',{type:'number',min:1,max:1440,required:true})}{field('BlockedUsers','Usuarios bloqueados · uno por línea',{multiline:true,placeholder:'Usuario sin @'})}</TabsContent>
+ <TabsContent value="rules"><h3>Qué comentarios leer</h3>
+  {toggle('ReadAll','Leer todos los comentarios','Desactívalo para leer solo mensajes con comando.')}
+  {toggle('ReadByPoints','Leer por puntos','Cobra puntos cuando el viewer usa el comando de activación. Leer todos los comentarios no cuesta.')}
+  <div className="voice-fields">
+   {settings.ReadByPoints&&field('PointsCost','Puntos por mensaje',{type:'number',min:1,max:1000000,required:true})}
+   {field('Command','Comando de activación',{maxLength:30,placeholder:'!tts'})}
+   {field('Cooldown','Espera por usuario · segundos',{type:'number',min:0,max:3600,required:true})}
+   {field('MaxLength','Máximo de caracteres',{type:'number',min:1,max:500,required:true})}
+   {field('MaxQueue','Límite de mensajes en cola',{type:'number',min:1,max:200,required:true})}
+  </div>
+  {toggle('BlockLinks','Bloquear enlaces')}
+  {field('Blocked','Palabras o frases bloqueadas · una por línea (coincidencia de palabra completa)',{multiline:true})}
+  <div className="actions"><Button variant="outline" size="sm" onClick={()=>update('Blocked',[...new Set([...(settings.Blocked||[]),...defaultBlocked])])}>Añadir lista recomendada</Button></div>
+  {toggle('TimeoutOnBlocked','Tiempo fuera por palabra bloqueada','Silencia al usuario unos minutos si intenta decir una palabra de la lista.')}
+  {settings.TimeoutOnBlocked
+   ? <div className="voice-fields voice-fields-timeout">{field('TimeoutMinutes','Duración del tiempo fuera · minutos',{type:'number',min:1,max:1440,required:true})}<div className="voice-field-grow">{field('BlockedUsers','Usuarios bloqueados · uno por línea',{multiline:true,placeholder:'Usuario sin @'})}</div></div>
+   : field('BlockedUsers','Usuarios bloqueados · uno por línea',{multiline:true,placeholder:'Usuario sin @'})}
+ </TabsContent>
  {settings.TimeoutOnBlocked&&<TabsContent value="timeouts">
   <h3>Tiempo fuera</h3>
   <div className="timeout-section"><div className="timeout-heading"><h4>Usuarios en tiempo fuera</h4><Button variant="outline" size="sm" disabled={!timeoutExample} title={!timeoutExample?'Añade una palabra bloqueada para probar el tiempo fuera.':undefined} onClick={()=>api('test',{text:timeoutExample})}>Probar ejemplo de tiempo fuera</Button></div>{timeoutExample&&<p className="help">El ejemplo envía «{timeoutExample}» como comentario simulado.</p>}{(t.timeoutUsers||[]).length>0?<TimeoutTable users={t.timeoutUsers} online={online} api={api}/>:<p className="help">No hay usuarios en tiempo fuera.</p>}</div>
