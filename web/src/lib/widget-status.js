@@ -40,6 +40,14 @@ export function widgetStatus({ id, tool, state, online }) {
     return { label: 'Oculto', tone: 'muted' };
   }
 
+  if (id === 'censor') {
+    if (tool.available === false) return { label: 'No disponible', tone: 'muted' };
+    if (tool.active) return { label: 'Censura activa', tone: 'live' };
+    return tool.hotkeyStatus === 'active'
+      ? { label: 'Lista', tone: 'muted' }
+      : { label: 'Atajo inactivo', tone: 'warn' };
+  }
+
   if (tool.config?.enabled === false) return { label: 'Oculto', tone: 'muted' };
 
   if (id === 'chat') {
@@ -111,6 +119,11 @@ export function widgetSummary({ id, tool, state, now = Date.now() }) {
     const duration = minutes > 0 ? 'Cuenta regresiva de ' + minutes + ' min' : 'Sin cuenta regresiva';
     const mode = tool.brb?.visible ? 'BRB en pantalla' : tool.mode === 'intro' ? 'Intro en pantalla' : tool.mode === 'outro' ? 'Outro en pantalla' : 'Salida oculta';
     return duration + ' · ' + mode;
+  }
+
+  if (id === 'censor') {
+    const status = tool.active ? 'Censura activa' : 'Censura oculta';
+    return status + (tool.config?.hotkey ? ' · ' + tool.config.hotkey : '');
   }
 
   if (id === 'ads') return tool.current?.name || (tool.videos?.length || 0) + ' videos en cola';
@@ -232,6 +245,7 @@ export function visibleCount(widgets, tools) {
     if (!tool) return false;
     if (id === 'layout' || id === 'ads') return !!tool.running;
     if (id === 'introOutro') return Boolean(tool.brb?.visible) || tool.mode === 'intro' || tool.mode === 'outro';
+    if (id === 'censor') return Boolean(tool.active);
     return tool.config?.enabled !== false;
   }).length;
 }

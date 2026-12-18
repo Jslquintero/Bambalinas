@@ -129,6 +129,37 @@ export const moduleGuides = {
     ],
   },
 
+  censor: {
+    title: 'Censura rápida',
+    root: '.censor-studio',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="censor-header"]',
+        title: 'Cabecera y enlace de salida',
+        description: 'El título del módulo, el estado de la censura y el enlace de salida que se coloca por encima del juego en OBS o TikTok LIVE Studio.',
+      },
+      {
+        id: 'mode',
+        selector: '[data-guide="censor-mode"]',
+        title: 'Tipo de censura',
+        description: 'Elige entre vidrio esmerilado, desenfoque gaussiano, mosaico de píxeles, color sólido o una imagen propia. Ajusta el color, la opacidad y la intensidad; el desenfoque y el mosaico son translúcidos para dejar ver el juego de fondo.',
+      },
+      {
+        id: 'hotkey',
+        selector: '[data-guide="censor-hotkey"]',
+        title: 'Atajo global y control',
+        description: 'Define la combinación de teclas que censura y quita la censura al instante. También puedes activarla o retirarla ahora mismo desde el botón de control sin usar el teclado.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="censor-preview"]',
+        title: 'Vista previa',
+        description: 'Así se verá la cubierta sobre el juego cuando actives el atajo. Cuando la censura está oculta, la salida es completamente transparente.',
+      },
+    ],
+  },
+
   riot: {
     title: 'Tarjeta de rango',
     root: '.spotify-studio',

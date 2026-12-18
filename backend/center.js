@@ -7,6 +7,7 @@ import { ProcessManager } from './processes.js';
 import { TTSModule } from './modules/tts.js';
 import { createLayoutModule } from './modules/layout.js';
 import { createIntroOutroModule } from './modules/intro-outro.js';
+import { createCensorModule } from '../modules/censor/index.js';
 import { createAdsModule } from './modules/ads.js';
 import { createNotificationsModule } from '../modules/notifications/index.js';
 import { createActivityModule } from '../modules/activity/index.js';
@@ -84,8 +85,9 @@ export class Center extends EventEmitter {
     this.twitch.onEvent(event => this.onLiveEvent(event));
     this.riot = createRiotModule(context);
     this.introOutro = createIntroOutroModule(context);
+    this.censor = createCensorModule(context);
     this.hotkeys = Boolean(hotkeys);
-    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, notifications: this.notifications, activity: this.activity, chat: this.chat, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, giveaway:this.giveaway, quiz:this.quiz, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
+    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, censor: this.censor, notifications: this.notifications, activity: this.activity, chat: this.chat, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, giveaway:this.giveaway, quiz:this.quiz, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
   }
   log(text) {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
@@ -252,7 +254,7 @@ export class Center extends EventEmitter {
   changed() { if (!this.closing) this.emit('state'); }
   // Se activa cuando el centro ya es el perfil activo: cambiar de perfil cierra
   // el centro anterior antes de registrar el atajo global del nuevo.
-  enableHotkeys() { if (this.hotkeys) this.introOutro.enableHotkey(); }
+  enableHotkeys() { if (this.hotkeys) { this.introOutro.enableHotkey(); this.censor.enableHotkey(); } }
   snapshot() {
     return { backend: 'node', settings: this.settings.read(), twitch: this.twitch.state(), tools: Object.fromEntries(Object.entries(this.tools).map(([key, value]) => [key, value.state()])), tts: this.tts.state(), events: [...this.events] };
   }
@@ -359,6 +361,9 @@ export class Center extends EventEmitter {
       case 'introOutro/countdown': return this.introOutro.countdown(body);
       case 'introOutro/mode': return this.introOutro.setMode(body);
       case 'introOutro/brb': return this.introOutro.setBrbVisible(body);
+      case 'censor/save': return this.censor.save(body);
+      case 'censor/upload': return this.censor.assets.upload(body);
+      case 'censor/active': return this.censor.setActive(body);
       case 'settings': this.settings.save(body); this.log('Configuración de voz guardada'); break;
       case 'stream/save': {
         const current = this.settings.read();
@@ -420,6 +425,7 @@ export class Center extends EventEmitter {
     this.activity.close();
     this.chat.close();
     this.introOutro.close();
+    this.censor.close();
     this.likes.close();
     this.gifters.close();
     this.auction.close();

@@ -1,7 +1,7 @@
 import { OutputOriginProvider } from './hooks/use-output-origin';
 import { AdsStudio } from './components/ads-studio';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bell, Brain, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Menu, MessageSquare, Monitor, Music2, PartyPopper, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, Brain, ChevronDown, ChevronRight, CirclePlay, Clapperboard, Coins, Dices, EyeOff, GalleryHorizontal, Gavel, Gift, Globe, Heart, LayoutDashboard, Menu, MessageSquare, Monitor, Music2, PartyPopper, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
 import { siDiscord, siGithub, siPaypal } from 'simple-icons';
 import { appLinks } from '../../shared/app-info';
 import { Button, Card } from './components/ui';
@@ -14,6 +14,7 @@ import { ActivePlatformsProvider } from './hooks/use-active-platforms';
 import { VoiceStudio } from './components/voice-studio';
 import { LayoutStudio } from './components/layout-studio';
 import { IntroOutroStudio } from './components/intro-outro-studio';
+import { CensorStudio } from './components/censor-studio';
 import { NotificationsStudio } from './components/notifications-studio';
 import { ActivityStudio } from './components/activity-studio';
 import { ChatStudio } from './components/chat-studio';
@@ -47,6 +48,7 @@ const allWidgets = [
   { id: 'riot', title: 'Tarjeta de rango', description: 'Rango actual de LoL o TFT.', icon: Trophy, color: 'mint', action: 'Configurar rango' },
   { id: 'layout', title: 'Editor de escenas', description: 'Escenas, temas y salidas del directo.', icon: Monitor, color: 'violet', action: 'Abrir editor' },
   { id: 'introOutro', title: 'Intro, Outro y BRB', description: 'Starting Soon con contador, despedida y pantalla BRB con atajo global.', icon: CirclePlay, color: 'violet', action: 'Abrir editor' },
+  { id: 'censor', title: 'Censura rápida', description: 'Cubre el directo con un atajo global: vidrio esmerilado, desenfoque gaussiano, mosaico de píxeles, color o imagen.', icon: EyeOff, color: 'violet', action: 'Configurar censura' },
   { id: 'ads', title: 'Cola de anuncios', description: 'Cola de videos para anuncios.', icon: Clapperboard, color: 'orange', action: 'Gestionar anuncios' },
   { id: 'banners', title: 'Anuncios rotativos', description: 'Espacio publicitario con imágenes y SVG animados.', icon: GalleryHorizontal, color: 'violet', action: 'Configurar banners' },
   { id: 'notifications', title: 'Alertas del directo', description: 'Alertas de seguidores, regalos y más.', icon: Bell, color: 'mint', action: 'Configurar alertas' },
@@ -156,12 +158,13 @@ export default function App(){
   </div></aside>{menu&&<button className="sidebar-scrim" aria-label="Cerrar menú" onClick={()=>setMenu(false)}/>}
  <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menú" onClick={()=>setMenu(true)}><Menu/></Button>{currentTrail.map((crumb,index)=>index===currentTrail.length-1?<strong key={`${crumb}-${index}`}>{crumb}</strong>:<span className="breadcrumb-crumb" key={`${crumb}-${index}`}>{crumb}<ChevronRight size={14} aria-hidden="true"/></span>)}</div><div className="topbar-actions"><StreamPlatform key={profileId} state={state} online={online} api={api} notice={notice} navigate={go} profiles={state?.profiles}/></div></header>
  <StudioProfileContext.Provider key={profileId} value={profileId}>
- <ActivePlatformsProvider platforms={platforms}><OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'platforms' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'chat' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'giveaway' && view !== 'quiz' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
+ <ActivePlatformsProvider platforms={platforms}><OutputOriginProvider network={state?.network}><main>{view !== 'ads' && view !== 'riot' && view !== 'home' && view !== 'platforms' && view !== 'spotify' && view !== 'notifications' && view !== 'activity' && view !== 'chat' && view !== 'likes' && view !== 'gifters' && view !== 'points' && view !== 'auction' && view !== 'wheel' && view !== 'giveaway' && view !== 'quiz' && view !== 'commands' && view !== 'social' && view !== 'banners' && view !== 'layout' && view !== 'introOutro' && view !== 'censor' && !view?.startsWith('layout:') && <div className="page-heading"><div><p className="eyebrow">Tu espacio. Tu directo.</p><h1>{view==='tts'?'La voz de tu comunidad.':'Tus anuncios, en orden.'}</h1><p className="muted">{view==='tts'?'Haz que cada mensaje forme parte del directo.': 'Prepara y controla tu herramienta desde tu espacio de trabajo.'}</p></div></div>}
  {view==='home'&&<Home families={visibleFamilies} state={state} online={online} open={open} notice={notice}/>}
  <div hidden={view!=='platforms'}>{state?<PlatformsStudio state={state} online={online} api={api} notice={notice}/>:view==='platforms'&&<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='tts'}>{state?<VoiceStudio state={state} api={api} notice={notice} online={online}/>:<Card className="loading" role="status">Conectando con tu estudio…</Card>}</div>
  <div hidden={view!=='layout'}>{state&&<LayoutStudio tool={state.tools.layout} api={api} notice={notice} open={go}/>}</div>
   <div hidden={view!=='introOutro'}>{state?.tools.introOutro?<IntroOutroStudio tool={state.tools.introOutro} api={api} notice={notice} online={online}/>:view==='introOutro'&&<Card className="loading" role="status">{state?'Reinicia Bambalinas para cargar Intro, Outro y BRB.':'Conectando con tu estudio…'}</Card>}</div>
+  <div hidden={view!=='censor'}>{state?.tools.censor?<CensorStudio tool={state.tools.censor} api={api} notice={notice} online={online}/>:view==='censor'&&<Card className="loading" role="status">{state?'Reinicia Bambalinas para cargar Censura rápida.':'Conectando con tu estudio…'}</Card>}</div>
  {state?.tools.layout.compositions?.map(composition=><div key={composition.id} hidden={view!=='layout:'+composition.id}><CompositionEditor active={view==='layout:'+composition.id} tool={state.tools.layout} compositionId={composition.id} api={api} notice={notice} open={go}/></div>)}
  {view==='riot' && state?.tools.riot && <RiotStudio tool={state.tools.riot} fonts={state.tools.notifications?.fonts} online={online} api={api} notice={notice}/>}
  {view==='ads'&&state?.tools.ads?.config && <AdsStudio outputConnected={state.adsOutputConnected} tool={state.tools.ads} token={state.token} api={api} notice={notice}/>}

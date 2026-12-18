@@ -1,4 +1,4 @@
-import { AudioLines, Bell, Brain, CirclePlay, Clapperboard, Coins, Dices, GalleryHorizontal, Gavel, Gift, Heart, MessageSquare, Monitor, Music2, PartyPopper, Plug, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, Brain, CirclePlay, Clapperboard, Coins, Dices, EyeOff, GalleryHorizontal, Gavel, Gift, Heart, MessageSquare, Monitor, Music2, PartyPopper, Plug, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
 import { Badge } from './ui';
 import { SocialPlatformIcon } from './social-icons';
 import { compatiblePlatforms, compatibilityLabel, platformNames } from '../lib/platform-scope';
@@ -10,6 +10,7 @@ const moduleMeta = {
   platforms: { icon: Plug, tone: 'mint', title: 'Plataformas del directo' },
   layout: { icon: Monitor, tone: 'violet', title: 'Escena principal' },
   introOutro: { icon: CirclePlay, tone: 'violet', title: 'Intro, Outro y BRB' },
+  censor: { icon: EyeOff, tone: 'violet', title: 'Censura rápida' },
   riot: { icon: Trophy, tone: 'mint', title: 'Tarjeta de rango' },
   ads: { icon: Clapperboard, tone: 'orange', title: 'Cola de anuncios' },
   banners: { icon: GalleryHorizontal, tone: 'violet', title: 'Anuncios rotativos' },
