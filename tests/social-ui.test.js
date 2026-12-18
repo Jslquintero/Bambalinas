@@ -156,13 +156,15 @@ test('Social Media Rotator previews channels, rotates manually and autosaves the
   assert.equal(doc.querySelector('.social-settings .social-choices'), null);
   assert.ok(doc.querySelector('.social-preview .social-card').className.includes('social-layout-card'));
   assert.ok(doc.querySelector('.social-preview .social-card').className.includes('social-style-clean'));
-  assert.equal(doc.querySelectorAll('.social-preview .social-card .social-qr').length, 1);
-  assert.match(decodeURIComponent(doc.querySelector('.social-preview .social-card .social-qr').getAttribute('src')), /social-qr-bambalinas/);
+  assert.equal(doc.querySelectorAll('.social-preview .social-card .social-qr').length, 0);
+  assert.ok(doc.querySelector('.social-preview .social-card .social-bambalinas-icon'));
   const card = doc.querySelector('.social-preview .social-card');
   assert.equal(configuredValue(card, 'icon-size'), '56px');
   assert.equal(configuredValue(card, 'border-width'), '1px');
   assert.equal(configuredValue(card, 'border-style'), 'solid');
   const buttons = () => [...doc.querySelectorAll('button')];
+  buttons().find(button => button.textContent === 'Siguiente').click();
+  await until(() => /Sitio web/.test(doc.querySelector('.social-preview .social-card').textContent));
   buttons().find(button => button.textContent === 'Siguiente').click();
   await until(() => /Instagram/.test(doc.querySelector('.social-preview .social-card').textContent));
   const interval = doc.querySelector('.social-settings input[type="number"]');
@@ -172,7 +174,7 @@ test('Social Media Rotator previews channels, rotates manually and autosaves the
   assert.equal(requests.find(request => request.url === '/api/social/save').body.interval, 9);
 });
 
-test('Social Media Rotator keeps the Bambalinas support banner fixed and shows its Discord QR', async t => {
+test('Social Media Rotator keeps the Bambalinas banners fixed and shows the Discord invite and website', async t => {
   const { window, requests, publish } = await mount(t, '/social');
   publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
@@ -182,20 +184,32 @@ test('Social Media Rotator keeps the Bambalinas support banner fixed and shows i
   await until(() => doc.querySelector('.social-settings'));
   const card = () => doc.querySelector('.social-preview .social-card');
   assert.ok(card().classList.contains('social-support-banner'));
-  assert.match(card().textContent, /APOYA EL PROYECTO/);
+  assert.ok(card().classList.contains('social-no-card-shadow'));
   assert.match(card().textContent, /Bambalinas/);
   assert.match(card().textContent, /Discord oficial/);
-  assert.doesNotMatch(card().textContent, /Descarga gratis|jslquintero|https?:\/\//);
-  const qr = () => card().querySelector('.social-qr');
-  assert.ok(qr());
-  assert.match(decodeURIComponent(qr().getAttribute('src')), /social-qr-bambalinas/);
-  assert.equal(doc.querySelector('[aria-label="Editar Bambalinas"]').disabled, true);
-  assert.equal(doc.querySelector('[aria-label="Eliminar Bambalinas"]').disabled, true);
-  assert.equal(doc.querySelector('[aria-label="Subir Bambalinas"]').disabled, true);
-  assert.equal(doc.querySelector('[aria-label="Bajar Bambalinas"]').disabled, true);
-  doc.querySelector('[aria-label="Mostrar Bambalinas en el directo"]').click();
+  assert.match(card().textContent, /discord\.gg\/bt6MUpyXdQ/);
+  assert.doesNotMatch(card().textContent, /APOYA EL PROYECTO/);
+  assert.equal(card().querySelector('.social-qr'), null);
+  assert.ok(card().querySelector('.social-bambalinas-icon'));
+  for (const name of ['Discord oficial', 'Bambalinas']) {
+    assert.equal(doc.querySelector(`[aria-label="Editar ${name}"]`).disabled, true);
+    assert.equal(doc.querySelector(`[aria-label="Eliminar ${name}"]`).disabled, true);
+    assert.equal(doc.querySelector(`[aria-label="Subir ${name}"]`).disabled, true);
+    assert.equal(doc.querySelector(`[aria-label="Bajar ${name}"]`).disabled, true);
+  }
+  [...doc.querySelectorAll('button')].find(button => button.textContent === 'Siguiente').click();
+  await until(() => card()?.textContent.includes('bambalinas.site'));
+  assert.match(card().textContent, /Bambalinas/);
+  assert.match(card().textContent, /bambalinas\.site/);
+  assert.doesNotMatch(card().textContent, /https?:\/\//);
+  assert.equal(card().querySelector('.social-qr'), null);
+  assert.ok(card().classList.contains('social-platform-bambalinas'));
+  assert.ok(card().querySelector('.social-bambalinas-icon'));
+  assert.ok(card().classList.contains('social-no-card-shadow'));
+  doc.querySelector('[aria-label="Mostrar Discord oficial en el directo"]').click();
   await until(() => requests.some(request => request.url === '/api/social/save' &&
     request.body.channels.find(channel => channel.id === 'bambalinas')?.enabled === false));
+  assert.equal(doc.querySelector('[aria-label="Editar Discord oficial"]').disabled, true);
   assert.equal(doc.querySelector('[aria-label="Editar Bambalinas"]').disabled, true);
 });
 
@@ -224,7 +238,7 @@ test('Social Media Rotator leaves the card title empty when the visible name is 
   const editor = await mount(t, '/social');
   editor.publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
-    tools: { layout: {}, ads: {}, social: { config: { ...defaultSocial, channels: [defaultSocial.channels[1]] }, revision: 10 } },
+    tools: { layout: {}, ads: {}, social: { config: { ...defaultSocial, channels: [defaultSocial.channels.find(channel => channel.platform === 'instagram')] }, revision: 10 } },
   });
   const { window, requests } = editor;
   const dialog = await openEditor(window.document, 'Red');
@@ -291,20 +305,24 @@ test('Social Media Rotator preserves per-network formats and shows the same card
   Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(cssField, individualCss);
   cssField.dispatchEvent(new window.Event('input', { bubbles: true }));
   const saves = () => requests.filter(request => request.url === '/api/social/save');
-  await until(() => saves().at(-1)?.body.channels[2].design.customCss?.clean === individualCss);
-  assert.equal(saves().at(-1).body.channels[2].layout, 'photo-caption');
-  assert.equal(saves().at(-1).body.channels[1].layout, undefined);
-  assert.deepEqual(saves().at(-1).body.channels[2].design, { position: 'bottom-center', customCss: { clean: individualCss } });
+  await until(() => saves().at(-1)?.body.channels[3].design.customCss?.clean === individualCss);
+  assert.equal(saves().at(-1).body.channels[3].layout, 'photo-caption');
+  assert.equal(saves().at(-1).body.channels[2].layout, undefined);
+  assert.deepEqual(saves().at(-1).body.channels[3].design, { position: 'bottom-center', customCss: { clean: individualCss } });
   assert.ok(monitor().querySelector('style').textContent.includes(individualCss));
   assert.ok(modalPreview.querySelector('style').textContent.includes(individualCss));
-  assert.equal(saves().at(-1).body.channels[1].design, undefined);
+  assert.equal(saves().at(-1).body.channels[2].design, undefined);
   assert.equal(saves().at(-1).body.layoutMode, undefined);
   dialog().querySelector('[aria-label="Cerrar editor de red"]').click();
   await until(() => !dialog());
 
   const output = await mount(t, '/?social-output=1');
   const outputDoc = output.window.document;
-  output.publish({ tools: { social: { config: saves().at(-1).body } } });
+  const savedConfig = saves().at(-1).body;
+  output.publish({ tools: { social: { config: {
+    ...savedConfig,
+    channels: savedConfig.channels.filter(channel => channel.id !== 'bambalinas' && channel.id !== 'bambalinas-web'),
+  } } } });
   await until(() => outputDoc.querySelector('.social-layout-slim'));
   assert.ok(outputDoc.querySelector('.social-stage.top-right'));
   assert.match(outputDoc.querySelector('.social-card').textContent, /Instagram/);
@@ -445,12 +463,16 @@ test('Social Media Rotator uploads SVG artwork for the custom card and applies t
   const corner = [...doc.querySelectorAll('.field')].find(field => field.querySelector('label')?.textContent === 'Superior izquierda · px');
   setNumber(corner.querySelector('input'), '38');
   await until(() => requests.some(({ url, body }) => url === '/api/social/save'
-    && body.image === uploadedSvg && body.channels[1].design?.imagePositionX === 83 && body.channels[1].design.radiusTL === 38));
+    && body.image === uploadedSvg && body.channels[2].design?.imagePositionX === 83 && body.channels[2].design.radiusTL === 38));
 
   const saved = requests.filter(({ url }) => url === '/api/social/save').at(-1).body;
   const output = await mount(t, '/?social-output=1');
   const card = () => output.window.document.querySelector('.social-card');
-  const state = { tools: { social: { config: saved } } };
+  const instagram = saved.channels.find(channel => channel.platform === 'instagram');
+  const state = { tools: { social: { config: {
+    ...saved,
+    channels: [instagram, ...saved.channels.filter(channel => channel !== instagram)],
+  } } } };
   output.publish(state);
   await until(() => card()?.classList.contains('social-layout-custom'));
   assert.equal(configuredValue(card(), 'image-x'), '83%');
@@ -459,7 +481,9 @@ test('Social Media Rotator uploads SVG artwork for the custom card and applies t
 
   state.tools.social.config = {
     ...saved,
-    channels: saved.channels.map((channel, index) => index === 1 ? { ...channel, layout: 'photo-caption', design: { ...channel.design, imageCorners: 'custom', imageRadiusBR: 64 } } : channel),
+    channels: state.tools.social.config.channels.map(channel => channel.platform === 'instagram'
+      ? { ...channel, layout: 'photo-caption', design: { ...channel.design, imageCorners: 'custom', imageRadiusBR: 64 } }
+      : channel),
   };
   output.publish(state);
   await until(() => card()?.classList.contains('social-layout-photo-caption'));
@@ -542,7 +566,7 @@ test('Social Media Rotator installs Google Fonts and replays the text independen
 
   const output = await mount(t, '/?social-output=1');
   const outputDoc = output.window.document;
-  output.publish({ tools: { social: { config: saved } } });
+  output.publish({ tools: { social: { config: { ...saved, channels: [instagram] } } } });
   await until(() => outputDoc.head.querySelector(`link[href="/notification-fonts/${googleFontId}.css"]`));
   const rendered = outputDoc.querySelector('.social-card');
   assert.ok(rendered.classList.contains('social-animation-none'));
@@ -603,13 +627,13 @@ test('Social Media Rotator adds selected networks through the picker', async t =
   const confirm = [...doc.querySelectorAll('.social-picker button')].find(button => button.textContent.includes('Añadir'));
   assert.ok(confirm);
   confirm.click();
-  await until(() => requests.some(request => request.url === '/api/social/save' && request.body.channels?.length === 6));
+  await until(() => requests.some(request => request.url === '/api/social/save' && request.body.channels?.length === 7));
   assert.equal(doc.querySelector('.social-picker'), null);
 });
 
 test('Social Media Rotator removes a channel from the list after confirmation', async t => {
   const { window, requests, publish } = await mount(t, '/social');
-  const config = { ...defaultSocial, channels: defaultSocial.channels.slice(0, 3) };
+  const config = { ...defaultSocial, channels: defaultSocial.channels.slice(0, 4) };
   publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
     tools: { layout: {}, ads: {}, social: { config, revision: 10 } },
@@ -633,10 +657,11 @@ test('Social Media Rotator removes a channel from the list after confirmation', 
   await until(confirm);
   confirm().querySelector('.button-danger').click();
   await until(() => !remove('TikTok') && !confirm());
+  assert.equal(remove('Discord oficial').disabled, true);
   assert.equal(remove('Bambalinas').disabled, true);
   const saved = () => requests.find(request => request.url === '/api/social/save');
   await until(saved);
-  assert.deepEqual(saved().body.channels.map(channel => channel.id), ['bambalinas', 'instagram']);
+  assert.deepEqual(saved().body.channels.map(channel => channel.id), ['bambalinas', 'bambalinas-web', 'instagram']);
 });
 
 test('Social Media Rotator generates and styles a QR in the editor and in the output', async t => {
@@ -693,7 +718,7 @@ test('Social Media Rotator generates and styles a QR in the editor and in the ou
   const qr = saved().body.channels.find(channel => channel.platform === 'qr');
   const publishOutput = channels => output.publish({ tools: { social: { config: { ...saved().body, channels } } } });
   const outputDoc = output.window.document;
-  publishOutput([{ ...qr, url: '' }, defaultSocial.channels[1]]);
+  publishOutput([{ ...qr, url: '' }, defaultSocial.channels.find(channel => channel.platform === 'instagram')]);
   await until(() => outputDoc.querySelector('.social-card')?.textContent.includes('Instagram'));
   publishOutput([{ ...qr, layout: 'minimal', design: { ...qr.design, showIcon: false } }]);
   const outputQr = () => outputDoc.querySelector('.social-card.social-layout-minimal .social-qr');
@@ -781,7 +806,7 @@ test('Social Media Rotator uses a website favicon unless a custom icon is upload
 
 test('Social Media Rotator accepts icons on branded and QR channels and saves their backdrop styles', async t => {
   const editor = await mount(t, '/social');
-  const channels = [defaultSocial.channels[1], { id: 'qr', platform: 'qr', label: 'QR', enabled: true, url: 'https://example.com' }];
+  const channels = [defaultSocial.channels.find(channel => channel.platform === 'instagram'), { id: 'qr', platform: 'qr', label: 'QR', enabled: true, url: 'https://example.com' }];
   editor.publish({
     token: 'test', settings: defaults, tts: { resources: {}, queued: 0 }, events: [],
     tools: { layout: {}, ads: {}, social: { config: { ...defaultSocial, channels }, revision: 10 } },

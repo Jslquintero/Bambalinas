@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createSocialModule } from '../modules/social/index.js';
-import { defaultSocial, migrateSocial, resolveSocialDesign, resolveSocialLayout, bambalinasChannel, bambalinasChannelId, validateSocial, socialOutputPath } from '../modules/social/config.js';
+import { defaultSocial, migrateSocial, resolveSocialDesign, resolveSocialLayout, bambalinasChannel, bambalinasChannelId, bambalinasWebsiteChannel, bambalinasWebsiteChannelId, isFixedSocialChannel, validateSocial, socialOutputPath } from '../modules/social/config.js';
 import { socialCardCss, socialCustomCss } from '../modules/social/css.js';
 
 test('social migrates the previous support banner identifiers', () => {
@@ -17,9 +17,11 @@ test('social migrates the previous support banner identifiers', () => {
   const migrated = migrateSocial(legacy);
   assert.equal(migrated.channels[0].id, bambalinasChannelId);
   assert.equal(migrated.channels[0].platform, 'bambalinas');
-  assert.equal(migrated.channels[0].label, 'Bambalinas');
+  assert.equal(migrated.channels[0].label, 'Discord oficial');
   assert.equal(migrated.channels.filter(channel => channel.id === bambalinasChannelId).length, 1);
-  assert.equal(migrated.channels[1].id, 'instagram');
+  assert.equal(migrated.channels[1].id, bambalinasWebsiteChannelId);
+  assert.equal(migrated.channels.filter(channel => channel.id === bambalinasWebsiteChannelId).length, 1);
+  assert.equal(migrated.channels[2].id, 'instagram');
 });
 
 test('social validates channel rotations, platforms and safe links', () => {
@@ -85,32 +87,49 @@ test('social auto-hide defaults for old configs and validates its ranges', () =>
   assert.equal(validateSocial({ ...migrated, autoHide: true, visibleSeconds: 300, hiddenSeconds: 1 }).hiddenSeconds, 1);
 });
 
-test('social keeps the Bambalinas support banner first and only preserves its enabled state', () => {
+test('social keeps the Bambalinas banners first and only preserves their enabled state', () => {
   const legacy = {
     ...defaultSocial,
-    channels: defaultSocial.channels.filter(channel => channel.id !== bambalinasChannelId),
+    channels: defaultSocial.channels.filter(channel => !isFixedSocialChannel(channel)),
   };
   const migrated = migrateSocial(legacy);
   assert.equal(migrated.channels[0].id, bambalinasChannelId);
   assert.equal(migrated.channels[0].enabled, true);
-  assert.equal(migrated.channels[0].label, 'Bambalinas');
-  assert.equal(migrated.channels[0].handle, 'Discord oficial');
+  assert.equal(migrated.channels[0].label, 'Discord oficial');
+  assert.equal(migrated.channels[0].handle, 'discord.gg/bt6MUpyXdQ');
   assert.equal(migrated.channels[0].url, 'https://discord.gg/bt6MUpyXdQ');
-  assert.equal(migrated.channels[0].design.heading, 'APOYA EL PROYECTO');
+  assert.equal(migrated.channels[0].design.heading, 'Bambalinas');
+  assert.equal(migrated.channels[0].design.cardShadow, false);
   assert.equal(resolveSocialDesign(migrated, migrated.channels[0]).showUrl, false);
+  assert.equal(migrated.channels[1].id, bambalinasWebsiteChannelId);
+  assert.equal(migrated.channels[1].platform, 'bambalinas');
+  assert.equal(migrated.channels[1].enabled, true);
+  assert.equal(migrated.channels[1].label, 'Bambalinas');
+  assert.equal(migrated.channels[1].handle, 'bambalinas.site');
+  assert.equal(migrated.channels[1].url, 'https://bambalinas.site/');
+  assert.equal(migrated.channels[1].design.heading, '');
+  assert.equal(migrated.channels[1].design.cardShadow, false);
+  assert.equal(resolveSocialDesign(migrated, migrated.channels[1]).showUrl, false);
 
   const disabled = {
     ...legacy,
     channels: [
-      { ...bambalinasChannel(false), label: 'Cambiado', design: { heading: 'OTRO TEXTO' } },
+      { ...bambalinasChannel(false), label: 'Cambiado', design: { heading: 'OTRO TEXTO', cardShadow: true } },
+      { ...bambalinasWebsiteChannel(false), label: 'Cambiado', design: { heading: 'OTRO TEXTO', cardShadow: true } },
       ...legacy.channels,
     ],
   };
   const restored = migrateSocial(disabled);
   assert.equal(restored.channels[0].id, bambalinasChannelId);
   assert.equal(restored.channels[0].enabled, false);
-  assert.equal(restored.channels[0].label, 'Bambalinas');
-  assert.equal(restored.channels[0].design.heading, 'APOYA EL PROYECTO');
+  assert.equal(restored.channels[0].label, 'Discord oficial');
+  assert.equal(restored.channels[0].design.heading, 'Bambalinas');
+  assert.equal(restored.channels[0].design.cardShadow, false);
+  assert.equal(restored.channels[1].id, bambalinasWebsiteChannelId);
+  assert.equal(restored.channels[1].enabled, false);
+  assert.equal(restored.channels[1].label, 'Bambalinas');
+  assert.equal(restored.channels[1].design.heading, '');
+  assert.equal(restored.channels[1].design.cardShadow, false);
 });
 
 test('social accepts new platforms, icon sizes and custom CSS', () => {
@@ -213,18 +232,19 @@ test('social stores uploaded photos and rejects external image references', t =>
   assert.match(upload.image, /^\/social-assets\/[a-f0-9]{64}\.png$/);
   assert.equal(module.assets.read(upload.image.split('/').pop()).mime, 'image/png');
   const config = module.state().config;
-  const channels = config.channels.map((channel, index) => index === 1 ? { ...channel, image: upload.image } : channel);
+  const channels = config.channels.map(channel => channel.platform === 'instagram' ? { ...channel, image: upload.image } : channel);
+  const instagram = channels.find(channel => channel.platform === 'instagram');
   module.save({ ...config, channels, layout: 'photo-left' });
-  assert.equal(module.state().config.channels[1].image, upload.image);
-  assert.throws(() => module.save({ ...config, channels: [{ ...channels[1], image: 'https://example.com/foto.png' }] }), /Foto de red inválida/);
-  assert.throws(() => module.save({ ...config, channels: [{ ...channels[1], image: '/social-assets/no-existe.png' }] }), /Foto de red inválida/);
-  const customChannel = { ...config.channels[1], platform: 'custom', icon: upload.image };
+  assert.equal(module.state().config.channels.find(channel => channel.platform === 'instagram').image, upload.image);
+  assert.throws(() => module.save({ ...config, channels: [{ ...instagram, image: 'https://example.com/foto.png' }] }), /Foto de red inválida/);
+  assert.throws(() => module.save({ ...config, channels: [{ ...instagram, image: '/social-assets/no-existe.png' }] }), /Foto de red inválida/);
+  const customChannel = { ...instagram, id: 'custom-photo', platform: 'custom', icon: upload.image };
   const custom = { ...config, channels: [customChannel], layout: 'custom', image: upload.image, imagePositionY: 100, cornerStyle: 'custom', radiusTR: 0 };
   module.save(custom);
   const reopened = createSocialModule({ dataDir });
   t.after(() => reopened.close());
   assert.equal(reopened.state().config.image, upload.image);
-  assert.equal(reopened.state().config.channels[1].icon, upload.image);
+  assert.equal(reopened.state().config.channels.find(channel => channel.id === 'custom-photo').icon, upload.image);
   assert.equal(reopened.state().config.imagePositionY, 100);
   assert.equal(reopened.state().config.radiusTR, 0);
   assert.throws(() => module.save({ ...custom, image: 'https://example.com/foto.png' }), /Foto de red inválida/);
@@ -244,6 +264,7 @@ test('social saves rotations atomically and restores them after restart', t => {
   });
   assert.equal(module.state().url, socialOutputPath);
   assert.equal(module.state().config.enabled, true);
+  const customizableIndex = defaultSocial.channels.findIndex(channel => !isFixedSocialChannel(channel));
   const design = {
     ...defaultSocial,
     heading: 'SÍGUEME',
@@ -260,7 +281,7 @@ test('social saves rotations atomically and restores them after restart', t => {
     channels: defaultSocial.channels.map((channel, index) => ({
       ...channel,
       handle: '@canal' + index,
-      ...(index === 1 ? { layout: 'photo-right', design: { width: 620, imageFit: 'contain', customCss: {} } } : {}),
+      ...(index === customizableIndex ? { layout: 'photo-right', design: { width: 620, imageFit: 'contain', customCss: {} } } : {}),
     })),
   };
   const before = module.state().revision;
@@ -271,7 +292,7 @@ test('social saves rotations atomically and restores them after restart', t => {
   assert.equal(module.state().config.autoHide, true);
   assert.equal(module.state().config.visibleSeconds, 15);
   assert.equal(module.state().config.hiddenSeconds, 600);
-  assert.equal(module.state().config.channels[1].handle, '@canal1');
+  assert.equal(module.state().config.channels[customizableIndex].handle, '@canal' + customizableIndex);
   assert.throws(() => module.save({ ...design, interval: 0 }));
   assert.equal(module.state().config.interval, 8);
 
@@ -286,9 +307,9 @@ test('social saves rotations atomically and restores them after restart', t => {
   assert.equal(reopened.state().config.fontFamily, design.fontFamily);
   assert.equal(reopened.state().config.position, 'top-right');
   assert.equal(reopened.state().config.layoutMode, undefined);
-  assert.equal(resolveSocialLayout(reopened.state().config, reopened.state().config.channels[1]), 'photo-right');
-  assert.equal(resolveSocialDesign(reopened.state().config, reopened.state().config.channels[1]).width, 620);
+  assert.equal(resolveSocialLayout(reopened.state().config, reopened.state().config.channels[customizableIndex]), 'photo-right');
+  assert.equal(resolveSocialDesign(reopened.state().config, reopened.state().config.channels[customizableIndex]).width, 620);
   assert.equal(resolveSocialDesign(reopened.state().config, reopened.state().config.channels[0]).width, defaultSocial.width);
-  assert.equal(reopened.state().config.channels.length, 4);
+  assert.equal(reopened.state().config.channels.length, defaultSocial.channels.length);
   assert.equal(reopened.state().error, '');
 });

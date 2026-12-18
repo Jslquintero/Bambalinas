@@ -39,7 +39,7 @@ import {
   socialOutputPath,
   socialPlatforms,
   socialPlatform,
-  bambalinasChannelId,
+  isFixedSocialChannel,
   socialQrPalettes,
   socialLayouts,
   resolveSocialLayout,
@@ -49,7 +49,7 @@ import { socialCardProperties, socialCustomCss } from '../../../modules/social/c
 import { applySocialWidgetTheme } from '../../../shared/widget-themes';
 import { SocialCssEditor } from './social-css-editor';
 import { SocialFormatSettings, SocialIconSettings, SocialImageSettings, SocialQrSettings, SocialStyleSettings, SocialTextSettings, socialPhotoCovers, socialPhotoLayouts } from './social-channel-design';
-import { SocialPlatformIcon, bambalinasBars } from './social-icons';
+import { SocialPlatformIcon } from './social-icons';
 import './editor-workspace.css';
 import './social-editor.css';
 
@@ -105,24 +105,9 @@ function qrUrl(channel) {
   }
 }
 
-const bambalinasLogoDelays = ['0s', '-0.95s', '-0.78s', '-0.6s', '-0.42s', '-0.24s'];
-
-function bambalinasQrLogo(modules, background) {
-  const size = modules * 0.26;
-  const scale = size / 41;
-  const offset = (modules - size) / 2;
-  const bars = bambalinasBars.map(([x, y, height], index) =>
-    `<g transform="translate(${x + 1} ${y + height / 2})"><rect x="-1" y="${-height / 2}" width="2" height="${height}" rx="1" fill="#ffffff"><animateTransform attributeName="transform" type="scale" values="1 0.45;1 1;1 0.45" dur="1.15s" begin="${bambalinasLogoDelays[index] ?? '0s'}" repeatCount="indefinite"/></rect></g>`
-  ).join('');
-  return `<g class="social-qr-bambalinas" transform="translate(${offset} ${offset}) scale(${scale})">`
-    + `<rect x="-2.5" y="-2.5" width="46" height="46" rx="13" fill="${background}"/>`
-    + `<rect x="1.5" y="0" width="38" height="41" rx="11" fill="#171716"/>`
-    + bars + '</g>';
-}
-
-function SocialQr({ url, palette, shape, preferredSize, support = false }) {
+function SocialQr({ url, palette, shape, preferredSize }) {
   const { modules, squarePath, roundedPath } = useMemo(() => {
-    const code = qrcode(0, support ? 'H' : 'M');
+    const code = qrcode(0, 'M');
     code.addData(url);
     code.make();
     const count = code.getModuleCount();
@@ -142,14 +127,13 @@ function SocialQr({ url, palette, shape, preferredSize, support = false }) {
       }
     }
     return { modules: count + 8, squarePath: squares.join(''), roundedPath: rounded.join('') };
-  }, [url, shape, support]);
+  }, [url, shape]);
   const { foreground, background } = socialQrPalettes.find(({ id }) => id === palette) ?? socialQrPalettes[0];
   const src = useMemo(() => {
     const rounded = roundedPath ? `<path d="${roundedPath}" fill="${foreground}" stroke="${foreground}" stroke-width=".24" stroke-linejoin="round"/>` : '';
-    const logo = support ? bambalinasQrLogo(modules, background) : '';
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${modules} ${modules}"><rect width="100%" height="100%" fill="${background}"/><path d="${squarePath}" fill="${foreground}" shape-rendering="crispEdges"/>${rounded}${logo}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${modules} ${modules}"><rect width="100%" height="100%" fill="${background}"/><path d="${squarePath}" fill="${foreground}" shape-rendering="crispEdges"/>${rounded}</svg>`;
     return 'data:image/svg+xml,' + encodeURIComponent(svg);
-  }, [modules, squarePath, roundedPath, foreground, background, support]);
+  }, [modules, squarePath, roundedPath, foreground, background]);
   const size = Math.max(preferredSize, modules * 2);
   return <img className="social-qr" src={src} width={size} height={size} alt="Código QR para abrir el enlace"/>;
 }
@@ -157,7 +141,7 @@ function SocialQr({ url, palette, shape, preferredSize, support = false }) {
 export function useSocialRotation(config, { auto = true, requireQrUrl = false } = {}) {
   const settings = config ?? defaultSocial;
   const channels = (settings.channels ?? []).filter(channel =>
-    channel?.enabled && (!requireQrUrl || (channel.platform !== 'qr' && channel.platform !== 'bambalinas') || qrUrl(channel)));
+    channel?.enabled && (!requireQrUrl || channel.platform !== 'qr' || qrUrl(channel)));
   const signature = JSON.stringify(channels.map(channel => channel.id));
   const [index, setIndex] = useState(0);
   const [cycle, setCycle] = useState(0);
@@ -252,11 +236,10 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
   const imageCover = socialPhotoCovers.includes(layout);
   const image = socialPhotoLayouts.includes(layout) && (channel.image || settings.image);
   const label = channel.label?.trim();
-  const isBambalinas = channel.platform === 'bambalinas';
-  const qr = channel.platform === 'qr' || isBambalinas ? qrUrl(channel) : '';
+  const qr = channel.platform === 'qr' ? qrUrl(channel) : '';
   const style = Object.fromEntries(Object.entries(socialCardProperties(settings, channel))
     .map(([name, value]) => [name.replace('--social-', '--social-config-'), value]));
-  return <article className={'social-card social-platform-' + (channel.platform || 'custom') + (channel.id === bambalinasChannelId ? ' social-support-banner' : '') + ' social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + (settings.cardShadow === false ? ' social-no-card-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
+  return <article className={'social-card social-platform-' + (channel.platform || 'custom') + (isFixedSocialChannel(channel) ? ' social-support-banner' : '') + ' social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + (settings.cardShadow === false ? ' social-no-card-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
     aria-label={[label, channel.handle].filter(Boolean).join(', ') || undefined} data-cycle={cycle} data-border-style={settings.borderStyle} data-text-effect={settings.textEffect || 'solid'}>
     <NotificationFontResource family={settings.fontFamily}/>
     {image && <span className={'social-media' + (imageCover ? ' social-media-background' : '')} aria-hidden="true">
@@ -264,7 +247,7 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
       {imageCover && <span className="social-media-scrim"/>}
     </span>}
     <span className="social-glow" aria-hidden="true"/>
-    {qr && <SocialQr url={qr} palette={settings.qrPalette} shape={settings.qrShape} preferredSize={settings.qrSize} support={isBambalinas}/>}
+    {qr && <SocialQr url={qr} palette={settings.qrPalette} shape={settings.qrShape} preferredSize={settings.qrSize}/>}
     {settings.showIcon && (!qr || channel.icon) && <span className="social-icon" data-shape={settings.iconShape}
       data-backdrop={settings.showIconBackdrop ? settings.iconBackdropStyle : 'none'}>
       <SocialPlatformIcon platform={channel.platform} icon={channel.icon} url={channel.url} size={38}/>
@@ -349,7 +332,7 @@ function ChannelRow({ channel, format, index, count, active, online, locked, onP
   const meta = socialPlatform(channel.platform);
   const label = channel.label || meta.name;
   const showPlatform = label.trim().toLowerCase() !== meta.name.toLowerCase();
-  const lockTitle = locked ? 'El banner de apoyo a Bambalinas solo se puede desactivar.' : undefined;
+  const lockTitle = locked ? 'Las tarjetas fijas de Bambalinas solo se pueden desactivar.' : undefined;
   return <article className="social-channel-row" data-active={active ? 'true' : 'false'} data-disabled={channel.enabled ? 'false' : 'true'}>
     <span className="social-channel-order" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
     <button type="button" className="social-channel-main" onClick={() => onPreview(channel)} aria-label={'Seleccionar ' + label + ' en la vista previa'}>
@@ -400,7 +383,7 @@ function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fo
     const timer = window.setTimeout(() => first.current?.focus(), 40);
     return () => window.clearTimeout(timer);
   }, [open, channel?.id]);
-  if (!channel || channel.id === bambalinasChannelId) return null;
+  if (!channel || isFixedSocialChannel(channel)) return null;
   const meta = socialPlatform(channel.platform);
   const label = channel.label || meta.name;
   const isQr = channel.platform === 'qr';
@@ -651,19 +634,19 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   }
 
   function moveChannel(id, direction) {
-    if (id === bambalinasChannelId) return;
+    if (isFixedSocialChannel({ id })) return;
     const index = config.channels.findIndex(channel => channel.id === id);
     const target = index + direction;
     if (index < 0 || target < 0 || target >= config.channels.length) return;
-    if (config.channels[target]?.id === bambalinasChannelId) return;
+    if (isFixedSocialChannel(config.channels[target])) return;
     const next = [...config.channels];
     [next[index], next[target]] = [next[target], next[index]];
     update('channels', next);
   }
 
   function removeChannel(id) {
-    if (id === bambalinasChannelId) {
-      notice('El banner de apoyo a Bambalinas no se puede eliminar. Puedes desactivarlo.', { type: 'info' });
+    if (isFixedSocialChannel({ id })) {
+      notice('Las tarjetas fijas de Bambalinas no se pueden eliminar. Puedes desactivarlas.', { type: 'info' });
       return;
     }
     if (config.channels.length <= 1) {
@@ -701,8 +684,8 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   }
 
   function openChannelEditor(id) {
-    if (id === bambalinasChannelId) {
-      notice('El banner de apoyo a Bambalinas solo se puede desactivar. No se puede editar.', { type: 'info' });
+    if (isFixedSocialChannel({ id })) {
+      notice('Las tarjetas fijas de Bambalinas solo se pueden desactivar. No se pueden editar.', { type: 'info' });
       return;
     }
     rotation.select(id);
@@ -716,8 +699,8 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
 
   function previewChannel(channel) {
     if (!channel.enabled) {
-      if (channel.id === bambalinasChannelId) {
-        notice('El banner de apoyo a Bambalinas está desactivado. Actívalo para verlo.', { type: 'info' });
+      if (isFixedSocialChannel(channel)) {
+        notice('La tarjeta fija de Bambalinas está desactivada. Actívala para verla.', { type: 'info' });
         return;
       }
       openChannelEditor(channel.id);
@@ -792,7 +775,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
               format={layoutLabel(resolveSocialLayout(config, channel))}
               active={previewed?.id === channel.id}
               online={online}
-              locked={channel.id === bambalinasChannelId}
+              locked={isFixedSocialChannel(channel)}
               onPreview={previewChannel}
               onEdit={openChannelEditor}
               onDelete={setRemovingId}

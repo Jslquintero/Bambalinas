@@ -5,52 +5,77 @@ import { validateTextEffect } from '../../shared/text-effects.js';
 export const socialOutputPath = '/?social-output=1#tiktok.studio';
 
 export const bambalinasChannelId = 'bambalinas';
+export const bambalinasWebsiteChannelId = 'bambalinas-web';
 export const bambalinasUrl = appLinks.discord;
+export const bambalinasWebsiteUrl = appLinks.website;
+export const bambalinasWebsiteHandle = appLinks.website.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+export const bambalinasDiscordHandle = appLinks.discord.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+export const isFixedSocialChannel = channel => channel?.id === bambalinasChannelId || channel?.id === bambalinasWebsiteChannelId;
 
 // Identificadores de la versión anterior de la aplicación. Se convierten al
 // cargar configuraciones guardadas para conservar el banner fijo y su estado.
 const legacyChannelId = 'stream-buddy';
 const legacyPlatform = 'streambuddy';
 
-// Banner de apoyo al proyecto: siempre presente y no editable, solo se puede desactivar.
+function bambalinasCardDesign(heading) {
+  return {
+    heading,
+    style: 'clean',
+    fontFamily: 'theme',
+    background: '#fbfbf9',
+    color: '#171716',
+    accent: '#171716',
+    opacity: 100,
+    borderStyle: 'solid',
+    borderWidth: 1,
+    borderOpacity: 22,
+    borderEffect: 'none',
+    cornerStyle: 'rounded',
+    radius: 24,
+    radiusTL: 24,
+    radiusTR: 24,
+    radiusBR: 24,
+    radiusBL: 24,
+    showIcon: true,
+    showIconBackdrop: false,
+    iconShape: 'rounded',
+    showLabel: true,
+    showHandle: true,
+    showUrl: false,
+    textShadow: false,
+    imageShadow: false,
+    cardShadow: false,
+  };
+}
+
+// Banners fijos de Bambalinas: siempre presentes y no editables, solo se pueden desactivar.
 export function bambalinasChannel(enabled = true) {
   return {
     id: bambalinasChannelId,
     platform: 'bambalinas',
-    label: 'Bambalinas',
-    handle: 'Discord oficial',
+    label: 'Discord oficial',
+    handle: bambalinasDiscordHandle,
     url: bambalinasUrl,
     color: '#171716',
     enabled: enabled !== false,
     image: '',
     layout: 'card',
-    design: {
-      heading: 'APOYA EL PROYECTO',
-      style: 'clean',
-      fontFamily: 'theme',
-      background: '#fbfbf9',
-      color: '#171716',
-      accent: '#171716',
-      opacity: 100,
-      borderStyle: 'solid',
-      borderWidth: 1,
-      borderOpacity: 22,
-      borderEffect: 'none',
-      cornerStyle: 'rounded',
-      radius: 24,
-      radiusTL: 24,
-      radiusTR: 24,
-      radiusBR: 24,
-      radiusBL: 24,
-      showIcon: true,
-      showIconBackdrop: false,
-      iconShape: 'rounded',
-      showLabel: true,
-      showHandle: true,
-      showUrl: false,
-      textShadow: false,
-      imageShadow: false,
-    },
+    design: bambalinasCardDesign('Bambalinas'),
+  };
+}
+
+export function bambalinasWebsiteChannel(enabled = true) {
+  return {
+    id: bambalinasWebsiteChannelId,
+    platform: 'bambalinas',
+    label: 'Bambalinas',
+    handle: bambalinasWebsiteHandle,
+    url: bambalinasWebsiteUrl,
+    color: '#171716',
+    enabled: enabled !== false,
+    image: '',
+    layout: 'card',
+    design: bambalinasCardDesign(''),
   };
 }
 
@@ -234,6 +259,7 @@ export const defaultSocial = {
   heading: 'SÍGUEME EN',
   channels: [
     bambalinasChannel(),
+    bambalinasWebsiteChannel(),
     { id: 'instagram', platform: 'instagram', label: 'Instagram', handle: '@tuusuario', url: '', color: '#e1306c', enabled: true, image: '' },
     { id: 'tiktok', platform: 'tiktok', label: 'TikTok', handle: '@tuusuario', url: '', color: '#25f4ee', enabled: true, image: '' },
     { id: 'youtube', platform: 'youtube', label: 'YouTube', handle: '@tucanal', url: '', color: '#ff0033', enabled: true, image: '' },
@@ -330,10 +356,15 @@ export function migrateSocial(input) {
       }
       return migrated;
     });
-    const previous = next.channels.find(channel => channel && typeof channel === 'object' && channel.id === bambalinasChannelId);
-    const rest = next.channels.filter(channel => !(channel && typeof channel === 'object' && channel.id === bambalinasChannelId));
-    // El banner de apoyo siempre existe y va primero; solo se conserva su estado de activación.
-    if (rest.length < 20) next.channels = [bambalinasChannel(previous?.enabled !== false), ...rest];
+    const previousBambalinas = next.channels.find(channel => channel && typeof channel === 'object' && channel.id === bambalinasChannelId);
+    const previousWebsite = next.channels.find(channel => channel && typeof channel === 'object' && channel.id === bambalinasWebsiteChannelId);
+    const rest = next.channels.filter(channel => !isFixedSocialChannel(channel));
+    // Los banners fijos siempre existen y van primero; solo se conserva su estado de activación.
+    next.channels = [
+      bambalinasChannel(previousBambalinas?.enabled !== false),
+      bambalinasWebsiteChannel(previousWebsite?.enabled !== false),
+      ...rest.slice(0, 18),
+    ];
   }
   return next;
 }
