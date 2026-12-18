@@ -2,7 +2,7 @@
 .layout-plane{position:absolute;left:50%;top:50%;transform-origin:center;container-type:inline-size;overflow:hidden}
 .layout-item{position:absolute}
 .editable .layout-item{touch-action:none;user-select:none;cursor:move}
-.editable .layout-item.selected{outline:2px solid #c9ffbb;outline-offset:5px}
+.editable .layout-item.selected{outline:2px solid #428dff;outline-offset:2px}
 .theme-xp .xp-window{overflow:hidden}
 .theme-xp .xp-content{white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;color:var(--layout-text,#fff)}
 .theme-xp .xp-controls{flex-shrink:0}

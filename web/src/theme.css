@@ -513,15 +513,6 @@ body {
   border-radius: 999px;
 }
 
-.app-shell .editable .layout-element.selected {
-  outline-color: var(--studio-text);
-}
-
-.app-shell .layout-resize {
-  background: var(--studio-text);
-  border-color: #ffffff;
-}
-
 .app-shell .vertical-preset b,
 .app-shell .library-composition-info b,
 .app-shell .is-active .library-status {
