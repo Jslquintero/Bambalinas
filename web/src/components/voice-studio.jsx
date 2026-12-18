@@ -82,9 +82,8 @@ export function VoiceStudio({ state, api, notice, online = true }) {
   {field('Blocked','Palabras o frases bloqueadas · una por línea (coincidencia de palabra completa)',{multiline:true})}
   <div className="actions"><Button variant="outline" size="sm" onClick={()=>update('Blocked',[...new Set([...(settings.Blocked||[]),...defaultBlocked])])}>Añadir lista recomendada</Button></div>
   {toggle('TimeoutOnBlocked','Tiempo fuera por palabra bloqueada','Silencia al usuario unos minutos si intenta decir una palabra de la lista.')}
-  {settings.TimeoutOnBlocked
-   ? <div className="voice-fields voice-fields-timeout">{field('TimeoutMinutes','Duración del tiempo fuera · minutos',{type:'number',min:1,max:1440,required:true})}<div className="voice-field-grow">{field('BlockedUsers','Usuarios bloqueados · uno por línea',{multiline:true,placeholder:'Usuario sin @'})}</div></div>
-   : field('BlockedUsers','Usuarios bloqueados · uno por línea',{multiline:true,placeholder:'Usuario sin @'})}
+  {settings.TimeoutOnBlocked&&<div className="voice-fields voice-fields-single">{field('TimeoutMinutes','Duración del tiempo fuera · minutos',{type:'number',min:1,max:1440,required:true})}</div>}
+  {field('BlockedUsers','Usuarios bloqueados · uno por línea',{multiline:true,placeholder:'Usuario sin @'})}
  </TabsContent>
  {settings.TimeoutOnBlocked&&<TabsContent value="timeouts">
   <h3>Tiempo fuera</h3>
