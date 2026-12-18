@@ -48,12 +48,12 @@ function GiftersBoardContent({config,ranking=[],total=0,totalBits=0,totalDiamond
   const metricOf=user=>platformOf(user)==='twitch'?'bits':source==='both'?'diamonds':config.metric;
   const valueOfRow=user=>valueOf({...config,metric:metricOf(user)},user);
   const scoreOfRow=user=>source==='both'?valueOf({...config,metric:'combined'},user):valueOfRow(user);
-  const list=useGiftersMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.metric,config.customCss,ranking.map(user=>[user.id,user.name])]));
-  const layout=useOutputBoard(config,{previewWidth,active:visible,signature:JSON.stringify([config.limit,config.metric,source,ranking.map(user=>[user.id,user.name,user.gifts,user.diamonds,user.bits,user.platform])])});
+  const list=useGiftersMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.metric,config.flipHorizontal,config.customCss,ranking.map(user=>[user.id,user.name])]));
+  const layout=useOutputBoard(config,{previewWidth,active:visible,signature:JSON.stringify([config.limit,config.metric,source,config.flipHorizontal,ranking.map(user=>[user.id,user.name,user.gifts,user.diamonds,user.bits,user.platform])])});
   if(!visible)return null;
   const unit=unitOf(config);
   const peak=Math.max(1,...rows.map(scoreOfRow));
-  return <section ref={layout.ref} className={"gifters-board gifters-style-"+config.style+(config.animateNames?" gifters-animated-names":"")+(config.pulseGifts?" gifters-pulse-gifts":"")+(Number(config.opacity)<=0?" gifters-flat":"")} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de apoyo" style={boardStyle('gifters', {...config,width:layout.width,fontSize:layout.fontSize})}>
+  return <section ref={layout.ref} className={"gifters-board gifters-style-"+config.style+(config.animateNames?" gifters-animated-names":"")+(config.pulseGifts?" gifters-pulse-gifts":"")+(config.flipHorizontal?" gifters-flipped":"")+(Number(config.opacity)<=0?" gifters-flat":"")} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de apoyo" style={boardStyle('gifters', {...config,width:layout.width,fontSize:layout.fontSize})}>
     {config.showTitle&&<header><Gift aria-hidden="true"/><strong>{config.title}</strong></header>}
     <ol ref={list}>{rows.map((user,index)=>{
       const platform=platformOf(user),metric=metricOf(user),value=valueOfRow(user),rowUnit=unitOf({...config,metric});

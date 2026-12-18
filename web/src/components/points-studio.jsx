@@ -30,8 +30,6 @@ import './points.css';
 import './points-studio.css';
 
 const storage={key:'live-studio.points.pending.v1',validate:validatePoints,migrate:validatePoints,action:'points/save'};
-const positions=[['top-left','Arriba · izquierda'],['top-center','Arriba · centro'],['top-right','Arriba · derecha'],['bottom-left','Abajo · izquierda'],['bottom-center','Abajo · centro'],['bottom-right','Abajo · derecha']];
-const positionLabel=value=>positions.find(([id])=>id===value)?.[1]??'Arriba · derecha';
 
 export const pointsSample=[
   {id:'a',name:'María',balance:420,earned:500,platform:'tiktok'},
@@ -72,11 +70,11 @@ function PointsCSSSurface({css,children}){
 function PointsBoard({config,ranking=[],total=0,preview=false,previewWidth,source='tiktok'}){
   const rows=ranking.slice(0,config.limit);
   const visible=(config.enabled||preview)&&rows.length>0;
-  const list=useGiftersMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.customCss,ranking.map(user=>[user.id,user.balance])]));
-  const layout=useOutputBoard(config,{previewWidth,active:visible,signature:JSON.stringify([config.limit,ranking.map(user=>[user.id,user.name,user.balance])])});
+  const list=useGiftersMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.flipHorizontal,config.customCss,ranking.map(user=>[user.id,user.balance])]));
+  const layout=useOutputBoard(config,{previewWidth,active:visible,signature:JSON.stringify([config.limit,config.flipHorizontal,ranking.map(user=>[user.id,user.name,user.balance])])});
   if(!visible)return null;
   const peak=Math.max(1,...rows.map(user=>Number(user.balance)||0));
-  const board=<section ref={layout.ref} className={'points-board points-style-'+config.style+(config.animateNames?' points-animated-names':'')+(config.pulsePoints?' points-pulse-gifts':'')+(Number(config.opacity)<=0?' points-flat':'')} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de puntos" style={boardStyle('points',{...config,width:layout.width,fontSize:layout.fontSize})}>
+  const board=<section ref={layout.ref} className={'points-board points-style-'+config.style+(config.animateNames?' points-animated-names':'')+(config.pulsePoints?' points-pulse-gifts':'')+(config.flipHorizontal?' points-flipped':'')+(Number(config.opacity)<=0?' points-flat':'')} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de puntos" style={boardStyle('points',{...config,width:layout.width,fontSize:layout.fontSize})}>
     {config.showTitle&&<header><Coins aria-hidden="true"/><strong>{config.title}</strong></header>}
     <ol ref={list}>{rows.map((user,index)=>{
       const value=Number(user.balance)||0;
@@ -343,10 +341,10 @@ export function PointsStudio({tool,api,notice,online,connected,twitchConnected=f
     {tab==='overlay'&&<div className="points-tab-body" data-guide="points-overlay">
       <div className="points-tab-intro">
         <h2>Diseño del overlay</h2>
-        <p>Así se verá el ranking en el directo. Elige estilo, posición, colores y efectos; los avisos de reclamos aparecen encima cuando ocurren.</p>
+        <p>Así se verá el ranking en el directo. Elige estilo, colores y efectos; los avisos de reclamos aparecen encima cuando ocurren.</p>
       </div>
       <Card className="points-panel">
-        <div className="points-panel-head"><div><h2>Ajustes del ranking</h2><p className="help">Estilo, posición, colores y avisos.</p></div><Toggle name="enabled" label="Mostrar en el directo" settings={overlay} update={value=>updateOverlay('enabled',value)}/></div>
+        <div className="points-panel-head"><div><h2>Ajustes del ranking</h2><p className="help">Estilo, colores y avisos.</p></div><Toggle name="enabled" label="Mostrar en el directo" settings={overlay} update={value=>updateOverlay('enabled',value)}/></div>
         <div className="points-fields">
           <Field label="Título">{id=><Input id={id} value={overlay.title} maxLength={80} onChange={event=>updateOverlay('title',event.target.value)}/>}</Field>
           <Field label="Usuarios visibles">{id=><Input id={id} type="number" min={1} max={20} value={overlay.limit} onChange={event=>updateOverlay('limit',event.target.value===''?'':Number(event.target.value))}/>}</Field>
@@ -358,9 +356,6 @@ export function PointsStudio({tool,api,notice,online,connected,twitchConnected=f
             return {...current,overlay:{...current.overlay,...preset,style:value}};
           })}><span className={'points-style-mini points-style-mini-'+value} aria-hidden="true"><i/><i/><i/></span><span>{label}</span></button>)}
         </div>
-        <div className="points-position-grid" role="group" aria-label="Posición en pantalla">
-          {positions.map(([value,label])=><button type="button" key={value} className="points-position-option" aria-pressed={overlay.position===value} aria-label={label} title={label} onClick={()=>updateOverlay('position',value)}><span className={'points-position-frame points-position-'+value} aria-hidden="true"><i/></span></button>)}
-        </div>
         <OverlayColors settings={overlay} update={updateOverlay}/>
         <NumberSettings fields={[['fontSize','Texto · px',16,96],['opacity','Fondo · %',0,100],['borderOpacity','Borde · %',0,100],['radius','Bordes · px',0,80],['bannerDuration','Aviso · s',2,30]]} settings={overlay} update={updateOverlay}/>
         <p className="help">Si no caben todas las filas, el texto se reduce automáticamente; el ancho se mantiene.</p>
@@ -370,6 +365,7 @@ export function PointsStudio({tool,api,notice,online,connected,twitchConnected=f
           <Toggle name="showBanner" label="Mostrar avisos de reclamos" settings={overlay} update={updateOverlay}/>
           <Toggle name="animateNames" label="Movimiento suave en los nombres" settings={overlay} update={updateOverlay}/>
           <Toggle name="pulsePoints" label="Puntos con brillo" settings={overlay} update={updateOverlay}/>
+          <Toggle name="flipHorizontal" label="Voltear horizontalmente" description="Invierte la disposición del ranking sin reflejar el texto." settings={overlay} update={updateOverlay}/>
         </div>
         <TextEffectSettings settings={overlay} update={updateOverlay} hint="Se aplica a los nombres del ranking."/>
         <WidgetCssEditor css={overlay.customCss} change={value=>updateOverlay('customCss',value)} enabled={overlay.cssEnabled} onEnabledChange={value=>updateOverlay('cssEnabled',value)}
@@ -383,14 +379,14 @@ export function PointsStudio({tool,api,notice,online,connected,twitchConnected=f
       </Card>
       <Card className="points-preview-panel" data-guide="points-preview">
         <div className="points-panel-head">
-          <div><h2>Vista previa</h2><p className="help">{positionLabel(overlay.position)}</p></div>
+          <div><h2>Vista previa</h2><p className="help">Así se verá en el directo.</p></div>
           <div className="points-preview-head-actions">
             <Badge>{pointsStyles.find(([id])=>id===overlay.style)?.[1]}</Badge>
             <Toggle name="previewInOutput" label="Ver ejemplo" settings={overlay} update={updateOverlay}
               description="También aparece en la salida hasta que llegue el primer punto real."/>
           </div>
         </div>
-        <AutoFitPreview width={previewWidth} className={'points-preview '+overlay.position}>
+        <AutoFitPreview width={previewWidth} className="points-preview">
           <div className="points-preview-stage">
             <PointsBoard config={{...overlay,enabled:true}} previewWidth={previewWidth} ranking={overlayRanking} total={overlayTotal} preview={overlay.previewInOutput} source={source}/>
             {overlay.showBanner&&overlayBanner&&<PointsBanner banner={overlayBanner} preview/>}

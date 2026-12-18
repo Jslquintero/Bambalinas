@@ -39,6 +39,8 @@ test('points configuration validates commands, rates and overlay',()=>{
   assert.throws(()=>validatePointsOverlay({...defaultPoints.overlay,customCss:'.points-board {'}));
   const custom={...defaultPoints.overlay,style:'cards',position:'bottom-left',showBanner:false,title:'PUNTOS',textEffect:'neon'};
   assert.deepEqual(validatePointsOverlay(custom),custom);
+  assert.equal(validatePointsOverlay({...defaultPoints.overlay,flipHorizontal:true}).flipHorizontal,true);
+  assert.throws(()=>validatePointsOverlay({...defaultPoints.overlay,flipHorizontal:'true'}));
 });
 
 test('points accrue from check-in, comments, likes, gifts, follows, shares and super fans with caps',t=>{

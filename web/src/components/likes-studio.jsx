@@ -34,11 +34,11 @@ export function LikesBoard(props){
 function LikesBoardContent({config,ranking=[],total=0,preview=false,previewWidth}){
   const rows=ranking.slice(0,config.limit);
   const visible=(config.enabled||preview)&&rows.length>0;
-  const list=useLikesMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.customCss,ranking.map(user=>[user.id,user.name])]));
-  const layout=useOutputBoard(config,{previewWidth,active:visible,signature:JSON.stringify([config.limit,ranking.map(user=>[user.id,user.name,user.likes])])});
+  const list=useLikesMotion(JSON.stringify([config.enabled,config.limit,config.width,config.fontSize,config.style,config.flipHorizontal,config.customCss,ranking.map(user=>[user.id,user.name])]));
+  const layout=useOutputBoard(config,{previewWidth,active:visible,signature:JSON.stringify([config.limit,config.flipHorizontal,ranking.map(user=>[user.id,user.name,user.likes])])});
   if(!visible)return null;
   const peak=Math.max(1,...rows.map(user=>Number(user.likes)||0));
-  return <section ref={layout.ref} className={"likes-board likes-style-"+config.style+(config.animateNames?" likes-animated-names":"")+(config.pulseHearts?" likes-pulse-hearts":"")+(Number(config.opacity)<=0?" likes-flat":"")} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de likes" style={boardStyle('likes', {...config,width:layout.width,fontSize:layout.fontSize})}>
+  return <section ref={layout.ref} className={"likes-board likes-style-"+config.style+(config.animateNames?" likes-animated-names":"")+(config.pulseHearts?" likes-pulse-hearts":"")+(config.flipHorizontal?" likes-flipped":"")+(Number(config.opacity)<=0?" likes-flat":"")} data-text-effect={config.textEffect||'solid'} aria-label="Clasificación de likes" style={boardStyle('likes', {...config,width:layout.width,fontSize:layout.fontSize})}>
     {config.showTitle&&<header><Heart aria-hidden="true"/><strong>{config.title}</strong></header>}
     <ol ref={list}>{rows.map((user,index)=>{
       const likes=Number(user.likes)||0;

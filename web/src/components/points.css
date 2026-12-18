@@ -620,3 +620,33 @@
   }
 }
 
+/* ===== Voltear horizontalmente ===== */
+.points-board.points-flipped header,
+.points-board.points-flipped footer {
+  flex-direction: row-reverse;
+}
+
+.points-flipped ol li {
+  grid-template-columns: minmax(0, 1fr) 1.8em 1.6em;
+}
+
+.points-flipped .points-rank { grid-column: 3; }
+.points-flipped .points-portrait { grid-column: 2; }
+.points-flipped .points-name,
+.points-flipped .points-score { grid-column: 1; }
+.points-flipped .points-name { text-align: right; }
+.points-flipped .points-score { justify-self: end; }
+
+.points-flipped li::before {
+  inset: 0 0 0 auto;
+  background: linear-gradient(270deg, #ffffff17, transparent 88%);
+}
+
+.points-flipped.points-style-cards li::before {
+  background: linear-gradient(270deg, var(--points-accent, #f5b942), transparent 88%);
+}
+
+.points-flipped.points-style-compact ol li {
+  grid-template-columns: minmax(0, 1fr) 1.5em 1.35em;
+}
+

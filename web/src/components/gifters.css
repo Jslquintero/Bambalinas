@@ -546,3 +546,33 @@
     animation: none;
   }
 }
+
+/* ===== Voltear horizontalmente ===== */
+.gifters-board.gifters-flipped header,
+.gifters-board.gifters-flipped footer {
+  flex-direction: row-reverse;
+}
+
+.gifters-flipped ol li {
+  grid-template-columns: minmax(0, 1fr) 1.8em 1.6em;
+}
+
+.gifters-flipped .gifters-rank { grid-column: 3; }
+.gifters-flipped .gifters-portrait { grid-column: 2; }
+.gifters-flipped .gifters-name,
+.gifters-flipped .gifters-score { grid-column: 1; }
+.gifters-flipped .gifters-name { text-align: right; }
+.gifters-flipped .gifters-score { justify-self: end; }
+
+.gifters-flipped li::before {
+  inset: 0 0 0 auto;
+  background: linear-gradient(270deg, #ffffff17, transparent 88%);
+}
+
+.gifters-flipped.gifters-style-cards li::before {
+  background: linear-gradient(270deg, var(--gifters-accent, #f5b942), transparent 88%);
+}
+
+.gifters-flipped.gifters-style-compact ol li {
+  grid-template-columns: minmax(0, 1fr) 1.5em 1.35em;
+}

@@ -75,10 +75,7 @@
 .auction-stage .auction-board{flex-shrink:1;max-height:100%;overflow:hidden}
 .auction-stage>.auction-css-surface{max-height:100%;overflow:hidden}
 
-.auction-preview{display:flex;padding:16px;background:repeating-conic-gradient(#242832 0% 25%,#1b1e25 0% 50%) 0/24px 24px;border-radius:12px;overflow:hidden}
-.auction-preview-left{justify-content:flex-start}
-.auction-preview-right{justify-content:flex-end}
-.auction-preview-center{justify-content:center}
+.auction-preview{display:flex;justify-content:center;padding:16px;background:repeating-conic-gradient(#242832 0% 25%,#1b1e25 0% 50%) 0/24px 24px;border-radius:12px;overflow:hidden}
 .auction-css-surface{min-width:0;max-width:100%}
 .auction-css-editor textarea{font-family:Consolas,monospace;font-size:13px;line-height:1.5;resize:vertical;width:100%}
 
@@ -86,4 +83,40 @@
 @keyframes auction-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.78)}}
 @keyframes auction-gain{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 @keyframes auction-crown{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(-6deg) translateY(-.18em)}}
+@keyframes auction-crown-flipped{0%,100%{transform:rotate(10deg) translateY(0)}50%{transform:rotate(6deg) translateY(-.18em)}}
 @media(prefers-reduced-motion:reduce){.auction-status-live,.auction-status-live::before,.auction-pulse-leader .auction-current-crown,.auction-gain{animation:none}}
+
+/* ===== Voltear horizontalmente ===== */
+.auction-board.auction-flipped .auction-head{flex-direction:row-reverse}
+.auction-board.auction-flipped .auction-head>div{align-items:flex-end;text-align:right}
+.auction-board.auction-flipped .auction-lot{align-items:flex-end;border-left:0;border-right:.22em solid var(--auction-accent);text-align:right}
+.auction-board.auction-flipped .auction-current{grid-template-columns:auto minmax(0,1fr) auto}
+.auction-board.auction-flipped .auction-current>.auction-avatar{grid-column:3;grid-row:1;justify-self:end}
+.auction-board.auction-flipped .auction-current>span:not(.auction-avatar){grid-column:2;grid-row:1;text-align:right}
+.auction-board.auction-flipped .auction-current>.auction-value{grid-column:1;grid-row:1;justify-self:start}
+.auction-board.auction-flipped .auction-current-crown{left:auto;right:.45em;transform:rotate(10deg)}
+.auction-board.auction-flipped.auction-pulse-leader .auction-current-crown{animation-name:auction-crown-flipped}
+.auction-board.auction-flipped .auction-clock{flex-direction:row-reverse}
+.auction-board.auction-flipped .auction-clock strong{margin-left:0;margin-right:auto}
+.auction-board.auction-flipped li{grid-template-columns:auto minmax(0,1fr) auto 1.3em}
+.auction-board.auction-flipped .auction-rank{grid-column:4;grid-row:1}
+.auction-board.auction-flipped li>.auction-avatar{grid-column:3;grid-row:1;justify-self:end}
+.auction-board.auction-flipped .auction-name{grid-column:2;grid-row:1;text-align:right}
+.auction-board.auction-flipped .auction-bid{grid-column:1;grid-row:1;justify-self:start}
+.auction-board.auction-flipped .auction-total{text-align:right}
+.auction-board.auction-flipped .auction-sold{flex-direction:row-reverse}
+.auction-board.auction-flipped .auction-gain{right:auto;left:0}
+.auction-board.auction-flipped[data-text-effect] .auction-title.sb-text-fx,
+.auction-board.auction-flipped[data-text-effect] .auction-winner.sb-text-fx{transform-origin:right center}
+
+.auction-board.auction-flipped.auction-style-spotlight .auction-head{padding-right:0;padding-left:5.5em}
+.auction-board.auction-flipped.auction-style-spotlight .auction-head>div{align-items:center;text-align:center}
+.auction-board.auction-flipped.auction-style-spotlight .auction-status{right:auto;left:.85em}
+.auction-board.auction-flipped.auction-style-spotlight .auction-lot{align-items:center;border-right:0;border-bottom:.15em solid var(--auction-accent);text-align:center}
+.auction-board.auction-flipped.auction-style-spotlight .auction-current{grid-template-columns:minmax(0,1fr) auto;text-align:right}
+.auction-board.auction-flipped.auction-style-spotlight .auction-current>.auction-avatar{grid-column:2}
+.auction-board.auction-flipped.auction-style-spotlight .auction-current>span:not(.auction-avatar){grid-column:1}
+.auction-board.auction-flipped.auction-style-spotlight .auction-current>.auction-value{grid-column:1/-1;grid-row:2;justify-self:stretch;text-align:center}
+.auction-board.auction-flipped.auction-style-spotlight .auction-empty{text-align:center}
+.auction-board.auction-flipped.auction-style-spotlight .auction-clock strong{margin:0 auto}
+@media(prefers-reduced-motion:reduce){.auction-board.auction-flipped.auction-pulse-leader .auction-current-crown{animation:none}}

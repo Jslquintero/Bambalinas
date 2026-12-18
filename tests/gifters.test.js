@@ -11,6 +11,8 @@ test('gifters migrate old designs and validate custom styles, metrics and CSS',(
   assert.equal(validateGifters({...old,rgbNames:false}).textEffect,'solid');
   const custom={...defaultGifters,style:'medals',position:'bottom-left',showTitle:false,metric:'diamonds',textEffect:'pop',textEffectColor:'#00ffff',textEffectColor2:'#ff00ff',customCss:'.gifters-name { color: red; }'};
   assert.deepEqual(validateGifters(custom),custom);
+  assert.equal(validateGifters({...defaultGifters,flipHorizontal:true}).flipHorizontal,true);
+  assert.throws(()=>validateGifters({...defaultGifters,flipHorizontal:'true'}));
   assert.throws(()=>validateGifters({...custom,customCss:'.gifters-name {'}));
   assert.throws(()=>validateGifters({...custom,style:'unknown'}));
   assert.throws(()=>validateGifters({...custom,metric:'unknown'}));

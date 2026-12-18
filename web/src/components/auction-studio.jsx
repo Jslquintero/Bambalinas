@@ -62,12 +62,12 @@ export function AuctionBoard(props) {
 function AuctionBoardContent({ config, ranking = [], total = 0, totalBits = 0, totalDiamonds = 0, participants = 0, leader, winner, status = 'idle', round = 0, itemTitle, endsAt, preview = false, previewWidth, source = 'tiktok' }) {
   const clock = useAuctionClock(status, endsAt);
   const signatureRows = ranking.map(user => [user.id, user.name, user.diamonds, user.bits, user.platform]);
-  const list = useAuctionMotion(JSON.stringify([config.enabled, config.limit, config.width, config.fontSize, config.style, config.bitsValue, status, round, source, signatureRows]));
-  const layout = useOutputBoard(config, { previewWidth, active: config.enabled || preview, signature: JSON.stringify([config.limit, config.bitsValue, status, round, source, signatureRows]) });
+  const list = useAuctionMotion(JSON.stringify([config.enabled, config.limit, config.width, config.fontSize, config.style, config.bitsValue, config.flipHorizontal, status, round, source, signatureRows]));
+  const layout = useOutputBoard(config, { previewWidth, active: config.enabled || preview, signature: JSON.stringify([config.limit, config.bitsValue, config.flipHorizontal, status, round, source, signatureRows]) });
   if (!config.enabled && !preview) return null;
   const rows = ranking.slice(0, config.limit), top = leader || rows[0] || null;
   const topPlatform = platformOf(top, source), topValue = rowValue(top, source);
-  return <section ref={layout.ref} className={'auction-board auction-style-' + config.style + (config.pulseLeader ? ' auction-pulse-leader' : '')} data-text-effect={config.textEffect || 'solid'} aria-label="Subasta en directo"
+  return <section ref={layout.ref} className={'auction-board auction-style-' + config.style + (config.pulseLeader ? ' auction-pulse-leader' : '') + (config.flipHorizontal ? ' auction-flipped' : '')} data-text-effect={config.textEffect || 'solid'} aria-label="Subasta en directo"
     style={boardStyle('auction', { ...config, width: layout.width, fontSize: layout.fontSize })}>
     {config.showTitle && <header className="auction-head">
       <Gavel aria-hidden="true"/>
@@ -186,7 +186,6 @@ export function AuctionStudio({ tool, api, notice, online, connected, twitchConn
               return { ...current, ...preset, style };
             });
           }}>{auctionStyles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
-          <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{[['top-left', 'Arriba · izquierda'], ['top-center', 'Arriba · centro'], ['top-right', 'Arriba · derecha'], ['bottom-left', 'Abajo · izquierda'], ['bottom-center', 'Abajo · centro'], ['bottom-right', 'Abajo · derecha']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
           <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
           <Field label="Título del lote">{id => <Input id={id} value={config.itemTitle} maxLength={80} onChange={event => update('itemTitle', event.target.value)}/>}</Field>
           <NumberSettings fields={[['duration', 'Duración · segundos', 0, 7200], ['limit', 'Pujas visibles', 1, 10]]} settings={config} update={update}/>
@@ -199,6 +198,7 @@ export function AuctionStudio({ tool, api, notice, online, connected, twitchConn
           <Toggle name="showTimer" label="Mostrar tiempo restante" settings={{ ...defaultAuction, ...config }} update={update}/>
           <Toggle name="showRanking" label="Mostrar lista de pujas" settings={{ ...defaultAuction, ...config }} update={update}/>
           <Toggle name="showTotal" label={source === 'twitch' ? 'Mostrar total de bits' : source === 'both' ? 'Mostrar totales de bits y diamantes' : 'Mostrar total de diamantes'} settings={{ ...defaultAuction, ...config }} update={update}/>
+          <Toggle name="flipHorizontal" label="Voltear horizontalmente" description="Invierte la disposición de la subasta sin reflejar el texto." settings={{ ...defaultAuction, ...config }} update={update}/>
         </div>
         <OverlayColors settings={config} update={update}/>
         <EditorTabs
@@ -250,7 +250,7 @@ export function AuctionStudio({ tool, api, notice, online, connected, twitchConn
             <Toggle name="previewInOutput" label="Ver ejemplo" settings={{ ...defaultAuction, ...config }} update={update}
               description="También se muestra en la salida solo con la ronda sin iniciar y sin pujas, hasta que llegue el primer dato real."/>
           </div>
-          <AutoFitPreview width={previewWidth} className={'auction-preview auction-preview-' + config.position.split('-')[1]}>
+          <AutoFitPreview width={previewWidth} className="auction-preview">
             <AuctionBoard key={demo ? 'demo' : 'live'} config={config} previewWidth={previewWidth} ranking={ranking} total={total} totalBits={totalBits} totalDiamonds={totalDiamonds} participants={participants} leader={leader} source={source}
               winner={demo ? demoRows[0] : tool.winner} status={demo ? 'live' : status} round={demo ? 1 : tool.round} itemTitle={demo ? config.itemTitle : tool.itemTitle} endsAt={demo ? previewEndsAt : tool.endsAt} preview/>
           </AutoFitPreview>

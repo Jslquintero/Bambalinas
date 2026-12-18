@@ -17,6 +17,8 @@ test('auction validates design fields, duration and custom CSS',()=>{
   assert.equal(validateAuction({...old,rgbNames:false}).textEffect,'solid');
   const custom={...defaultAuction,style:'spotlight',position:'bottom-left',duration:0,limit:3,showRanking:false,textEffect:'gummy',textEffectColor:'#00ffff',textEffectColor2:'#ff00ff',customCss:'.auction-winner { color: red; }'};
   assert.deepEqual(validateAuction(custom),custom);
+  assert.equal(validateAuction({...defaultAuction,flipHorizontal:true}).flipHorizontal,true);
+  assert.throws(()=>validateAuction({...defaultAuction,flipHorizontal:'true'}));
   assert.throws(()=>validateAuction({...custom,customCss:'.auction-winner {'}));
   assert.throws(()=>validateAuction({...custom,style:'unknown'}));
   assert.throws(()=>validateAuction({...custom,duration:-1}));

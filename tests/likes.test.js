@@ -11,6 +11,8 @@ test('likes migrate old designs and validate custom styles and CSS',()=>{
   assert.equal(validateLikes({...old,rgbNames:false}).textEffect,'solid');
   const custom={...defaultLikes,style:'medals',position:'bottom-left',showTitle:false,textEffect:'neon',textEffectColor:'#00ffff',textEffectColor2:'#ff00ff',customCss:'.likes-name { color: red; }'};
   assert.deepEqual(validateLikes(custom),custom);
+  assert.equal(validateLikes({...defaultLikes,flipHorizontal:true}).flipHorizontal,true);
+  assert.throws(()=>validateLikes({...defaultLikes,flipHorizontal:'true'}));
   assert.throws(()=>validateLikes({...custom,customCss:'.likes-name {'}));
   assert.throws(()=>validateLikes({...custom,style:'unknown'}));
   assert.throws(()=>validateLikes({...custom,pulseHearts:'true'}));

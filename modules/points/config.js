@@ -16,7 +16,7 @@ export const defaultPointsOverlay={
   opacity:90,borderOpacity:50,radius:20,position:'top-right',showTotal:true,style:'classic',showTitle:true,
   customCss:'',cssEnabled:true,textEffect:'solid',textEffectColor:'#ffffff',textEffectColor2:'#a78bfa',
   textEffectColor3:'#7eeaff',textEffectColor4:'#b7a3ff',textEffectColor5:'#ffd166',
-  animateNames:false,pulsePoints:true,showBanner:true,bannerDuration:6,previewInOutput:false,
+  animateNames:false,pulsePoints:true,flipHorizontal:false,showBanner:true,bannerDuration:6,previewInOutput:false,
 };
 
 export const defaultPoints={
@@ -106,7 +106,7 @@ export function validatePointsOverlay(input){
   if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Configuración del overlay inválida');
   const value={...defaultPointsOverlay,...input},result={};
   if(input.rgbNames===true&&input.textEffect===undefined)value.textEffect='prism';
-  for(const key of ['enabled','cssEnabled','showTotal','showTitle','animateNames','pulsePoints','showBanner','previewInOutput']){
+  for(const key of ['enabled','cssEnabled','showTotal','showTitle','animateNames','pulsePoints','showBanner','flipHorizontal','previewInOutput']){
     result[key]=boolean(value[key],key);
   }
   if(!pointsStyles.some(([id])=>id===value.style))throw new Error('Estilo inválido');

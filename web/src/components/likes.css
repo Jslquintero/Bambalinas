@@ -525,3 +525,33 @@
     animation: none;
   }
 }
+
+/* ===== Voltear horizontalmente ===== */
+.likes-board.likes-flipped header,
+.likes-board.likes-flipped footer {
+  flex-direction: row-reverse;
+}
+
+.likes-flipped ol li {
+  grid-template-columns: minmax(0, 1fr) 1.8em 1.6em;
+}
+
+.likes-flipped .likes-rank { grid-column: 3; }
+.likes-flipped .likes-portrait { grid-column: 2; }
+.likes-flipped .likes-name,
+.likes-flipped .likes-score { grid-column: 1; }
+.likes-flipped .likes-name { text-align: right; }
+.likes-flipped .likes-score { justify-self: end; }
+
+.likes-flipped li::before {
+  inset: 0 0 0 auto;
+  background: linear-gradient(270deg, #ffffff17, transparent 88%);
+}
+
+.likes-flipped.likes-style-cards li::before {
+  background: linear-gradient(270deg, var(--likes-accent, #ff668e), transparent 88%);
+}
+
+.likes-flipped.likes-style-compact ol li {
+  grid-template-columns: minmax(0, 1fr) 1.5em 1.35em;
+}

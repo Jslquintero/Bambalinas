@@ -5,7 +5,7 @@ import { WidgetCssEditor } from './css-reference';
 import { EditorTabs } from './editor-tabs';
 import { AutoFitPreview } from './auto-fit-preview';
 import { applySimpleWidgetTheme, widgetThemeAppearance } from '../../../shared/widget-themes';
-import { Code2, Gift, Heart, MapPin, RotateCcw, Ruler, Sparkles } from 'lucide-react';
+import { Code2, Gift, Heart, RotateCcw, Ruler, Sparkles } from 'lucide-react';
 import { downloadFile } from '../lib/download-file';
 import { DownloadButton } from './ui/download-button';
 import { OutputLinks } from './output-controls';
@@ -30,15 +30,6 @@ import {
 } from '../../../modules/gifters/config';
 import './editor-workspace.css';
 import './ranking-editor.css';
-
-const positions = [
-  ['top-left', 'Arriba · izquierda'],
-  ['top-center', 'Arriba · centro'],
-  ['top-right', 'Arriba · derecha'],
-  ['bottom-left', 'Abajo · izquierda'],
-  ['bottom-center', 'Abajo · centro'],
-  ['bottom-right', 'Abajo · derecha'],
-];
 
 const variants = {
   likes: {
@@ -90,7 +81,6 @@ const variants = {
 };
 
 const number = value => Number(value || 0).toLocaleString('es');
-const positionLabel = value => positions.find(([id]) => id === value)?.[1] ?? 'Arriba · derecha';
 
 export function RankingEditor({
   variant,
@@ -118,7 +108,6 @@ export function RankingEditor({
   const [designTab, setDesignTab] = useState('size');
   const update = (key, value) => setConfig(current => ({ ...current, [key]: value }));
   const url = new URL(meta.outputPath, outputOrigin).href;
-  const side = (config.position || 'top-right').split('-')[1];
   const defaults = { ...meta.defaults, ...config };
   const styleLabel = meta.styles.find(([id]) => id === config.style)?.[1] ?? '';
 
@@ -193,26 +182,11 @@ export function RankingEditor({
           <div className="ranking-toggles">
             <Toggle name="showTitle" label="Mostrar título" settings={defaults} update={update}/>
             <Toggle name="showTotal" label="Mostrar total recibido" settings={config} update={update}/>
+            <Toggle name="flipHorizontal" label="Voltear horizontalmente" description="Invierte la disposición del widget sin reflejar el texto." settings={defaults} update={update}/>
           </div>
         </div>
 
         <div className="ranking-section" data-guide="ranking-appearance">
-          <div className="ranking-section-heading">
-            <div>
-              <h3>Posición en pantalla</h3>
-              <p className="help">Se aplica también a la fuente del directo.</p>
-            </div>
-            <span className="ranking-position-label">{positionLabel(config.position)}</span>
-          </div>
-          <div className="ranking-position-grid" role="group" aria-label="Posición en pantalla">
-            {positions.map(([value, label]) => <button type="button" key={value} className="ranking-position-option"
-              aria-pressed={config.position === value} aria-label={label} title={label} onClick={() => update('position', value)}>
-              <span className={`ranking-position-frame ranking-position-${value}`} aria-hidden="true"><i/></span>
-            </button>)}
-          </div>
-        </div>
-
-        <div className="ranking-section">
           <div className="ranking-section-heading">
             <h3>Colores</h3>
           </div>
@@ -289,11 +263,10 @@ export function RankingEditor({
               description="También se muestra en la salida hasta que llegue el primer dato real. Útil para colocar la fuente en tu programa de transmisión."/>
           </div>
           <AutoFitPreview width={Number(previewWidth) || Number(config.width) || 420}
-            className={`${variant}-preview ${variant}-preview-${side} ranking-preview ranking-preview-${side}`}>
+            className={`${variant}-preview ranking-preview`}>
             {preview}
           </AutoFitPreview>
           <div className="ranking-preview-meta">
-            <span className="ranking-position-chip"><MapPin size={13} aria-hidden="true"/>{positionLabel(config.position)}</span>
             <span className="help">{Number(config.opacity) === 0 ? 'Fondo transparente: se verá el video detrás.' : 'La vista previa se ajusta al panel.'}</span>
           </div>
         </Card>

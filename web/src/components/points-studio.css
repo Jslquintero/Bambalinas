@@ -402,18 +402,6 @@
 .points-style-mini-compact i { height: 3px; }
 .points-style-mini-cards i { border-radius: 3px; background: #7c3aed; }
 
-.points-position-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 260px; }
-.points-position-option { padding: 0; border: 1px solid var(--points-border); border-radius: 8px; background: var(--points-surface-2); cursor: pointer; }
-.points-position-option[aria-pressed="true"] { border-color: #8b5cf6; box-shadow: inset 0 0 0 1px #8b5cf6; }
-.points-position-frame { display: block; position: relative; aspect-ratio: 16 / 9; }
-.points-position-frame i { position: absolute; width: 26%; height: 24%; border-radius: 3px; background: #a78bfa; opacity: .8; }
-.points-position-top-left i { top: 8%; left: 8%; }
-.points-position-top-center i { top: 8%; left: 37%; }
-.points-position-top-right i { top: 8%; right: 8%; }
-.points-position-bottom-left i { bottom: 8%; left: 8%; }
-.points-position-bottom-center i { bottom: 8%; left: 37%; }
-.points-position-bottom-right i { bottom: 8%; right: 8%; }
-
 .points-command-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .points-command-list li { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 12px; }
 .points-command-list code { padding: 2px 7px; border: 1px solid var(--points-border); border-radius: 6px; background: var(--points-surface-3); font-size: 12px; }
@@ -448,11 +436,6 @@
     linear-gradient(-45deg, #ecebe6 25%, transparent 25%) 0 8px / 16px 16px,
     var(--points-surface-2);
 }
-.points-preview.top-left { justify-content: flex-start; }
-.points-preview.top-center { justify-content: center; }
-.points-preview.bottom-left { align-items: flex-end; justify-content: flex-start; }
-.points-preview.bottom-center { align-items: flex-end; justify-content: center; }
-.points-preview.bottom-right { align-items: flex-end; justify-content: flex-end; }
 .points-preview-stage { position: relative; }
 .points-banner-preview { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font-size: 14px; padding: .45em .7em; animation: none; }
 
