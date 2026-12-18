@@ -367,13 +367,13 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
           { id: 'chat', label: 'Chat', icon: MessageSquare, content: <div className="chat-tab-panel">
             <h2>Qué comentarios aparecen</h2>
             <Toggle name="enabled" label="Mostrar chat en el directo" settings={config} update={update}/>
-            <div className="form-row">
+            <div className="chat-fields">
               <Field label="Plataforma" hint="El overlay muestra un solo chat a la vez.">{id => <Select id={id} value={platform} onChange={event => update('platform', event.target.value)}>
                 {activePlatforms.map(value => <option key={value} value={value}>{platformNames[value] || value}</option>)}
               </Select>}</Field>
               <Field label="Límite de caracteres" hint="Los mensajes más largos no se muestran.">{id => <Input id={id} type="number" min="1" max="500" value={config.charLimit} onChange={event => update('charLimit', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
             </div>
-            <div className="form-row chat-row-3">
+            <div className="chat-fields">
               <Field label="Máximo en pantalla">{id => <Input id={id} type="number" min="1" max="60" value={config.maxOnScreen} onChange={event => update('maxOnScreen', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
               <Field label="Dirección">{id => <Select id={id} value={config.direction} onChange={event => update('direction', event.target.value)}>
                 <option value="rtl">Derecha a izquierda</option>
@@ -409,7 +409,7 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
           </div> },
           { id: 'style', label: 'Estilo', icon: Palette, content: <div className="chat-tab-panel">
             <h2>Tipografía y movimiento</h2>
-            <div className="form-row">
+            <div className="chat-fields">
               <Field label="Tipografía">{id => <Select id={id} value={config.fontFamily} onChange={event => update('fontFamily', event.target.value)}>
                 {chatFonts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 {googleFontOptions(fonts, config.fontFamily).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
