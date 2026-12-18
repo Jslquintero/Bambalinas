@@ -74,7 +74,15 @@ test('blocked words trigger a configurable per-user timeout', t => {
   settings.save({ ...defaults, Cooldown: 0, TimeoutOnBlocked: true, TimeoutMinutes: 10 });
   assert.match(module.enqueue('Ana', '!imbécil'), /Ignorado/);
   assert.equal(module.state().timeouts, 1);
+  const [timeout] = module.state().timeoutUsers;
+  assert.equal(timeout.user, 'Ana');
+  assert.ok(timeout.remainingSeconds > 590 && timeout.remainingSeconds <= 600);
   assert.match(module.enqueue('Ana', '!hola'), /Tiempo fuera activo \(10 min\)/);
+  assert.equal(module.removeTimeout('Ana'), true);
+  assert.equal(module.removeTimeout('Ana'), false);
+  assert.equal(module.state().timeouts, 0);
+  assert.deepEqual(module.state().timeoutUsers, []);
+  assert.match(module.enqueue('Ana', '!hola'), /añadido/);
   assert.match(module.enqueue('Luis', '!hola'), /añadido/);
   settings.save({ ...defaults, Cooldown: 0, TimeoutOnBlocked: false, TimeoutMinutes: 10 });
   assert.match(module.enqueue('Eva', '!imbécil'), /Ignorado/);

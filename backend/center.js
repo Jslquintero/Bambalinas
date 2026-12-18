@@ -386,6 +386,7 @@ export class Center extends EventEmitter {
       case 'twitch/disconnect': this.twitch.disconnect(); break;
       case 'tts/preview': this.tts.preview(body.text, body.settings); break;
       case 'tts/remove': this.tts.remove(body.id); break;
+      case 'tts/timeout-remove': this.tts.removeTimeout(body.user); break;
       case 'tts/clear': this.tts.queue.length = 0; break;
       case 'tts/windows-voices': this.processes.start('explorer.exe', ['ms-settings:speech']); break;
       case 'tts/refresh': void this.tts.resources.refresh(); break;

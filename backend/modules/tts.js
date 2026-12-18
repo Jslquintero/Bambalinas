@@ -74,7 +74,12 @@ export class TTSModule {
   }
   state() {
     const now = Date.now();
-    for (const [key, until] of this.timeouts) if (until <= now) this.timeouts.delete(key);
+    const timeoutUsers = [];
+    for (const [user, until] of this.timeouts) {
+      if (until <= now) this.timeouts.delete(user);
+      else timeoutUsers.push({ user, remainingSeconds: Math.ceil((until - now) / 1000) });
+    }
+    timeoutUsers.sort((a, b) => a.remainingSeconds - b.remainingSeconds);
     const verification = this.verification ? {
       state: this.verification.state,
       uniqueId: this.verification.uniqueId,
@@ -85,7 +90,7 @@ export class TTSModule {
       lastAuthor: this.verification.lastAuthor || '',
       warning: this.verification.warning || '',
     } : null;
-    return { connectorMode: 'euler', verified: this.verification?.state === 'verified', verification, queued: this.queue.length, paused: this.paused, speaking: !!this.speaker, connected: this.connected, connecting: !!this.bridge && !this.connected, connector: !!(this.desktop?.connector || this.connectorPython()), installing: this.installing, timeouts: this.timeouts.size, items: this.queue.map(job => ({ id: job.id, user: job.user, text: job.Text, preview: !!job.preview })), current: this.current, lastError: this.lastError, metrics: { ...this.metrics }, resources: this.resources.state() };
+    return { connectorMode: 'euler', verified: this.verification?.state === 'verified', verification, queued: this.queue.length, paused: this.paused, speaking: !!this.speaker, connected: this.connected, connecting: !!this.bridge && !this.connected, connector: !!(this.desktop?.connector || this.connectorPython()), installing: this.installing, timeouts: this.timeouts.size, timeoutUsers, items: this.queue.map(job => ({ id: job.id, user: job.user, text: job.Text, preview: !!job.preview })), current: this.current, lastError: this.lastError, metrics: { ...this.metrics }, resources: this.resources.state() };
   }
   isCommandText(raw) {
     return Boolean(reviewMessage(String(raw ?? ''), this.settings.read()).command);
@@ -134,6 +139,17 @@ export class TTSModule {
     const index = this.queue.findIndex(job => job.id === id);
     if (index < 0) throw new Error('El mensaje ya no está en la cola');
     this.queue.splice(index, 1); this.changed();
+  }
+  removeTimeout(user) {
+    const name = typeof user === 'string' ? user.replace(/^@/, '') : '';
+    if (!name) throw new Error('Usuario no válido');
+    const now = Date.now();
+    for (const [key, until] of this.timeouts) if (until <= now) this.timeouts.delete(key);
+    if (!this.timeouts.has(name)) return false;
+    this.timeouts.delete(name);
+    this.log(`Tiempo fuera retirado para ${name}`);
+    this.changed();
+    return true;
   }
   pump() {
     if (this.closing || this.stopping || this.paused || this.resources.task?.running || this.speaker || !this.queue.length) return;
