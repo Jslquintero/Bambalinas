@@ -419,25 +419,25 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
               </Select>}</Field>
             </div>
             <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
-            <NumberSettings settings={config} update={update} fields={[
-              ['fontSize', 'Tamaño · px', 10, 80],
-              ['outlineWidth', 'Borde · px', 0, 8],
-              ['opacity', 'Opacidad · %', 0, 100],
-            ]}/>
-            <div className="form-row chat-colors">
-              <Field label="Texto">{id => <Input id={id} type="color" value={config.color} onChange={event => update('color', event.target.value)}/>}</Field>
-              <Field label="Borde">{id => <Input id={id} type="color" value={config.outline} onChange={event => update('outline', event.target.value)}/>}</Field>
+            <div className="chat-style-row">
+              <Field label="Tamaño · px">{id => <Input id={id} type="number" min="10" max="80" value={config.fontSize} onChange={event => update('fontSize', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+              <Field label="Borde · px">{id => <Input id={id} type="number" min="0" max="8" value={config.outlineWidth} onChange={event => update('outlineWidth', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+              <Field label="Opacidad · %">{id => <Input id={id} type="number" min="0" max="100" value={config.opacity} onChange={event => update('opacity', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+              <div className="chat-color-field">
+                <Field label="Texto">{id => <Input id={id} type="color" value={config.color} onChange={event => update('color', event.target.value)}/>}</Field>
+              </div>
+              <div className="chat-color-field">
+                <Field label="Borde">{id => <Input id={id} type="color" value={config.outline} onChange={event => update('outline', event.target.value)}/>}</Field>
+              </div>
             </div>
             <Toggle name="colorize" label="Color por usuario" description="Cada nombre recibe un color de la paleta, como en NicoNico Douga." settings={config} update={update}/>
             <NumberSettings settings={config} update={update} fields={[
               ['speed', 'Cruce · s', 3, 30],
               ['laneGap', 'Separación · px', 0, 30],
-            ]}/>
-            <p className="help">Más segundos significa un recorrido más lento. La separación es el espacio vertical entre filas; la cantidad de filas se elige en la pestaña Chat.</p>
-            <NumberSettings settings={config} update={update} fields={[
               ['areaTop', 'Inicio · %', 0, 100],
               ['areaHeight', 'Alto · %', 10, 100],
             ]}/>
+            <p className="help">Más segundos significa un recorrido más lento. La separación es el espacio vertical entre filas; la cantidad de filas se elige en la pestaña Chat.</p>
           </div> },
         ]}/>
         {error && <p className="help is-error">{error}</p>}
