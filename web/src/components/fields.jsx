@@ -39,8 +39,8 @@ export function WidthSetting({ settings, update, min = 280, max = 1600 }) {
   </>;
 }
 
-export function NumberSettings({ fields, settings, update, required }) {
-  return <div className="form-row">{fields.map(([key, label, min, max]) =>
+export function NumberSettings({ fields, settings, update, required, className = '' }) {
+  return <div className={'form-row' + (className ? ' ' + className : '')}>{fields.map(([key, label, min, max]) =>
     <Field key={key} label={label}>{id =>
       <Input id={id} type="number" min={min} max={max} required={required} value={settings[key]}
         onChange={({ target }) => update(key, target.value === '' ? '' : Number(target.value))}/>

@@ -663,32 +663,58 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
               <Button variant="outline" onClick={resetCounters}><RotateCcw size={15}/>Reiniciar contadores</Button>
             </div>
           </div> },
-          { id: 'design', label: 'Diseño', icon: Palette, content: <div className="activity-tab-panel" data-guide="activity-design">
+          { id: 'design', label: 'Diseño', icon: Palette, content: <div className="activity-tab-panel activity-design-panel" data-guide="activity-design">
             <h2>Apariencia</h2>
-            <WidthSetting settings={config} update={update} min={240} max={1600}/>
-            <div className="form-row">
-              <Field label="Tipografía">{id => <Select id={id} value={config.fontFamily} onChange={event => update('fontFamily', event.target.value)}>
-                {activityFonts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                {googleFontOptions(fonts, config.fontFamily).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </Select>}</Field>
-              <Field label="Animación">{id => <Select id={id} value={config.animation} onChange={event => update('animation', event.target.value)}>{activityAnimations.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
-            </div>
-            <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
-            <div className="form-row activity-colors">
-              {[['background', 'Fondo'], ['color', 'Texto'], ['accent', 'Acento'], ['userColor', 'Nombre']].map(([key, label]) =>
-                <Field key={key} label={label}>{id => <Input id={id} type="color" value={config[key]} onChange={event => update(key, event.target.value)}/>}</Field>
-              )}
-            </div>
-            <NumberSettings settings={config} update={update} fields={[
-              ['fontSize', 'Tamaño · px', 10, 40],
-              ['gap', 'Separación · px', 0, 24],
-              ['padding', 'Relleno · px', 0, 40],
-              ['radius', 'Radio · px', 0, 60],
-              ['borderWidth', 'Borde · px', 0, 6],
-              ['opacity', 'Fondo · %', 0, 100],
-              ['contentOpacity', 'Contenido · %', 0, 100],
-              ['borderOpacity', 'Borde · %', 0, 100],
-            ]}/>
+            <section className="activity-design-section">
+              <div className="activity-design-section-head">
+                <h3>Tamaño del panel</h3>
+                <p className="help">Define el ancho que ocupa la lista en la salida.</p>
+              </div>
+              <div className="form-row activity-width-row">
+                <WidthSetting settings={config} update={update} min={240} max={1600}/>
+              </div>
+            </section>
+            <section className="activity-design-section">
+              <div className="activity-design-section-head">
+                <h3>Tipografía y movimiento</h3>
+                <p className="help">Fuente, animación de entrada y fuentes adicionales.</p>
+              </div>
+              <div className="form-row">
+                <Field label="Tipografía">{id => <Select id={id} value={config.fontFamily} onChange={event => update('fontFamily', event.target.value)}>
+                  {activityFonts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  {googleFontOptions(fonts, config.fontFamily).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </Select>}</Field>
+                <Field label="Animación">{id => <Select id={id} value={config.animation} onChange={event => update('animation', event.target.value)}>{activityAnimations.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
+              </div>
+              <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
+            </section>
+            <section className="activity-design-section">
+              <div className="activity-design-section-head">
+                <h3>Colores</h3>
+                <p className="help">Fondo del panel, texto, acento y color de los nombres.</p>
+              </div>
+              <div className="form-row activity-colors">
+                {[['background', 'Fondo'], ['color', 'Texto'], ['accent', 'Acento'], ['userColor', 'Nombre']].map(([key, label]) =>
+                  <Field key={key} label={label}>{id => <Input id={id} type="color" value={config[key]} onChange={event => update(key, event.target.value)}/>}</Field>
+                )}
+              </div>
+            </section>
+            <section className="activity-design-section">
+              <div className="activity-design-section-head">
+                <h3>Dimensiones</h3>
+                <p className="help">Tamaño del texto, espaciado, bordes y opacidad.</p>
+              </div>
+              <NumberSettings className="activity-dimensions" settings={config} update={update} fields={[
+                ['fontSize', 'Tamaño · px', 10, 40],
+                ['gap', 'Separación · px', 0, 24],
+                ['padding', 'Relleno · px', 0, 40],
+                ['radius', 'Radio · px', 0, 60],
+                ['borderWidth', 'Borde · px', 0, 6],
+                ['opacity', 'Fondo · %', 0, 100],
+                ['contentOpacity', 'Contenido · %', 0, 100],
+                ['borderOpacity', 'Borde · %', 0, 100],
+              ]}/>
+            </section>
           </div> },
           { id: 'css', label: 'CSS', icon: Code2, content: <div className="activity-tab-panel activity-css" data-guide="activity-css">
             <h2>CSS personalizado</h2>
