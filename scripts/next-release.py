@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -31,14 +32,29 @@ def check_release_notes(version):
             raise ValueError(f"Release note group {group.get('kind')} in {version} needs text items")
 
 
+def parse_args(argv):
+    if not argv:
+        return None
+    if len(argv) == 2 and argv[0] == "--reuse-tag":
+        return argv[1]
+    raise ValueError(f"Unsupported arguments: {argv!r}")
+
+
 def main():
+    reuse_tag = parse_args(sys.argv[1:])
     package = Path("package.json")
     current = stable_version(json.loads(package.read_bytes())["version"])
     tags = subprocess.check_output(["git", "tag", "--list"], text=True).splitlines()
-    latest = max(stable_version(tag[1:]) for tag in tags if re.fullmatch(r"v\d+\.\d+\.\d+", tag))
+    release_tags = [tag for tag in tags if re.fullmatch(r"v\d+\.\d+\.\d+", tag)]
+    latest = max(stable_version(tag[1:]) for tag in release_tags)
     if current < latest:
         raise ValueError("The project version is behind the latest release tag")
-    target = current if current > latest else (current[0], current[1], current[2] + 1)
+    if reuse_tag is not None:
+        if reuse_tag not in release_tags or stable_version(reuse_tag[1:]) != current:
+            raise ValueError(f"Cannot reuse {reuse_tag}: it must exist and match the package.json version")
+        target = current
+    else:
+        target = current if current > latest else (current[0], current[1], current[2] + 1)
     version = ".".join(map(str, target))
     check_release_notes(version)
     lock = Path("package-lock.json")
