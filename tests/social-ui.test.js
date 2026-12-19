@@ -85,6 +85,12 @@ test('local profile picker keeps separate browser drafts when changing profiles'
   const confirmation = () => doc.querySelector('.profile-confirmation[role="alertdialog"]');
   const dialogButton = label => [...confirmation().querySelectorAll('button')].find(button => button.textContent === label);
   const heading = () => doc.querySelector('.social-preview .social-heading')?.textContent;
+  const previewInstagram = async () => {
+    const button = () => doc.querySelector('[aria-label="Seleccionar Instagram en la vista previa"]');
+    await until(button);
+    button().click();
+    await until(() => /Instagram/.test(doc.querySelector('.social-preview .social-card')?.textContent || ''));
+  };
   const openMenu = async () => {
     if (!doc.querySelector('#stream-panel')) doc.querySelector('.stream-trigger').click();
     await until(() => doc.querySelector('#stream-panel .profile-picker'));
@@ -96,6 +102,7 @@ test('local profile picker keeps separate browser drafts when changing profiles'
   };
   window.confirm = () => assert.fail('Profile confirmations must be rendered in the dashboard');
   publish({ ...base, profiles: { activeId: principal.id, items: [principal] } });
+  await previewInstagram();
   await until(() => heading() === 'Borrador principal');
   await openProfiles();
   assert.equal(deleteProfile(), null);
@@ -117,6 +124,8 @@ test('local profile picker keeps separate browser drafts when changing profiles'
   dialogButton('Cambiar de perfil').click();
   await until(() => requests.some(request => request.url === '/api/profiles/activate' && request.body.id === secondary.id));
   publish({ ...base, token: 'second-token', profiles: { activeId: secondary.id, items } });
+  await until(() => /Segundo/.test(doc.querySelector('.stream-trigger')?.textContent || ''));
+  await previewInstagram();
   await until(() => heading() === 'Borrador segundo');
   await openProfiles();
   assert.match(profileTrigger().textContent, /Segundo/);
@@ -164,7 +173,7 @@ test('Social Media Rotator previews channels, rotates manually and autosaves the
   assert.equal(configuredValue(card, 'border-style'), 'solid');
   const buttons = () => [...doc.querySelectorAll('button')];
   buttons().find(button => button.textContent === 'Siguiente').click();
-  await until(() => /Sitio web/.test(doc.querySelector('.social-preview .social-card').textContent));
+  await until(() => /bambalinas\.site/.test(doc.querySelector('.social-preview .social-card').textContent));
   buttons().find(button => button.textContent === 'Siguiente').click();
   await until(() => /Instagram/.test(doc.querySelector('.social-preview .social-card').textContent));
   const interval = doc.querySelector('.social-settings input[type="number"]');
@@ -401,7 +410,12 @@ test('Social Media Rotator output stays transparent, positions the card and hide
   assert.ok(window.document.documentElement.classList.contains('social-output'));
   assert.ok(window.document.querySelector('.social-stage').classList.contains('bottom-left'));
   assert.match(window.document.querySelector('.social-card').textContent, /Bambalinas/);
-  state.tools.social.config = { ...state.tools.social.config, opacity: 0 };
+  state.tools.social.config = {
+    ...state.tools.social.config,
+    opacity: 0,
+    channels: state.tools.social.config.channels.map(channel =>
+      channel.platform === 'bambalinas' ? { ...channel, enabled: false } : channel),
+  };
   publish(state);
   await until(() => window.document.querySelector('.social-card')?.classList.contains('social-flat'));
   state.tools.social.config = { ...state.tools.social.config, enabled: false };

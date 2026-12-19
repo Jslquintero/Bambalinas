@@ -58,10 +58,10 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   assert.deepEqual(menuItems('general'), ['Vista general']);
   assert.deepEqual(menuItems('voice'), ['Texto a voz', 'Chat flotante', 'Comandos de chat', 'Chat y eventos']);
   assert.deepEqual(menuItems('rankings'), ['Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos']);
-  assert.deepEqual(menuItems('scenes'), ['Editor de escenas', 'Intro, Outro y BRB']);
+  assert.deepEqual(menuItems('scenes'), ['Editor de escenas', 'Intro, Outro y BRB', 'Censura rápida']);
   assert.deepEqual(menuItems('community'), ['Alertas del directo', 'Rueda de desafíos', 'Sorteo', 'Quiz del chat']);
   assert.deepEqual(menuItems('media'), ['Canción actual', 'Cola de anuncios', 'Anuncios rotativos', 'Redes sociales']);
-  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Chat flotante', 'Comandos de chat', 'Chat y eventos', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Editor de escenas', 'Intro, Outro y BRB', 'Alertas del directo', 'Rueda de desafíos', 'Sorteo', 'Quiz del chat', 'Canción actual', 'Cola de anuncios', 'Anuncios rotativos', 'Redes sociales']);
+  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Chat flotante', 'Comandos de chat', 'Chat y eventos', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Editor de escenas', 'Intro, Outro y BRB', 'Censura rápida', 'Alertas del directo', 'Rueda de desafíos', 'Sorteo', 'Quiz del chat', 'Canción actual', 'Cola de anuncios', 'Anuncios rotativos', 'Redes sociales']);
   assert.equal(doc.querySelector('.home button[aria-label="Copiar URL de Tarjeta de rango"]'), null);
   const mediaToggle = doc.querySelector('[aria-labelledby="nav-media"] .nav-category-toggle');
   mediaToggle.click(); await pause();

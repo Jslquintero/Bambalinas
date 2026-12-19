@@ -394,7 +394,7 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   assert.ok(Buffer.byteLength(JSON.stringify(individualDesigns)) > 80000);
   const socialSaved = await post('social/save', individualDesigns, { 'X-Studio': state.token });
   assert.equal(socialSaved.status, 200);
-  assert.equal(center.social.state().config.channels[1].design.customCss.clean, rules.trim());
+  assert.equal(center.social.state().config.channels.find(channel => channel.platform === 'instagram').design.customCss.clean, rules.trim());
   assert.equal((await post('notifications/test', {type:'gift'}, {'X-Studio':state.token})).status,200);
   assert.equal(center.notifications.state().current.type,'gift');
   assert.equal((await post('notifications/clear', {}, {'X-Studio':state.token})).status,200);

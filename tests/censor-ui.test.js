@@ -72,7 +72,7 @@ test('Censura rápida edits the cover, hotkey, image and live state', async t =>
   await until(() => window.document.querySelector('.censor-studio'));
   const doc = window.document;
   assert.equal(doc.querySelector('.nav-item.active').textContent, 'Censura rápida');
-  assert.equal(doc.querySelector('.module-header-heading').textContent, 'Censura rápida');
+  assert.equal(doc.querySelector('.censor-studio .module-header-heading').textContent, 'Censura rápida');
   assert.ok(doc.querySelector('[data-guide="censor-mode"]'));
   assert.ok(doc.querySelector('[data-guide="censor-hotkey"]'));
   assert.ok(doc.querySelector('[data-guide="censor-preview"]'));
