@@ -1,12 +1,41 @@
 [
   {
+    "version": "0.3.25",
+    "date": "2026-12-18",
+    "groups": [
+      {
+        "kind": "new",
+        "items": [
+          "Módulo de Censura rápida con atajo global.",
+          "Ventana de novedades por versión, accesible también desde el pie del panel.",
+          "Tabla de usuarios en tiempo fuera en Voz y audio, con botón para quitar el castigo. ¡“Empezando desde cero”!",
+          "Opción para voltear horizontalmente las clasificaciones de Subasta, Likes, Puntos y Top gifters sin reflejar el texto."
+        ]
+      },
+      {
+        "kind": "improved",
+        "items": [
+          "Ajustes de Voz y audio y del Chat reorganizados en filas más compactas.",
+          "Apariencia de Actividad organizada en secciones: tamaño, tipografía, colores y dimensiones.",
+          "Tarjetas fijas de Redes sociales actualizadas con el Discord oficial y la web bambalinas.site.",
+          "Tiradores de redimensionado y borde de selección más visibles en el editor de escenas."
+        ]
+      },
+      {
+        "kind": "fixed",
+        "items": [
+          "Las cajas de texto de Voz y audio mantienen su espacio completo."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.3.24",
     "date": "2026-12-17",
     "groups": [
       {
         "kind": "new",
         "items": [
-          "Módulo de Censura rápida con atajo global.",
           "Botón de donación por PayPal en el pie del panel.",
           "Filas configurables y salida propia para el Chat flotante."
         ]
