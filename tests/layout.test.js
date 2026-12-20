@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { defaultLayout, validateLayout, themes, themePalette, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, createShapeElement, createClockElement, createDateElement, layoutShapes, maxLayoutElements, messengerCameraKind } from '../shared/layout.js';
+import { defaultLayout, validateLayout, themes, themePalette, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, createShapeElement, createClockElement, createDateElement, layoutShapes, maxLayoutElements, messengerCameraKind, layoutFontStack } from '../shared/layout.js';
 import { formatClock, formatClockDate, validateClockFormat, validateDateFormat } from '../shared/layout-clock.js';
 import { lineChord, normalizeLineAngle } from '../shared/layout-geometry.js';
 import { createLayoutModule } from '../backend/modules/layout.js';
@@ -232,5 +232,19 @@ test('text elements keep typography, alignment and shared text effects', () => {
   for(const patch of [{fontFamily:'comic'},{fontWeight:350},{textAlign:'justify'},{lineHeight:3},{letterSpacing:30},{textTransform:'lowercase'},{fontStyle:'oblique'},{textEffect:'sparkle'},{textEffectColor:'red'}]){
     const invalid=structuredClone(text);Object.assign(invalid,patch);
     assert.throws(()=>validateLayout({...structuredClone(defaultLayout),elements:[invalid]}));
+  }
+});
+test('text, clock and date accept installed Google fonts and resolve their font stack', () => {
+  const id = 'a'.repeat(24), family = 'google:' + id;
+  const text = {...defaultLayout.elements.find(e=>e.kind==='text'), id:'text-google', fontFamily:family};
+  const clock = {...createClockElement('clock-google'), fontFamily:family};
+  const date = {...createDateElement('date-google'), fontFamily:family};
+  const result = validateLayout({...structuredClone(defaultLayout), elements:[text, clock, date]}).elements;
+  assert.deepEqual(result.map(e=>e.fontFamily), [family, family, family]);
+  assert.equal(layoutFontStack(family), '"GoogleFont-' + id + '", sans-serif');
+  assert.equal(layoutFontStack('serif'), 'Georgia, serif');
+  for(const patch of ['google:short', 'google:' + 'z'.repeat(24)]) {
+    const invalid = structuredClone(text); invalid.fontFamily = patch;
+    assert.throws(()=>validateLayout({...structuredClone(defaultLayout), elements:[invalid]}), /Fuente de texto inválida/);
   }
 });

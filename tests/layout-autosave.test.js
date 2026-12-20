@@ -603,6 +603,31 @@ test('premade theme colors can be customized per theme and reset',async t=>{
   assert.equal(requests.at(-1).themeColors.xp.accent,'#ff0000');
 });
 
+test('scene typography lists installed Google fonts, loads them and installs new ones',async t=>{
+  const installedId='a'.repeat(24), installed='google:'+installedId;
+  const newId='b'.repeat(24), created='google:'+newId;
+  const requests=[];
+  const f=await fixture(t,async(url,options)=>{const body=JSON.parse(options.body);requests.push({url,body});return {ok:true,json:async()=>url==='/api/notifications/fonts/install'?{ok:true,id:newId,name:body.name}:{ok:true,layoutRevision:100+requests.length}};});
+  f.state.tools.notifications={fonts:{items:[{id:installedId,name:'Montserrat'}]}};f.send();
+  const fontLabel=()=>[...f.window.document.querySelectorAll('.layout-inspector label')].find(label=>label.textContent.startsWith('Fuente'));
+  await until(()=>fontLabel()?.querySelector(`option[value="${installed}"]`)?.textContent==='Montserrat · instalada');
+  const select=fontLabel().querySelector('select');
+  Object.getOwnPropertyDescriptor(f.window.HTMLSelectElement.prototype,'value').set.call(select,installed);
+  select.dispatchEvent(new f.window.Event('change',{bubbles:true}));
+  await until(()=>requests.some(r=>r.url==='/api/layout/save'&&r.body.elements[0].fontFamily===installed));
+  assert.ok(f.window.document.head.querySelector(`link[href="/notification-fonts/${installedId}.css"]`));
+  const installer=f.window.document.querySelector('.layout-inspector .notification-font-installer');
+  assert.ok(installer);
+  const nameInput=installer.querySelector('input');
+  Object.getOwnPropertyDescriptor(f.window.HTMLInputElement.prototype,'value').set.call(nameInput,'Poppins');
+  nameInput.dispatchEvent(new f.window.Event('input',{bubbles:true}));await pause(25);
+  [...installer.querySelectorAll('button')].find(button=>button.textContent.includes('Instalar y seleccionar')).click();
+  await until(()=>requests.some(r=>r.url==='/api/notifications/fonts/install'));
+  assert.equal(requests.find(r=>r.url==='/api/notifications/fonts/install').body.name,'Poppins');
+  await until(()=>requests.some(r=>r.url==='/api/layout/save'&&r.body.elements[0].fontFamily===created));
+  assert.equal(fontLabel().querySelector('select').value,created);
+  assert.ok(f.window.document.head.querySelector(`link[href="/notification-fonts/${newId}.css"]`));
+});
 test('custom canvas dimensions autosave and drive preview and pixel properties',async t=>{
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});

@@ -28,6 +28,8 @@ import { AlertTriangle, AlignCenter, AlignLeft, AlignRight, AppWindow, Camera, C
 import './layout.css';
 import { TextEffectSettings } from './text-effects';
 import { textEffectColors } from '../../../shared/text-effects';
+import { googleFontId } from '../../../shared/google-fonts';
+import { NotificationFontResource, NotificationFonts, googleFontOptions } from './notification-fonts';
 
 function useNow(active) {
   const [now, setNow] = useState(() => new Date());
@@ -154,6 +156,7 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
   const themeVars=palette?{'--layout-accent':palette.accent,'--layout-surface':palette.surface,'--layout-title':palette.title,'--layout-text':palette.text}:undefined;
   const canvasId=useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const visibleElements=document.elements.filter(e=>!e.hidden&&(!e.phase||e.phase==='both'||phase==='both'||e.phase===phase));
+  const googleFonts=[...new Set((document.elements ?? []).map(e=>e.fontFamily).filter(family=>googleFontId(family)))];
   const openings=visibleElements.filter(e=>e.kind!=='taskbar'&&e.kind!=='icons'&&e.kind!=='image'&&e.kind!=='countdown'&&e.kind!=='clock'&&e.kind!=='date'&&e.kind!=='fill'&&e.kind!=='text');
   const backgroundLayers=visibleElements.filter(e=>e.asBackground&&(e.kind==='image'||e.kind==='fill'));
   const preserveAspect=fit=>fit==='stretch'?'none':fit==='contain'?'xMidYMid meet':'xMidYMid slice';
@@ -258,6 +261,7 @@ export function LayoutCanvas({ document, selected, select, update, updateBackgro
     select?.(null);
   };
   return <div ref={canvas} tabIndex={update?0:undefined} aria-label={update?'Pantalla editable. Selecciona un elemento y pulsa Supr para eliminarlo.':undefined} onPointerDown={clearSelection} className={`layout-canvas theme-${customTheme?'custom':document.theme} ${update?'editable':''}`} style={{aspectRatio:`${width} / ${height}`,...themeVars}} onPointerMove={move} onPointerUp={event=>end(event,true)} onPointerCancel={event=>end(event,false)} onLostPointerCapture={event=>{if(event.target===canvas.current)end(event,false);}}>
+    {googleFonts.map(family => <NotificationFontResource key={family} family={family}/>)}
     <div ref={plane} className="layout-plane" data-width={width} data-height={height} style={{width,height,transform:`translate(-50%, -50%) scale(${scale})`}}><ThemeSurface theme={customTheme}>
     {(backgroundForPhase!=='transparent'||backgroundLayers.length>0)&&<svg className="layout-background" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true"><defs><mask key={maskId} id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}><rect width={width} height={height} fill="white"/>{openings.map(e=>{
       if(e.kind===messengerCameraKind)return <MessengerCameraOpening key={e.id} element={e} width={width} height={height}/>;
@@ -376,12 +380,13 @@ function ShapeControls({ element, change, setBackground }) {
   </section>;
 }
 
-function ReadoutStyleControls({ element, change, title, sizeLabel, alignLabel }) {
+function ReadoutStyleControls({ element, change, title, sizeLabel, alignLabel, fonts, api, online }) {
   const align = element.textAlign || 'center';
   const weightLabels = {400:'Normal',500:'Medio',600:'Seminegrita',700:'Negrita',800:'Extra',900:'Negra'};
   return <section className="layout-prop-group">
     <div className="layout-block-head"><h3>{title}</h3></div>
-    <label>Fuente<Select value={element.fontFamily||'mono'} onChange={e=>change({fontFamily:e.target.value})}>{layoutFonts.map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select></label>
+    <label>Fuente<Select value={element.fontFamily||'mono'} onChange={e=>change({fontFamily:e.target.value})}>{[...layoutFonts,...googleFontOptions(fonts,element.fontFamily)].map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select></label>
+    <NotificationFonts fonts={fonts} api={api} online={online} select={value=>change({fontFamily:value})}/>
     <div className="layout-field-grid">
       <LayoutNumberField key={element.id+'-font-size'} label={sizeLabel} value={element.fontSize} min={10} max={maxLayoutFontSize} onChange={value=>change({fontSize:value})}/>
       <label>Grosor<Select value={element.fontWeight||700} onChange={e=>change({fontWeight:Number(e.target.value)})}>{layoutFontWeights.map(value=><option key={value} value={value}>{weightLabels[value]}</option>)}</Select></label>
@@ -397,7 +402,7 @@ function PhaseControl({ element, change, showPhases }) {
   return showPhases ? <label>Mostrar en<Select value={element.phase||'both'} onChange={e=>change({phase:e.target.value==='both'?undefined:e.target.value})}><option value="both">Cuenta regresiva y bienvenida</option><option value="countdown">Solo cuenta regresiva</option><option value="welcome">Solo bienvenida</option></Select></label> : null;
 }
 
-function ClockControls({ element, change, showPhases }) {
+function ClockControls({ element, change, showPhases, fonts, api, online }) {
   const format = element.timeFormat ?? defaultClockFormat;
   const [customFormat, setCustomFormat] = useState(() => !clockFormatPresets.some(item => item.format === format));
   const preset = customFormat ? 'custom' : (clockFormatPresets.find(item => item.format === format)?.id || 'custom');
@@ -416,11 +421,11 @@ function ClockControls({ element, change, showPhases }) {
       <p className="help">Usa HH (24 h), hh (12 h), mm, ss y A (AM/PM). Escribe entre corchetes el texto literal: [Hora] HH:mm.</p>
       <PhaseControl element={element} change={change} showPhases={showPhases}/>
     </section>
-    <ReadoutStyleControls element={element} change={change} title="Tipografía del reloj" sizeLabel="Tamaño de la hora (px)" alignLabel="Alineación del reloj"/>
+    <ReadoutStyleControls element={element} change={change} title="Tipografía del reloj" sizeLabel="Tamaño de la hora (px)" alignLabel="Alineación del reloj" fonts={fonts} api={api} online={online}/>
   </>;
 }
 
-function DateControls({ element, change, showPhases }) {
+function DateControls({ element, change, showPhases, fonts, api, online }) {
   const format = element.dateFormat ?? defaultDateFormat;
   const [customFormat, setCustomFormat] = useState(() => !dateFormatPresets.some(item => item.format === format));
   const preset = customFormat ? 'custom' : (dateFormatPresets.find(item => item.format === format)?.id || 'custom');
@@ -439,18 +444,19 @@ function DateControls({ element, change, showPhases }) {
       <p className="help">Usa dd o d para el día, mm o m para el mes, yyyy o yy para el año, mmmm o mmm para el mes en letras. Escribe entre corchetes el texto literal: [Año] yyyy.</p>
       <PhaseControl element={element} change={change} showPhases={showPhases}/>
     </section>
-    <ReadoutStyleControls element={element} change={change} title="Tipografía de la fecha" sizeLabel="Tamaño de la fecha (px)" alignLabel="Alineación de la fecha"/>
+    <ReadoutStyleControls element={element} change={change} title="Tipografía de la fecha" sizeLabel="Tamaño de la fecha (px)" alignLabel="Alineación de la fecha" fonts={fonts} api={api} online={online}/>
   </>;
 }
 
-function TextStyleControls({ element, change }) {
+function TextStyleControls({ element, change, fonts, api, online }) {
   const align = element.textAlign || 'left';
   const set = patch => change(patch);
   const weightLabels = {400:'Normal',500:'Medio',600:'Seminegrita',700:'Negrita',800:'Extra',900:'Negra'};
   return <>
     <section className="layout-prop-group">
       <div className="layout-block-head"><h3>Tipografía</h3></div>
-      <label>Fuente<Select value={element.fontFamily || 'sans'} onChange={e=>set({fontFamily:e.target.value})}>{layoutFonts.map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select></label>
+      <label>Fuente<Select value={element.fontFamily || 'sans'} onChange={e=>set({fontFamily:e.target.value})}>{[...layoutFonts,...googleFontOptions(fonts,element.fontFamily)].map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select></label>
+      <NotificationFonts fonts={fonts} api={api} online={online} select={value=>set({fontFamily:value})}/>
       <div className="layout-field-grid">
         <LayoutNumberField label="Tamaño de texto (px)" value={element.fontSize} min={10} max={maxLayoutFontSize} onChange={value=>set({fontSize:value})}/>
         <label>Grosor<Select value={element.fontWeight || 600} onChange={e=>set({fontWeight:Number(e.target.value)})}>{layoutFontWeights.map(value=><option key={value} value={value}>{weightLabels[value]}</option>)}</Select></label>
@@ -473,7 +479,7 @@ function TextStyleControls({ element, change }) {
 }
 
 export function LayoutStudio({
-  tool, api, notice, compositionId, open,
+  tool, api, notice, compositionId, open, fonts, online,
   module = 'layout',
   eyebrow = 'ESCENAS DEL DIRECTO',
   subtitle,
@@ -1021,9 +1027,9 @@ export function LayoutStudio({
                 {showPhases&&<label>Mostrar en<Select value={current.phase||'both'} onChange={e=>update(current.id,{phase:e.target.value==='both'?undefined:e.target.value})}><option value="both">Cuenta regresiva y bienvenida</option><option value="countdown">Solo cuenta regresiva</option><option value="welcome">Solo bienvenida</option></Select></label>}
               </section>}
               {current.kind==='fill'&&<ShapeControls element={current} change={patch=>update(current.id,patch)} setBackground={setElementBackground}/>}
-              {current.kind==='text'&&<TextStyleControls element={current} change={patch=>update(current.id,patch)}/>}
-              {current.kind==='clock'&&<ClockControls key={current.id} element={current} change={patch=>update(current.id,patch)} showPhases={showPhases}/>}
-              {current.kind==='date'&&<DateControls key={current.id} element={current} change={patch=>update(current.id,patch)} showPhases={showPhases}/>}
+              {current.kind==='text'&&<TextStyleControls element={current} change={patch=>update(current.id,patch)} fonts={fonts} api={api} online={online}/>}
+              {current.kind==='clock'&&<ClockControls key={current.id} element={current} change={patch=>update(current.id,patch)} showPhases={showPhases} fonts={fonts} api={api} online={online}/>}
+              {current.kind==='date'&&<DateControls key={current.id} element={current} change={patch=>update(current.id,patch)} showPhases={showPhases} fonts={fonts} api={api} online={online}/>}
               <section className="layout-prop-group">
                 <div className="layout-block-head"><h3>Posición y tamaño</h3></div>
                 <div className="layout-field-grid">

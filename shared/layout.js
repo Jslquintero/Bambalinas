@@ -1,4 +1,5 @@
 import { validateCustomThemes } from './custom-themes.js';
+import { googleFontId, googleFontStack } from './google-fonts.js';
 import { textEffectColorKeys, validateTextEffect } from './text-effects.js';
 import { defaultClockFormat, defaultDateFormat, maxClockFormatLength, maxDateFormatLength } from './layout-clock.js';
 import { maxLineAngle } from './layout-geometry.js';
@@ -70,7 +71,10 @@ const layoutFontStacks = {
   courier: '"Courier New", monospace',
 };
 export function layoutFontStack(value) {
-  return layoutFontStacks[value] || layoutFontStacks.sans;
+  return googleFontStack(value) || layoutFontStacks[value] || layoutFontStacks.sans;
+}
+function validLayoutFont(value) {
+  return layoutFonts.some(([id]) => id === value) || Boolean(googleFontId(value));
 }
 export const layoutFontWeights = [400, 500, 600, 700, 800, 900];
 
@@ -210,7 +214,7 @@ export function validateLayout(input) {
     }
     if(e.kind==='text'){
       if(e.fontFamily!==undefined){
-        if(!layoutFonts.some(([id]) => id === e.fontFamily)) throw new Error('Fuente de texto inválida');
+        if(!validLayoutFont(e.fontFamily)) throw new Error('Fuente de texto inválida');
         result.fontFamily=e.fontFamily;
       }
       if(e.fontWeight!==undefined){
@@ -287,7 +291,7 @@ export function validateLayout(input) {
         result.timeFormat=e.timeFormat;
       }
       if(e.fontFamily!==undefined){
-        if(!layoutFonts.some(([id])=>id===e.fontFamily))throw new Error('Fuente de texto inválida');
+        if(!validLayoutFont(e.fontFamily))throw new Error('Fuente de texto inválida');
         result.fontFamily=e.fontFamily;
       }
       if(e.fontWeight!==undefined){
@@ -309,7 +313,7 @@ export function validateLayout(input) {
         result.dateFormat=e.dateFormat;
       }
       if(e.fontFamily!==undefined){
-        if(!layoutFonts.some(([id])=>id===e.fontFamily))throw new Error('Fuente de texto inválida');
+        if(!validLayoutFont(e.fontFamily))throw new Error('Fuente de texto inválida');
         result.fontFamily=e.fontFamily;
       }
       if(e.fontWeight!==undefined){

@@ -283,7 +283,7 @@ function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode 
   </section>;
 }
 
-export function IntroOutroStudio({ tool, api, notice, online }) {
+export function IntroOutroStudio({ tool, api, notice, online, fonts }) {
   const [kind, setKind] = useState('intro');
   const [selected, setSelected] = useState({ intro: null, outro: null, brb: null });
   const [previewPhase, setPreviewPhase] = useState('countdown');
@@ -387,8 +387,10 @@ export function IntroOutroStudio({ tool, api, notice, online }) {
     <LayoutStudio
       key={kind}
       tool={shapedTool}
+      fonts={fonts}
       api={wrappedApi}
       notice={notice}
+      online={online}
       compositionId={compositionId}
       open={openScene}
       module="introOutro"

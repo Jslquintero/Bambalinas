@@ -900,6 +900,27 @@
   border-bottom: 0;
 }
 
+.app-shell .layout-prop-group .notification-font-installer {
+  margin: 10px 0 0;
+  padding: 10px;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+}
+.app-shell .layout-prop-group .notification-font-installer h4 {
+  margin: 0 0 2px;
+  font-size: 12px;
+}
+.app-shell .layout-prop-group .notification-font-installer .help {
+  margin: 0 0 8px;
+  font-size: 11px;
+}
+.app-shell .layout-prop-group .notification-font-installer .field {
+  margin: 0 0 8px;
+}
+.app-shell .layout-prop-group .notification-font-installer .button {
+  justify-self: start;
+}
+
 .app-shell .layout-inline-actions {
   display: flex;
   gap: 7px;
