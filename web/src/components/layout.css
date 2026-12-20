@@ -2157,6 +2157,67 @@
   letter-spacing: .01em;
 }
 
+.layout-clock,
+.layout-date {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 .04em .18em rgba(0, 0, 0, .38);
+}
+
+.layout-clock-value,
+.layout-date-value {
+  display: block;
+  line-height: 1.05;
+}
+
+.editable .layout-clock-item,
+.editable .layout-date-item {
+  touch-action: none;
+  cursor: move;
+  user-select: none;
+}
+
+.layout-rotate-handle {
+  position: absolute;
+  left: calc(50% + 24px);
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2269cb;
+  color: #fff;
+  cursor: grab;
+  touch-action: none;
+  z-index: 7;
+}
+
+.layout-rotate-handle:active {
+  cursor: grabbing;
+}
+
+.layout-line-angle .layout-range-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.layout-line-angle .layout-range-field input {
+  flex: 1;
+  min-width: 0;
+}
+
 .layout-fill {
   width: 100%;
   height: 100%;

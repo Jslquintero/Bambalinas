@@ -1,5 +1,7 @@
 import { validateCustomThemes } from './custom-themes.js';
 import { textEffectColorKeys, validateTextEffect } from './text-effects.js';
+import { defaultClockFormat, defaultDateFormat, maxClockFormatLength, maxDateFormatLength } from './layout-clock.js';
+import { maxLineAngle } from './layout-geometry.js';
 export const themes = {
   xp: 'Windows XP',
   dark: 'Estudio oscuro',
@@ -152,6 +154,14 @@ export const defaultShapeColor = '#7dd3fc';
 export function createShapeElement(id, phaseFields = {}) {
   return {id,kind:'fill',title:'',text:'',shape:'rect',color:defaultShapeColor,stroke:'#0f172a',strokeWidth:0,radius:16,opacity:1,asBackground:false,x:10,y:25,w:40,h:25,fontSize:26,hidden:false,...phaseFields};
 }
+export const defaultClockColor = '#ffffff';
+export const defaultDateColor = '#ffffff';
+export function createClockElement(id, phaseFields = {}) {
+  return {id,kind:'clock',title:'',text:'',timeFormat:defaultClockFormat,fontFamily:'mono',fontWeight:700,textAlign:'center',color:defaultClockColor,x:8,y:8,w:38,h:14,fontSize:64,hidden:false,...phaseFields};
+}
+export function createDateElement(id, phaseFields = {}) {
+  return {id,kind:'date',title:'',text:'',dateFormat:defaultDateFormat,fontFamily:'mono',fontWeight:600,textAlign:'center',color:defaultDateColor,x:8,y:24,w:38,h:7,fontSize:34,hidden:false,...phaseFields};
+}
 function validRaster(image, maxLength) { return typeof image==='string' && image.length<=maxLength && (!image || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)); }
 export function backgroundMode(layout) { return layout.transparent ? 'transparent' : (layout.backgroundMode || (layout.backgroundImage ? 'image' : 'color')); }
 export function phaseBackgroundMode(layout, phase = 'both') {
@@ -188,7 +198,7 @@ export function validateLayout(input) {
   const ids = new Set();
   let imageLength=0;
   const elements = input.elements.map(e => {
-    if (!e || typeof e.id !== 'string' || e.id.length > 80 || !e.id || ids.has(e.id) || typeof e.title !== 'string' || e.title.length > 80 || typeof e.text !== 'string' || e.text.length > 300 || !['text', 'frame', 'taskbar', 'icons', 'image', 'countdown', 'fill', messengerCameraKind].includes(e.kind) || typeof e.hidden !== 'boolean') throw new Error('Elemento inválido');
+    if (!e || typeof e.id !== 'string' || e.id.length > 80 || !e.id || ids.has(e.id) || typeof e.title !== 'string' || e.title.length > 80 || typeof e.text !== 'string' || e.text.length > 300 || !['text', 'frame', 'taskbar', 'icons', 'image', 'countdown', 'clock', 'date', 'fill', messengerCameraKind].includes(e.kind) || typeof e.hidden !== 'boolean') throw new Error('Elemento inválido');
     ids.add(e.id);
     const messenger=e.kind===messengerCameraKind;
     for (const [key, min, max] of [['x',0,99],['y',0,99],['w',e.kind==='fill'?1:5,100],['h',(e.kind==='taskbar'||e.kind==='fill')?1:5,100],['fontSize',10,maxLayoutFontSize]]) if (!Number.isFinite(e[key]) || e[key] < min || e[key] > max) throw new Error('Dimensiones inválidas');
@@ -271,7 +281,55 @@ export function validateLayout(input) {
       if(!['text','bar'].includes(e.variant))throw new Error('Estilo de cuenta regresiva inválido');
       result.variant=e.variant;
     }
+    if(e.kind==='clock'){
+      if(e.timeFormat!==undefined){
+        if(typeof e.timeFormat!=='string'||e.timeFormat.length>maxClockFormatLength)throw new Error('Formato de reloj inválido');
+        result.timeFormat=e.timeFormat;
+      }
+      if(e.fontFamily!==undefined){
+        if(!layoutFonts.some(([id])=>id===e.fontFamily))throw new Error('Fuente de texto inválida');
+        result.fontFamily=e.fontFamily;
+      }
+      if(e.fontWeight!==undefined){
+        if(!layoutFontWeights.includes(e.fontWeight))throw new Error('Grosor de texto inválido');
+        result.fontWeight=e.fontWeight;
+      }
+      if(e.textAlign!==undefined){
+        if(!['left','center','right'].includes(e.textAlign))throw new Error('Alineación de texto inválida');
+        result.textAlign=e.textAlign;
+      }
+      if(e.color!==undefined){
+        if(typeof e.color!=='string'||!/^#[0-9a-f]{6}$/i.test(e.color))throw new Error('Color del reloj inválido');
+        result.color=e.color.toLowerCase();
+      }
+    }
+    if(e.kind==='date'){
+      if(e.dateFormat!==undefined){
+        if(typeof e.dateFormat!=='string'||e.dateFormat.length>maxDateFormatLength)throw new Error('Formato de fecha inválido');
+        result.dateFormat=e.dateFormat;
+      }
+      if(e.fontFamily!==undefined){
+        if(!layoutFonts.some(([id])=>id===e.fontFamily))throw new Error('Fuente de texto inválida');
+        result.fontFamily=e.fontFamily;
+      }
+      if(e.fontWeight!==undefined){
+        if(!layoutFontWeights.includes(e.fontWeight))throw new Error('Grosor de texto inválido');
+        result.fontWeight=e.fontWeight;
+      }
+      if(e.textAlign!==undefined){
+        if(!['left','center','right'].includes(e.textAlign))throw new Error('Alineación de texto inválida');
+        result.textAlign=e.textAlign;
+      }
+      if(e.color!==undefined){
+        if(typeof e.color!=='string'||!/^#[0-9a-f]{6}$/i.test(e.color))throw new Error('Color de la fecha inválido');
+        result.color=e.color.toLowerCase();
+      }
+    }
     if(e.kind==='fill'){
+      if(e.lineAngle!==undefined){
+        if(!Number.isFinite(e.lineAngle)||e.lineAngle<0||e.lineAngle>maxLineAngle)throw new Error('Ángulo de la línea inválido');
+        result.lineAngle=e.lineAngle;
+      }
       if(e.preset!==undefined){
         if(typeof e.preset!=='string'||!/^[a-z0-9-]{1,40}$/.test(e.preset))throw new Error('Estilo de fondo inválido');
         result.preset=e.preset;

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { defaultLayout, validateLayout, themes, themePalette, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, createShapeElement, layoutShapes, maxLayoutElements, messengerCameraKind } from '../shared/layout.js';
+import { defaultLayout, validateLayout, themes, themePalette, createVerticalLayout, layoutTemplates, isCameraWindow, createIconRow, createShapeElement, createClockElement, createDateElement, layoutShapes, maxLayoutElements, messengerCameraKind } from '../shared/layout.js';
+import { formatClock, formatClockDate, validateClockFormat, validateDateFormat } from '../shared/layout-clock.js';
+import { lineChord, normalizeLineAngle } from '../shared/layout-geometry.js';
 import { createLayoutModule } from '../backend/modules/layout.js';
 import { parseLayoutFile } from '../shared/layout-file.js';
 import { layoutOutputURL } from '../shared/layout-url.js';
@@ -120,8 +122,78 @@ test('shape elements keep geometry, appearance and reusable CSS classes', () => 
   assert.equal(legacyResult.color,undefined);
   assert.deepEqual(Object.keys(layoutShapes),['rect','ellipse','triangle','line']);
 });
+test('clock and date are independent elements with editable formats', () => {
+  const morning = new Date(2026, 11, 20, 9, 5, 7);
+  const evening = new Date(2026, 0, 2, 21, 30, 45);
+  assert.equal(formatClock(morning, 'HH:mm:ss'), '09:05:07');
+  assert.equal(formatClock(morning, 'hh:mm A'), '09:05 AM');
+  assert.equal(formatClock(evening, 'hh:mm A'), '09:30 PM');
+  assert.equal(formatClock(evening, 'H:m:s a'), '21:30:45 pm');
+  assert.equal(formatClock(evening, '[Hora] HH:mm'), 'Hora 21:30');
+  assert.equal(formatClock(morning, ''), '09:05:07');
+  assert.equal(formatClockDate(morning), '20.12.2026');
+  assert.equal(formatClockDate(morning, 'dd/mm/yyyy'), '20/12/2026');
+  assert.equal(formatClockDate(morning, 'yyyy-mm-dd'), '2026-12-20');
+  assert.equal(formatClockDate(morning, 'd [de] mmmm [de] yyyy'), '20 de diciembre de 2026');
+  assert.equal(formatClockDate(new Date(2027, 0, 1, 0, 0, 0)), '01.01.2027');
+  assert.equal(formatClockDate(morning, ''), '20.12.2026');
+  assert.equal(validateClockFormat(''), 'HH:mm:ss');
+  assert.equal(validateDateFormat(''), 'dd.mm.yyyy');
+  assert.throws(() => validateClockFormat('H'.repeat(41)), /Formato de reloj/);
+  assert.throws(() => validateDateFormat('d'.repeat(41)), /Formato de fecha/);
+  const clock = createClockElement('clock-1');
+  clock.timeFormat = 'hh:mm A';
+  clock.fontFamily = 'georgia';
+  clock.fontWeight = 800;
+  clock.textAlign = 'right';
+  clock.color = '#FFAA00';
+  const clockResult = validateLayout({...structuredClone(defaultLayout), elements: [clock]}).elements[0];
+  for (const [key, value] of Object.entries({timeFormat: 'hh:mm A', fontFamily: 'georgia', fontWeight: 800, textAlign: 'right', color: '#ffaa00'})) assert.equal(clockResult[key], value);
+  assert.equal('showDate' in clock, false, 'El reloj no incluye la fecha');
+  for (const patch of [{timeFormat: 12}, {timeFormat: 'H'.repeat(41)}, {fontFamily: 'comic'}, {fontWeight: 350}, {textAlign: 'justify'}, {color: 'red'}]) {
+    const invalid = structuredClone(clock); Object.assign(invalid, patch);
+    assert.throws(() => validateLayout({...structuredClone(defaultLayout), elements: [invalid]}));
+  }
+  const date = createDateElement('date-1');
+  date.dateFormat = 'd [de] mmmm [de] yyyy';
+  date.fontFamily = 'serif';
+  date.fontWeight = 600;
+  date.textAlign = 'left';
+  date.color = '#AABBCC';
+  const dateResult = validateLayout({...structuredClone(defaultLayout), elements: [date]}).elements[0];
+  for (const [key, value] of Object.entries({dateFormat: 'd [de] mmmm [de] yyyy', fontFamily: 'serif', fontWeight: 600, textAlign: 'left', color: '#aabbcc'})) assert.equal(dateResult[key], value);
+  assert.equal(dateResult.kind, 'date');
+  assert.equal(dateResult.dateFormat, 'd [de] mmmm [de] yyyy');
+  for (const patch of [{dateFormat: 12}, {dateFormat: 'd'.repeat(41)}, {fontFamily: 'comic'}, {fontWeight: 350}, {textAlign: 'justify'}, {color: 'red'}]) {
+    const invalid = structuredClone(date); Object.assign(invalid, patch);
+    assert.throws(() => validateLayout({...structuredClone(defaultLayout), elements: [invalid]}));
+  }
+  const both = validateLayout({...structuredClone(defaultLayout), elements: [clock, date]}).elements;
+  assert.deepEqual(both.map(element => element.kind), ['clock', 'date']);
+});
+test('line shapes rotate around their center while staying inside the box', () => {
+  const line = {...createShapeElement('line-1'), shape: 'line', stroke: '#ffffff', strokeWidth: 6, lineAngle: 45};
+  assert.equal(validateLayout({...structuredClone(defaultLayout), elements: [line]}).elements[0].lineAngle, 45);
+  assert.equal(validateLayout({...structuredClone(defaultLayout), elements: [{...line, lineAngle: 360}]}).elements[0].lineAngle, 360);
+  assert.ok(Math.abs(lineChord(360, 100, 20).dx - 50) < 1e-9, '360° equivale a 0°');
+  const legacy = {...line}; delete legacy.lineAngle;
+  assert.equal(validateLayout({...structuredClone(defaultLayout), elements: [legacy]}).elements[0].lineAngle, undefined);
+  for (const angle of [-1, 361, '45', NaN]) {
+    const invalid = {...line, lineAngle: angle};
+    assert.throws(() => validateLayout({...structuredClone(defaultLayout), elements: [invalid]}), /Ángulo de la línea/);
+  }
+  const horizontal = lineChord(0, 200, 50);
+  assert.ok(Math.abs(horizontal.dx - 100) < 1e-9 && Math.abs(horizontal.dy) < 1e-9);
+  const vertical = lineChord(90, 200, 50);
+  assert.ok(Math.abs(vertical.dx) < 1e-9 && Math.abs(vertical.dy - 25) < 1e-9);
+  const diagonal = lineChord(45, 200, 50);
+  assert.ok(Math.abs(diagonal.dx - 25) < 1e-9 && Math.abs(diagonal.dy - 25) < 1e-9);
+  assert.equal(normalizeLineAngle(-90), 270);
+  assert.equal(normalizeLineAngle(450), 90);
+  assert.ok(Math.abs(lineChord(180, 200, 50).dx + 100) < 1e-9);
+});
 test('the base theme CSS exposes the agent contract and remains valid', () => {
-  for(const token of ['CONTEXTO PARA AGENTES DE IA','.layout-fill-item','.layout-shape','.layout-shape-bg','--shape-fill','--shape-opacity','data-shape','data-text-effect','.mi-panel','@media']) assert.ok(baseThemeCSS.includes(token),token);
+  for(const token of ['CONTEXTO PARA AGENTES DE IA','.layout-fill-item','.layout-shape','.layout-shape-bg','--shape-fill','--shape-opacity','.layout-clock','.layout-date','data-shape','data-text-effect','.mi-panel','@media']) assert.ok(baseThemeCSS.includes(token),token);
   assert.equal(validateThemeCSS(baseThemeCSS),baseThemeCSS);
   assert.ok(baseThemeCSS.length<=20000);
 });

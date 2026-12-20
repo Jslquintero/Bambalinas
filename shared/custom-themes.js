@@ -32,6 +32,8 @@ export const baseThemeCSS=`/* ==================================================
    - Imagen o GIF: .layout-image-item > img.layout-image.
    - Cuenta regresiva: .layout-countdown-item > .layout-countdown o
      .layout-countdown-bar > .layout-countdown-bar-fill.
+   - Reloj: .layout-clock-item > .layout-clock > .layout-clock-value.
+   - Fecha: .layout-date-item > .layout-date > .layout-date-value.
    - Forma: .layout-fill-item > .layout-fill >
      .layout-shape.layout-shape-rect (rectángulo) o svg.layout-shape-vector
      (elipse, triángulo, línea) con .shape-fill y .shape-stroke.
@@ -110,6 +112,11 @@ export const baseThemeCSS=`/* ==================================================
 }
 
 .layout-countdown {
+  color: var(--text);
+}
+
+.layout-clock,
+.layout-date {
   color: var(--text);
 }
 
