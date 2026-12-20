@@ -5,6 +5,7 @@ import { JSDOM } from 'jsdom';
 import { defaults } from '../backend/settings.js';
 import { defaultLayout } from '../shared/layout.js';
 import { serializeLayoutFile } from '../shared/layout-file.js';
+import { defaultNotifications } from '../modules/notifications/config.js';
 
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -608,7 +609,7 @@ test('scene typography lists installed Google fonts, loads them and installs new
   const newId='b'.repeat(24), created='google:'+newId;
   const requests=[];
   const f=await fixture(t,async(url,options)=>{const body=JSON.parse(options.body);requests.push({url,body});return {ok:true,json:async()=>url==='/api/notifications/fonts/install'?{ok:true,id:newId,name:body.name}:{ok:true,layoutRevision:100+requests.length}};});
-  f.state.tools.notifications={fonts:{items:[{id:installedId,name:'Montserrat'}]}};f.send();
+  f.state.tools.notifications={config:structuredClone(defaultNotifications),revision:1,fonts:{items:[{id:installedId,name:'Montserrat'}]},current:null,queued:0};f.send();
   const fontLabel=()=>[...f.window.document.querySelectorAll('.layout-inspector label')].find(label=>label.textContent.startsWith('Fuente'));
   await until(()=>fontLabel()?.querySelector(`option[value="${installed}"]`)?.textContent==='Montserrat · instalada');
   const select=fontLabel().querySelector('select');
