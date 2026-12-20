@@ -76,21 +76,6 @@
   line-height: 1.5;
 }
 
-.update-dialog-notes {
-  max-height: 170px;
-  margin: 18px 0 0;
-  padding: 12px 14px;
-  overflow: auto;
-  border: 1px solid var(--studio-border);
-  border-radius: 10px;
-  background: var(--studio-surface-2);
-  color: var(--studio-muted);
-  font-size: 12px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .update-dialog-progress {
   margin-top: 18px;
 }

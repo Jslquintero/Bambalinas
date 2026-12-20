@@ -1,8 +1,6 @@
 import { useEffect } from 'react';
 import { AlertTriangle, Download, RefreshCw, Sparkles, X } from 'lucide-react';
 import { Button, Dialog } from './ui';
-import { ReleaseNoteGroups } from './release-notes-dialog';
-import { releaseNotesFor } from '../lib/release-notes';
 import './update-dialog.css';
 
 function releaseDate(value) {
@@ -22,7 +20,6 @@ export function UpdateDialog({ update, phase, progress, error, install, dismiss 
   const busy = phase === 'downloading' || phase === 'installing';
   const failed = phase === 'error';
   const released = releaseDate(update?.date);
-  const bundledNotes = update?.version ? releaseNotesFor(update.version) : null;
 
   useEffect(() => {
     if (!update || busy) return;
@@ -55,9 +52,6 @@ export function UpdateDialog({ update, phase, progress, error, install, dismiss 
       </div>
       {!busy && <Button variant="ghost" size="icon" aria-label="Más tarde" onClick={dismiss}><X size={16}/></Button>}
     </div>
-    {bundledNotes
-      ? <div className="update-dialog-notes release-notes-inline" tabIndex={0}><ReleaseNoteGroups entry={bundledNotes}/></div>
-      : update.body && <div className="update-dialog-notes" tabIndex={0}>{update.body}</div>}
     {busy && <div className="update-dialog-progress">
       <div className="update-dialog-progress-head">
         <span>{phase === 'installing' ? 'Instalando…' : 'Descargando…'}</span>

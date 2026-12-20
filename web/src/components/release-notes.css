@@ -96,14 +96,6 @@
   background: var(--studio-accent, var(--studio-text));
 }
 
-.update-dialog-notes.release-notes-inline {
-  white-space: normal;
-}
-
-.release-notes-inline .release-notes-group:first-child {
-  margin-top: 0;
-}
-
 .release-notes-dialog .update-dialog-actions {
   flex: none;
   margin-top: 14px;
