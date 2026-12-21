@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.3.26",
+    "date": "2026-12-20",
+    "groups": [
+      {
+        "kind": "new",
+        "items": [
+          "Reloj y fecha en directo como elementos del editor de escenas, con formatos configurables.",
+          "Fuentes de Google instaladas desde el panel para usar en escenas, Intro, Outro y BRB."
+        ]
+      },
+      {
+        "kind": "improved",
+        "items": [
+          "Las líneas del editor de escenas se pueden rotar con tirador, ángulo exacto y pasos de 15 grados.",
+          "La salida de audio de Voz y audio destaca en su propia sección con prueba directa y estado del dispositivo seleccionado."
+        ]
+      },
+      {
+        "kind": "fixed",
+        "items": [
+          "Las novedades de una actualización se muestran después de instalar la nueva versión, no antes."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.3.25",
     "date": "2026-12-18",
     "groups": [
