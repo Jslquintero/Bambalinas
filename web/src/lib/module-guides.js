@@ -10,10 +10,16 @@ export const moduleGuides = {
         description: 'Aquí ves el título del estudio y el botón «Reparar voces». Úsalo si el motor local no funciona: reinstala Pocket TTS y comprueba la voz guardada. Si la reparación no termina, aparecerá «Detectar voces y audio» para volver a buscar voces y dispositivos.',
       },
       {
+        id: 'audio',
+        selector: '[data-guide="tts-audio-output"]',
+        title: 'Salida de audio',
+        description: 'Elige aquí cualquier dispositivo de salida para la voz del TTS. Si TikTok LIVE Studio captura la voz con una captura de audio, selecciona aquí ese mismo dispositivo. Usa «Probar por esta salida» para comprobarlo.',
+      },
+      {
         id: 'settings',
         selector: '[data-guide="tts-settings"]',
         title: 'Voz, lectura y biblioteca',
-        description: 'La pestaña «Voz y audio» elige el motor, la voz, la velocidad, el volumen y el dispositivo de salida. «Lectura y filtros» decide qué comentarios se leen y si el comando de voz cuesta puntos. «Biblioteca» exporta o importa tus ajustes. Los cambios se guardan automáticamente.',
+        description: 'La pestaña «Voz y audio» elige el motor, la voz, la velocidad y el volumen. «Lectura y filtros» decide qué comentarios se leen y si el comando de voz cuesta puntos. «Biblioteca» exporta o importa tus ajustes. Los cambios se guardan automáticamente.',
       },
       {
         id: 'preview',

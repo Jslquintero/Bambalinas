@@ -32,6 +32,10 @@ export function VoiceStudio({ state, api, notice, online = true }) {
  const field=(name,label,props={})=><Setting name={name} label={label} settings={settings} update={update} {...props}/>;
  const toggle=(name,label,description)=><Toggle name={name} label={label} description={description} settings={settings} update={update}/>;
  const options=(items,value,placeholder)=>[{id:'',name:placeholder},...(items||[]),...((value&&!(items||[]).some(i=>(i.id??i.path)===value))?[{id:value,name:'Actual · '+value}]:[])];
+ const audioDevices=options(r.devices,settings.AudioDevice,'Dispositivo predeterminado de Windows');
+ const selectedAudioDevice=audioDevices.find(device=>(device.id??device.path)===(settings.AudioDevice||''));
+ const audioDeviceName=selectedAudioDevice?.name||'Dispositivo predeterminado de Windows';
+ const audioDeviceEmpty=!settings.AudioDevice;
  const pocketVoiceGroups=groupVoicesByGender(pocketVoices);
  const windowsVoiceGroups=groupVoicesByGender(r.voices);
  const importSettings=async file=>{
@@ -64,9 +68,21 @@ export function VoiceStudio({ state, api, notice, online = true }) {
   <div className="voice-fields">
    {!pocketActive&&field('Speed','Velocidad',{type:'number',min:.5,max:2,step:.1,required:true})}
    {field('Volume','Volumen · 0 a 100',{type:'number',min:0,max:100,required:true})}
-   {field('AudioDevice','Salida de audio',{options:options(r.devices,settings.AudioDevice,'Dispositivo predeterminado de Windows')})}
   </div>
-  <p className="help voice-fields-help">Elige el dispositivo que captura TikTok LIVE Studio.</p>
+  <section className="voice-output" data-guide="tts-audio-output" aria-labelledby="tts-audio-output-title">
+   <div className="voice-output-head">
+    <span className="voice-output-icon" aria-hidden="true"><Volume2 size={18}/></span>
+    <div>
+     <h4 id="tts-audio-output-title">Salida de audio</h4>
+     <p className="muted">Elige cualquier dispositivo de salida para la voz del TTS. Si TikTok LIVE Studio captura la voz con una captura de audio, selecciona aquí ese mismo dispositivo.</p>
+    </div>
+   </div>
+   <div className="voice-output-controls">
+    {field('AudioDevice','Dispositivo de salida',{options:audioDevices})}
+    <Button variant="outline" size="sm" disabled={!preview.trim()} onClick={()=>api('tts/preview',{text:preview,settings})}><Volume2 size={14}/>Probar por esta salida</Button>
+   </div>
+   <p className="voice-output-ok">{audioDeviceEmpty?'Usando la salida predeterminada de Windows':'Saliendo por: '+audioDeviceName}</p>
+  </section>
  </TabsContent>
  <TabsContent value="rules"><h3>Qué comentarios leer</h3>
   {toggle('ReadAll','Leer todos los comentarios','Desactívalo para leer solo mensajes con comando.')}
@@ -95,7 +111,7 @@ export function VoiceStudio({ state, api, notice, online = true }) {
  </TabsContent></Tabs>
  <div className="save-bar"><span role="status" className={error||dirty?'unsaved':'help'}>{error||(saving?'Guardando…':!online?'Sin conexión: cambios pendientes':dirty?'Guardando cambios…':'Configuración guardada')}</span>{error&&<Button variant="outline" size="sm" disabled={!online||saving} onClick={()=>void save()}>Reintentar guardado</Button>}</div>
  </form></Card>
- <div className="voice-monitor"><Card data-guide="tts-preview"><Badge>PRUEBA LOCAL</Badge><h3>Escucha tu voz</h3><p className="muted">Encuentra el sonido de tu directo.</p><Field label="Texto de prueba">{id=><Textarea id={id} rows={3} value={preview} onChange={e=>setPreview(e.target.value)}/>}</Field><Button className="full-width" disabled={!preview.trim()} onClick={()=>api('tts/preview',{text:preview,settings})}><Volume2 size={16}/>Probar estos ajustes</Button><p className="help">Prueba sin guardar ni aplicar filtros. Reanuda la cola si está pausada.</p><details><summary>Simular comentario del chat</summary><Field label="Comentario">{id=><Textarea id={id} value={comment} onChange={e=>setComment(e.target.value)} placeholder="!tts Hola"/>}</Field><Button variant="outline" disabled={!comment.trim()} onClick={()=>api('test',{text:comment})}>Enviar comentario</Button><p className="help">Usa los ajustes guardados y sus filtros.</p></details></Card><Card data-guide="tts-queue"><div className="section-heading"><h3>Cola de voz</h3><Badge>{t.metrics?.completed||0} LEÍDOS</Badge></div><p className="muted">{t.queued} en cola · {t.paused?'Pausado':t.speaking?'Reproduciendo':'Listo para leer'}</p><div className="actions queue-actions"><Button variant="outline" size="sm" onClick={()=>api('pause')}>{t.paused?<Play size={14}/>:<Pause size={14}/>} {t.paused?'Reanudar':'Pausar'}</Button><Button variant="outline" size="sm" onClick={()=>api('skip')}><SkipForward size={14}/>Saltar</Button><Button variant="destructive" size="sm" onClick={()=>api('stop')}><Square size={13}/>Detener</Button></div><div className="current-message"><AudioLines size={20}/><p>{t.current?`${t.current.user}: ${t.current.text}`:'Sin mensaje en reproducción'}</p></div><div className="queue-list">{(t.items||[]).map(item=><div key={item.id}><p><strong>{item.user}</strong><br/>{item.text}</p><Button variant="ghost" size="icon" aria-label={'Quitar mensaje de '+item.user} onClick={()=>api('tts/remove',{id:item.id})}><XIcon/></Button></div>)}</div><Button variant="ghost" size="sm" onClick={()=>api('tts/clear')}><Trash2 size={14}/>Vaciar pendientes</Button>{(t.lastError||r.error)&&<p className="error" role="alert">{t.lastError||r.error}</p>}</Card></div></div></>;
+ <div className="voice-monitor"><Card data-guide="tts-preview"><Badge>PRUEBA LOCAL</Badge><h3>Escucha tu voz</h3><p className="muted">Encuentra el sonido de tu directo.</p><Field label="Texto de prueba">{id=><Textarea id={id} rows={3} value={preview} onChange={e=>setPreview(e.target.value)}/>}</Field><p className="help voice-monitor-output">Salida actual: <strong>{audioDeviceName}</strong></p><Button className="full-width" disabled={!preview.trim()} onClick={()=>api('tts/preview',{text:preview,settings})}><Volume2 size={16}/>Probar estos ajustes</Button><p className="help">Prueba sin guardar ni aplicar filtros. Reanuda la cola si está pausada.</p><details><summary>Simular comentario del chat</summary><Field label="Comentario">{id=><Textarea id={id} value={comment} onChange={e=>setComment(e.target.value)} placeholder="!tts Hola"/>}</Field><Button variant="outline" disabled={!comment.trim()} onClick={()=>api('test',{text:comment})}>Enviar comentario</Button><p className="help">Usa los ajustes guardados y sus filtros.</p></details></Card><Card data-guide="tts-queue"><div className="section-heading"><h3>Cola de voz</h3><Badge>{t.metrics?.completed||0} LEÍDOS</Badge></div><p className="muted">{t.queued} en cola · {t.paused?'Pausado':t.speaking?'Reproduciendo':'Listo para leer'}</p><div className="actions queue-actions"><Button variant="outline" size="sm" onClick={()=>api('pause')}>{t.paused?<Play size={14}/>:<Pause size={14}/>} {t.paused?'Reanudar':'Pausar'}</Button><Button variant="outline" size="sm" onClick={()=>api('skip')}><SkipForward size={14}/>Saltar</Button><Button variant="destructive" size="sm" onClick={()=>api('stop')}><Square size={13}/>Detener</Button></div><div className="current-message"><AudioLines size={20}/><p>{t.current?`${t.current.user}: ${t.current.text}`:'Sin mensaje en reproducción'}</p></div><div className="queue-list">{(t.items||[]).map(item=><div key={item.id}><p><strong>{item.user}</strong><br/>{item.text}</p><Button variant="ghost" size="icon" aria-label={'Quitar mensaje de '+item.user} onClick={()=>api('tts/remove',{id:item.id})}><XIcon/></Button></div>)}</div><Button variant="ghost" size="sm" onClick={()=>api('tts/clear')}><Trash2 size={14}/>Vaciar pendientes</Button>{(t.lastError||r.error)&&<p className="error" role="alert">{t.lastError||r.error}</p>}</Card></div></div></>;
 }
 function VoiceSelect({ id, value, onChange, groups, placeholder }) {
  const known=groups.some(group=>group.voices.some(voice=>voice.id===value));
