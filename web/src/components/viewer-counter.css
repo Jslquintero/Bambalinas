@@ -44,6 +44,7 @@
   background: var(--viewer-counter-background, #171b24bf);
   color: var(--viewer-counter-color, #ffffff);
   font-family: var(--viewer-counter-font, Arial, sans-serif);
+  font-synthesis: weight;
   text-align: center;
   line-height: 1;
 }
@@ -112,6 +113,13 @@
   text-shadow: 0 2px 6px #000000b3;
 }
 
+/* En odómetro cada dígito se recorta en su propia tira; pasar la sombra al
+   contenedor evita que se corte con fuentes de trazos anchos o inclinados. */
+.viewer-counter-board.viewer-counter-shadow[data-text-effect="solid"] .viewer-counter-value.has-odometer {
+  text-shadow: none;
+  filter: drop-shadow(0 2px 6px #000000b3);
+}
+
 /* Animaciones al cambiar el número. */
 .viewer-counter-value.is-bumping { animation: viewer-counter-bump .48s cubic-bezier(.22, 1, .36, 1); }
 .viewer-counter-value.is-bumping.is-pop { animation-name: viewer-counter-bump; }
@@ -143,7 +151,7 @@
   display: inline-block;
   height: 1em;
   line-height: 1;
-  overflow: hidden;
+  clip-path: inset(0 -0.35em);
 }
 .viewer-counter-reel-track {
   display: flex;

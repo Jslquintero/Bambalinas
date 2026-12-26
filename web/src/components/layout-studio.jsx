@@ -30,7 +30,8 @@ import './layout.css';
 import { TextEffectSettings } from './text-effects';
 import { textEffectColors } from '../../../shared/text-effects';
 import { googleFontId } from '../../../shared/google-fonts';
-import { NotificationFontResource, NotificationFonts, googleFontOptions } from './notification-fonts';
+import { NotificationFontResource } from './notification-fonts';
+import { TypographyPicker } from './typography';
 
 function useNow(active) {
   const [now, setNow] = useState(() => new Date());
@@ -395,11 +396,17 @@ function ReadoutStyleControls({ element, change, title, sizeLabel, alignLabel, f
   const align = element.textAlign || 'center';
   return <>
     <SettingsSection title={title} className="layout-prop-group">
+      <TypographyPicker
+        family={element.fontFamily||'mono'}
+        onFamilyChange={value=>change({fontFamily:value})}
+        familyLabel="Fuente"
+        familyOptions={layoutFonts}
+        weight={element.fontWeight||700}
+        onWeightChange={value=>change({fontWeight:value})}
+        weightOptions={layoutFontWeights.map(value=>[value,weightLabels[value]])}
+        fonts={fonts} api={api} online={online}/>
       <div className="field-stack">
-        <Field label="Fuente">{id => <Select id={id} value={element.fontFamily||'mono'} onChange={e=>change({fontFamily:e.target.value})}>{[...layoutFonts,...googleFontOptions(fonts,element.fontFamily)].map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select>}</Field>
-        <NotificationFonts fonts={fonts} api={api} online={online} select={value=>change({fontFamily:value})}/>
         <LayoutNumberField key={element.id+'-font-size'} label={sizeLabel} ariaLabel={`${sizeLabel} (px)`} hint="En píxeles." value={element.fontSize} min={10} max={maxLayoutFontSize} onChange={value=>change({fontSize:value})}/>
-        <Field label="Grosor">{id => <Select id={id} value={element.fontWeight||700} onChange={e=>change({fontWeight:Number(e.target.value)})}>{layoutFontWeights.map(value=><option key={value} value={value}>{weightLabels[value]}</option>)}</Select>}</Field>
         <AlignButtons value={align} label={alignLabel} onChange={value=>change({textAlign:value})}/>
       </div>
     </SettingsSection>
@@ -468,11 +475,17 @@ function TextStyleControls({ element, change, fonts, api, online }) {
   const set = patch => change(patch);
   return <>
     <SettingsSection title="Tipografía" className="layout-prop-group">
+      <TypographyPicker
+        family={element.fontFamily || 'sans'}
+        onFamilyChange={value=>set({fontFamily:value})}
+        familyLabel="Fuente"
+        familyOptions={layoutFonts}
+        weight={element.fontWeight || 600}
+        onWeightChange={value=>set({fontWeight:value})}
+        weightOptions={layoutFontWeights.map(value=>[value,weightLabels[value]])}
+        fonts={fonts} api={api} online={online}/>
       <div className="field-stack">
-        <Field label="Fuente">{id => <Select id={id} value={element.fontFamily || 'sans'} onChange={e=>set({fontFamily:e.target.value})}>{[...layoutFonts,...googleFontOptions(fonts,element.fontFamily)].map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select>}</Field>
-        <NotificationFonts fonts={fonts} api={api} online={online} select={value=>set({fontFamily:value})}/>
         <LayoutNumberField label="Tamaño del texto" ariaLabel="Tamaño de texto (px)" hint="En píxeles." value={element.fontSize} min={10} max={maxLayoutFontSize} onChange={value=>set({fontSize:value})}/>
-        <Field label="Grosor">{id => <Select id={id} value={element.fontWeight || 600} onChange={e=>set({fontWeight:Number(e.target.value)})}>{layoutFontWeights.map(value=><option key={value} value={value}>{weightLabels[value]}</option>)}</Select>}</Field>
         <Field label="Interlineado" hint="De 0.8 a 2.5.">{id => <Input id={id} type="number" min="0.8" max="2.5" step="0.1" value={element.lineHeight ?? 1.2} onChange={e=>set({lineHeight:e.target.value===''?undefined:Number(e.target.value)})}/>}</Field>
         <Field label="Espaciado entre letras" hint="De -2 a 20.">{id => <Input id={id} type="number" min="-2" max="20" step="0.5" value={element.letterSpacing ?? 0} onChange={e=>set({letterSpacing:e.target.value===''?undefined:Number(e.target.value)})}/>}</Field>
         <AlignButtons value={align} label="Alineación del texto" onChange={value=>set({textAlign:value})}/>

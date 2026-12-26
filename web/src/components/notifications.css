@@ -34,6 +34,7 @@
 .notification-position.bottom-right { align-items: flex-end; justify-content: flex-end; }
 
 .notification-banner {
+  font-synthesis: weight;
   display: flex;
   align-items: center;
   gap: 18px;

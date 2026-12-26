@@ -18,7 +18,7 @@ test('viewer counter studio holds the required UI contract', () => {
   assert.match(source, /viewer-counter-label-/);
   assert.match(source, /data-text-effect=\{config\.textEffect \|\| 'solid'\}/);
   assert.match(source, /<NotificationFontResource family=\{config\.fontFamily\}\/>/);
-  assert.match(source, /<NotificationFonts fonts=\{fonts\}/);
+  assert.match(source, /<TypographyPicker[\s\S]*?fonts=\{fonts\}/);
   assert.match(source, /<TextEffectSettings settings=\{merged\}/);
   assert.match(source, /<WidgetCssEditor/);
   // Vista previa igual que Top likes: AutoFitPreview y toggle «Ver ejemplo» en la cabecera.
@@ -87,6 +87,8 @@ test('viewer counter motion module provides the animated example like the other 
   assert.match(css, /@keyframes viewer-counter-flip/);
   assert.match(css, /@keyframes viewer-counter-slide/);
   assert.match(css, /\.viewer-counter-reel-track\s*\{[^}]*transition:\s*transform/);
+  assert.match(css, /\.viewer-counter-board\.viewer-counter-shadow\[data-text-effect="solid"\] \.viewer-counter-value\.has-odometer\s*\{[^}]*text-shadow:\s*none/);
+  assert.match(css, /\.viewer-counter-board\.viewer-counter-shadow\[data-text-effect="solid"\] \.viewer-counter-value\.has-odometer\s*\{[^}]*filter:\s*drop-shadow/);
   assert.match(css, /\.viewer-counter-animation-grid/);
   // Las medidas ya no usan rejillas auto-fit locales; se reutilizan los componentes compartidos.
   assert.doesNotMatch(css, /\.viewer-counter-colors-row/);

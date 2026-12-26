@@ -37,6 +37,7 @@
   font-family: var(--chat-font, Arial, sans-serif);
   font-size: var(--chat-font-size, 30px);
   font-weight: var(--chat-weight, 700);
+  font-synthesis: weight;
   line-height: 1.22;
   color: var(--chat-color, #ffffff);
   opacity: var(--chat-opacity, 1);

@@ -9,7 +9,8 @@ import { OutputLinks } from './output-controls';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useStudio } from '../hooks/use-studio';
-import { NotificationFontResource, NotificationFonts, googleFontOptions, notificationFontStack } from './notification-fonts';
+import { NotificationFontResource, notificationFontStack } from './notification-fonts';
+import { TypographyPicker } from './typography';
 import { platformNames } from '../lib/platform-scope';
 import { defaultBlocked } from '../../../shared/blocked-words';
 import {
@@ -402,16 +403,14 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
           </div> },
           { id: 'style', label: 'Estilo', icon: Palette, content: <div className="chat-tab-panel">
             <h2>Tipografía y movimiento</h2>
-            <div className="chat-fields">
-              <Field label="Tipografía">{id => <Select id={id} value={config.fontFamily} onChange={event => update('fontFamily', event.target.value)}>
-                {chatFonts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                {googleFontOptions(fonts, config.fontFamily).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </Select>}</Field>
-              <Field label="Grosor">{id => <Select id={id} value={config.fontWeight} onChange={event => update('fontWeight', Number(event.target.value))}>
-                {chatWeights.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </Select>}</Field>
-            </div>
-            <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
+            <TypographyPicker
+              family={config.fontFamily}
+              onFamilyChange={value => update('fontFamily', value)}
+              familyOptions={chatFonts}
+              weight={config.fontWeight}
+              onWeightChange={value => update('fontWeight', value)}
+              weightOptions={chatWeights}
+              fonts={fonts} api={api} online={online}/>
             <div className="chat-style-row">
               <RangeField label="Tamaño" min={10} max={80} value={config.fontSize} onChange={value => update('fontSize', value)}/>
               <RangeField label="Contorno" min={0} max={8} value={config.outlineWidth} onChange={value => update('outlineWidth', value)}/>

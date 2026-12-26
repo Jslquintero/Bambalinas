@@ -28,7 +28,8 @@ import { WidgetCssEditor } from './css-reference';
 import { ColorField, Field, ModuleIntro, OverlayColors, RangeField, SettingsSection, SwitchList, Toggle } from './fields';
 import { TextEffectSettings } from './text-effects';
 import { SocialPlatformIcon } from './social-icons';
-import { NotificationFontResource, NotificationFonts, googleFontOptions, notificationFontStack, systemFonts } from './notification-fonts';
+import { NotificationFontResource, notificationFontStack } from './notification-fonts';
+import { TypographyPicker } from './typography';
 import { useViewerDemo, viewerCounterSample, ViewerCount } from './viewer-counter-motion';
 import { Badge, Card, Select } from './ui';
 import boardCSS from './viewer-counter.css?raw';
@@ -301,23 +302,13 @@ export function ViewerCounterStudio({ tool, fonts, api, notice, online, connecte
               icon: Type,
               content: <div className="settings-tab" data-guide="viewer-counter-text">
                 <SettingsSection title="Tipografía">
-                  <div className="field-stack">
-                    <Field label="Tipografía">{id =>
-                      <Select id={id} value={merged.fontFamily} onChange={event => update('fontFamily', event.target.value)}>
-                        {[...systemFonts, ...googleFontOptions(fonts, merged.fontFamily)].map(([value, label]) =>
-                          <option key={value} value={value}>{label}</option>)}
-                      </Select>
-                    }</Field>
-                    <Field label="Grosor del número">{id =>
-                      <Select id={id} value={merged.fontWeight} onChange={event => update('fontWeight', event.target.value)}>
-                        <option value="400">Normal</option>
-                        <option value="600">Seminegrita</option>
-                        <option value="700">Negrita</option>
-                        <option value="900">Muy gruesa</option>
-                      </Select>
-                    }</Field>
-                  </div>
-                  <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
+                  <TypographyPicker
+                    family={merged.fontFamily}
+                    onFamilyChange={value => update('fontFamily', value)}
+                    weight={merged.fontWeight}
+                    onWeightChange={value => update('fontWeight', value)}
+                    weightOptions={[['400','Normal'],['600','Seminegrita'],['700','Negrita'],['900','Muy gruesa']]}
+                    fonts={fonts} api={api} online={online}/>
                 </SettingsSection>
                 <SettingsSection title="Color">
                   <div className="color-field-grid">

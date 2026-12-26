@@ -1052,13 +1052,46 @@ test('installing a Google font selects its local family and autosaves it',async 
   const {window,publish}=await mount(t,'/notifications');const requests=[],id='b'.repeat(24);
   window.fetch=async(url,options)=>{requests.push({url,body:JSON.parse(options.body)});return {ok:true,json:async()=>url==='/api/notifications/fonts/install'?{ok:true,id,name:'Montserrat'}:{ok:true,notificationRevision:2}};};
   publish({token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},notifications:{config:structuredClone(defaultNotifications),revision:1,fonts:{items:[]},queued:0,current:null}}});
-  await until(()=>window.document.querySelector('.notification-font-installer input'));
-  const input=window.document.querySelector('.notification-font-installer input');Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'Montserrat');input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
-  window.document.querySelector('.notification-font-installer button').click();
+  await until(()=>window.document.querySelector('.typography-picker .typography-search-input'));
+  const input=window.document.querySelector('.typography-picker .typography-search-input');Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'Montserrat');input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
+  input.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
   await until(()=>requests.some(r=>r.url==='/api/notifications/save'));
   assert.equal(requests.find(r=>r.url==='/api/notifications/fonts/install').body.name,'Montserrat');
   assert.equal(requests.find(r=>r.url==='/api/notifications/save').body.fontFamily,'google:'+id);
   assert.ok(window.document.head.querySelector('link[href="/notification-fonts/'+id+'.css"]'));
+});
+test('the typography picker searches Google Fonts, renders results and installs suggested families',async t=>{
+  const {window,publish}=await mount(t,'/notifications');const requests=[],id='c'.repeat(24),suggestionId='d'.repeat(24);
+  window.fetch=async(url,options)=>{
+    const body=JSON.parse(options.body);requests.push({url,body});
+    if(url==='/api/notifications/fonts/search')return {ok:true,json:async()=>({ok:true,items:[{name:'Montserrat'},{name:'Montserrat Alternates'}]})};
+    if(url==='/api/notifications/fonts/install')return {ok:true,json:async()=>({ok:true,id:body.name==='Anton'?suggestionId:id,name:body.name})};
+    return {ok:true,json:async()=>({ok:true,notificationRevision:2})};
+  };
+  publish({token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},notifications:{config:structuredClone(defaultNotifications),revision:1,fonts:{items:[]},queued:0,current:null}}});
+  await until(()=>window.document.querySelector('.typography-picker .typography-search-input'));
+  const picker=window.document.querySelector('.typography-picker'),input=picker.querySelector('.typography-search-input');
+  assert.deepEqual([...picker.querySelectorAll('.typography-suggestion')].map(button=>button.textContent),['Anton','BUNGEE','Dela Gothic One']);
+  assert.ok([...picker.querySelectorAll('.typography-suggestion')].every(button=>button.style.fontWeight==='700'));
+  const weightSelect=[...picker.querySelectorAll('.field')].find(field=>field.querySelector('label')?.textContent==='Grosor').querySelector('select');
+  Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value').set.call(weightSelect,'400');weightSelect.dispatchEvent(new window.Event('change',{bubbles:true}));await pause();
+  assert.ok([...picker.querySelectorAll('.typography-suggestion')].every(button=>button.style.fontWeight==='400'));
+  Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value').set.call(weightSelect,'700');weightSelect.dispatchEvent(new window.Event('change',{bubbles:true}));await pause();
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'Mont');input.dispatchEvent(new window.Event('input',{bubbles:true}));
+  await until(()=>requests.some(r=>r.url==='/api/notifications/fonts/search'));
+  assert.equal(requests.find(r=>r.url==='/api/notifications/fonts/search').body.query,'Mont');
+  await until(()=>picker.querySelectorAll('.typography-search-option').length===2);
+  [...picker.querySelectorAll('.typography-search-option')].find(button=>button.textContent==='Montserrat Alternates').click();
+  await until(()=>requests.some(r=>r.url==='/api/notifications/fonts/install'));
+  assert.equal(requests.find(r=>r.url==='/api/notifications/fonts/install').body.name,'Montserrat Alternates');
+  await until(()=>requests.some(r=>r.url==='/api/notifications/save'&&r.body.fontFamily==='google:'+id));
+  await until(()=>!picker.querySelector('.typography-search-menu'));
+  const anton=[...picker.querySelectorAll('.typography-suggestion')].find(button=>button.textContent==='Anton');
+  await until(()=>!anton.disabled);anton.click();
+  await until(()=>requests.some(r=>r.url==='/api/notifications/fonts/install'&&r.body.name==='Anton'));
+  await until(()=>requests.some(r=>r.url==='/api/notifications/save'&&r.body.fontFamily==='google:'+suggestionId));
+  assert.ok(window.document.head.querySelector('link[href="/notification-fonts/'+id+'.css"]'));
+  assert.ok(window.document.head.querySelector('link[href="/notification-fonts/'+suggestionId+'.css"]'));
 });
 
 test('ad editor submits Home and Ctrl+Delete from the scene shortcut fields', async t => {

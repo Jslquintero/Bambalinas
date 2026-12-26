@@ -617,12 +617,12 @@ test('scene typography lists installed Google fonts, loads them and installs new
   select.dispatchEvent(new f.window.Event('change',{bubbles:true}));
   await until(()=>requests.some(r=>r.url==='/api/layout/save'&&r.body.elements[0].fontFamily===installed));
   assert.ok(f.window.document.head.querySelector(`link[href="/notification-fonts/${installedId}.css"]`));
-  const installer=f.window.document.querySelector('.layout-inspector .notification-font-installer');
+  const installer=f.window.document.querySelector('.layout-inspector .typography-picker');
   assert.ok(installer);
-  const nameInput=installer.querySelector('input');
+  const nameInput=installer.querySelector('.typography-search-input');
   Object.getOwnPropertyDescriptor(f.window.HTMLInputElement.prototype,'value').set.call(nameInput,'Poppins');
   nameInput.dispatchEvent(new f.window.Event('input',{bubbles:true}));await pause(25);
-  [...installer.querySelectorAll('button')].find(button=>button.textContent.includes('Instalar y seleccionar')).click();
+  nameInput.dispatchEvent(new f.window.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
   await until(()=>requests.some(r=>r.url==='/api/notifications/fonts/install'));
   assert.equal(requests.find(r=>r.url==='/api/notifications/fonts/install').body.name,'Poppins');
   await until(()=>requests.some(r=>r.url==='/api/layout/save'&&r.body.elements[0].fontFamily===created));

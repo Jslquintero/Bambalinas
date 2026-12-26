@@ -1,0 +1,314 @@
+/* Selector de tipografía compartido: fuente, grosor y búsqueda en Google Fonts. */
+.typography-picker {
+  --tp-text: var(--studio-text, #171716);
+  --tp-muted: var(--studio-muted, #6c6c67);
+  --tp-border: var(--studio-border, #e3e3df);
+  --tp-border-strong: var(--studio-border-strong, #d0d0ca);
+  --tp-surface: var(--studio-surface, #ffffff);
+  --tp-surface-3: var(--studio-surface-3, #f1f1ee);
+  --tp-danger: var(--studio-danger, #a23a3a);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  font-synthesis: weight;
+  container-type: inline-size;
+}
+
+.typography-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+
+.typography-fields[data-has-weight="false"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.typography-picker.typography-picker .typography-fields .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.typography-picker.typography-picker .typography-fields .field > label {
+  margin: 0;
+  color: var(--tp-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.typography-picker.typography-picker .typography-fields .field select.input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 36px 9px 14px;
+  border: 1px solid var(--tp-border-strong);
+  border-radius: 10px;
+  background-color: var(--tp-surface);
+  color: var(--tp-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+
+.typography-picker.typography-picker .typography-fields .field select.input:hover:not(:disabled) {
+  border-color: var(--tp-text);
+}
+
+.typography-picker.typography-picker .typography-fields .field select.input:focus {
+  border-color: var(--tp-text);
+}
+
+.typography-picker.typography-picker .typography-fields .field select.input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.typography-google-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--tp-border);
+  border-radius: 14px;
+  background: var(--tp-surface-3);
+}
+
+.typography-picker[data-disabled] .typography-google-panel {
+  opacity: 0.68;
+}
+
+.typography-picker.typography-picker .typography-google-panel .typography-google-title {
+  margin: 0;
+  color: var(--tp-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.typography-search {
+  position: relative;
+  min-width: 0;
+}
+
+.typography-search > svg {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+  color: var(--tp-muted);
+  pointer-events: none;
+}
+
+.typography-search-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 42px 9px 40px;
+  border: 1px solid var(--tp-border-strong);
+  border-radius: 10px;
+  background: var(--tp-surface);
+  color: var(--tp-text);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.typography-search-input::placeholder {
+  color: var(--tp-muted);
+  opacity: 0.9;
+}
+
+.typography-search-input:hover:not(:disabled),
+.typography-search-input:focus {
+  border-color: var(--tp-text);
+}
+
+.typography-search-input:disabled {
+  cursor: not-allowed;
+}
+
+.typography-search-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tp-muted);
+  cursor: pointer;
+}
+
+.typography-search-toggle:hover:not(:disabled) {
+  background: var(--tp-surface-3);
+  color: var(--tp-text);
+}
+
+.typography-search-toggle:disabled {
+  cursor: not-allowed;
+}
+
+.typography-spin {
+  animation: typography-spin 0.8s linear infinite;
+}
+
+@keyframes typography-spin {
+  to { transform: rotate(360deg); }
+}
+
+.typography-search-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: 260px;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--tp-border-strong);
+  border-radius: 12px;
+  background: var(--tp-surface);
+  box-shadow: 0 12px 30px rgba(23, 23, 22, 0.14);
+}
+
+.typography-search-menu ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.typography-search-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tp-text);
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.typography-search-option:hover,
+.typography-search-menu li[aria-selected="true"] .typography-search-option {
+  background: var(--tp-surface-3);
+}
+
+.typography-search-option svg {
+  flex: 0 0 auto;
+  color: var(--tp-muted);
+}
+
+.typography-search-status {
+  margin: 0;
+  padding: 9px 10px;
+  color: var(--tp-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.typography-picker .typography-google-help {
+  margin: 0;
+  color: var(--tp-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.typography-offline {
+  margin: 0;
+  color: var(--tp-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.typography-error {
+  margin: 0;
+  color: var(--tp-danger);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.typography-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.typography-suggestions-label {
+  margin-right: 2px;
+  color: var(--tp-muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.typography-suggestion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 13px;
+  border: 1px solid var(--tp-border);
+  border-radius: 999px;
+  background: var(--tp-surface);
+  color: var(--tp-text);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.typography-suggestion:hover:not(:disabled) {
+  border-color: var(--tp-border-strong);
+}
+
+.typography-suggestion[aria-pressed="true"] {
+  border-color: var(--tp-text);
+  box-shadow: inset 0 0 0 1px var(--tp-text);
+}
+
+.typography-suggestion:disabled {
+  cursor: not-allowed;
+}
+
+@container (max-width: 260px) {
+  .typography-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .typography-google-panel {
+    padding: 12px;
+  }
+
+  .typography-suggestion {
+    padding: 6px 11px;
+    font-size: 14px;
+  }
+}

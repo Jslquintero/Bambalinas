@@ -539,7 +539,7 @@ test('Social Media Rotator installs Google Fonts and replays the text independen
   const dialog = await openEditor(doc, 'Texto');
   const settings = element => dialog.querySelector(element);
   const card = () => dialog.querySelector('.social-preview .social-card');
-  await until(() => settings('.notification-font-installer'));
+  await until(() => settings('.typography-picker'));
   const setValue = (input, prototype, value, event) => {
     Object.getOwnPropertyDescriptor(prototype, 'value').set.call(input, value);
     input.dispatchEvent(new window.Event(event, { bubbles: true }));
@@ -559,9 +559,11 @@ test('Social Media Rotator installs Google Fonts and replays the text independen
   assert.ok(card().classList.contains('social-animation-none'));
   assert.equal(configuredValue(card(), 'text-duration'), '850ms');
 
-  const installer = settings('.notification-font-installer');
-  setValue(installer.querySelector('input'), window.HTMLInputElement.prototype, 'Montserrat', 'input');
-  installer.querySelector('button').click();
+  const installer = settings('.typography-picker');
+  const fontInput = installer.querySelector('.typography-search-input');
+  setValue(fontInput, window.HTMLInputElement.prototype, 'Montserrat', 'input');
+  await pause();
+  fontInput.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   const fontFamily = 'google:' + googleFontId;
   await until(() => requests.some(request => request.url === '/api/social/save' &&
     request.body.channels.find(channel => channel.platform === 'instagram')?.design?.fontFamily === fontFamily));

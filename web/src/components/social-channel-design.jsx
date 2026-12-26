@@ -4,7 +4,7 @@ import { Button, Input, Select } from './ui';
 import { FilePicker } from './ui/file-picker';
 import { Field, NumberSettings, OverlayColors, RangeField, SettingsSection, SwitchList, Toggle } from './fields';
 import { TextEffectSettings } from './text-effects';
-import { googleFontOptions, NotificationFonts } from './notification-fonts';
+import { TypographyPicker } from './typography';
 import {
   socialAnimations, socialTextAnimations, socialPositions, socialLayouts, socialStyles,
   socialBorderStyles, socialCornerStyles, socialBorderEffects, socialImageFits, socialImageCorners, socialQrPalettes, socialQrShapes,
@@ -185,14 +185,18 @@ export function SocialTextSettings({ design, update, fonts, api, online }) {
       <div className="field-stack">
         <Field label="Texto superior" hint="Déjalo vacío para ocultarlo.">{id => <Input id={id} value={design.heading} maxLength={40}
           onChange={event => update('heading', event.target.value)}/>}</Field>
-        <DesignSelect name="fontFamily" label="Tipografía" options={[['theme', 'Fuente del tema'], ...googleFontOptions(fonts, design.fontFamily)]} design={design} update={update}/>
         <DesignSelect name="textAnimation" label="Animación de entrada del texto" options={socialTextAnimations} design={design} update={update}/>
         {design.textAnimation !== 'none' && <RangeField label="Duración de la animación del texto" hint="Milisegundos, de 100 a 2000." min={100} max={2000} step={50}
           value={Number(design.textAnimationDuration)} display={value => value + ' ms'} onChange={value => update('textAnimationDuration', value)}/>}
       </div>
     </SettingsSection>
-    <SettingsSection title="Fuente">
-      <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
+    <SettingsSection title="Tipografía">
+      <TypographyPicker
+        family={design.fontFamily}
+        onFamilyChange={value => update('fontFamily', value)}
+        familyOptions={[]}
+        leadingOptions={[['theme', 'Fuente del tema']]}
+        fonts={fonts} api={api} online={online}/>
     </SettingsSection>
     <SettingsSection title="Efecto de texto">
       <TextEffectSettings settings={design} update={update} hint="Se aplica al encabezado, la etiqueta y el usuario."/>

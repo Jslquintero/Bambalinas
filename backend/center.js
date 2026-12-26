@@ -340,6 +340,7 @@ export class Center extends EventEmitter {
       case 'social/upload': return this.social.assets.upload(body);
       case 'banners/save': this.banners.save(body);return {notificationRevision:this.banners.state().revision};
       case 'banners/upload': return this.banners.assets.upload(body);
+      case 'notifications/fonts/search': return await this.notifications.fonts.search(body.query);
       case 'notifications/fonts/install': return await this.notifications.fonts.install(body.name);
       case 'notifications/upload': return this.notifications.assets.upload(body);
       case 'notifications/save': this.notifications.save(body); break;

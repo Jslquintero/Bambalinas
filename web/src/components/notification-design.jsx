@@ -5,8 +5,8 @@ import { Button, Select } from './ui';
 import { EditorTabs } from './editor-tabs';
 import { resizeNotification } from '../../../modules/notifications/size';
 import { notificationAnimations, designExtras, platformNames } from '../../../modules/notifications/config';
-import { systemFonts, googleFontOptions, NotificationFonts } from './notification-fonts';
 import { TextEffectSettings } from './text-effects';
+import { TypographyPicker } from './typography';
 import { WidgetCssEditor } from './css-reference';
 import { SocialPlatformIcon } from './social-icons';
 
@@ -99,17 +99,21 @@ export function NotificationDesign({ design, update, resize, fonts, api, online,
         label: 'Tipografía',
         icon: Type,
         content: <div className="settings-tab">
-          <SettingsSection title="Fuente y estilo">
+          <SettingsSection title="Tipografía">
+            <TypographyPicker
+              family={design.fontFamily}
+              onFamilyChange={value => update('fontFamily', value)}
+              weight={design.fontWeight}
+              onWeightChange={value => update('fontWeight', value)}
+              weightOptions={[['400','Normal'],['600','Seminegrita'],['700','Negrita'],['900','Muy gruesa']]}
+              fonts={fonts} api={api} online={online}/>
             <div className="field-stack">
-              {select('fontFamily','Tipografía',[...systemFonts,...googleFontOptions(fonts, design.fontFamily)])}
-              {select('fontWeight','Grosor del título',[['400','Normal'],['600','Seminegrita'],['700','Negrita'],['900','Muy gruesa']])}
               <RangeField label="Tamaño del texto" hint="En píxeles (16 a 96)." min={16} max={96} value={Number(design.fontSize)} onChange={value => update('fontSize', value)}/>
               {select('textAlign','Alineación de texto',[['left','Izquierda'],['center','Centro'],['right','Derecha']])}
             </div>
             <SwitchList>
               <Toggle name="textShadow" label="Sombra del texto" description="Añade una sombra oscura para mejorar la lectura." settings={design} update={update}/>
             </SwitchList>
-            <NotificationFonts fonts={fonts} api={api} online={online} select={value=>update('fontFamily',value)}/>
           </SettingsSection>
           <SettingsSection title="Efecto de texto">
             <TextEffectSettings settings={design} update={update} hint="Se aplica al título y al mensaje de la alerta."/>

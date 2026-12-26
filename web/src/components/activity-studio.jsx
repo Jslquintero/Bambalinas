@@ -38,7 +38,8 @@ import { OutputLinks } from './output-controls';
 import { WidgetCssEditor } from './css-reference';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
-import { NotificationFontResource, NotificationFonts, googleFontOptions, notificationFontStack } from './notification-fonts';
+import { NotificationFontResource, notificationFontStack } from './notification-fonts';
+import { TypographyPicker } from './typography';
 import { canControlWindow, closeCurrentOutputWindow, closeOverlayWindow, isDesktopApp, openOverlayWindow, startOutputDrag, syncOutputClickThrough, updateOverlayWindow } from '../lib/desktop';
 import { applyActivityWidgetTheme, widgetThemeAppearance } from '../../../shared/widget-themes';
 import {
@@ -680,14 +681,14 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
               </div>
             </SettingsSection>
             <SettingsSection title="Tipografía y movimiento">
+              <TypographyPicker
+                family={config.fontFamily}
+                onFamilyChange={value => update('fontFamily', value)}
+                familyOptions={activityFonts}
+                fonts={fonts} api={api} online={online}/>
               <div className="activity-fields">
-                <Field label="Tipografía">{id => <Select id={id} value={config.fontFamily} onChange={event => update('fontFamily', event.target.value)}>
-                  {activityFonts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  {googleFontOptions(fonts, config.fontFamily).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </Select>}</Field>
                 <Field label="Animación">{id => <Select id={id} value={config.animation} onChange={event => update('animation', event.target.value)}>{activityAnimations.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
               </div>
-              <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
             </SettingsSection>
             <SettingsSection title="Color">
               <div className="color-field-grid">
