@@ -62,26 +62,31 @@ test('home shows live state, onboarding and typed connection notices', async t =
   const doc = window.document;
   await until(() => doc.querySelector('.home-status'));
 
-  assert.match(doc.querySelector('.home-banner').textContent, /Prepara tu primer directo/);
-  assert.equal(doc.querySelector('.home-banner').open, true);
+  assert.equal(doc.querySelector('.home-header h1').textContent, 'Salidas del directo');
+  assert.ok(doc.querySelector('.home-search-input'));
+  assert.equal(doc.querySelector('.home-filters'), null);
   assert.ok(doc.querySelector('.first-run'));
-  assert.match(doc.querySelector('.first-run').textContent, /Conecta tu TikTok/);
+  assert.match(doc.querySelector('.first-run').textContent, /Conecta tu primera salida/);
+  assert.match(doc.querySelector('.first-run').textContent, /Copia la URL/);
 
   const rows = [...doc.querySelectorAll('.home-widget-row')];
   const likes = rows.find(row => row.querySelector('h3')?.textContent === 'Quién da más «Me gusta»');
   assert.ok(likes);
+  assert.ok(likes.querySelector('button.home-widget-open[title="Configurar Quién da más «Me gusta»"]'));
   assert.equal(likes.querySelector('.home-status').textContent, 'Sin conectar');
   assert.match(likes.querySelector('.home-widget-meta').textContent, /4 usuarios/);
 
   const social = rows.find(row => row.querySelector('h3')?.textContent === 'Redes sociales');
   assert.equal(social.querySelector('.home-status').textContent, 'En pantalla');
 
-  const connect = [...doc.querySelectorAll('.first-run button')].find(button => button.textContent.trim() === 'Conectar');
+  doc.querySelector('.home-help-button').click();
+  await until(() => doc.querySelector('#home-help-dialog'));
+  const connect = [...doc.querySelectorAll('#home-help-dialog button')].find(button => button.textContent.trim() === 'Conectar TikTok');
   assert.ok(connect);
   connect.click();
   await until(() => doc.querySelector('#stream-panel'));
 
-  const hide = [...doc.querySelectorAll('.first-run button')].find(button => button.textContent.trim() === 'Ocultar guía');
+  const hide = doc.querySelector('.first-run button[aria-label="Cerrar guía"]');
   assert.ok(hide);
   hide.click();
   await pause();

@@ -638,32 +638,6 @@ body {
   color: #6f6f6a;
 }
 
-.app-shell .home-status {
-  background: #f1f1ee;
-  border-color: #deded9;
-  color: #5f5f5a;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.app-shell .home-status-live {
-  background: var(--studio-success-soft);
-  border-color: #cfe2d6;
-  color: var(--studio-success);
-}
-
-.app-shell .home-status-warn {
-  background: var(--studio-warning-soft);
-  border-color: #ecdcc6;
-  color: #7a5a1f;
-}
-
-.app-shell .home-status-danger {
-  background: var(--studio-danger-soft);
-  border-color: #e8c8c8;
-  color: var(--studio-danger);
-}
-
 .app-shell .home-widget-meta {
   color: var(--studio-muted) !important;
 }
@@ -684,76 +658,6 @@ body {
 
 .app-shell .home-activity li {
   color: #555550;
-}
-
-.app-shell .home-copy-actions .button {
-  background: #ffffff;
-  border-color: #d8d8d3;
-  color: var(--studio-text);
-}
-
-.app-shell .home-copy-actions .button:hover {
-  background: var(--studio-text);
-  border-color: var(--studio-text);
-  color: #ffffff;
-}
-
-.app-shell .home-copy-actions select {
-  background: #ffffff;
-  border-color: #d8d8d3;
-  color: var(--studio-text);
-}
-
-.app-shell .first-run {
-  background: linear-gradient(120deg, #ffffff, #fafaf8);
-  border-color: var(--studio-border);
-}
-
-.app-shell .first-run-heading .badge {
-  background: #f1f1ee;
-  border-color: #deded9;
-  color: #5f5f5a;
-}
-
-.app-shell .first-run-progress strong {
-  color: var(--studio-text);
-}
-
-.app-shell .first-run-progress span {
-  letter-spacing: .2px;
-  text-transform: none;
-}
-
-.app-shell .first-run-steps li {
-  border-top-color: #ececea;
-}
-
-.app-shell .first-run-check {
-  background: #ffffff;
-  border-color: var(--studio-border-strong);
-  color: #777770;
-}
-
-.app-shell .first-run-steps .is-done .first-run-check {
-  background: var(--studio-text);
-  border-color: var(--studio-text);
-  color: #ffffff;
-}
-
-.app-shell .first-run-steps strong {
-  color: var(--studio-text);
-}
-
-.app-shell .first-run-steps p {
-  color: #6c6c67;
-}
-
-.app-shell .first-run-footer {
-  border-top-color: #ececea;
-}
-
-.app-shell .first-run progress {
-  accent-color: var(--studio-text);
 }
 
 /* Previews y paneles con fondo propio */
