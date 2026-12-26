@@ -17,9 +17,10 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  await until(()=>stream);const state={token:'test-token',settings:{...defaults,Username:'usuario'},tools:{layout:{running:false,available:true},ads:{running:true,available:true}},tts:{queued:2,connected:false,connector:true,resources:{voices:[],devices:[],models:[],catalog:[]}},events:[]};
  stream.onmessage({data:JSON.stringify(state)});await until(()=>window.document.querySelector('.stream-trigger')?.textContent.includes('TikTok'));
  const buttons=()=>Array.from(window.document.querySelectorAll('button'));const click=async text=>{const b=buttons().find(b=>b.textContent.trim()===text);assert.ok(b,'Botón '+text);b.click();await pause();};
- await click('Texto a voz');await until(()=>window.document.querySelector('input[type="number"]'));
- const input=window.document.querySelector('input[type="number"]');Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'1.4');input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
- state.tts.connected=true;state.settings.Username='actualizado';stream.onmessage({data:JSON.stringify(state)});await pause();assert.equal(window.document.querySelector('input[type="number"]').value,'1.4');
+ await click('Texto a voz');await until(()=>window.document.querySelector('.voice-editor input[type="range"]'));
+ const speedInput=()=>[...window.document.querySelectorAll('.voice-editor .field')].find(field=>field.querySelector('label')?.textContent==='Velocidad')?.querySelector('input[type="range"]');
+ const input=speedInput();Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'1.4');input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
+ state.tts.connected=true;state.settings.Username='actualizado';stream.onmessage({data:JSON.stringify(state)});await pause();assert.equal(speedInput().value,'1.4');
  await click('Probar estos ajustes');const preview=requests.find(r=>r.url==='/api/tts/preview');assert.ok(preview);assert.equal(JSON.parse(preview.body).settings.Speed,1.4);assert.equal(preview.headers['X-Studio'],'test-token');assert.equal(state.settings.Speed,1);
  await click('Pausar');assert.ok(requests.some(r=>r.url==='/api/pause'));
  assert.ok(!buttons().some(button=>button.textContent.trim()==='Guardar cambios'));

@@ -1,37 +1,43 @@
 export const moduleGuides = {
   tts: {
     title: 'Texto a voz',
-    root: 'main',
+    root: '.voice-editor',
     elements: [
       {
         id: 'heading',
         selector: '[data-guide="tts-heading"]',
         title: 'Cabecera y reparación de voz',
-        description: 'Aquí ves el título del estudio y el botón «Reparar voces». Úsalo si el motor local no funciona: reinstala Pocket TTS y comprueba la voz guardada. Si la reparación no termina, aparecerá «Detectar voces y audio» para volver a buscar voces y dispositivos.',
+        description: 'Aquí ves el título, el estado de guardado y el botón «Reparar voces». Úsalo si el motor local no funciona: reinstala Pocket TTS y comprueba la voz guardada. Si la reparación no termina, aparecerá «Detectar voces y audio» para volver a buscar voces y dispositivos.',
+      },
+      {
+        id: 'activation',
+        selector: '[data-guide="tts-activation"]',
+        title: 'Activar la lectura',
+        description: 'El interruptor «Lectura de comentarios» decide si los comentarios admitidos se leen en voz alta. El resto de ajustes se organiza en pestañas debajo de esta cabecera.',
       },
       {
         id: 'audio',
         selector: '[data-guide="tts-audio-output"]',
         title: 'Salida de audio',
-        description: 'Elige aquí cualquier dispositivo de salida para la voz del TTS. Si TikTok LIVE Studio captura la voz con una captura de audio, selecciona aquí ese mismo dispositivo. Usa «Probar por esta salida» para comprobarlo.',
+        description: 'Elige aquí cualquier dispositivo de salida para la voz del TTS. Si TikTok LIVE Studio captura la voz con una captura de audio, selecciona aquí ese mismo dispositivo. Usa «Probar estos ajustes» en la vista previa para comprobarlo.',
       },
       {
         id: 'settings',
         selector: '[data-guide="tts-settings"]',
         title: 'Voz, lectura y biblioteca',
-        description: 'La pestaña «Voz y audio» elige el motor, la voz, la velocidad y el volumen. «Lectura y filtros» decide qué comentarios se leen y si el comando de voz cuesta puntos. «Biblioteca» exporta o importa tus ajustes. Los cambios se guardan automáticamente.',
+        description: 'La pestaña «Voz y audio» elige el motor, la voz, la velocidad y el volumen. «Lectura y filtros» decide qué comentarios se leen, los filtros y si el comando de voz cuesta puntos. «Tiempo fuera» muestra a quién se ha silenciado. «Biblioteca» exporta o importa tus ajustes. Los cambios se guardan automáticamente.',
       },
       {
         id: 'preview',
         selector: '[data-guide="tts-preview"]',
         title: 'Prueba local',
-        description: 'Escribe un texto y pulsa «Probar estos ajustes» para escucharlo sin guardar. También puedes simular un comentario del chat para comprobar los filtros.',
+        description: 'Escribe un texto y pulsa «Probar estos ajustes» para escucharlo sin guardar. También puedes simular un comentario del chat para comprobar los filtros o probar un ejemplo de tiempo fuera.',
       },
       {
         id: 'queue',
         selector: '[data-guide="tts-queue"]',
         title: 'Cola de voz',
-        description: 'Muestra el mensaje que se está leyendo y los pendientes. Desde aquí puedes pausar, reanudar, saltar o detener la lectura.',
+        description: 'Muestra el mensaje que se está leyendo y los pendientes. Desde aquí puedes pausar, reanudar, saltar, detener o vaciar la cola.',
       },
     ],
   },
