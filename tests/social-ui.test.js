@@ -474,7 +474,7 @@ test('Social Media Rotator uploads SVG artwork for the custom card and applies t
   await selectEditorTab(dialog, 'Estilo');
   choose('Por esquina').click();
   await until(() => doc.querySelector('.social-preview .social-corners-custom'));
-  const corner = [...doc.querySelectorAll('.field')].find(field => field.querySelector('label')?.textContent === 'Superior izquierda · px');
+  const corner = [...doc.querySelectorAll('.field')].find(field => field.querySelector('label')?.textContent === 'Superior izquierda');
   setNumber(corner.querySelector('input'), '38');
   await until(() => requests.some(({ url, body }) => url === '/api/social/save'
     && body.image === uploadedSvg && body.channels[2].design?.imagePositionX === 83 && body.channels[2].design.radiusTL === 38));
@@ -549,7 +549,9 @@ test('Social Media Rotator installs Google Fonts and replays the text independen
   const originalCard = card();
   setValue(textSelect, window.HTMLSelectElement.prototype, 'reveal', 'change');
   await until(() => card().querySelector('.social-copy.social-animation-reveal'));
-  setValue(settings('input[type="range"]'), window.HTMLInputElement.prototype, '850', 'input');
+  const duration = [...dialog.querySelectorAll('label')].find(label => label.textContent === 'Duración de la animación del texto')?.control;
+  assert.ok(duration, 'No se encontró la duración de la animación del texto');
+  setValue(duration, window.HTMLInputElement.prototype, '850', 'input');
   const copy = card().querySelector('.social-copy');
   [...dialog.querySelectorAll('.social-dialog-preview-actions button')].find(button => button.textContent.includes('Repetir animación del texto')).click();
   await until(() => card().querySelector('.social-copy') !== copy);
@@ -887,13 +889,13 @@ test('Social Media Rotator saves the auto-hide timing settings', async t => {
   const toggle = field('Auto ocultar el banner');
   assert.ok(toggle, 'No se encontró el interruptor de auto ocultar');
   toggle.click();
-  await until(() => field('Visible · segundos'));
+  await until(() => field('Visible'));
   const setValue = (input, value) => {
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, value);
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
   };
-  setValue(field('Visible · segundos'), '3');
-  setValue(field('Oculto · segundos'), '4');
+  setValue(field('Visible'), '3');
+  setValue(field('Oculto'), '4');
   await until(() => requests.some(request => request.url === '/api/social/save' &&
     request.body.autoHide === true && request.body.visibleSeconds === 3 && request.body.hiddenSeconds === 4));
   const saved = requests.filter(request => request.url === '/api/social/save').at(-1).body;

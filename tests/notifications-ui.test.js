@@ -1083,7 +1083,7 @@ test('ad editor submits Home and Ctrl+Delete from the scene shortcut fields', as
   assert.deepEqual(requests.find(r => r.url === '/api/ads/arm').body, {...config, homeKey:'Home', adsKey:'Ctrl+Delete'});
 });
 
-test('ad editor uses the system browser for opening and reuses a connected output for tests', async t => {
+test('ad editor links to the output and reuses a connected output for tests', async t => {
   const { window, publish, requests } = await mount(t, '/ads');
   const ads = { config: { minutes: 5, shuffle: false, homeKey: '', adsKey: '' }, url: '/?ads-output=1', videos: [{id:'a', name:'A', duration:2}] };
   const snapshot = { token:'test', settings:defaults, tts:{resources:{}}, events:[], tools:{layout:{}, ads} };
@@ -1091,15 +1091,16 @@ test('ad editor uses the system browser for opening and reuses a connected outpu
   const actions = () => requests.map(r => r.url).filter(url => url.startsWith('/api/ads/'));
   publish(snapshot);
   await until(() => window.document.querySelector('.ads-output-card'));
-  click('Abrir salida');
-  await until(() => actions().length === 1);
+  const open = [...window.document.querySelectorAll('a')].find(link => link.textContent === 'Abrir salida');
+  assert.ok(open, 'Falta el enlace para abrir la salida');
+  assert.equal(open.getAttribute('href'), 'http://127.0.0.1:17900/?ads-output=1');
   click('Probar salida');
-  await until(() => actions().length === 3);
+  await until(() => actions().length === 2);
   publish({ ...snapshot, adsOutputConnected: true });
   await pause();
   click('Probar salida');
-  await until(() => actions().length === 4);
-  assert.deepEqual(actions(), ['/api/ads/open-output', '/api/ads/open-output', '/api/ads/test', '/api/ads/test']);
+  await until(() => actions().length === 3);
+  assert.deepEqual(actions(), ['/api/ads/open-output', '/api/ads/test', '/api/ads/test']);
 });
 
 test('scene key picker saves Shift+PageDown with Delete or Backquote', async t => {
@@ -1137,6 +1138,8 @@ test('ad queue selects every video and deletes them in bulk', async t => {
   await pause();
   assert.equal(window.document.querySelectorAll('.ads-video-list li.is-selected').length, 2);
   [...window.document.querySelectorAll('button')].find(button => button.textContent.startsWith('Eliminar')).click();
+  await until(() => window.document.querySelector('.ads-confirm'));
+  [...window.document.querySelectorAll('.ads-confirm button')].find(button => button.textContent === 'Eliminar videos').click();
   await until(() => requests.some(request => request.url === '/api/ads/edit'));
   assert.deepEqual(requests.find(request => request.url === '/api/ads/edit').body, { operation: 'remove-many', ids: ['a', 'b'] });
 });

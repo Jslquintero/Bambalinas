@@ -346,7 +346,8 @@
 }
 
 .bn-ad-actions .switch { margin-inline: 3px; }
-.bn-ad-actions .button { width: 27px; min-height: 27px; padding: 0; }
+.bn-ad-actions .button-icon { width: 27px; min-height: 27px; padding: 0; }
+.bn-ad-actions .button-sm { min-height: 27px; padding: 4px 8px; font-size: 11px; }
 
 .bn-order-buttons {
   display: flex;
@@ -433,6 +434,11 @@
   min-width: 0;
 }
 
+.banner-editor .banner-settings .field > label { font-size: 12px; }
+.banner-editor .banner-settings .field .help { font-size: 11px; }
+.banner-editor .banner-preview-autoplay .toggle-row { padding: 7px 9px; border: 1px solid var(--b-border); border-radius: 9px; background: var(--b-surface); }
+.banner-editor .banner-preview-autoplay .toggle-row label { font-size: 10px; }
+
 .banner-editor .field > label {
   color: var(--b-muted);
   font-size: 11px;
@@ -471,25 +477,25 @@
   margin-top: 2px;
 }
 
-.banner-editor .toggle-row {
-  margin: 0;
-  padding: 8px 10px;
+.banner-editor .switch-list {
   border: 1px solid var(--b-border);
-  border-radius: 9px;
+  border-radius: 10px;
+  overflow: hidden;
   background: var(--b-surface);
-  gap: 10px;
 }
 
-.banner-editor .toggle-row label {
-  color: var(--b-text);
-  font-size: 11px;
-  font-weight: 600;
+.banner-editor .banner-settings .field .input { font-variant-numeric: tabular-nums; }
+
+.banner-editor .banner-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-.banner-editor .toggle-row .help {
-  margin: 1px 0 0;
-  font-size: 10px;
-}
+.banner-section-heading .actions { margin: 0; gap: 8px; }
+
+.banner-editor .module-intro { margin-bottom: 2px; }
 
 /* Pestañas de diseño */
 .banner-tabs { margin-top: 4px; }
@@ -519,8 +525,9 @@
 }
 
 .banner-design-body {
-  display: grid;
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   padding: 14px 13px 15px;
   background: var(--b-surface-2);
 }
@@ -972,8 +979,16 @@
 
 .bn-dialog-section {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
+
+.bn-dialog .switch-list {
+  border: 1px solid var(--b-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.bn-dialog .field-stack { gap: 10px; }
 
 .bn-dialog-section-heading {
   display: flex;

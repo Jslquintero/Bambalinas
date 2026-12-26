@@ -53,6 +53,10 @@
   padding: 12px 0 0;
 }
 
+.editor-tabs > .editor-tabs-panel[hidden] {
+  display: none;
+}
+
 @media (max-width: 620px) {
   .editor-tabs > .editor-tabs-list .tabs-trigger {
     flex: 0 0 auto;

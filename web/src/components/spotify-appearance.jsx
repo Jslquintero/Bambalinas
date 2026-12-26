@@ -1,4 +1,4 @@
-import { Toggle } from './fields';
+import { ColorField, Field, SettingsSection, SwitchList, Toggle } from './fields';
 import { FilePicker } from './ui/file-picker';
 import { Select, Input, Button } from './ui';
 import { playerStyles, coverFinishes, coverStyles } from '../../../shared/spotify';
@@ -12,8 +12,7 @@ const themeGroups = {
 const swatches = ['#267493', '#21857e', '#777b25', '#a4832b', '#b56829', '#aa4830', '#a93645', '#a25476', '#7944a1'];
 
 function StyleChoices({ title, field, values, config, update }) {
-  return <fieldset className="spotify-choices">
-    <legend>{title}</legend>
+  return <fieldset className="spotify-choices" aria-label={title}>
     <div>{values.map(value => <button type="button" key={value} aria-pressed={config[field] === value} onClick={() => update(field, value)}>
       {field === 'coverStyle' && coverFinishes[value]
         ? <span className={'cover-sample cover-' + value} aria-hidden="true"><span className="music-art"><i className="music-cover"/></span></span>
@@ -24,42 +23,44 @@ function StyleChoices({ title, field, values, config, update }) {
 }
 
 export function SpotifyDesignSettings({ config, update }) {
-  return <div className="spotify-form">
-    <StyleChoices title="Formato del reproductor" field="playerStyle" values={playerStyles} config={config} update={update}/>
-    <div className="spotify-form spotify-divider">
-      <h3>Tarjeta</h3>
-      <Toggle name="cardShadow" label="Sombra de la tarjeta" description="Añade profundidad al reproductor. Desactívala si quieres integrarlo con el fondo." settings={config} update={update}/>
-    </div>
-    <div className="spotify-form spotify-divider">
-      <h3>Nombre de la canción</h3>
-      <label>Movimiento del título
-        <Select value={config.titleMotion || 'none'} onChange={event => update('titleMotion', event.target.value)}>
+  return <div className="settings-tab">
+    <SettingsSection title="Formato del reproductor">
+      <StyleChoices title="Formato del reproductor" field="playerStyle" values={playerStyles} config={config} update={update}/>
+    </SettingsSection>
+    <SettingsSection title="Tarjeta">
+      <SwitchList>
+        <Toggle name="cardShadow" label="Sombra de la tarjeta" description="Añade profundidad al reproductor. Desactívala si quieres integrarlo con el fondo." settings={config} update={update}/>
+      </SwitchList>
+    </SettingsSection>
+    <SettingsSection title="Nombre de la canción">
+      <Field label="Movimiento del título" hint="Cuando el nombre no cabe completo, se desplaza en bucle en el sentido elegido. Si cabe, se queda quieto.">{id =>
+        <Select id={id} value={config.titleMotion || 'none'} onChange={event => update('titleMotion', event.target.value)}>
           <option value="none">Sin movimiento</option>
           <option value="right-to-left">Marquesina de derecha a izquierda</option>
           <option value="left-to-right">Marquesina de izquierda a derecha</option>
-        </Select>
-      </label>
-      <p className="help">Cuando el nombre no cabe completo, se desplaza en bucle en el sentido elegido. Si cabe, se queda quieto.</p>
-    </div>
-    <div className="spotify-form spotify-divider">
-      <h3>Colores</h3>
-      <label>Tema
-        <Select value={config.theme || 'dark'} onChange={event => update('theme', event.target.value)}>
-          {Object.entries(themeGroups).map(([group, themes]) => <optgroup key={group} label={group}>
-            {Object.entries(themes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </optgroup>)}
-        </Select>
-      </label>
-      <Toggle name="magicColors" label="Colores de la carátula" description="Adapta el color a cada canción." settings={config} update={update}/>
-      <div className="spotify-palette">
-        <label>Color de acento<Input type="color" value={config.tintColor} onChange={event => update('tintColor', event.target.value)}/></label>
+        </Select>}</Field>
+    </SettingsSection>
+    <SettingsSection title="Color">
+      <div className="field-stack">
+        <Field label="Tema">{id =>
+          <Select id={id} value={config.theme || 'dark'} onChange={event => update('theme', event.target.value)}>
+            {Object.entries(themeGroups).map(([group, themes]) => <optgroup key={group} label={group}>
+              {Object.entries(themes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </optgroup>)}
+          </Select>}</Field>
+        <SwitchList>
+          <Toggle name="magicColors" label="Colores de la carátula" description="Adapta el color de acento a cada canción." settings={config} update={update}/>
+        </SwitchList>
+        <div className="color-field-grid">
+          <ColorField label="Color de acento" value={config.tintColor} onChange={value => update('tintColor', value)}/>
+        </div>
         <div className="spotify-swatches" role="group" aria-label="Colores predefinidos">
-          {swatches.map(color => <button type="button" key={color} aria-label={'Color ' + color} aria-pressed={config.tintColor === color}
+          {swatches.map(color => <button type="button" key={color} aria-label={'Color ' + color} title={'Usar color ' + color} aria-pressed={config.tintColor === color}
             style={{ background: color }} onClick={() => update('tintColor', color)}/>)}
         </div>
         <p className="help">Los temas Color sólido y Degradado de color también usan este color en el fondo.</p>
       </div>
-    </div>
+    </SettingsSection>
   </div>;
 }
 
@@ -82,24 +83,26 @@ export function SpotifyCoverSettings({ config, update, notice }) {
     }
   }
 
-  return <div className="spotify-form">
-    <StyleChoices title="Estilo de carátula" field="coverStyle" values={coverStyles} config={config} update={update}/>
-    {config.coverStyle === 'canvas' && <label>URL del video
-      <Input type="url" placeholder="https://…" value={config.canvasUrl} onChange={event => update('canvasUrl', event.target.value)}/>
-      <small className="help">Usa un MP4 o WebM en bucle. Si el video falla, se muestra la carátula.</small>
-    </label>}
-    <div className="spotify-form spotify-divider">
-      <h3>Efectos de carátula</h3>
-      <Toggle name="coverGlow" label="Brillo alrededor de la carátula" settings={config} update={update}/>
-      <Toggle name="coverBlur" label="Carátula desenfocada como fondo" settings={config} update={update}/>
-    </div>
-    <div className="spotify-form spotify-divider">
+  return <div className="settings-tab">
+    <SettingsSection title="Estilo de carátula">
+      <StyleChoices title="Estilo de carátula" field="coverStyle" values={coverStyles} config={config} update={update}/>
+      {config.coverStyle === 'canvas' && <Field label="URL del video" hint="Usa un MP4 o WebM en bucle. Si el video falla, se muestra la carátula.">{id =>
+        <Input id={id} type="url" placeholder="https://…" value={config.canvasUrl} onChange={event => update('canvasUrl', event.target.value)}/>
+      }</Field>}
+    </SettingsSection>
+    <SettingsSection title="Efectos de carátula">
+      <SwitchList>
+        <Toggle name="coverGlow" label="Brillo alrededor de la carátula" description="Añade un halo de luz alrededor de la portada." settings={config} update={update}/>
+        <Toggle name="coverBlur" label="Carátula desenfocada como fondo" description="Usa una copia desenfocada de la portada como fondo." settings={config} update={update}/>
+      </SwitchList>
+    </SettingsSection>
+    <SettingsSection title="Imagen en reposo">
       <FilePicker label="Imagen cuando no hay música" accept="image/png,image/jpeg,image/webp" onFile={upload}/>
       <p className="help">PNG, JPG o WebP de hasta 500 KB. Se muestra con la fuente conectada y sin una canción activa.</p>
       {config.idleCover && <div className="spotify-idle-upload">
         <img src={config.idleCover} alt="Carátula en reposo"/>
         <Button variant="ghost" size="sm" onClick={() => update('idleCover', '')}>Quitar imagen</Button>
       </div>}
-    </div>
+    </SettingsSection>
   </div>;
 }

@@ -100,7 +100,7 @@ test('Spotify automatically saves actions and recovers pending changes after rel
   await until(()=>restored.requests.some(r=>r.url==='/api/spotify/save'));
   assert.equal(JSON.parse(restored.requests.find(r=>r.url==='/api/spotify/save').body).coverStyle,'vinyl');
   await until(()=>restored.window.localStorage.getItem('live-studio.spotify.pending.v1')===null);
-  await until(()=>[...restored.window.document.querySelectorAll('[role="status"]')].some(e=>e.textContent.includes('guardados automáticamente')));
+  await until(()=>[...restored.window.document.querySelectorAll('[role="status"]')].some(e=>e.textContent.includes('Guardado')));
 });
 
 test('Spotify autosaves output design, cover, effects, theme and animations without a save button', async t => {

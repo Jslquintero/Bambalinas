@@ -370,6 +370,17 @@
   margin-inline: 3px;
 }
 
+.social-channel-actions .button-sm {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.social-channel-actions .button-sm svg {
+  width: 13px;
+  height: 13px;
+}
+
 .social-order-buttons .button {
   width: 27px;
   min-height: 27px;
@@ -462,25 +473,27 @@
   margin-top: 2px;
 }
 
-.social-editor .toggle-row {
-  margin: 0;
-  padding: 8px 10px;
+.social-editor .switch-list {
+  border: 1px solid var(--s-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--s-surface);
+}
+
+.social-editor .social-settings .field .input { font-variant-numeric: tabular-nums; }
+
+.social-editor .social-preview-autoplay .toggle-row {
+  padding: 7px 9px;
   border: 1px solid var(--s-border);
   border-radius: 9px;
   background: var(--s-surface);
-  gap: 10px;
 }
 
-.social-editor .toggle-row label {
-  color: var(--s-text);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.social-editor .toggle-row .help {
-  margin: 1px 0 0;
+.social-editor .social-preview-autoplay .toggle-row label {
   font-size: 10px;
 }
+
+.social-section-heading .actions { margin: 0; }
 
 .social-rotation-controls {
   display: grid;

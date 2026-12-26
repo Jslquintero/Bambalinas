@@ -24,11 +24,11 @@ import {
   X,
 } from 'lucide-react';
 import { Badge, Button, Card, Dialog, Input, Select, Switch } from './ui';
-import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { Field, ModuleIntro, OverlayColors, RangeField, SettingsSection, SwitchList, Toggle, ToggleRow } from './fields';
 import { TextEffectSettings } from './text-effects';
 import { OutputLinks } from './output-controls';
 import { EditorViewSwitch } from './editor-view-switch';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
@@ -297,16 +297,16 @@ function AdRow({ ad, index, count, active, onPreview, onEdit, onMove, onRemove, 
     </button>
     <div className="bn-ad-actions">
       <span className="bn-order-buttons">
-        <Button variant="ghost" size="icon" aria-label={'Subir ' + ad.name} title="Subir"
+        <Button variant="ghost" size="icon" aria-label={'Subir ' + ad.name} title={'Subir ' + ad.name}
           disabled={index === 0} onClick={() => onMove(ad.id, -1)}><ArrowUp size={14}/></Button>
-        <Button variant="ghost" size="icon" aria-label={'Bajar ' + ad.name} title="Bajar"
+        <Button variant="ghost" size="icon" aria-label={'Bajar ' + ad.name} title={'Bajar ' + ad.name}
           disabled={index === count - 1} onClick={() => onMove(ad.id, 1)}><ArrowDown size={14}/></Button>
       </span>
-      <Switch checked={ad.enabled} aria-label={'Mostrar ' + ad.name + ' en el directo'}
+      <Switch checked={ad.enabled} aria-label={'Mostrar ' + ad.name + ' en el directo'} title={'Mostrar ' + ad.name + ' en el directo'}
         onCheckedChange={value => onToggle(ad.id, value)}/>
-      <Button variant="ghost" size="icon" aria-label={'Editar ' + ad.name} title="Editar" onClick={() => onEdit(ad.id)}><Pencil size={15}/></Button>
-      <Button variant="ghost" size="icon" aria-label={'Eliminar ' + ad.name} title="Eliminar"
-        onClick={() => onRemove(ad.id)}><Trash2 size={15}/></Button>
+      <Button variant="outline" size="sm" aria-label={'Editar ' + ad.name} title={'Editar ' + ad.name} onClick={() => onEdit(ad.id)}><Pencil size={14}/>Editar</Button>
+      <Button variant="ghost" size="sm" aria-label={'Eliminar ' + ad.name} title={'Eliminar ' + ad.name}
+        onClick={() => onRemove(ad.id)}><Trash2 size={14}/>Eliminar</Button>
     </div>
   </article>;
 }
@@ -332,16 +332,15 @@ function AdEditorDialog({ open, ad, config, index, count, locked, busy, saving, 
       </div>
       <div className="bn-dialog-header-actions">
         <Badge className={ad.enabled ? 'success' : ''}>{ad.enabled ? 'Visible' : 'Oculto'}</Badge>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar editor de anuncio"><X size={18}/></Button>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar editor de anuncio" title="Cerrar editor de anuncio"><X size={18}/></Button>
       </div>
     </header>
     <div className="bn-dialog-body">
       <fieldset className="bn-dialog-form" disabled={locked}>
-        <section className="bn-dialog-section">
-          <div className="bn-dialog-section-heading">
-            <h3>Creatividad</h3>
-            <Toggle name="enabled" label={ad.enabled ? 'Visible' : 'Oculto'} settings={ad} update={(_, value) => onEdit(ad.id, { enabled: value })}/>
-          </div>
+        <SettingsSection title="Creatividad" className="bn-dialog-section">
+          <SwitchList>
+            <ToggleRow label="Mostrar en la rotación" description="El anuncio aparece en el directo cuando está activo." checked={ad.enabled} onCheckedChange={value => onEdit(ad.id, { enabled: value })}/>
+          </SwitchList>
           <div className="bn-ad-image-field">
             <div className="bn-ad-image-preview">
               {ad.image ? <img src={ad.image} alt={'Vista previa de ' + (ad.name || 'anuncio')}/> : <ImagePlus size={22}/>}
@@ -359,12 +358,14 @@ function AdEditorDialog({ open, ad, config, index, count, locked, busy, saving, 
               <p className="help">PNG, JPG, WebP, GIF o SVG. Las animaciones internas del SVG se conservan.</p>
             </div>
           </div>
-          <Field label="Nombre interno" hint="Solo aparece en el editor.">{id => <Input ref={first} id={id} value={ad.name ?? ''} maxLength={60}
-            onChange={event => onEdit(ad.id, { name: event.target.value })}/>}</Field>
-          <Field label="Texto alternativo" hint="Describe la imagen para accesibilidad.">{id => <Input id={id} value={ad.alt ?? ''} maxLength={160}
-            placeholder="Ej.: Oferta de temporada de la tienda"
-            onChange={event => onEdit(ad.id, { alt: event.target.value })}/>}</Field>
-          <div className="bn-dialog-fields">
+        </SettingsSection>
+        <SettingsSection title="Contenido" className="bn-dialog-section">
+          <div className="field-stack">
+            <Field label="Nombre interno" hint="Solo aparece en el editor.">{id => <Input ref={first} id={id} value={ad.name ?? ''} maxLength={60}
+              onChange={event => onEdit(ad.id, { name: event.target.value })}/>}</Field>
+            <Field label="Texto alternativo" hint="Describe la imagen para accesibilidad.">{id => <Input id={id} value={ad.alt ?? ''} maxLength={160}
+              placeholder="Ej.: Oferta de temporada de la tienda"
+              onChange={event => onEdit(ad.id, { alt: event.target.value })}/>}</Field>
             <Field label="Anunciante" hint="Se muestra si activas la opción en el diseño.">{id => <Input id={id} value={ad.advertiser ?? ''} maxLength={60}
               placeholder="Nombre de la marca"
               onChange={event => onEdit(ad.id, { advertiser: event.target.value })}/>}</Field>
@@ -372,7 +373,7 @@ function AdEditorDialog({ open, ad, config, index, count, locked, busy, saving, 
               placeholder="Visita la tienda"
               onChange={event => onEdit(ad.id, { caption: event.target.value })}/>}</Field>
           </div>
-        </section>
+        </SettingsSection>
         <div className="bn-dialog-note">
           <span className="bn-dialog-note-index">{index + 1}<small>/{count}</small></span>
           <p className="help">Es la posición de este anuncio en la rotación. Usa las flechas de la lista para cambiarla.</p>
@@ -548,7 +549,7 @@ export function BannersStudio({ tool, api, notice, online }) {
 
   function previewAd(ad) {
     if (!ad.enabled) {
-      setEditingId(ad.id);
+      notice('Activa este anuncio para verlo en la vista previa.', { type: 'info' });
       return;
     }
     rotation.select(ad.id);
@@ -562,37 +563,29 @@ export function BannersStudio({ tool, api, notice, online }) {
   return <div className="banner-editor editor-workspace">
     <ModuleHeader module="banners" guide="banners-header" title="Anuncios rotativos"
       subtitle="Un espacio publicitario con imágenes y SVG, animado con un toque corporativo."
+      compatibility={false}
       actions={<>
+        <Badge className={dirty || saving ? 'warn' : 'success'}>{saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado'}</Badge>
+        <ModulePlatformCompatibility module="banners"/>
         <ModuleTourButton module="banners"/>
-        <OutputLinks notice={notice} url={url} message="Enlace de Anuncios rotativos copiado." iconSize={15} size="sm"/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Anuncios rotativos copiado." copyLabel="Copiar salida" openLabel="Abrir salida" iconSize={15} size="sm"/>
       </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Anuncios" monitorLabel="Vista previa"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="banner-settings editor-workspace-settings">
-        <div className="banner-summary" data-guide="banners-summary">
-          <div className="banner-summary-copy">
-            <h2>Anuncios y rotación</h2>
-            <p className="help">{rotation.count > 1
-              ? 'Pulsa un anuncio para verlo en la vista previa. Cada ' + interval + ' segundos entra uno nuevo.'
-              : 'Pulsa un anuncio para verlo en la vista previa. Con un solo anuncio se mantiene fijo.'}</p>
-          </div>
-          <div className="banner-summary-side">
-            <div className="banner-stats" aria-label="Resumen de la rotación">
-              <span className="banner-stat"><span className="banner-stat-dot" data-on={active > 0}/><strong>{active}</strong> {active === 1 ? 'activo' : 'activos'}</span>
-              <span className="banner-stat"><strong>{ads.length}</strong> en total</span>
-            </div>
-            <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={update}/>
-            <Button size="sm" onClick={openPicker} disabled={!online || ads.length >= maxAds || Boolean(uploadBusy)}><Plus size={15}/>Añadir anuncio</Button>
-          </div>
-        </div>
+        <ModuleIntro title="Anuncios rotativos" description={rotation.count > 1
+          ? 'Pulsa un anuncio para verlo en la vista previa. Cada ' + interval + ' segundos entra uno nuevo.'
+          : 'Pulsa un anuncio para verlo en la vista previa. Con un solo anuncio se mantiene fijo.'} data-guide="banners-summary">
+          <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={update}/>
+        </ModuleIntro>
 
-        <section className="banner-section" data-guide="banners-list">
+        <SettingsSection title="Anuncios del espacio" meta={`${active} ${active === 1 ? 'activo' : 'activos'} · ${ads.length} en total`} data-guide="banners-list">
           <div className="banner-section-heading">
-            <div>
-              <h3>Anuncios del espacio</h3>
-              <p className="help">Cambia el orden con las flechas. Los anuncios ocultos se conservan sin salir al directo.</p>
+            <p className="help">Cambia el orden con las flechas. Los anuncios ocultos se conservan sin salir al directo.</p>
+            <div className="actions">
+              <Badge>{ads.length} / {maxAds}</Badge>
+              <Button size="sm" onClick={openPicker} disabled={!online || ads.length >= maxAds || Boolean(uploadBusy)}><Plus size={15}/>Añadir anuncio</Button>
             </div>
-            <Badge>{ads.length} / {maxAds}</Badge>
           </div>
           {ads.length > 0 && <div className="bn-ad-list">
             {ads.map((ad, index) => <AdRow key={ad.id} ad={ad} index={index} count={ads.length}
@@ -628,20 +621,14 @@ export function BannersStudio({ tool, api, notice, online }) {
               <ImagePlus size={15}/>Elegir archivos
             </Button>
           </section>
-        </section>
+        </SettingsSection>
 
-        <section className="banner-section" data-guide="banners-timing">
-          <div className="banner-section-heading">
-            <div>
-              <h3>Ritmo y transición</h3>
-              <p className="help">Elige cuánto dura cada anuncio y cómo entra y sale de pantalla.</p>
-            </div>
-            <Badge>{positionLabel(config.position)}</Badge>
-          </div>
-          <div className="banner-fields">
-            <Field label="Tiempo por anuncio · segundos" hint="Entre 3 y 300 segundos.">{id => <Input id={id} type="number" min="3" max="300" value={config.interval}
+        <SettingsSection title="Ritmo y transición" meta={positionLabel(config.position)} data-guide="banners-timing">
+          <p className="help">Elige cuánto dura cada anuncio y cómo entra y sale de pantalla.</p>
+          <div className="field-stack">
+            <Field label="Tiempo por anuncio" hint="Segundos entre anuncios, de 3 a 300.">{id => <Input id={id} type="number" min="3" max="300" value={config.interval}
               onChange={event => update('interval', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-            <Field label="Duración de la animación · ms" hint="Entre 150 y 2000 ms.">{id => <Input id={id} type="number" min="150" max="2000" step="50" value={config.transition}
+            <Field label="Duración de la animación" hint="Milisegundos que dura la entrada o la salida, de 150 a 2000.">{id => <Input id={id} type="number" min="150" max="2000" step="50" value={config.transition}
               onChange={event => update('transition', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
             <Field label="Animación de entrada">{id => <Select id={id} value={config.animation} onChange={event => update('animation', event.target.value)}>
               {bannerAnimations.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -653,11 +640,11 @@ export function BannersStudio({ tool, api, notice, online }) {
               {bannerPositions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>}</Field>
           </div>
-          <div className="banner-toggle-grid">
-            <Toggle name="random" label="Orden aleatorio" settings={config} update={update}/>
-            <Toggle name="showProgress" label="Barra de progreso" settings={config} update={update}/>
-          </div>
-        </section>
+          <SwitchList>
+            <Toggle name="random" label="Orden aleatorio" description="Cambia el anuncio que sigue sin seguir el orden de la lista." settings={config} update={update}/>
+            <Toggle name="showProgress" label="Barra de progreso" description="Muestra el tiempo restante del anuncio actual cuando hay más de uno." settings={config} update={update}/>
+          </SwitchList>
+        </SettingsSection>
 
         <EditorTabs
           label="Ajustes de diseño del anuncio"
@@ -670,27 +657,25 @@ export function BannersStudio({ tool, api, notice, online }) {
               id: 'format',
               label: 'Formato',
               icon: Frame,
-              content: <>
-                <p className="help banner-tab-hint">{config.fitToCreative ? 'Según el tamaño de cada imagen' : 'Fijo · ' + config.width + ' × ' + config.height + ' px'}</p>
-                <div className="banner-design-body">
-                  <Toggle name="fitToCreative" label="Ajustar al tamaño de cada imagen" description="Sin recortes ni barras: ideal para piezas y SVG hechos a medida." settings={config} update={update}/>
+              content: <div className="settings-tab banner-design-body">
+                <SettingsSection title="Tamaño y formato">
+                  <SwitchList>
+                    <Toggle name="fitToCreative" label="Ajustar al tamaño de cada imagen" description="Sin recortes ni barras: usa el tamaño original de cada pieza o SVG." settings={config} update={update}/>
+                  </SwitchList>
                   {config.fitToCreative
                     ? <p className="banner-auto-note">La salida muestra cada creatividad con su tamaño y proporción originales, sin recortes ni barras. Si es más grande que el área visible, se escala manteniendo la proporción.</p>
-                    : <div className="banner-fields">
-                        <Field label="Ancho fijo · px" hint="120 a 1920 px.">{id => <Input id={id} type="number" min="120" max="1920" value={config.width}
+                    : <div className="field-stack">
+                        <Field label="Ancho fijo" hint="En píxeles, de 120 a 1920.">{id => <Input id={id} type="number" min="120" max="1920" value={config.width}
                           onChange={event => setDimension('width', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-                        <Field label="Alto fijo · px" hint="40 a 1080 px.">{id => <Input id={id} type="number" min="40" max="1080" value={config.height}
+                        <Field label="Alto fijo" hint="En píxeles, de 40 a 1080.">{id => <Input id={id} type="number" min="40" max="1080" value={config.height}
                           onChange={event => setDimension('height', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
                         <Field label="Ajuste de la imagen">{id => <Select id={id} value={config.fit} onChange={event => update('fit', event.target.value)}>
                           {bannerFits.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                         </Select>}</Field>
                       </div>}
-                  <div className="banner-fields">
-                    <Field label="Relleno interior · px" hint="Solo en el marco corporativo.">{id => <Input id={id} type="number" min="0" max="48" value={config.padding}
-                      onChange={event => update('padding', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-                  </div>
-                  <fieldset className="banner-choices">
-                    <legend>Formato del anuncio</legend>
+                </SettingsSection>
+                <SettingsSection title="Formato del anuncio">
+                  <fieldset className="banner-choices" aria-label="Formato del anuncio">
                     <div>
                       {bannerLayouts.map(([value, label]) => (
                         <button type="button" key={value} aria-pressed={config.layout === value} onClick={() => update('layout', value)}>
@@ -700,27 +685,29 @@ export function BannersStudio({ tool, api, notice, online }) {
                       ))}
                     </div>
                   </fieldset>
-                  <div className="banner-toggle-grid">
-                    <Toggle name="showLabel" label="Etiqueta de publicidad" settings={config} update={update}/>
-                    <Toggle name="imageMotion" label="Movimiento suave de imagen" settings={config} update={update}/>
-                    <Toggle name="showAdvertiser" label="Mostrar anunciante" settings={config} update={update}/>
-                    <Toggle name="showCaption" label="Mostrar mensaje" settings={config} update={update}/>
-                  </div>
+                  {config.layout === 'frame' && <RangeField label="Relleno interior" hint="En píxeles, de 0 a 48. Solo se aplica en el marco corporativo." min={0} max={48} value={Number(config.padding)}
+                    onChange={value => update('padding', value)}/>}
+                </SettingsSection>
+                <SettingsSection title="Elementos visibles">
+                  <SwitchList>
+                    <Toggle name="showLabel" label="Etiqueta de publicidad" description="Muestra una etiqueta sobre la imagen para identificar el espacio." settings={config} update={update}/>
+                    <Toggle name="imageMotion" label="Movimiento suave de imagen" description="Añade un movimiento lento a la imagen del anuncio." settings={config} update={update}/>
+                    <Toggle name="showAdvertiser" label="Mostrar anunciante" description="Añade el anunciante encima de la imagen." settings={config} update={update}/>
+                    <Toggle name="showCaption" label="Mostrar mensaje" description="Añade el mensaje corto de la campaña." settings={config} update={update}/>
+                  </SwitchList>
                   {config.showLabel && <Field label="Texto de la etiqueta" hint="Déjalo vacío para ocultarla. Máximo 24 caracteres.">{id =>
                     <Input id={id} value={config.labelText} maxLength={24} placeholder="PUBLICIDAD"
                       onChange={event => update('labelText', event.target.value)}/>}</Field>}
-                </div>
-              </>,
+                </SettingsSection>
+              </div>,
             },
             {
               id: 'design',
               label: 'Diseño',
               icon: Palette,
-              content: <>
-                <p className="help banner-tab-hint">{styleLabel(config.style)} · radio {config.radius} px</p>
-                <div className="banner-design-body">
-                  <fieldset className="banner-choices banner-style-choices">
-                    <legend>Tema visual</legend>
+              content: <div className="settings-tab banner-design-body">
+                <SettingsSection title="Tema visual">
+                  <fieldset className="banner-choices banner-style-choices" aria-label="Tema visual">
                     <div>
                       {bannerStyles.map(([value, label]) => (
                         <button type="button" key={value} aria-pressed={config.style === value} onClick={() => update('style', value)}>
@@ -730,44 +717,46 @@ export function BannersStudio({ tool, api, notice, online }) {
                       ))}
                     </div>
                   </fieldset>
+                </SettingsSection>
+                <SettingsSection title="Color">
                   <OverlayColors settings={config} update={update}/>
+                </SettingsSection>
+                <SettingsSection title="Medidas y bordes">
+                  <div className="field-stack">
+                    <RangeField label="Opacidad del fondo" hint="0 = fondo transparente; 100 = fondo sólido." min={0} max={100} value={Number(config.opacity)} onChange={value => update('opacity', value)}/>
+                    <RangeField label="Opacidad del borde" hint="0 = borde invisible; 100 = borde sólido." min={0} max={100} value={Number(config.borderOpacity)} onChange={value => update('borderOpacity', value)}/>
+                    <RangeField label="Grosor del borde" hint="En píxeles, de 0 a 8." min={0} max={8} value={Number(config.borderWidth)} onChange={value => update('borderWidth', value)}/>
+                    <RangeField label="Bordes redondeados" hint="En píxeles, de 0 a 60." min={0} max={60} value={Number(config.radius)} onChange={value => update('radius', value)}/>
+                  </div>
+                </SettingsSection>
+                <SettingsSection title="Efecto de texto">
                   <TextEffectSettings settings={config} update={update} hint="Se aplica a la etiqueta y al mensaje del anuncio."/>
-                  <NumberSettings fields={[
-                    ['opacity', 'Opacidad del fondo · %', 0, 100],
-                    ['borderOpacity', 'Opacidad del borde · %', 0, 100],
-                    ['borderWidth', 'Grosor del borde · px', 0, 8],
-                    ['radius', 'Bordes redondeados · px', 0, 60],
-                  ]} settings={config} update={update}/>
-                </div>
-              </>,
+                </SettingsSection>
+              </div>,
             },
             {
               id: 'css',
               label: 'CSS',
               icon: Code2,
-              content: <>
-                <p className="help banner-tab-hint">{config.customCss ? 'Con reglas propias' : 'Opcional'}</p>
-                <div className="banner-design-body">
-                  <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)} maxLength={4000}
-                    enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
-                    className="banner-css-input" selector=".bn-card" properties={bannerStyle(config)}
-                    dynamicVariables={['--bn-ratio', '--bn-natural-w']}
-                    extraVariables={['--bn-avail-w', '--bn-avail-h']}
-                    selectors={['.bn-media', '.bn-image', '.bn-broken', '.bn-tag', '.bn-caption', '.bn-progress', '.bn-progress > i']}
-                    widget="banners" style={config.style} appearance={widgetThemeAppearance('banners', config)} notice={notice}
-                    onImportTheme={theme => setConfig(current => applySimpleWidgetTheme('banners', current, theme))}/>
-                </div>
-              </>,
+              content: <div className="settings-tab banner-design-body">
+                <p className="help">{config.customCss ? 'Con reglas propias. El CSS se aplica a la vista previa y a la salida.' : 'Opcional. Escribe reglas para ajustar el diseño más allá de los controles.'}</p>
+                <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)} maxLength={4000}
+                  enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
+                  className="banner-css-input" selector=".bn-card" properties={bannerStyle(config)}
+                  dynamicVariables={['--bn-ratio', '--bn-natural-w']}
+                  extraVariables={['--bn-avail-w', '--bn-avail-h']}
+                  selectors={['.bn-media', '.bn-image', '.bn-broken', '.bn-tag', '.bn-caption', '.bn-progress', '.bn-progress > i']}
+                  widget="banners" style={config.style} appearance={widgetThemeAppearance('banners', config)} notice={notice}
+                  onImportTheme={theme => setConfig(current => applySimpleWidgetTheme('banners', current, theme))}/>
+              </div>,
             },
           ]}
         />
 
-        <div className={'banner-savebar' + (error ? ' has-error' : '')}>
-          <span role="status" className={error ? 'bn-save-error' : dirty ? 'banner-save-dirty' : 'help'}>
-            {error || (saving ? 'Guardando…' : dirty ? online ? 'Cambios pendientes de guardar…' : 'Sin conexión: cambios guardados en este navegador' : 'Todos los cambios guardados')}
-          </span>
-          {dirty && <Button variant="outline" size="sm" disabled={!online || saving} onClick={saveNow}>{saving ? 'Guardando…' : 'Guardar ahora'}</Button>}
-        </div>
+        {error && <p className="error bn-save-error" role="alert">{error}</p>}
+        {dirty && <div className="banner-savebar">
+          <Button variant="outline" size="sm" disabled={!online || saving} onClick={saveNow}>{saving ? 'Guardando…' : 'Guardar ahora'}</Button>
+        </div>}
       </Card>
 
       <div className="banner-monitor editor-workspace-monitor" data-guide="banners-preview">

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { Button, Input, Select } from './ui';
 import { FilePicker } from './ui/file-picker';
-import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { Field, NumberSettings, OverlayColors, RangeField, SettingsSection, SwitchList, Toggle } from './fields';
 import { TextEffectSettings } from './text-effects';
 import { googleFontOptions, NotificationFonts } from './notification-fonts';
 import {
@@ -23,14 +23,6 @@ function DesignSelect({ name, label, options, design, update }) {
   </Select>}</Field>;
 }
 
-function RangeSetting({ name, label, min, max, step, unit, design, update }) {
-  return <Field label={label}>{id => <div className="social-range">
-    <input id={id} type="range" min={min} max={max} step={step} value={design[name]}
-      onChange={event => update(name, Number(event.target.value))}/>
-    <output htmlFor={id}>{design[name]}{unit}</output>
-  </div>}</Field>;
-}
-
 const corners = [
   ['TL', 'Superior izquierda'],
   ['TR', 'Superior derecha'],
@@ -39,64 +31,71 @@ const corners = [
 ];
 
 function CornerSettings({ prefix, max, design, update }) {
-  return <NumberSettings fields={corners.map(([corner, label]) => [prefix + corner, label + ' · px', 0, max])}
+  return <NumberSettings fields={corners.map(([corner, label]) => [prefix + corner, label, 0, max])}
     settings={design} update={update}/>;
 }
 
 export function SocialFormatSettings({ design, update, openImage }) {
   return <>
-    <fieldset className="social-choices">
-      <legend>Formato de la tarjeta</legend>
-      <div>
-        {socialLayouts.map(([value, label]) => (
-          <button type="button" key={value} aria-pressed={design.layout === value} onClick={() => update('layout', value)}>
-            <span className={'social-mini social-mini-' + value} aria-hidden="true"><i/><b/><em/></span>
-            <span>{label}</span>
-          </button>
-        ))}
+    <SettingsSection title="Formato de la tarjeta">
+      <fieldset className="social-choices" aria-label="Formato de la tarjeta">
+        <div>
+          {socialLayouts.map(([value, label]) => (
+            <button type="button" key={value} aria-pressed={design.layout === value} onClick={() => update('layout', value)}>
+              <span className={'social-mini social-mini-' + value} aria-hidden="true"><i/><b/><em/></span>
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {socialPhotoLayouts.includes(design.layout) && <div className="social-format-actions">
+        <Button type="button" variant="outline" size="sm" onClick={openImage}>
+          <ImagePlus size={15}/>Configurar imagen
+        </Button>
+      </div>}
+      <div className="field-stack">
+        <DesignSelect name="position" label="Posición en pantalla" options={socialPositions} design={design} update={update}/>
+        <DesignSelect name="animation" label="Animación de entrada de la tarjeta" options={socialAnimations} design={design} update={update}/>
       </div>
-    </fieldset>
-    {socialPhotoLayouts.includes(design.layout) && <div className="social-format-actions">
-      <Button type="button" variant="outline" size="sm" onClick={openImage}>
-        <ImagePlus size={15}/>Configurar imagen
-      </Button>
-    </div>}
-    <div className="social-fields">
-      <DesignSelect name="position" label="Posición en pantalla" options={socialPositions} design={design} update={update}/>
-      <DesignSelect name="animation" label="Animación de entrada de la tarjeta" options={socialAnimations} design={design} update={update}/>
-    </div>
-    <div className="social-toggle-grid">
-      <Toggle name="showIcon" label="Mostrar icono" settings={design} update={update}/>
-      <Toggle name="showLabel" label="Mostrar nombre" settings={design} update={update}/>
-      <Toggle name="showHandle" label="Mostrar usuario" settings={design} update={update}/>
-      <Toggle name="showUrl" label="Mostrar enlace" settings={design} update={update}/>
-    </div>
-    {design.showIcon && <NumberSettings fields={[[ 'iconSize', 'Tamaño del icono · px', 24, 96 ]]} settings={design} update={update}/>}
+    </SettingsSection>
+    <SettingsSection title="Elementos visibles">
+      <SwitchList>
+        <Toggle name="showIcon" label="Mostrar icono" description="Muestra el icono de la red en la tarjeta." settings={design} update={update}/>
+      </SwitchList>
+      {design.showIcon && <RangeField label="Tamaño del icono" hint="En píxeles, de 24 a 96." min={24} max={96} value={Number(design.iconSize)}
+        onChange={value => update('iconSize', value)}/>}
+      <SwitchList>
+        <Toggle name="showLabel" label="Mostrar nombre" description="Muestra el nombre visible de la red." settings={design} update={update}/>
+        <Toggle name="showHandle" label="Mostrar usuario" description="Muestra el usuario o identificador de la red." settings={design} update={update}/>
+        <Toggle name="showUrl" label="Mostrar enlace" description="Muestra la dirección completa debajo del texto." settings={design} update={update}/>
+      </SwitchList>
+    </SettingsSection>
   </>;
 }
 
 export function SocialQrSettings({ design, update }) {
-  return <>
-    <div className="social-dialog-fields">
+  return <SettingsSection title="Estilo del código QR">
+    <div className="field-stack">
       <DesignSelect name="qrPalette" label="Colores del QR" options={qrPaletteOptions} design={design} update={update}/>
       <DesignSelect name="qrShape" label="Forma de los módulos" options={socialQrShapes} design={design} update={update}/>
+      <RangeField label="Tamaño del QR" hint="En píxeles, de 120 a 360. Se ajusta al espacio de la tarjeta y a la longitud del enlace." min={120} max={360}
+        value={Number(design.qrSize)} display={value => value + ' px'} onChange={value => update('qrSize', value)}/>
     </div>
-    <RangeSetting name="qrSize" label="Tamaño del QR" min={120} max={360} unit=" px" design={design} update={update}/>
-    <p className="help">El tamaño se ajusta al espacio de la tarjeta y a la longitud del enlace.</p>
-  </>;
+  </SettingsSection>;
 }
 
 export function SocialIconSettings({ channel, uploading, onUpload, onRemove }) {
   const isUploading = uploading?.field === 'icon' && uploading.id === channel.id;
-  return <section className="social-channel-media-actions">
-    <h3 className="social-settings-subheading">Icono de la red</h3>
+  return <SettingsSection title="Icono de la red" className="social-channel-media-actions">
     <FilePicker label={isUploading ? 'Subiendo…' : channel.icon ? 'Cambiar icono' : 'Subir icono'} inputLabel="Seleccionar imagen para el icono"
       accept={socialImageAccept} disabled={Boolean(uploading)} onFile={file => onUpload(file, channel.id, 'icon')}/>
-    {channel.icon && <Button type="button" variant="ghost" size="sm" disabled={isUploading} onClick={onRemove}>
-      <Trash2 size={14}/>Quitar icono
-    </Button>}
+    {channel.icon && <div className="actions">
+      <Button type="button" variant="ghost" size="sm" disabled={isUploading} onClick={onRemove}>
+        <Trash2 size={14}/>Quitar icono
+      </Button>
+    </div>}
     <p className="help">PNG, JPG, WebP, GIF o SVG · hasta 10 MB (SVG 3 MB).</p>
-  </section>;
+  </SettingsSection>;
 }
 
 export function SocialImageSettings({ design, channel, label, update, editChannel, updateShared, uploading, onUpload, online, chooseFormat }) {
@@ -108,121 +107,163 @@ export function SocialImageSettings({ design, channel, label, update, editChanne
   const cover = socialPhotoCovers.includes(design.layout);
   const custom = design.layout === 'custom';
   return <>
-    <Field label="Archivo de imagen para" hint={shared ? 'Se usa como respaldo en las redes sin imagen propia.' : undefined}>{id => (
-      <Select id={id} value={source} onChange={event => setSource(event.target.value)}>
-        <option value="channel">Esta red</option>
-        <option value="shared">Todas las redes · imagen de respaldo</option>
-      </Select>
-    )}</Field>
-    <div className="social-channel-media">
-      <span className={'social-channel-media-preview' + (image ? ' has-image' : '')}>
-        {image ? <img src={image} alt={shared ? 'Imagen de respaldo' : 'Imagen de ' + label}/> : <ImagePlus size={22} aria-hidden="true"/>}
-      </span>
-      <div className="social-channel-media-actions">
-        <FilePicker label={isUploading ? 'Subiendo…' : image ? 'Cambiar imagen' : 'Subir imagen o SVG'}
-          inputLabel={shared ? 'Seleccionar imagen compartida o SVG' : 'Seleccionar foto o SVG de ' + label}
-          accept={socialImageAccept} disabled={!online || Boolean(uploading)} onFile={file => onUpload(file, shared ? null : channel.id)}/>
-        {image && <Button type="button" variant="ghost" size="sm" disabled={isUploading}
-          onClick={() => shared ? updateShared('image', '') : editChannel(channel.id, { image: '' })}>
-          <Trash2 size={14}/>Quitar imagen
-        </Button>}
-        <p className="help">PNG, JPG, WebP, GIF o SVG · hasta 10 MB (SVG 3 MB).</p>
-        {!shared && !image && design.image && <p className="help">Esta red usa la imagen de respaldo.</p>}
-      </div>
-    </div>
-    {photoLayout ? <>
-      <h3 className="social-settings-subheading">Encuadre y esquinas</h3>
-      {custom && <>
-        <NumberSettings fields={[[ 'customHeight', 'Alto de la tarjeta · px', 80, 900 ]]} settings={design} update={update}/>
-        <div className="social-fields">
-          <RangeSetting name="imagePositionX" label="Posición horizontal en la tarjeta" min={0} max={100} unit="%" design={design} update={update}/>
-          <RangeSetting name="imagePositionY" label="Posición vertical en la tarjeta" min={0} max={100} unit="%" design={design} update={update}/>
+    <SettingsSection title="Imagen de la tarjeta">
+      <div className="field-stack">
+        <Field label="Archivo de imagen para" hint={shared ? 'Se usa como respaldo en las redes sin imagen propia.' : undefined}>{id => (
+          <Select id={id} value={source} onChange={event => setSource(event.target.value)}>
+            <option value="channel">Esta red</option>
+            <option value="shared">Todas las redes · imagen de respaldo</option>
+          </Select>
+        )}</Field>
+        <div className="social-channel-media">
+          <span className={'social-channel-media-preview' + (image ? ' has-image' : '')}>
+            {image ? <img src={image} alt={shared ? 'Imagen de respaldo' : 'Imagen de ' + label}/> : <ImagePlus size={22} aria-hidden="true"/>}
+          </span>
+          <div className="social-channel-media-actions">
+            <FilePicker label={isUploading ? 'Subiendo…' : image ? 'Cambiar imagen' : 'Subir imagen o SVG'}
+              inputLabel={shared ? 'Seleccionar imagen compartida o SVG' : 'Seleccionar foto o SVG de ' + label}
+              accept={socialImageAccept} disabled={!online || Boolean(uploading)} onFile={file => onUpload(file, shared ? null : channel.id)}/>
+            {image && <div className="actions">
+              <Button type="button" variant="ghost" size="sm" disabled={isUploading}
+                onClick={() => shared ? updateShared('image', '') : editChannel(channel.id, { image: '' })}>
+                <Trash2 size={14}/>Quitar imagen
+              </Button>
+            </div>}
+            <p className="help">PNG, JPG, WebP, GIF o SVG · hasta 10 MB (SVG 3 MB).</p>
+            {!shared && !image && design.image && <p className="help">Esta red usa la imagen de respaldo.</p>}
+          </div>
         </div>
-      </>}
-      <NumberSettings fields={[
-        ...(cover ? [] : [['imageWidth', 'Ancho de la foto · px', 80, 900]]),
-        ['imageHeight', cover ? 'Alto de la tarjeta · px' : 'Alto de la foto · px', 80, 900],
-        ...(cover || custom ? [] : [['imageGap', 'Separación foto-texto · px', 0, 64]]),
-        ['imageOffsetX', 'Encuadre horizontal · %', -50, 50],
-        ['imageOffsetY', 'Encuadre vertical · %', -50, 50],
-        ['imageZoom', 'Zoom de la foto · %', 100, 200],
-      ]} settings={design} update={update}/>
-      <div className="social-fields">
+      </div>
+    </SettingsSection>
+    {photoLayout ? <SettingsSection title="Encuadre y esquinas">
+      <div className="field-stack">
+        {custom && <>
+          <RangeField label="Alto de la tarjeta" hint="En píxeles, de 80 a 900." min={80} max={900} value={Number(design.customHeight)}
+            onChange={value => update('customHeight', value)}/>
+          <RangeField label="Posición horizontal en la tarjeta" hint="Porcentaje de 0 a 100." min={0} max={100} value={Number(design.imagePositionX)}
+            display={value => value + ' %'} onChange={value => update('imagePositionX', value)} className="social-range"/>
+          <RangeField label="Posición vertical en la tarjeta" hint="Porcentaje de 0 a 100." min={0} max={100} value={Number(design.imagePositionY)}
+            display={value => value + ' %'} onChange={value => update('imagePositionY', value)} className="social-range"/>
+        </>}
+        {!cover && <RangeField label="Ancho de la foto" hint="En píxeles, de 80 a 900." min={80} max={900} value={Number(design.imageWidth)}
+          onChange={value => update('imageWidth', value)}/>}
+        <RangeField label={cover ? 'Alto de la tarjeta' : 'Alto de la foto'} hint="En píxeles, de 80 a 900." min={80} max={900} value={Number(design.imageHeight)}
+          onChange={value => update('imageHeight', value)}/>
+        {!cover && !custom && <RangeField label="Separación foto-texto" hint="En píxeles, de 0 a 64." min={0} max={64} value={Number(design.imageGap)}
+          onChange={value => update('imageGap', value)}/>}
+        <RangeField label="Encuadre horizontal" hint="Porcentaje de -50 a 50." min={-50} max={50} value={Number(design.imageOffsetX)}
+          display={value => value + ' %'} onChange={value => update('imageOffsetX', value)}/>
+        <RangeField label="Encuadre vertical" hint="Porcentaje de -50 a 50." min={-50} max={50} value={Number(design.imageOffsetY)}
+          display={value => value + ' %'} onChange={value => update('imageOffsetY', value)}/>
+        <RangeField label="Zoom de la foto" hint="Porcentaje de 100 a 200." min={100} max={200} value={Number(design.imageZoom)}
+          display={value => value + ' %'} onChange={value => update('imageZoom', value)}/>
         <DesignSelect name="imageFit" label="Encuadre de la foto" options={socialImageFits} design={design} update={update}/>
         <DesignSelect name="imageCorners" label="Esquinas de la foto" options={socialImageCorners} design={design} update={update}/>
+        {design.imageCorners === 'custom'
+          ? <>
+            <p className="help">Radio de cada esquina en píxeles, de 0 a 120.</p>
+            <CornerSettings prefix="imageRadius" max={120} design={design} update={update}/>
+          </>
+          : design.imageCorners !== 'none' && <RangeField label="Radio de la foto" hint="En píxeles, de 0 a 120." min={0} max={120} value={Number(design.imageRadius)}
+            onChange={value => update('imageRadius', value)}/>}
+        <SwitchList>
+          <Toggle name="imageShadow" label="Sombra de la foto" description="Añade profundidad a la foto dentro de la tarjeta." settings={design} update={update}/>
+        </SwitchList>
       </div>
-      {design.imageCorners === 'custom'
-        ? <CornerSettings prefix="imageRadius" max={120} design={design} update={update}/>
-        : design.imageCorners !== 'none' && <NumberSettings fields={[[ 'imageRadius', 'Radio de la foto · px', 0, 120 ]]} settings={design} update={update}/>}
-      <Toggle name="imageShadow" label="Sombra de la foto" settings={design} update={update}/>
-    </> : <div className="social-image-format-hint">
-      <p className="help">Elige un lower third con foto o la tarjeta personalizada para mostrar la imagen.</p>
-      <Button type="button" variant="outline" size="sm" onClick={chooseFormat}>Elegir formato</Button>
-    </div>}
+    </SettingsSection> : <SettingsSection title="Imagen en la tarjeta">
+      <div className="social-image-format-hint">
+        <p className="help">Elige un lower third con foto o la tarjeta personalizada para mostrar la imagen.</p>
+        <Button type="button" variant="outline" size="sm" onClick={chooseFormat}>Elegir formato</Button>
+      </div>
+    </SettingsSection>}
   </>;
 }
 
 export function SocialTextSettings({ design, update, fonts, api, online }) {
   return <>
-    <Field label="Texto superior" hint="Déjalo vacío para ocultarlo.">{id => <Input id={id} value={design.heading} maxLength={40}
-      onChange={event => update('heading', event.target.value)}/>}</Field>
-    <div className="social-fields">
-      <DesignSelect name="fontFamily" label="Tipografía" options={[[ 'theme', 'Fuente del tema' ], ...googleFontOptions(fonts, design.fontFamily)]} design={design} update={update}/>
-      <DesignSelect name="textAnimation" label="Animación de entrada del texto" options={socialTextAnimations} design={design} update={update}/>
-    </div>
-    {design.textAnimation !== 'none' && <RangeSetting name="textAnimationDuration" label="Duración de la animación del texto · ms"
-      min={100} max={2000} step={50} unit=" ms" design={design} update={update}/>}
-    <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
-    <TextEffectSettings settings={design} update={update} hint="Se aplica al encabezado, la etiqueta y el usuario."/>
+    <SettingsSection title="Texto">
+      <div className="field-stack">
+        <Field label="Texto superior" hint="Déjalo vacío para ocultarlo.">{id => <Input id={id} value={design.heading} maxLength={40}
+          onChange={event => update('heading', event.target.value)}/>}</Field>
+        <DesignSelect name="fontFamily" label="Tipografía" options={[['theme', 'Fuente del tema'], ...googleFontOptions(fonts, design.fontFamily)]} design={design} update={update}/>
+        <DesignSelect name="textAnimation" label="Animación de entrada del texto" options={socialTextAnimations} design={design} update={update}/>
+        {design.textAnimation !== 'none' && <RangeField label="Duración de la animación del texto" hint="Milisegundos, de 100 a 2000." min={100} max={2000} step={50}
+          value={Number(design.textAnimationDuration)} display={value => value + ' ms'} onChange={value => update('textAnimationDuration', value)}/>}
+      </div>
+    </SettingsSection>
+    <SettingsSection title="Fuente">
+      <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
+    </SettingsSection>
+    <SettingsSection title="Efecto de texto">
+      <TextEffectSettings settings={design} update={update} hint="Se aplica al encabezado, la etiqueta y el usuario."/>
+    </SettingsSection>
   </>;
 }
 
 export function SocialStyleSettings({ design, update }) {
   return <>
-    <fieldset className="social-choices social-style-choices">
-      <legend>Tema visual</legend>
-      <div>
-        {socialStyles.map(([value, label]) => (
-          <button type="button" key={value} aria-pressed={design.style === value} onClick={() => update('style', value)}>
-            <span className={'social-swatch social-swatch-' + value} aria-hidden="true"><i/><b/></span>
-            <span>{label}</span>
-          </button>
-        ))}
+    <SettingsSection title="Tema visual">
+      <fieldset className="social-choices social-style-choices" aria-label="Tema visual">
+        <div>
+          {socialStyles.map(([value, label]) => (
+            <button type="button" key={value} aria-pressed={design.style === value} onClick={() => update('style', value)}>
+              <span className={'social-swatch social-swatch-' + value} aria-hidden="true"><i/><b/></span>
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </SettingsSection>
+    <SettingsSection title="Estilo del icono">
+      <SwitchList>
+        <Toggle name="showIconBackdrop" label="Mostrar fondo del icono" description="Añade una forma de color detrás del icono de la red." settings={design} update={update}/>
+      </SwitchList>
+      {design.showIconBackdrop && <div className="field-stack">
+        <DesignSelect name="iconShape" label="Forma del fondo del icono" options={socialIconShapes} design={design} update={update}/>
+        <DesignSelect name="iconBackdropStyle" label="Color del fondo del icono" options={socialIconBackdropStyles} design={design} update={update}/>
+      </div>}
+    </SettingsSection>
+    <SettingsSection title="Color">
+      <OverlayColors settings={design} update={update} extra={[['shadowColor', 'Sombra']]}/>
+    </SettingsSection>
+    <SettingsSection title="Esquinas de la tarjeta">
+      <fieldset className="social-choices social-corner-choices" aria-label="Esquinas de la tarjeta">
+        <div>
+          {socialCornerStyles.map(([value, label]) => (
+            <button type="button" key={value} aria-pressed={design.cornerStyle === value} onClick={() => update('cornerStyle', value)}>
+              <span className={'social-corner-preview social-corner-preview-' + value} aria-hidden="true"/>
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {design.cornerStyle === 'custom'
+        ? <>
+          <p className="help">Radio de cada esquina en píxeles, de 0 a 80.</p>
+          <CornerSettings prefix="radius" max={80} design={design} update={update}/>
+        </>
+        : <RangeField label="Radio de las esquinas" hint="En píxeles, de 0 a 80." min={0} max={80} value={Number(design.radius)}
+          onChange={value => update('radius', value)}/>}
+    </SettingsSection>
+    <SettingsSection title="Borde y tamaño">
+      <div className="field-stack">
+        <DesignSelect name="borderStyle" label="Tipo de borde" options={socialBorderStyles} design={design} update={update}/>
+        <DesignSelect name="borderEffect" label="Efecto del borde" options={socialBorderEffects} design={design} update={update}/>
+        <RangeField label="Grosor del borde" hint="En píxeles, de 0 a 8." min={0} max={8} value={Number(design.borderWidth)}
+          onChange={value => update('borderWidth', value)}/>
+        <RangeField label="Opacidad del borde" hint="0 = borde invisible; 100 = borde sólido." min={0} max={100} value={Number(design.borderOpacity)}
+          onChange={value => update('borderOpacity', value)}/>
+        <RangeField label="Opacidad del fondo" hint="0 = fondo transparente; 100 = fondo sólido." min={0} max={100} value={Number(design.opacity)}
+          onChange={value => update('opacity', value)}/>
+        <RangeField label="Ancho" hint="En píxeles, de 240 a 900." min={240} max={900} value={Number(design.width)}
+          onChange={value => update('width', value)}/>
       </div>
-    </fieldset>
-    <h3 className="social-settings-subheading">Estilo del icono</h3>
-    <Toggle name="showIconBackdrop" label="Mostrar fondo del icono" settings={design} update={update}/>
-    {design.showIconBackdrop && <div className="social-dialog-fields">
-      <DesignSelect name="iconShape" label="Forma del fondo del icono" options={socialIconShapes} design={design} update={update}/>
-      <DesignSelect name="iconBackdropStyle" label="Color del fondo del icono" options={socialIconBackdropStyles} design={design} update={update}/>
-    </div>}
-    <OverlayColors settings={design} update={update}/>
-    <fieldset className="social-choices social-corner-choices">
-      <legend>Esquinas de la tarjeta</legend>
-      <div>
-        {socialCornerStyles.map(([value, label]) => (
-          <button type="button" key={value} aria-pressed={design.cornerStyle === value} onClick={() => update('cornerStyle', value)}>
-            <span className={'social-corner-preview social-corner-preview-' + value} aria-hidden="true"/>
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
-    </fieldset>
-    <NumberSettings fields={[
-      ['opacity', 'Opacidad del fondo · %', 0, 100],
-      ['borderOpacity', 'Opacidad del borde · %', 0, 100],
-      ['borderWidth', 'Grosor del borde · px', 0, 8],
-      ...(design.cornerStyle === 'custom' ? [] : [['radius', 'Radio de las esquinas · px', 0, 80]]),
-      ['width', 'Ancho · px', 240, 900],
-    ]} settings={design} update={update}/>
-    {design.cornerStyle === 'custom' && <CornerSettings prefix="radius" max={80} design={design} update={update}/>}
-    <div className="social-fields">
-      <DesignSelect name="borderStyle" label="Tipo de borde" options={socialBorderStyles} design={design} update={update}/>
-      <DesignSelect name="borderEffect" label="Efecto del borde" options={socialBorderEffects} design={design} update={update}/>
-    </div>
-    <Toggle name="cardShadow" label="Sombra de la tarjeta" description="Añade profundidad a la tarjeta. Desactívala si quieres integrarla con el fondo." settings={design} update={update}/>
-    <Toggle name="textShadow" label="Sombra de texto" settings={design} update={update}/>
-    <Field label="Color de la sombra">{id => <Input id={id} type="color" value={design.shadowColor}
-      onChange={event => update('shadowColor', event.target.value)}/>}</Field>
+    </SettingsSection>
+    <SettingsSection title="Sombras">
+      <SwitchList>
+        <Toggle name="cardShadow" label="Sombra de la tarjeta" description="Añade profundidad a la tarjeta. Desactívala si quieres integrarla con el fondo." settings={design} update={update}/>
+        <Toggle name="textShadow" label="Sombra de texto" description="Añade sombra al encabezado, la etiqueta y el usuario." settings={design} update={update}/>
+      </SwitchList>
+    </SettingsSection>
   </>;
 }

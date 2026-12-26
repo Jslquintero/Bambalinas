@@ -22,11 +22,12 @@ import {
   Type,
   X,
 } from 'lucide-react';
-import { Badge, Button, Card, Dialog, Input, Select, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from './ui';
-import { Field, Toggle } from './fields';
+import { Badge, Button, Card, Dialog, Input, Select, Switch } from './ui';
+import { ColorField, Field, ModuleIntro, SettingsSection, SwitchList, Toggle, ToggleRow } from './fields';
+import { EditorTabs } from './editor-tabs';
 import { OutputLinks } from './output-controls';
 import { EditorViewSwitch } from './editor-view-switch';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
@@ -355,18 +356,18 @@ function ChannelRow({ channel, format, index, count, active, online, locked, onP
     </button>
     <div className="social-channel-actions">
       <span className="social-order-buttons">
-        <Button variant="ghost" size="icon" aria-label={'Subir ' + label} title={lockTitle ?? 'Subir'}
+        <Button variant="ghost" size="icon" aria-label={'Subir ' + label} title={lockTitle ?? 'Subir ' + label}
           disabled={locked || index === 0} onClick={() => onMove(channel.id, -1)}><ArrowUp size={14}/></Button>
-        <Button variant="ghost" size="icon" aria-label={'Bajar ' + label} title={lockTitle ?? 'Bajar'}
+        <Button variant="ghost" size="icon" aria-label={'Bajar ' + label} title={lockTitle ?? 'Bajar ' + label}
           disabled={locked || index === count - 1} onClick={() => onMove(channel.id, 1)}><ArrowDown size={14}/></Button>
       </span>
-      <Switch checked={channel.enabled} aria-label={'Mostrar ' + label + ' en el directo'}
+      <Switch checked={channel.enabled} aria-label={'Mostrar ' + label + ' en el directo'} title={'Mostrar ' + label + ' en el directo'}
         onCheckedChange={value => onToggle(channel.id, value)}/>
-      <Button variant="outline" size="sm" aria-label={'Editar ' + label} title={lockTitle} disabled={locked}
+      <Button variant="outline" size="sm" aria-label={'Editar ' + label} title={lockTitle ?? 'Editar ' + label} disabled={locked}
         onClick={() => onEdit(channel.id)}><Pencil size={14}/>Editar</Button>
-      <Button variant="destructive" size="icon" aria-label={'Eliminar ' + label} disabled={locked || !online || count <= 1}
-        title={locked ? lockTitle : count <= 1 ? 'La rotación necesita al menos una red' : 'Eliminar red'}
-        onClick={() => onDelete(channel.id)}><Trash2 size={14}/></Button>
+      <Button variant="destructive" size="sm" aria-label={'Eliminar ' + label} disabled={locked || !online || count <= 1}
+        title={locked ? lockTitle : count <= 1 ? 'La rotación necesita al menos una red' : 'Eliminar ' + label}
+        onClick={() => onDelete(channel.id)}><Trash2 size={14}/>Eliminar</Button>
     </div>
   </article>;
 }
@@ -407,66 +408,92 @@ function ChannelEditorDialog({ open, channel, config, count, cycle, progress, fo
       </div>
       <div className="social-dialog-header-actions">
         <Badge className={channel.enabled ? 'success' : ''}>{channel.enabled ? 'Visible' : 'Oculta'}</Badge>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar editor de red"><X size={18}/></Button>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar editor de red" title="Cerrar editor de red"><X size={18}/></Button>
       </div>
     </header>
     <div className="social-dialog-body">
-      <Tabs value={tab} onValueChange={setTab} className="social-dialog-tabs" data-qr={isQr || undefined}>
-        <TabsList aria-label="Ajustes de la red">
-          {[
-            ['network', 'Red', Share2], ...(isQr ? [['qr', 'QR', QrCode]] : []), ['format', 'Formato', LayoutTemplate], ['image', 'Imagen', Image],
-            ['text', 'Texto', Type], ['style', 'Estilo', Paintbrush], ['css', 'CSS', Code2],
-          ].map(([value, name, Icon]) => <TabsTrigger key={value} value={value}><Icon size={14} aria-hidden="true"/><span>{name}</span></TabsTrigger>)}
-        </TabsList>
-        <TabsContent value="network">
-          <fieldset className="social-dialog-form" disabled={!online}>
-            <div className="social-dialog-section-heading">
-              <h3>Red social</h3>
-              <Toggle name="enabled" label="Mostrar esta red" settings={channel} update={(_, value) => onEdit(channel.id, { enabled: value })}/>
-            </div>
-            <div className="social-dialog-fields">
-              <Field label="Plataforma">{id => <Select id={id} value={channel.platform} onChange={event => onEdit(channel.id, { platform: event.target.value })}>
-                {socialPlatforms.map(platform => <option key={platform.id} value={platform.id}>{platform.name}</option>)}
-              </Select>}</Field>
-              <Field label="Color de la red">{id => <span className="social-color-field">
-                <Input id={id} type="color" value={color} onChange={event => onEdit(channel.id, { color: event.target.value })}/>
-                <code>{color.toUpperCase()}</code>
-                <Button type="button" variant="ghost" size="sm" onClick={() => onEdit(channel.id, { color: meta.color })}>Restablecer</Button>
-              </span>}</Field>
-            </div>
-            <Field label="Nombre visible" hint="Déjalo vacío para ocultar el título de la tarjeta.">{id => <Input ref={first} id={id} value={channel.label ?? ''} maxLength={50}
-              onChange={event => onEdit(channel.id, { label: event.target.value })}/>}</Field>
-            <div className="social-dialog-fields">
-              <Field label={isQr ? 'Texto adicional' : 'Usuario o texto'} hint={isQr ? undefined : 'Ej.: ' + meta.placeholder}>{id => <Input id={id} value={channel.handle ?? ''} maxLength={80} placeholder={isQr ? undefined : meta.placeholder}
-                onChange={event => onEdit(channel.id, { handle: event.target.value })}/>}</Field>
-              <Field label={urlLabel} hint={urlHint}>{id =>
-                <Input id={id} type={isWebsite || isBambalinas ? 'text' : 'url'} inputMode="url" value={channel.url ?? ''} maxLength={2048} placeholder={isQr || isWebsite || isBambalinas ? meta.placeholder : 'https://...'}
-                  onChange={event => onEdit(channel.id, { url: event.target.value })}/>}</Field>
-            </div>
-            <SocialIconSettings channel={channel} uploading={uploading} onUpload={onUpload}
-              onRemove={() => onEdit(channel.id, { icon: '' })}/>
-          </fieldset>
-        </TabsContent>
-        {isQr && <TabsContent value="qr">
-          <SocialQrSettings design={design} update={update}/>
-        </TabsContent>}
-        <TabsContent value="format">
-          <SocialFormatSettings design={design} update={update} openImage={() => setTab('image')}/>
-        </TabsContent>
-        <TabsContent value="image">
-          <SocialImageSettings design={design} channel={channel} label={label} update={update} editChannel={onEdit}
-            updateShared={updateShared} uploading={uploading} onUpload={onUpload} online={online} chooseFormat={() => setTab('format')}/>
-        </TabsContent>
-        <TabsContent value="text">
-          <SocialTextSettings design={design} update={update} fonts={fonts} api={api} online={online}/>
-        </TabsContent>
-        <TabsContent value="style">
-          <SocialStyleSettings design={design} update={update}/>
-        </TabsContent>
-        <TabsContent value="css">
-          <SocialCssEditor config={config} channel={channel} update={update} notice={notice} onThemeImport={onThemeImport}/>
-        </TabsContent>
-      </Tabs>
+      <EditorTabs
+        label="Ajustes de la red"
+        value={tab}
+        onChange={setTab}
+        className="social-dialog-tabs"
+        data-qr={isQr || undefined}
+        tabs={[
+          {
+            id: 'network',
+            label: 'Red',
+            icon: Share2,
+            content: <div className="settings-tab">
+              <SettingsSection title="Red social">
+                <SwitchList>
+                  <ToggleRow label="Mostrar esta red" description="Aparece en la rotación cuando está activa." checked={channel.enabled} onCheckedChange={value => onEdit(channel.id, { enabled: value })}/>
+                </SwitchList>
+                <fieldset className="social-dialog-form" disabled={!online}>
+                  <div className="field-stack">
+                    <Field label="Plataforma">{id => <Select id={id} value={channel.platform} onChange={event => onEdit(channel.id, { platform: event.target.value })}>
+                      {socialPlatforms.map(platform => <option key={platform.id} value={platform.id}>{platform.name}</option>)}
+                    </Select>}</Field>
+                    <div className="color-field-grid">
+                      <ColorField label="Color de la red" value={color} onChange={value => onEdit(channel.id, { color: value })}/>
+                    </div>
+                    {color.toLowerCase() !== meta.color.toLowerCase() && <div className="actions">
+                      <Button type="button" variant="ghost" size="sm" onClick={() => onEdit(channel.id, { color: meta.color })}>Restablecer color</Button>
+                    </div>}
+                    <Field label="Nombre visible" hint="Déjalo vacío para ocultar el título de la tarjeta.">{id => <Input ref={first} id={id} value={channel.label ?? ''} maxLength={50}
+                      onChange={event => onEdit(channel.id, { label: event.target.value })}/>}</Field>
+                    <Field label={isQr ? 'Texto adicional' : 'Usuario o texto'} hint={isQr ? undefined : 'Ej.: ' + meta.placeholder}>{id => <Input id={id} value={channel.handle ?? ''} maxLength={80} placeholder={isQr ? undefined : meta.placeholder}
+                      onChange={event => onEdit(channel.id, { handle: event.target.value })}/>}</Field>
+                    <Field label={urlLabel} hint={urlHint}>{id =>
+                      <Input id={id} type={isWebsite || isBambalinas ? 'text' : 'url'} inputMode="url" value={channel.url ?? ''} maxLength={2048} placeholder={isQr || isWebsite || isBambalinas ? meta.placeholder : 'https://...'}
+                        onChange={event => onEdit(channel.id, { url: event.target.value })}/>}</Field>
+                  </div>
+                  <SocialIconSettings channel={channel} uploading={uploading} onUpload={onUpload}
+                    onRemove={() => onEdit(channel.id, { icon: '' })}/>
+                </fieldset>
+              </SettingsSection>
+            </div>,
+          },
+          ...(isQr ? [{
+            id: 'qr',
+            label: 'QR',
+            icon: QrCode,
+            content: <div className="settings-tab"><SocialQrSettings design={design} update={update}/></div>,
+          }] : []),
+          {
+            id: 'format',
+            label: 'Formato',
+            icon: LayoutTemplate,
+            content: <div className="settings-tab"><SocialFormatSettings design={design} update={update} openImage={() => setTab('image')}/></div>,
+          },
+          {
+            id: 'image',
+            label: 'Imagen',
+            icon: Image,
+            content: <div className="settings-tab">
+              <SocialImageSettings design={design} channel={channel} label={label} update={update} editChannel={onEdit}
+                updateShared={updateShared} uploading={uploading} onUpload={onUpload} online={online} chooseFormat={() => setTab('format')}/>
+            </div>,
+          },
+          {
+            id: 'text',
+            label: 'Texto',
+            icon: Type,
+            content: <div className="settings-tab"><SocialTextSettings design={design} update={update} fonts={fonts} api={api} online={online}/></div>,
+          },
+          {
+            id: 'style',
+            label: 'Estilo',
+            icon: Paintbrush,
+            content: <div className="settings-tab"><SocialStyleSettings design={design} update={update}/></div>,
+          },
+          {
+            id: 'css',
+            label: 'CSS',
+            icon: Code2,
+            content: <div className="settings-tab"><SocialCssEditor config={config} channel={channel} update={update} notice={notice} onThemeImport={onThemeImport}/></div>,
+          },
+        ]}
+      />
       <aside className="social-dialog-preview">
         <div className="social-dialog-section-heading"><h3>Vista previa</h3></div>
         <SocialPreview key={replay} channel={channel} config={config} cycle={cycle} progress={progress} textCycle={textReplay}/>
@@ -518,13 +545,13 @@ function NetworkPickerDialog({ open, available, selection, query, remaining, loc
           <p className="help">Elige una o varias redes para sumarlas a la rotación.</p>
         </div>
       </div>
-      <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar selector de redes"><X size={18}/></Button>
+      <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar selector de redes" title="Cerrar selector de redes"><X size={18}/></Button>
     </header>
     <div className="social-dialog-body is-single">
       {available.length > 0 && <div className="social-picker-search">
         <Search size={15} aria-hidden="true"/>
         <Input type="search" value={query} placeholder="Buscar red social…" aria-label="Buscar red social" onChange={event => onQuery(event.target.value)}/>
-        {query && <button type="button" className="social-picker-search-clear" onClick={() => onQuery('')} aria-label="Limpiar búsqueda"><X size={14}/></button>}
+        {query && <button type="button" className="social-picker-search-clear" onClick={() => onQuery('')} aria-label="Limpiar búsqueda" title="Limpiar búsqueda"><X size={14}/></button>}
       </div>}
       {available.length === 0
         ? <div className="social-picker-empty"><Check size={24}/><strong>Ya están todas</strong><p>Has añadido todas las plataformas disponibles a la rotación.</p></div>
@@ -699,11 +726,9 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
 
   function previewChannel(channel) {
     if (!channel.enabled) {
-      if (isFixedSocialChannel(channel)) {
-        notice('La tarjeta fija de Bambalinas está desactivada. Actívala para verla.', { type: 'info' });
-        return;
-      }
-      openChannelEditor(channel.id);
+      notice(isFixedSocialChannel(channel)
+        ? 'La tarjeta fija de Bambalinas está desactivada. Actívala para verla.'
+        : 'Activa esta red para verla en la vista previa.', { type: 'info' });
       return;
     }
     rotation.select(channel.id);
@@ -747,29 +772,27 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
   return <div className="social-editor editor-workspace">
     <ModuleHeader module="social" guide="social-header" title="Redes sociales"
       subtitle="Tus redes se turnan en pantalla con un pop-up animado."
+      compatibility={false}
       actions={<>
+        <Badge className={dirty || saving ? 'warn' : 'success'}>{saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado'}</Badge>
+        <ModulePlatformCompatibility module="social"/>
         <ModuleTourButton module="social"/>
-        <OutputLinks notice={notice} url={url} message="Enlace de Redes sociales copiado." iconSize={15} size="sm"/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Redes sociales copiado." copyLabel="Copiar salida" openLabel="Abrir salida" iconSize={15} size="sm"/>
       </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Redes" monitorLabel="Vista previa"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="social-settings editor-workspace-settings">
-        <div className="social-summary" data-guide="social-summary">
-          <div className="social-summary-copy">
-            <h2>Redes</h2>
-            <p className="help">Selecciona una red para verla. Usa Editar para cambiar su tarjeta.</p>
-          </div>
-          <div className="social-summary-side">
-            <div className="social-stats" aria-label="Resumen de la rotación">
-              <span className="social-stat"><span className="social-stat-dot" data-on={active > 0}/><strong>{active}</strong> {active === 1 ? 'activa' : 'activas'}</span>
-              <span className="social-stat"><strong>{config.channels.length}</strong> en total</span>
-            </div>
-            <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={update}/>
-            <Button size="sm" onClick={openPicker} disabled={config.channels.length >= 20}><Plus size={15}/>Añadir red</Button>
-          </div>
-        </div>
+        <ModuleIntro title="Redes sociales" description="Selecciona una red para verla. Usa Editar para cambiar su tarjeta; la rotación se configura debajo." data-guide="social-summary">
+          <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={update}/>
+        </ModuleIntro>
 
-        <section className="social-section" data-guide="social-channels">
+        <SettingsSection title="Redes en la rotación" meta={`${active} ${active === 1 ? 'activa' : 'activas'} · ${config.channels.length} en total`} data-guide="social-channels">
+          <div className="social-section-heading">
+            <p className="help">Pulsa una red para verla en la vista previa. Usa Editar para cambiar su tarjeta y las flechas para cambiar el orden.</p>
+            <div className="actions">
+              <Button size="sm" onClick={openPicker} disabled={config.channels.length >= 20}><Plus size={15}/>Añadir red</Button>
+            </div>
+          </div>
           <div className="social-channel-list">
             {config.channels.map((channel, index) => <ChannelRow key={channel.id} channel={channel} index={index} count={config.channels.length}
               format={layoutLabel(resolveSocialLayout(config, channel))}
@@ -788,34 +811,30 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
             <p>Elige una red social para empezar la rotación.</p>
             <Button size="sm" onClick={openPicker}><Plus size={14}/>Añadir red</Button>
           </div>}
-        </section>
+        </SettingsSection>
 
-        <section className="social-section" data-guide="social-rotation">
-          <div className="social-section-heading"><h3>Rotación</h3></div>
-          <div className="social-rotation-controls">
-            <Field label="Intervalo · segundos">{id => <Input id={id} type="number" min="2" max="120" value={config.interval}
+        <SettingsSection title="Rotación" data-guide="social-rotation">
+          <div className="field-stack">
+            <Field label="Intervalo" hint="Segundos entre cada red, de 2 a 120.">{id => <Input id={id} type="number" min="2" max="120" value={config.interval}
               onChange={event => update('interval', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-            <Toggle name="random" label="Orden aleatorio" settings={config} update={update}/>
-            <Toggle name="showProgress" label="Barra de progreso" settings={config} update={update}/>
-          </div>
-          <div className="social-auto-hide">
-            <Toggle name="autoHide" label="Auto ocultar el banner" settings={config} update={update}
-              description="Se muestra unos segundos y vuelve a aparecer pasado el tiempo oculto."/>
-            {config.autoHide && <div className="social-rotation-controls social-auto-hide-timing">
-              <Field label="Visible · segundos">{id => <Input id={id} type="number" min="1" max="300" value={config.visibleSeconds}
+            <SwitchList>
+              <Toggle name="random" label="Orden aleatorio" description="Elige una red al azar en cada cambio." settings={config} update={update}/>
+              <Toggle name="showProgress" label="Barra de progreso" description="Muestra el tiempo restante antes de pasar a la siguiente red." settings={config} update={update}/>
+              <Toggle name="autoHide" label="Auto ocultar el banner" description="Se muestra unos segundos y vuelve a aparecer pasado el tiempo oculto." settings={config} update={update}/>
+            </SwitchList>
+            {config.autoHide && <div className="field-stack social-auto-hide-timing">
+              <Field label="Visible" hint="Segundos que se muestra antes de ocultarse, de 1 a 300.">{id => <Input id={id} type="number" min="1" max="300" value={config.visibleSeconds}
                 onChange={event => update('visibleSeconds', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-              <Field label="Oculto · segundos">{id => <Input id={id} type="number" min="1" max="3600" value={config.hiddenSeconds}
+              <Field label="Oculto" hint="Segundos oculto antes de volver a aparecer, de 1 a 3600.">{id => <Input id={id} type="number" min="1" max="3600" value={config.hiddenSeconds}
                 onChange={event => update('hiddenSeconds', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
             </div>}
           </div>
-        </section>
+        </SettingsSection>
 
-        <div className={'social-savebar' + (error ? ' has-error' : '')}>
-          <span role="status" className={error ? 'social-save-error' : dirty ? 'social-save-dirty' : 'help'}>
-            {error || (saving ? 'Guardando…' : dirty ? online ? 'Cambios pendientes de guardar…' : 'Sin conexión: cambios guardados en este navegador' : 'Todos los cambios guardados')}
-          </span>
-          {dirty && <Button variant="outline" size="sm" disabled={!online || saving} onClick={saveNow}>{saving ? 'Guardando…' : 'Guardar ahora'}</Button>}
-        </div>
+        {error && <p className="error social-save-error" role="alert">{error}</p>}
+        {dirty && <div className="social-savebar">
+          <Button variant="outline" size="sm" disabled={!online || saving} onClick={saveNow}>{saving ? 'Guardando…' : 'Guardar ahora'}</Button>
+        </div>}
       </Card>
 
       <div className="social-monitor editor-workspace-monitor" data-guide="social-preview">

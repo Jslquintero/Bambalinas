@@ -524,7 +524,8 @@
   overflow-wrap: anywhere;
 }
 
-.spotify-code-label textarea {
+.spotify-code-label textarea,
+.spotify-code-input {
   width: 100%;
   min-height: 200px;
   resize: vertical;
@@ -604,3 +605,8 @@
 .spotify-theme-options button.is-active { outline:2px solid var(--studio-accent,#4d8c78); outline-offset:-2px; background:var(--studio-surface-3,#f1f1ee); }
 
 .spotify-reference-item:not(:last-child)::after { content:', '; white-space:pre; }
+.spotify-settings > .module-intro { margin: 0; padding: var(--music-padding) var(--music-padding) 12px; border-bottom: 1px solid var(--studio-border); }
+.spotify-settings .module-intro-heading .badge { flex: 0 0 auto; }
+.spotify-settings .switch-list { border: 1px solid var(--studio-border); border-radius: 10px; overflow: hidden; }
+.spotify-save-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 var(--music-padding) var(--music-padding); }
+.spotify-code-input { min-height: 200px !important; resize: vertical; tab-size: 2; font: 12px/1.6 Consolas, monospace !important; white-space: pre; }
