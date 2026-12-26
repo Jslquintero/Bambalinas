@@ -51,12 +51,16 @@ export function createDashboardServer(center, profiles) {
     listener = null;
   }
   const clients = new Map();
-  let lastAdsOutput = 0;
+  const outputSeen = new Map();
+  const outputState = new Map();
+  const outputUsageWindow = outputStreamLifetime + 1000;
+  const outputConnected = output => [...clients.values()].includes(output) || Date.now() - (outputSeen.get(output) || 0) < outputUsageWindow;
+  const connectedOutputs = () => Object.fromEntries([...outputTools].map(id => [id, outputConnected(id)]));
   const commands = new Set();
   let publishTimer;
   let transition;
   let activeProfileId = profiles?.state().activeId;
-  const snapshot = () => ({ ...center.snapshot(), token, adsOutputConnected: [...clients.values()].includes('ads') || Date.now() - lastAdsOutput < outputStreamLifetime + 1000, network: { address: sharedAddress, port: server.address()?.port }, ...(profiles && { profiles: { ...profiles.state(), activeId: activeProfileId } }) });
+  const snapshot = () => ({ ...center.snapshot(), token, adsOutputConnected: outputConnected('ads'), outputsConnected: connectedOutputs(), network: { address: sharedAddress, port: server.address()?.port }, ...(profiles && { profiles: { ...profiles.state(), activeId: activeProfileId } }) });
   const outputPayload = output => ({ tools: { [output]: center.tools[output].output?.() ?? center.tools[output].state() } });
   const eventData = output => `data: ${JSON.stringify(output ? outputPayload(output) : snapshot())}\n\n`;
   const publish = () => {
@@ -73,6 +77,21 @@ export function createDashboardServer(center, profiles) {
         client.write(messages.get(output));
       }
     }, 30);
+  };
+  const syncOutputs = () => {
+    let changed = false;
+    for (const output of outputTools) {
+      const connected = outputConnected(output);
+      if ((outputState.get(output) || false) !== connected) {
+        outputState.set(output, connected);
+        changed = true;
+      }
+    }
+    if (changed) publish();
+  };
+  const touchOutput = output => {
+    outputSeen.set(output, Date.now());
+    syncOutputs();
   };
   center.on('state', publish);
   async function activateProfile(id) {
@@ -235,8 +254,8 @@ export function createDashboardServer(center, profiles) {
         if (url.pathname === '/api/output') {
           const tool = url.searchParams.get('tool');
           if (!outputTools.has(tool)) return json(res, 400, { error: 'Salida no válida' });
+          touchOutput(tool);
           if (tool === 'riot') void center.riot.refresh(url.searchParams.get('design') || 'principal');
-          if (tool === 'ads') lastAdsOutput = Date.now();
           if (tool === 'introOutro') {
             const introOutro = center.tools.introOutro.state();
             const etag = '"intro-outro-' + introOutro.revision + '"';
@@ -269,7 +288,7 @@ export function createDashboardServer(center, profiles) {
           if (output === 'riot') void center.riot.refresh(url.searchParams.get('design') || 'principal');
           res.write(eventData(output));
           clients.set(res, output);
-          if (output === 'ads') { lastAdsOutput = Date.now(); publish(); }
+          if (output) touchOutput(output);
           // Leave a gap for document and asset requests when Chromium fills its HTTP/1.1 connection pool.
           const rotation = output ? setTimeout(() => res.end('event: rotate\ndata: {}\n\n'), outputStreamLifetime) : null;
           res.on('close', () => {
@@ -360,13 +379,15 @@ export function createDashboardServer(center, profiles) {
   server.requestTimeout = 15 * 60 * 1000; server.headersTimeout = 10000;
   const heartbeat = setInterval(() => { for (const [client, output] of clients) if (!output && !client.writableNeedDrain && !client.writableEnded) client.write(': heartbeat\n\n'); }, 15000);
   heartbeat.unref();
+  const outputWatcher = setInterval(syncOutputs, 1000);
+  outputWatcher.unref();
   const poller = setInterval(() => center.poll().catch(error => center.log(error.message)), 2500);
   poller.unref();
   return {
     server,
     async close() {
       await stopSharing();
-      clearInterval(heartbeat); clearInterval(poller);
+      clearInterval(heartbeat); clearInterval(outputWatcher); clearInterval(poller);
       for (const client of clients.keys()) client.end();
       const closed = new Promise(resolve => server.close(resolve));
       server.closeAllConnections();

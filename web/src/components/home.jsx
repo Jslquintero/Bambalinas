@@ -35,17 +35,30 @@ function displayURL(url) {
   }
 }
 
-function statusGroup(status, online, tool) {
+function displayedStatus(status, connected) {
+  if (connected) return { label: 'En pantalla', tone: 'live' };
+  if (status.label === 'En pantalla') return { label: 'Lista', tone: 'muted' };
+  return status;
+}
+
+function statusGroup(status, connected, online, tool) {
+  if (connected) return 'live';
   if (!online || !tool || status.tone === 'warn' || /Sin conectar|Sin conexión|No cargado/.test(status.label)) return 'offline';
-  if (status.tone === 'live') return 'live';
   return 'ready';
 }
+
+const filterOptions = [
+  ['all', 'Todas'],
+  ['live', 'Conectado'],
+  ['offline', 'Sin conectar'],
+];
 
 export function Home({ families = [], state, online, open }) {
   const outputOrigin = useOutputOrigin();
   const now = useNow();
   const [onboarding, setOnboarding] = useState(readOnboarding);
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
   const [helpOpen, setHelpOpen] = useState(false);
   const updateOnboarding = useCallback(patch => setOnboarding(previous => {
     const next = { ...previous, ...patch };
@@ -55,12 +68,14 @@ export function Home({ families = [], state, online, open }) {
 
   const entries = useMemo(() => families.flatMap(family => family.items.map(module => {
     const tool = state?.tools?.[module.id];
-    const status = widgetStatus({ id: module.id, tool, state, online });
+    const connected = Boolean(state?.outputsConnected?.[module.id]);
+    const rawStatus = widgetStatus({ id: module.id, tool, state, online });
     return {
       module,
       tool,
-      status,
-      group: statusGroup(status, online, tool),
+      connected,
+      status: displayedStatus(rawStatus, connected),
+      group: statusGroup(rawStatus, connected, online, tool),
       meta: tool && online ? widgetSummary({ id: module.id, tool, state, now }) : '',
       output: outputFor(module, tool, outputOrigin),
       familyId: family.id,
@@ -68,18 +83,23 @@ export function Home({ families = [], state, online, open }) {
     };
   })), [families, state, online, now, outputOrigin]);
 
-  const liveCount = useMemo(() => entries.filter(entry => entry.group === 'live').length, [entries]);
+  const counts = useMemo(() => ({
+    all: entries.length,
+    live: entries.filter(entry => entry.group === 'live').length,
+    offline: entries.filter(entry => entry.group === 'offline').length,
+  }), [entries]);
 
   const visibleFamilies = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return families.map(family => {
       const items = entries.filter(entry => entry.familyId === family.id
+        && (filter === 'all' || entry.group === filter)
         && (!needle || [entry.module.title, entry.module.description, entry.familyTitle, entry.status.label, entry.meta, entry.output]
           .filter(Boolean).some(value => String(value).toLowerCase().includes(needle))))
         .map(entry => entry.module);
       return { ...family, items };
     }).filter(family => family.items.length);
-  }, [families, entries, query]);
+  }, [families, entries, filter, query]);
 
   const guideOpen = !onboarding.dismissed && !onboarding.completed;
 
@@ -113,8 +133,9 @@ export function Home({ families = [], state, online, open }) {
     window.dispatchEvent(new CustomEvent('live-studio:connect'));
   }
 
-  function clearSearch() {
+  function clearFilters() {
     setQuery('');
+    setFilter('all');
   }
 
   return <div className="home home-dashboard">
@@ -129,7 +150,7 @@ export function Home({ families = [], state, online, open }) {
       </Button>
     </header>
 
-    {guideOpen && <FirstRun copied={onboarding.copied} live={liveCount > 0}
+    {guideOpen && <FirstRun copied={onboarding.copied} live={counts.live > 0}
       onDismiss={() => updateOnboarding({ dismissed: true })}/>}
 
     <div className="home-toolbar">
@@ -140,6 +161,12 @@ export function Home({ families = [], state, online, open }) {
           onKeyDown={event => { if (event.key === 'Escape' && query) setQuery(''); }}
           placeholder="Buscar salida..." aria-label="Buscar salida"/>
         <kbd className="home-search-hint" aria-hidden="true">/</kbd>
+      </div>
+      <div className="home-filters" role="group" aria-label="Filtrar salidas">
+        {filterOptions.map(([id, label]) => <Button key={id} variant="outline" size="sm"
+          className="home-filter" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+          {label}<span className="home-filter-count">{counts[id]}</span>
+        </Button>)}
       </div>
     </div>
 
@@ -157,8 +184,8 @@ export function Home({ families = [], state, online, open }) {
         </div>
       </section>) : <Card className="home-empty">
         <strong>No hay salidas que coincidan con la búsqueda.</strong>
-        <p className="help">Prueba con otro nombre.</p>
-        <Button variant="outline" size="sm" onClick={clearSearch}>Limpiar búsqueda</Button>
+        <p className="help">Prueba con otro nombre o cambia el filtro.</p>
+        <Button variant="outline" size="sm" onClick={clearFilters}>Limpiar filtros</Button>
       </Card>}
       </div>
     </section>
@@ -193,10 +220,11 @@ function WidgetRow({ module, tool, online, open, state, now, onCopied }) {
   const composition = compositions.find(item => item.id === compositionId);
   const output = outputFor(module, tool, base, composition?.id);
   const listOutput = tool?.listUrl && new URL(tool.listUrl, base).href;
-  const status = widgetStatus({ id, tool, state, online });
+  const connected = Boolean(state?.outputsConnected?.[id]);
+  const status = displayedStatus(widgetStatus({ id, tool, state, online }), connected);
   const meta = tool && online ? widgetSummary({ id, tool, state, now }) : '';
 
-  return <Card className="home-widget-row" role="listitem">
+  return <Card className={'home-widget-row' + (connected ? ' is-live' : '')} role="listitem" data-live={connected ? 'true' : undefined}>
     <div className="home-widget-head">
       <span className={`module-icon ${color}`} aria-hidden="true"><Icon size={18}/></span>
       <div className="home-widget-title">

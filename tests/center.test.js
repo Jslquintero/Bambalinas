@@ -460,11 +460,17 @@ test('HTTP serves dashboard, validates origin/token, persists settings and strea
   assert.equal((await fetch(base + '/api/output?tool=unknown')).status, 400);
   assert.equal((await fetch(base + '/api/output?tool=ads')).status, 200);
   assert.equal((await fetch(base + '/api/output?tool=wheel')).status, 200);
-  assert.equal((await (await fetch(base + '/api/state')).json()).adsOutputConnected, true);
+  const usedOutputs = await (await fetch(base + '/api/state')).json();
+  assert.equal(usedOutputs.adsOutputConnected, true);
+  assert.equal(usedOutputs.outputsConnected.notifications, true);
+  assert.equal(usedOutputs.outputsConnected.ads, true);
+  assert.equal(usedOutputs.outputsConnected.wheel, true);
+  assert.equal(usedOutputs.outputsConnected.layout, false);
   const layoutPoll = await fetch(base + '/api/output?tool=layout');
   assert.equal(layoutPoll.status, 200);
   assert.equal(layoutPoll.headers.get('cache-control'), 'no-store');
   assert.equal((await layoutPoll.json()).tools.layout.document.theme, 'custom-http');
+  assert.equal((await (await fetch(base + '/api/state')).json()).outputsConnected.layout, true);
   const layoutEtag = layoutPoll.headers.get('etag');
   assert.ok(layoutEtag);
   const layoutNotModified = await fetch(base + '/api/output?tool=layout', { headers: { 'If-None-Match': layoutEtag } });

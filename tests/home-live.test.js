@@ -45,6 +45,7 @@ test('home shows live state, onboarding and typed connection notices', async t =
     settings: { ...defaults, Username: 'usuario' },
     tts: { connected: false, connector: true, resources: {}, queued: 2 },
     events: [{ time: '12:00:00', text: 'Centro iniciado' }],
+    outputsConnected: { layout: true, social: true },
     tools: {
       layout: { running: true, compositions: [] },
       ads: { available: true, running: false },
@@ -64,7 +65,10 @@ test('home shows live state, onboarding and typed connection notices', async t =
 
   assert.equal(doc.querySelector('.home-header h1').textContent, 'Salidas del directo');
   assert.ok(doc.querySelector('.home-search-input'));
-  assert.equal(doc.querySelector('.home-filters'), null);
+  const filterButton = label => [...doc.querySelectorAll('.home-filters button')].find(button => button.textContent.startsWith(label));
+  assert.deepEqual([...doc.querySelectorAll('.home-filters button')].map(button => button.firstChild.textContent), ['Todas', 'Conectado', 'Sin conectar']);
+  assert.equal(filterButton('Todas').querySelector('.home-filter-count').textContent, '19');
+  assert.equal(filterButton('Conectado').querySelector('.home-filter-count').textContent, '2');
   assert.ok(doc.querySelector('.first-run'));
   assert.match(doc.querySelector('.first-run').textContent, /Conecta tu primera salida/);
   assert.match(doc.querySelector('.first-run').textContent, /Copia la URL/);
@@ -78,6 +82,26 @@ test('home shows live state, onboarding and typed connection notices', async t =
 
   const social = rows.find(row => row.querySelector('h3')?.textContent === 'Redes sociales');
   assert.equal(social.querySelector('.home-status').textContent, 'En pantalla');
+  assert.equal(social.getAttribute('data-live'), 'true');
+  assert.ok(social.classList.contains('is-live'));
+  assert.ok(!likes.classList.contains('is-live'));
+
+  filterButton('Conectado').click();
+  await pause();
+  const liveRows = [...doc.querySelectorAll('.home-widget-row')];
+  assert.deepEqual(liveRows.map(row => row.querySelector('h3')?.textContent).sort(), ['Editor de escenas', 'Redes sociales']);
+  assert.ok(liveRows.every(row => row.querySelector('.home-status').textContent === 'En pantalla'));
+  filterButton('Todas').click();
+  await pause();
+
+  const updated = structuredClone(state);
+  updated.outputsConnected.social = false;
+  publish(updated);
+  await until(() => [...doc.querySelectorAll('.home-widget-row')].find(row => row.querySelector('h3')?.textContent === 'Redes sociales')?.querySelector('.home-status')?.textContent === 'Lista');
+  assert.equal(doc.querySelector('.home-filters button .home-filter-count').textContent, '19');
+  assert.equal([...doc.querySelectorAll('.home-filters button')].find(button => button.textContent.startsWith('Conectado')).querySelector('.home-filter-count').textContent, '1');
+  publish(state);
+  await until(() => [...doc.querySelectorAll('.home-widget-row')].find(row => row.querySelector('h3')?.textContent === 'Redes sociales')?.querySelector('.home-status')?.textContent === 'En pantalla');
 
   doc.querySelector('.home-help-button').click();
   await until(() => doc.querySelector('#home-help-dialog'));
