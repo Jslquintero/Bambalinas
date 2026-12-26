@@ -18,18 +18,16 @@ export function Toggle({ name, settings, update, ...props }) {
 
 export function OverlayColors({ settings, update, extra = [] }) {
   const colors = [['background', 'Fondo'], ['color', 'Texto'], ['accent', 'Acento'], ...extra];
-  return <div className="form-row">{colors.map(([key, label]) =>
-    <Field key={key} label={label}>{id =>
-      <Input id={id} type="color" value={settings[key]} onChange={event => update(key, event.target.value)}/>
-    }</Field>
+  return <div className="color-field-grid">{colors.map(([key, label]) =>
+    <ColorField key={key} label={label} value={settings[key]} onChange={value => update(key, value)}/>
   )}</div>;
 }
 
 export function WidthSetting({ settings, update, min = 280, max = 1600, labels = {} }) {
   const mode = settings.widthMode === 'percent' ? 'percent' : 'px';
   const modeLabel = labels.mode ?? 'Medida del ancho';
-  const percentLabel = labels.percent ?? 'Ancho · %';
-  const pxLabel = labels.px ?? 'Ancho · px';
+  const percentLabel = labels.percent ?? 'Ancho';
+  const pxLabel = labels.px ?? 'Ancho';
   return <>
     <Field label={modeLabel}>
       {id => <Select id={id} value={mode} onChange={event => update('widthMode', event.target.value)}>
@@ -38,8 +36,8 @@ export function WidthSetting({ settings, update, min = 280, max = 1600, labels =
       </Select>}
     </Field>
     {mode === 'percent'
-      ? <Field label={percentLabel} hint={labels.hint}>{id => <Input id={id} type="number" min={10} max={100} value={settings.widthPercent ?? 50} onChange={event => update('widthPercent', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-      : <Field label={pxLabel} hint={labels.hint}>{id => <Input id={id} type="number" min={min} max={max} value={settings.width ?? 420} onChange={event => update('width', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>}
+      ? <Field label={percentLabel} hint={labels.hint ?? 'Porcentaje del ancho de la salida, de 10 a 100.'}>{id => <Input id={id} type="number" min={10} max={100} value={settings.widthPercent ?? 50} onChange={event => update('widthPercent', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+      : <Field label={pxLabel} hint={labels.hint ?? `En píxeles, de ${min} a ${max}.`}>{id => <Input id={id} type="number" min={min} max={max} value={settings.width ?? 420} onChange={event => update('width', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>}
   </>;
 }
 

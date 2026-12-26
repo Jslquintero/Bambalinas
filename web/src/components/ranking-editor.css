@@ -6,70 +6,6 @@
   --ranking-surface-3: var(--studio-surface-3, #f1f1ee);
   --ranking-text: var(--studio-text, #171716);
   --ranking-muted: var(--studio-muted, #6c6c67);
-  --ranking-subtle: var(--studio-subtle, #75756f);
-}
-
-.ranking-header {
-  align-items: center;
-}
-
-.ranking-heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.ranking-heading > div {
-  min-width: 0;
-}
-
-.ranking-heading-icon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
-  border: 1px solid var(--ranking-border);
-  border-radius: 12px;
-  background: var(--ranking-surface-2);
-  color: var(--ranking-text);
-}
-
-.ranking-heading-icon-likes {
-  background: #fdf1f3;
-  border-color: #f4d8de;
-  color: #d83e5b;
-}
-
-.ranking-heading-icon-gifters {
-  background: #fdf7e9;
-  border-color: #f0e2c3;
-  color: #a97612;
-}
-
-.ranking-subtitle {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--ranking-muted);
-}
-
-.ranking-editor .toggle-row {
-  margin: 0;
-  padding: 5px 0;
-  border: 0;
-  gap: 8px;
-}
-
-.ranking-editor .toggle-row label,
-.ranking-editor .field > label {
-  font-size: 12px;
-}
-
-.ranking-editor .field {
-  margin: 0;
-  min-width: 0;
-  gap: 4px;
 }
 
 .ranking-editor .input {
@@ -79,68 +15,52 @@
   font-size: 13px;
 }
 
-.ranking-editor .input[type="color"] {
-  height: 34px;
-  padding: 2px 4px;
-}
-
 .ranking-settings {
-  display: grid;
-  gap: 15px;
-  align-content: start;
-}
-
-.ranking-section {
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
-.ranking-section + .ranking-section {
-  padding-top: 15px;
-  border-top: 1px solid var(--ranking-border);
+.ranking-tabs {
+  margin-top: 2px;
 }
 
-.ranking-section-heading,
 .ranking-panel-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: 8px 14px;
   flex-wrap: wrap;
 }
 
-.ranking-section-heading > div,
 .ranking-panel-heading > div {
   min-width: 0;
 }
 
-.ranking-section-heading h2,
 .ranking-panel-heading h2 {
   font-size: 16px;
   line-height: 1.3;
 }
 
-.ranking-section-heading h3 {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  color: var(--ranking-muted);
-}
-
-.ranking-section-heading .help,
 .ranking-panel-heading .help {
   margin: 2px 0 0;
 }
 
-.ranking-intro .ranking-section-heading {
-  align-items: flex-start;
+.ranking-panel-heading .toggle-row {
+  flex: 0 1 320px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 12px;
 }
 
-.ranking-intro .toggle-row {
-  flex: 0 0 auto;
-  margin-left: auto;
+.ranking-panel-heading .toggle-row label {
+  font-size: 12px;
+}
+
+.ranking-panel-heading .toggle-row .help {
+  font-size: 11px;
+  line-height: 1.45;
 }
 
 /* Selector visual de estilos. */
@@ -287,44 +207,6 @@
   background: var(--ranking-surface);
 }
 
-/* Contenido del ranking. */
-.ranking-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-  gap: 8px 10px;
-  align-items: end;
-}
-
-.ranking-fields > .form-row {
-  display: contents;
-}
-
-.ranking-field-full {
-  grid-column: 1 / -1;
-}
-
-.ranking-toggles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 12px;
-  align-items: start;
-}
-
-.ranking-details-body .ranking-toggles {
-  margin-top: 2px;
-}
-
-.ranking-toggles-single {
-  grid-template-columns: 1fr;
-  margin: 10px 0 2px;
-}
-
-/* Pestañas de diseño. */
-.ranking-tabs {
-  border-top: 1px solid var(--ranking-border);
-  padding-top: 12px;
-}
-
 .ranking-tabs > .editor-tabs-list {
   background: var(--ranking-surface-3);
   border-color: var(--ranking-border);
@@ -335,26 +217,8 @@
   color: var(--ranking-text);
 }
 
-.ranking-details-body {
-  display: grid;
-  gap: 8px;
-  padding-bottom: 4px;
-}
-
-.ranking-details-body > .form-row,
-.ranking-settings > .ranking-section > .form-row {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-
-.ranking-details-body > .form-row {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
-}
-
-.ranking-details-body > .button {
-  justify-self: start;
-  margin: 2px 0;
+.ranking-settings .field-stack > .button {
+  align-self: flex-start;
 }
 
 .ranking-css-editor textarea {
@@ -366,7 +230,7 @@
 }
 
 .ranking-status {
-  margin: 0;
+  margin-top: 12px;
 }
 
 /* Panel derecho. */
@@ -395,7 +259,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 10px;
+  gap: 4px 10px;
   flex-wrap: wrap;
   margin-top: 10px;
 }
@@ -480,40 +344,14 @@
   .ranking-style-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .ranking-fields,
-  .ranking-toggles {
-    grid-template-columns: 1fr;
-  }
-
-  .ranking-field-full {
-    grid-column: auto;
-  }
-
-  .ranking-details-body > .form-row,
-  .ranking-settings > .ranking-section > .form-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @container (max-width: 380px) {
-  .ranking-heading-icon {
-    width: 36px;
-    height: 36px;
-    flex-basis: 36px;
-    border-radius: 10px;
-  }
-
   .ranking-style-grid {
     gap: 6px;
   }
 
   .ranking-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ranking-details-body > .form-row,
-  .ranking-settings > .ranking-section > .form-row {
-    grid-template-columns: 1fr;
   }
 }

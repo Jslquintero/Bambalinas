@@ -433,8 +433,8 @@ test('Top likes route autosaves design without losing edits on live updates',asy
   publish(state);await until(()=>window.document.querySelector('.likes-settings'));
   assert.equal(window.document.querySelector('.nav-item.active').textContent,'Quién da más «Me gusta»');
   const likesTabs = [...window.document.querySelectorAll('.likes-settings .editor-tabs-list [role="tab"]')].map(tab => tab.textContent);
-  assert.deepEqual(likesTabs, ['Dimensiones', 'Efectos', 'CSS']);
-  assert.equal(window.document.querySelector('.likes-settings [role="tab"][aria-selected="true"]').textContent, 'Dimensiones');
+  assert.deepEqual(likesTabs, ['Contenido', 'Estilo', 'Efectos', 'CSS']);
+  assert.equal(window.document.querySelector('.likes-settings [role="tab"][aria-selected="true"]').textContent, 'Contenido');
   assert.ok(![...window.document.querySelectorAll('.likes-settings button')].some(button => button.textContent === 'Guardar diseño'));
   const mobileMonitor = [...window.document.querySelectorAll('.editor-mobile-view button')].find(button => button.textContent === 'Vista previa y conteo');
   mobileMonitor.click();
@@ -542,7 +542,7 @@ test('ranking width mode and style presets keep the chosen width',async t=>{
   mode.value='percent';mode.dispatchEvent(new window.Event('change',{bubbles:true}));
   await until(()=>requests.some(request=>request.url==='/api/likes/save'&&request.body.widthMode==='percent'));
 
-  const percentLabel=Array.from(window.document.querySelectorAll('.likes-settings label')).find(label=>label.textContent==='Ancho · %');
+  const percentLabel=Array.from(window.document.querySelectorAll('.likes-settings label')).find(label=>label.textContent==='Ancho');
   assert.ok(percentLabel);
   const percent=window.document.getElementById(percentLabel.htmlFor);
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(percent,'80');

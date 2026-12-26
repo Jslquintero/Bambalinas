@@ -5,7 +5,7 @@ import { EditorTabs } from './editor-tabs';
 import { downloadFile } from '../lib/download-file';
 import { DownloadButton } from './ui/download-button';
 import { OutputLinks } from './output-controls';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { createPortal } from 'react-dom';
 import boardCSS from './auction.css?raw';
@@ -13,9 +13,9 @@ import effectsCSS from './text-effects.css?raw';
 import { validateThemeCSS } from '../../../shared/custom-themes';
 import { applySimpleWidgetTheme, widgetThemeAppearance } from '../../../shared/widget-themes';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Code2, Crown, Gavel, Play, RotateCcw, Ruler, SkipForward, Sparkles, Square, Timer, Trophy } from 'lucide-react';
+import { Code2, Crown, Gavel, Palette, Play, RotateCcw, SkipForward, Square, Timer, Trophy } from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from './ui';
-import { Field, NumberSettings, OverlayColors, Toggle, WidthSetting } from './fields';
+import { Field, ModuleIntro, OverlayColors, RangeField, SettingsSection, SwitchList, Toggle, WidthSetting } from './fields';
 import { TextEffectSettings } from './text-effects';
 import { useStudio } from '../hooks/use-studio';
 import { useOutputBoard } from '../hooks/use-output-board';
@@ -126,7 +126,7 @@ export function AuctionOutput() {
 export function AuctionStudio({ tool, api, notice, online, connected, twitchConnected = false, platforms = [] }) {
   const outputOrigin = useOutputOrigin();
   const { config, setConfig, dirty, saving, error } = useNotificationSettings(tool.config, tool.revision, api, online, storage);
-  const [reset, setReset] = useState(false), [mobileView, setMobileView] = useState('editor'), [designTab, setDesignTab] = useState('size');
+  const [reset, setReset] = useState(false), [mobileView, setMobileView] = useState('editor'), [tab, setTab] = useState('auction');
   const active = Array.isArray(platforms) && platforms.length ? platforms : ['tiktok'];
   const source = active.includes('tiktok') && active.includes('twitch') ? 'both' : active.includes('twitch') ? 'twitch' : 'tiktok';
   const connections = active.map(id => ({ id, name: id === 'twitch' ? 'Twitch' : 'TikTok', connected: id === 'twitch' ? Boolean(twitchConnected) : Boolean(connected) }));
@@ -161,6 +161,9 @@ export function AuctionStudio({ tool, api, notice, online, connected, twitchConn
       ? (connected || twitchConnected ? 'Recibiendo regalos y bits.' : 'Conecta TikTok o Twitch para recibir pujas.')
       : (connected ? 'Recibiendo pujas del LIVE.' : 'Conecta TikTok para recibir pujas.');
 
+  const defaults = { ...defaultAuction, ...config };
+  const statusLabel = saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado';
+
   return <div className="auction-editor editor-workspace">
     <ModuleHeader module="auction" guide="auction-header" title="Subasta"
       subtitle={source === 'twitch'
@@ -170,90 +173,124 @@ export function AuctionStudio({ tool, api, notice, online, connected, twitchConn
           : 'Los espectadores pujan con regalos y compiten por el primer puesto de cada ronda.'}
       connections={connections}
       statusText={statusMessage}
+      compatibility={false}
       actions={<>
+        <Badge className={dirty || saving ? 'warn' : 'success'}>{statusLabel}</Badge>
+        <ModulePlatformCompatibility module="auction"/>
         <ModuleTourButton module="auction"/>
         <OutputLinks notice={notice} url={url} message="Enlace de Subasta copiado." iconSize={15} size="sm"/>
       </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Diseño" monitorLabel="Vista previa y control"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="auction-settings editor-workspace-settings" data-guide="auction-design">
-        <div className="auction-editor-heading"><h2>Diseño de la subasta</h2><Toggle name="enabled" label="Mostrar subasta en el directo" settings={config} update={update}/></div>
-        <div className="auction-editor-fields">
-          <Field label="Estilo">{id => <Select id={id} value={config.style || 'classic'} onChange={event => {
-            const style = event.target.value;
-            setConfig(current => {
-              const { width, fontSize, color, widthMode, widthPercent, ...preset } = auctionPresets[style];
-              return { ...current, ...preset, style };
-            });
-          }}>{auctionStyles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
-          <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
-          <Field label="Título del lote">{id => <Input id={id} value={config.itemTitle} maxLength={80} onChange={event => update('itemTitle', event.target.value)}/>}</Field>
-          <NumberSettings fields={[['duration', 'Duración · segundos', 0, 7200], ['limit', 'Pujas visibles', 1, 10]]} settings={config} update={update}/>
-          {source !== 'tiktok' && <Field label="Valor de 1 bit · diamantes" hint={source === 'both' ? 'Se usa para ordenar la tabla cuando hay bits y diamantes.' : 'Convierte los bits de Twitch en el valor de la puja.'}>{id => <Input id={id} type="number" min="0.1" max="100" step="0.1" value={config.bitsValue} onChange={event => update('bitsValue', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>}
-          <p className="help" style={{ gridColumn: '1 / -1', margin: 0 }}>Duración 0 significa sin límite. Al iniciar una ronda se borran las pujas anteriores.</p>
-        </div>
-        <div className="auction-editor-fields auction-display-options">
-          <Toggle name="showTitle" label="Mostrar título" settings={{ ...defaultAuction, ...config }} update={update}/>
-          <Toggle name="showItem" label="Mostrar lote" settings={{ ...defaultAuction, ...config }} update={update}/>
-          <Toggle name="showTimer" label="Mostrar tiempo restante" settings={{ ...defaultAuction, ...config }} update={update}/>
-          <Toggle name="showRanking" label="Mostrar lista de pujas" settings={{ ...defaultAuction, ...config }} update={update}/>
-          <Toggle name="showTotal" label={source === 'twitch' ? 'Mostrar total de bits' : source === 'both' ? 'Mostrar totales de bits y diamantes' : 'Mostrar total de diamantes'} settings={{ ...defaultAuction, ...config }} update={update}/>
-          <Toggle name="flipHorizontal" label="Voltear horizontalmente" description="Invierte la disposición de la subasta sin reflejar el texto." settings={{ ...defaultAuction, ...config }} update={update}/>
-        </div>
-        <OverlayColors settings={config} update={update}/>
+        <ModuleIntro title="Subasta" description="Elige cómo se ve la subasta y cómo se controlan las rondas en tu directo." data-guide="auction-activation">
+          <Toggle name="enabled" label="Mostrar subasta en el directo" settings={config} update={update}/>
+        </ModuleIntro>
         <EditorTabs
-          label="Ajustes de diseño de la subasta"
-          value={designTab}
-          onChange={setDesignTab}
+          label="Ajustes de Subasta"
+          value={tab}
+          onChange={setTab}
           className="auction-tabs"
           tabs={[
             {
-              id: 'size',
-              label: 'Medidas',
-              icon: Ruler,
-              content: <div className="auction-tab-body">
-                <div className="form-row"><WidthSetting settings={config} update={update}/></div>
-                <NumberSettings fields={[['fontSize', 'Tamaño de texto · px', 16, 96], ['opacity', 'Opacidad del fondo · %', 0, 100], ['borderOpacity', 'Opacidad del borde · %', 0, 100], ['radius', 'Bordes redondeados · px', 0, 80]]} settings={config} update={update}/>
-                <p className="help">Si no caben todas las filas, el texto se reduce automáticamente; el ancho se mantiene.</p>
-                <Button variant="outline" size="sm" onClick={() => setConfig(current => ({ ...current, widthMode: 'px', fontSize: Math.max(30, Number(current.fontSize) || 30), width: Math.max(420, Number(current.width) || 420), color: '#ffffff' }))}>Mejorar lectura en móvil</Button>
+              id: 'auction',
+              label: 'Subasta',
+              icon: Gavel,
+              content: <div className="settings-tab">
+                <SettingsSection title="Estilo y textos">
+                  <div className="field-stack">
+                    <Field label="Estilo">{id => <Select id={id} value={config.style || 'classic'} onChange={event => {
+                      const style = event.target.value;
+                      setConfig(current => {
+                        const { width, fontSize, color, widthMode, widthPercent, ...preset } = auctionPresets[style];
+                        return { ...current, ...preset, style };
+                      });
+                    }}>{auctionStyles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
+                    <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
+                    <Field label="Título del lote">{id => <Input id={id} value={config.itemTitle} maxLength={80} onChange={event => update('itemTitle', event.target.value)}/>}</Field>
+                  </div>
+                </SettingsSection>
+                <SettingsSection title="Ronda y pujas">
+                  <div className="field-stack">
+                    <Field label="Duración de la ronda" hint="En segundos. 0 significa sin límite.">{id => <Input id={id} type="number" min="0" max="7200" value={config.duration} onChange={event => update('duration', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+                    <RangeField label="Pujas visibles" min={1} max={10} value={Number(config.limit) || defaultAuction.limit} onChange={value => update('limit', value)}/>
+                    {source !== 'tiktok' && <Field label="Valor de 1 bit" hint={source === 'both' ? 'En diamantes. Se usa para ordenar la tabla cuando hay bits y diamantes.' : 'En diamantes. Convierte los bits de Twitch en el valor de la puja.'}>{id => <Input id={id} type="number" min="0.1" max="100" step="0.1" value={config.bitsValue} onChange={event => update('bitsValue', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>}
+                    <p className="help">Al iniciar una ronda se borran las pujas anteriores.</p>
+                  </div>
+                </SettingsSection>
+                <SettingsSection title="Elementos visibles">
+                  <SwitchList>
+                    <Toggle name="showTitle" label="Mostrar título" description="Muestra el título y el estado de la ronda en la cabecera." settings={defaults} update={update}/>
+                    <Toggle name="showItem" label="Mostrar lote" description="Muestra el nombre del lote que se subasta." settings={defaults} update={update}/>
+                    <Toggle name="showTimer" label="Mostrar tiempo restante" description="Muestra la cuenta atrás cuando la ronda está en marcha." settings={defaults} update={update}/>
+                    <Toggle name="showRanking" label="Mostrar lista de pujas" description="Muestra la lista de pujas por debajo del líder." settings={defaults} update={update}/>
+                    <Toggle name="showTotal" label={source === 'twitch' ? 'Mostrar total de bits' : source === 'both' ? 'Mostrar totales de bits y diamantes' : 'Mostrar total de diamantes'} description="Muestra el total acumulado de la ronda al pie." settings={defaults} update={update}/>
+                    <Toggle name="flipHorizontal" label="Voltear horizontalmente" description="Invierte la disposición de la subasta sin reflejar el texto." settings={defaults} update={update}/>
+                  </SwitchList>
+                </SettingsSection>
               </div>,
             },
             {
-              id: 'effects',
-              label: 'Efectos',
-              icon: Sparkles,
-              content: <div className="auction-editor-fields auction-display-options">
-                <TextEffectSettings settings={{ ...defaultAuction, ...config }} update={update} hint="Se aplica al título y al ganador de la ronda."/>
-                <Toggle name="pulseLeader" label="Corona animada del líder" settings={{ ...defaultAuction, ...config }} update={update}/>
+              id: 'design',
+              label: 'Diseño',
+              icon: Palette,
+              content: <div className="settings-tab">
+                <SettingsSection title="Color">
+                  <OverlayColors settings={config} update={update}/>
+                </SettingsSection>
+                <SettingsSection title="Medidas">
+                  <div className="field-stack">
+                    <WidthSetting settings={config} update={update}/>
+                    <RangeField label="Tamaño del texto" hint="En píxeles." min={16} max={96} value={Number(config.fontSize) || defaultAuction.fontSize} onChange={value => update('fontSize', value)}/>
+                    <RangeField label="Opacidad del fondo" hint="0 = fondo transparente; 100 = fondo sólido." min={0} max={100} value={Number(config.opacity) || 0} onChange={value => update('opacity', value)}/>
+                    <RangeField label="Opacidad del borde" hint="0 = borde invisible." min={0} max={100} value={Number(config.borderOpacity) || 0} onChange={value => update('borderOpacity', value)}/>
+                    <RangeField label="Bordes redondeados" hint="En píxeles." min={0} max={80} value={Number(config.radius) || 0} onChange={value => update('radius', value)}/>
+                    <p className="help">Si no caben todas las filas, el texto se reduce automáticamente; el ancho se mantiene.</p>
+                    <Button variant="outline" size="sm" onClick={() => setConfig(current => ({ ...current, widthMode: 'px', fontSize: Math.max(30, Number(current.fontSize) || 30), width: Math.max(420, Number(current.width) || 420), color: '#ffffff' }))}>Mejorar lectura en móvil</Button>
+                  </div>
+                </SettingsSection>
+                <SettingsSection title="Efectos">
+                  <TextEffectSettings settings={defaults} update={update} hint="Se aplica al título y al ganador de la ronda."/>
+                  <SwitchList>
+                    <Toggle name="pulseLeader" label="Corona animada del líder" description="La corona del líder se mueve mientras la ronda está en marcha." settings={defaults} update={update}/>
+                  </SwitchList>
+                </SettingsSection>
               </div>,
             },
             {
               id: 'css',
               label: 'CSS',
               icon: Code2,
-              content: <div className="auction-tab-body">
-                <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
-                  enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
-                  selector=".auction-board" properties={boardStyle('auction', { ...config, width: resolveWidth(config) })}
-                  selectors={['head', 'title', 'round', 'status', 'lot', 'lot-label', 'lot-name', 'current', 'current-crown', 'current-label', 'winner', 'value', 'empty', 'clock', 'sold', 'rank', 'avatar', 'name', 'bid', 'total'].map(name => '.auction-' + name).concat('.auction-board > ol > li')}
-                  widget="auction" style={config.style} appearance={widgetThemeAppearance('auction', config)} notice={notice}
-                  onImportTheme={theme => setConfig(current => applySimpleWidgetTheme('auction', current, theme))}/>
+              content: <div className="settings-tab">
+                <SettingsSection title="CSS personalizado">
+                  <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)}
+                    enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
+                    selector=".auction-board" properties={boardStyle('auction', { ...config, width: resolveWidth(config) })}
+                    selectors={['head', 'title', 'round', 'status', 'lot', 'lot-label', 'lot-name', 'current', 'current-crown', 'current-label', 'winner', 'value', 'empty', 'clock', 'sold', 'rank', 'avatar', 'name', 'bid', 'total'].map(name => '.auction-' + name).concat('.auction-board > ol > li')}
+                    widget="auction" style={config.style} appearance={widgetThemeAppearance('auction', config)} notice={notice}
+                    onImportTheme={theme => setConfig(current => applySimpleWidgetTheme('auction', current, theme))}/>
+                </SettingsSection>
               </div>,
             },
           ]}
         />
-        <p role="status" className={error ? 'error' : 'help'}>{error || (saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada')}</p>
+        {error && <p role="alert" className="error auction-status">{error}</p>}
       </Card>
       <div className="auction-monitor editor-workspace-monitor">
         <Card data-guide="auction-preview">
-          <div className="auction-editor-heading"><h2>Vista previa</h2>
-            <Toggle name="previewInOutput" label="Ver ejemplo" settings={{ ...defaultAuction, ...config }} update={update}
+          <div className="auction-editor-heading">
+            <div><h2>Vista previa</h2><p className="help">Así se verá en el directo.</p></div>
+            <Toggle name="previewInOutput" label="Ver ejemplo" settings={defaults} update={update}
               description="También se muestra en la salida solo con la ronda sin iniciar y sin pujas, hasta que llegue el primer dato real."/>
           </div>
           <AutoFitPreview width={previewWidth} className="auction-preview">
             <AuctionBoard key={demo ? 'demo' : 'live'} config={config} previewWidth={previewWidth} ranking={ranking} total={total} totalBits={totalBits} totalDiamonds={totalDiamonds} participants={participants} leader={leader} source={source}
               winner={demo ? demoRows[0] : tool.winner} status={demo ? 'live' : status} round={demo ? 1 : tool.round} itemTitle={demo ? config.itemTitle : tool.itemTitle} endsAt={demo ? previewEndsAt : tool.endsAt} preview/>
           </AutoFitPreview>
+          <div className="auction-preview-meta">
+            <span className="help">{statusText[status]} · Ronda {tool.round || 0}</span>
+            <span className="help">{config.enabled ? 'Visible en la salida' : 'Oculto en la salida'}</span>
+          </div>
         </Card>
         <Card data-guide="auction-control">
           <div className="auction-editor-heading"><h2>Control de la subasta</h2><Badge className={status === 'live' ? 'success' : ''}>{statusText[status]}</Badge></div>

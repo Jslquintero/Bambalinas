@@ -173,67 +173,44 @@
 
 /* Editor */
 .viewer-counter-editor .viewer-counter-settings { display: flex; flex-direction: column; gap: 14px; }
-.viewer-counter-section,
-.viewer-counter-details-body { display: flex; flex-direction: column; gap: 12px; }
-/* Mismo encabezado que .ranking-section-heading/.ranking-panel-heading de los rankings. */
-.viewer-counter-section-heading,
+.viewer-counter-editor .viewer-counter-settings .module-intro { margin-bottom: 0; }
+.viewer-counter-editor .field { margin: 0; min-width: 0; }
+.viewer-counter-editor .input { min-height: 34px; min-width: 0; padding: 6px 9px; font-size: 13px; }
+
 .viewer-counter-panel-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: 8px 14px;
   flex-wrap: wrap;
 }
-.viewer-counter-section-heading > div,
+
 .viewer-counter-panel-heading > div { min-width: 0; }
-.viewer-counter-section-heading h2,
 .viewer-counter-panel-heading h2 { font-size: 16px; line-height: 1.3; margin: 0; }
-.viewer-counter-section-heading h3 {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  color: var(--muted, #6c6c67);
-  margin: 0;
-}
-.viewer-counter-section-heading .help,
 .viewer-counter-panel-heading .help { margin: 2px 0 0; }
-.viewer-counter-platforms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+
+.viewer-counter-panel-heading .toggle-row {
+  flex: 0 1 320px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 12px;
+}
+
+.viewer-counter-panel-heading .toggle-row label { font-size: 12px; }
+.viewer-counter-panel-heading .toggle-row .help { font-size: 11px; line-height: 1.45; }
+
+.viewer-counter-platforms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .viewer-counter-platform-option { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border, #2c2f36); border-radius: 10px; background: transparent; color: inherit; font-size: .85rem; cursor: pointer; opacity: .55; }
 .viewer-counter-platform-option.is-active { opacity: 1; border-color: var(--accent, #b9f678); background: color-mix(in srgb, var(--accent, #b9f678) 14%, transparent); }
 .viewer-counter-platform-option:hover { opacity: 1; }
 .viewer-counter-platform-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; line-height: 0; }
 .viewer-counter-platform-icon svg { width: 20px; height: 20px; }
-.viewer-counter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.viewer-counter-toggles { display: flex; flex-direction: column; gap: 8px; }
 .viewer-counter-position-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .viewer-counter-direction-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .viewer-counter-direction-mini { font-size: 1.05rem; }
 .viewer-counter-animation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .viewer-counter-animation-mini { font-size: .9rem; font-weight: 700; line-height: 1; }
-
-/* Apariencia al estilo compacto de Chat: los tres colores en una sola fila y
-   el resto de medidas en una rejilla que se reparte según el ancho. */
-.viewer-counter-appearance { gap: 10px; }
-.viewer-counter-appearance .field { margin: 0; min-width: 0; gap: 4px; }
-.viewer-counter-appearance .field > label { font-size: 11px; line-height: 1.3; }
-.viewer-counter-appearance .input,
-.viewer-counter-appearance select { min-height: 32px; padding: 5px 8px; font-size: 13px; }
-.viewer-counter-appearance .help { font-size: 11px; line-height: 1.45; }
-.viewer-counter-colors-row > .form-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 10px;
-  align-items: end;
-}
-.viewer-counter-colors-row .field { gap: 4px; }
-.viewer-counter-colors-row .input[type=color] { width: 100%; height: 32px; padding: 3px; cursor: pointer; }
-.viewer-counter-appearance .viewer-counter-style-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
-  gap: 8px 10px;
-  align-items: start;
-}
 .viewer-counter-position-option { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border: 1px solid var(--border, #2c2f36); border-radius: 10px; background: transparent; color: inherit; font-size: .75rem; cursor: pointer; }
 .viewer-counter-position-option[aria-pressed="true"] { border-color: var(--accent, #b9f678); background: color-mix(in srgb, var(--accent, #b9f678) 14%, transparent); }
 .viewer-counter-position-mini { display: inline-flex; align-items: center; gap: 3px; font-size: 1rem; line-height: 1; }
@@ -243,8 +220,6 @@
 .viewer-counter-position-mini i { display: block; width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
 .viewer-counter-status { margin: 0; }
 .viewer-counter-monitor { display: flex; flex-direction: column; gap: 10px; }
-/* La vista previa permanece en su sitio: no acompaña al scroll como el resto de monitores. */
-.viewer-counter-editor.editor-workspace .viewer-counter-monitor { position: static; top: auto; }
 .viewer-counter-preview-card { min-width: 0; }
 /* Igual que la vista previa de Top likes: AutoFitPreview escala el board y la
    caja solo aporta el marco redondeado. */
@@ -267,6 +242,6 @@
   background-image: conic-gradient(#ececea 25%, #f8f8f6 0 50%, #ececea 0 75%, #f8f8f6 0);
   background-size: 20px 20px;
 }
-.viewer-counter-preview-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; margin-top: 10px; }
+.viewer-counter-preview-meta { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; margin-top: 10px; }
 .viewer-counter-preview-meta .help { margin: 0; }
 .viewer-counter-css-editor { min-width: 0; }

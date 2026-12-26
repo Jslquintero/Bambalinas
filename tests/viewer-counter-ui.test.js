@@ -38,9 +38,12 @@ test('viewer counter studio holds the required UI contract', () => {
   assert.doesNotMatch(source, /Color del icono/);
   assert.match(source, /viewerCounterDirections\.map/);
   assert.match(source, /viewer-counter-dir-/);
-  // Apariencia: colores en una fila y medidas en rejilla compacta tipo Chat.
-  assert.match(source, /viewer-counter-colors-row/);
-  assert.match(source, /className="viewer-counter-style-row"/);
+  // Apariencia: tarjetas de color y controles deslizantes con la jerarquía del estándar.
+  assert.match(source, /<ModuleIntro/);
+  assert.match(source, /<OverlayColors settings=\{merged\}/);
+  assert.match(source, /<ColorField label="Color del número"/);
+  assert.match(source, /<RangeField/);
+  assert.match(source, /<SwitchList>/);
   assert.match(source, /viewerCounterAnimations\.map/);
   assert.match(source, /viewer-counter-animation-grid/);
   assert.match(source, /animation=\{config\.numberAnimation \|\| 'pop'\}/);
@@ -74,8 +77,8 @@ test('viewer counter motion module provides the animated example like the other 
   const css = fs.readFileSync(new URL('../web/src/components/viewer-counter.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /viewer-counter-preview-stage/);
   assert.match(css, /\.viewer-counter-preview\s*\{[^}]*min-height:\s*220px/);
-  // La vista previa no queda fija al hacer scroll.
-  assert.match(css, /\.viewer-counter-editor\.editor-workspace \.viewer-counter-monitor\s*\{[^}]*position:\s*static/);
+  // La vista previa acompaña al scroll como el resto de monitores del editor.
+  assert.doesNotMatch(css, /\.viewer-counter-editor\.editor-workspace \.viewer-counter-monitor\s*\{[^}]*position:\s*static/);
   // Fila o columna y animación del número.
   assert.match(css, /\.viewer-counter-board\.viewer-counter-dir-row\s*\{[^}]*flex-direction:\s*row/);
   assert.match(css, /\.viewer-counter-board\.viewer-counter-dir-column\s*\{[^}]*flex-direction:\s*column/);
@@ -85,9 +88,10 @@ test('viewer counter motion module provides the animated example like the other 
   assert.match(css, /@keyframes viewer-counter-slide/);
   assert.match(css, /\.viewer-counter-reel-track\s*\{[^}]*transition:\s*transform/);
   assert.match(css, /\.viewer-counter-animation-grid/);
-  // Los tres colores de Apariencia en la misma fila.
-  assert.match(css, /\.viewer-counter-colors-row > \.form-row\s*\{[^}]*grid-template-columns:\s*repeat\(3,/);
-  assert.match(css, /\.viewer-counter-appearance \.viewer-counter-style-row\s*\{[^}]*repeat\(auto-fit,\s*minmax\(min\(100%,\s*92px\),\s*1fr\)\)/);
+  // Las medidas ya no usan rejillas auto-fit locales; se reutilizan los componentes compartidos.
+  assert.doesNotMatch(css, /\.viewer-counter-colors-row/);
+  assert.doesNotMatch(css, /\.viewer-counter-style-row/);
+  assert.doesNotMatch(source, /type="color"/);
   // Color real solo en el icono.
   assert.match(css, /\.viewer-counter-item\[data-platform="tiktok"\] \.viewer-counter-icon\s*\{[^}]*#25f4ee/);
   assert.match(css, /\.viewer-counter-item\[data-platform="twitch"\] \.viewer-counter-icon\s*\{[^}]*#9146ff/);

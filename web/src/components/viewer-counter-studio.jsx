@@ -18,19 +18,19 @@ import {
   viewerCounterPlatforms,
   viewerCounterPositions,
 } from '../../../modules/viewer-counter/config';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { OutputLinks } from './output-controls';
 import { EditorViewSwitch } from './editor-view-switch';
 import { EditorTabs } from './editor-tabs';
 import { AutoFitPreview } from './auto-fit-preview';
 import { WidgetCssEditor } from './css-reference';
-import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { ColorField, Field, ModuleIntro, OverlayColors, RangeField, SettingsSection, SwitchList, Toggle } from './fields';
 import { TextEffectSettings } from './text-effects';
 import { SocialPlatformIcon } from './social-icons';
 import { NotificationFontResource, NotificationFonts, googleFontOptions, notificationFontStack, systemFonts } from './notification-fonts';
 import { useViewerDemo, viewerCounterSample, ViewerCount } from './viewer-counter-motion';
-import { Card, Select } from './ui';
+import { Badge, Card, Select } from './ui';
 import boardCSS from './viewer-counter.css?raw';
 import effectsCSS from './text-effects.css?raw';
 import './editor-workspace.css';
@@ -199,14 +199,18 @@ export function ViewerCounterStudio({ tool, fonts, api, notice, online, connecte
     : merged.iconSize + merged.gap + merged.fontSize * 4;
   const column = merged.direction === 'column';
   const previewWidth = Math.max(240, (column ? perItem : perItem * visiblePlatforms.length + merged.itemGap * Math.max(0, visiblePlatforms.length - 1)) + merged.padding * 2);
+  const statusLabel = saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado';
 
   return <div className="viewer-counter-editor editor-workspace">
-    <ModuleHeader module="viewerCounter" guide="viewerCounter-header"
+    <ModuleHeader module="viewerCounter" guide="viewer-counter-header"
       title="Contador de espectadores"
       subtitle="Muestra los iconos de tus plataformas con los espectadores del directo en tiempo real."
       connections={connections}
       statusText={anyConnected ? (tool.live ? 'En directo.' : 'Conectado; esperando datos del directo.') : 'Conecta TikTok o Twitch para recibir espectadores.'}
+      compatibility={false}
       actions={<>
+        <Badge className={dirty || saving ? 'warn' : 'success'}>{statusLabel}</Badge>
+        <ModulePlatformCompatibility module="viewerCounter"/>
         <ModuleTourButton module="viewerCounter"/>
         <OutputLinks notice={notice} url={url} message="Enlace del Contador de espectadores copiado." iconSize={15} size="sm"/>
       </>}/>
@@ -215,24 +219,12 @@ export function ViewerCounterStudio({ tool, fonts, api, notice, online, connecte
 
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="viewer-counter-settings editor-workspace-settings">
-        <div className="viewer-counter-section" data-guide="viewerCounter-activation">
-          <div className="viewer-counter-section-heading">
-            <div>
-              <h2>Contador</h2>
-              <p className="help">Activa o desactiva el contador en el directo.</p>
-            </div>
-            <Toggle name="enabled" label="Mostrar en el directo" settings={merged} update={update}/>
-          </div>
-          <p className="help">Elige las plataformas que quieres ver en la fila del contador; cada una aparece con su icono y su número.</p>
-        </div>
+        <ModuleIntro title="Contador" description="Elige qué plataformas aparecen y cómo se ve el número de espectadores en tu directo." data-guide="viewer-counter-activation">
+          <Toggle name="enabled" label="Mostrar en el directo" settings={merged} update={update}/>
+        </ModuleIntro>
 
-        <div className="viewer-counter-section" data-guide="viewerCounter-platforms">
-          <div className="viewer-counter-section-heading">
-            <div>
-              <h3>Plataformas</h3>
-              <p className="help">Elige qué plataformas integradas aparecen en la fila (TikTok y Twitch).</p>
-            </div>
-          </div>
+        <SettingsSection title="Plataformas" data-guide="viewer-counter-platforms">
+          <p className="help">Elige qué plataformas integradas aparecen en la fila (TikTok y Twitch).</p>
           <div className="viewer-counter-platforms-grid" role="group" aria-label="Plataformas del contador">
             {viewerCounterPlatforms.map(id => {
               const active = visiblePlatforms.includes(id);
@@ -245,7 +237,7 @@ export function ViewerCounterStudio({ tool, fonts, api, notice, online, connecte
               </button>;
             })}
           </div>
-        </div>
+        </SettingsSection>
 
         <EditorTabs
           label="Ajustes del Contador de espectadores"
@@ -256,119 +248,136 @@ export function ViewerCounterStudio({ tool, fonts, api, notice, online, connecte
               id: 'icon',
               label: 'Icono y número',
               icon: Ruler,
-              content: <div className="viewer-counter-details-body" data-guide="viewerCounter-icon">
-                <NumberSettings fields={[
-                  ['iconSize', 'Tamaño del icono · px', 24, 400],
-                  ['fontSize', 'Tamaño del número · px', 16, 200],
-                ]} settings={merged} update={update} required/>
-                <Field label="Disposición de los contadores">{id =>
-                  <div id={id} className="viewer-counter-direction-grid" role="group" aria-label="Disposición de los contadores">
-                    {viewerCounterDirections.map(([value, label]) => <button type="button" key={value}
-                      className={'viewer-counter-position-option viewer-counter-direction-option viewer-counter-direction-' + value}
-                      aria-pressed={(merged.direction || 'row') === value} onClick={() => update('direction', value)}>
-                      <span className="viewer-counter-position-mini viewer-counter-direction-mini" aria-hidden="true">
-                        {value === 'column' ? '↕' : '↔'}
-                      </span>
-                      <span>{label}</span>
-                    </button>)}
+              content: <div className="settings-tab" data-guide="viewer-counter-icon">
+                <SettingsSection title="Tamaños">
+                  <div className="field-stack">
+                    <RangeField label="Tamaño del icono" hint="En píxeles." min={24} max={400} value={Number(merged.iconSize) || defaultViewerCounter.iconSize} onChange={value => update('iconSize', value)}/>
+                    <RangeField label="Tamaño del número" hint="En píxeles." min={16} max={200} value={Number(merged.fontSize) || defaultViewerCounter.fontSize} onChange={value => update('fontSize', value)}/>
                   </div>
-                }</Field>
-                <Field label="Posición del número respecto al icono">{id =>
-                  <div id={id} className="viewer-counter-position-grid" role="group" aria-label="Posición del número respecto al icono">
-                    {viewerCounterPositions.map(([value, label]) => <button type="button" key={value}
-                      className={'viewer-counter-position-option viewer-counter-position-' + value}
-                      aria-pressed={merged.labelPosition === value} onClick={() => update('labelPosition', value)}>
-                      <span className="viewer-counter-position-mini" aria-hidden="true"><i/>{positionIcons[value]}</span>
-                      <span>{label}</span>
-                    </button>)}
+                </SettingsSection>
+                <SettingsSection title="Disposición">
+                  <div className="field-stack">
+                    <Field label="Disposición de los contadores">{id =>
+                      <div id={id} className="viewer-counter-direction-grid" role="group" aria-label="Disposición de los contadores">
+                        {viewerCounterDirections.map(([value, label]) => <button type="button" key={value}
+                          className={'viewer-counter-position-option viewer-counter-direction-option viewer-counter-direction-' + value}
+                          aria-pressed={(merged.direction || 'row') === value} onClick={() => update('direction', value)}>
+                          <span className="viewer-counter-position-mini viewer-counter-direction-mini" aria-hidden="true">
+                            {value === 'column' ? '↕' : '↔'}
+                          </span>
+                          <span>{label}</span>
+                        </button>)}
+                      </div>
+                    }</Field>
+                    <Field label="Posición del número respecto al icono" hint="Arriba y abajo centran el número sobre o bajo el icono; izquierda y derecha lo colocan a su lado.">{id =>
+                      <div id={id} className="viewer-counter-position-grid" role="group" aria-label="Posición del número respecto al icono">
+                        {viewerCounterPositions.map(([value, label]) => <button type="button" key={value}
+                          className={'viewer-counter-position-option viewer-counter-position-' + value}
+                          aria-pressed={merged.labelPosition === value} onClick={() => update('labelPosition', value)}>
+                          <span className="viewer-counter-position-mini" aria-hidden="true"><i/>{positionIcons[value]}</span>
+                          <span>{label}</span>
+                        </button>)}
+                      </div>
+                    }</Field>
                   </div>
-                }</Field>
-                <p className="help">El número en arriba/abajo se centra sobre o bajo el icono; a la izquierda/derecha queda a su lado.</p>
-                <Field label="Animación al cambiar el número" hint="Se aplica cuando llega un número nuevo de espectadores.">{id =>
-                  <div id={id} className="viewer-counter-animation-grid" role="group" aria-label="Animación al cambiar el número">
-                    {viewerCounterAnimations.map(([value, label]) => <button type="button" key={value}
-                      className={'viewer-counter-position-option viewer-counter-animation-option viewer-counter-animation-' + value}
-                      aria-pressed={(merged.numberAnimation || 'pop') === value} onClick={() => update('numberAnimation', value)}>
-                      <span className="viewer-counter-animation-mini" aria-hidden="true">{animationIcons[value]}</span>
-                      <span>{label}</span>
-                    </button>)}
-                  </div>
-                }</Field>
+                </SettingsSection>
+                <SettingsSection title="Animación">
+                  <Field label="Animación al cambiar el número" hint="Se aplica cuando llega un número nuevo de espectadores.">{id =>
+                    <div id={id} className="viewer-counter-animation-grid" role="group" aria-label="Animación al cambiar el número">
+                      {viewerCounterAnimations.map(([value, label]) => <button type="button" key={value}
+                        className={'viewer-counter-position-option viewer-counter-animation-option viewer-counter-animation-' + value}
+                        aria-pressed={(merged.numberAnimation || 'pop') === value} onClick={() => update('numberAnimation', value)}>
+                        <span className="viewer-counter-animation-mini" aria-hidden="true">{animationIcons[value]}</span>
+                        <span>{label}</span>
+                      </button>)}
+                    </div>
+                  }</Field>
+                </SettingsSection>
               </div>,
             },
             {
               id: 'text',
               label: 'Tipografía',
               icon: Type,
-              content: <div className="viewer-counter-details-body" data-guide="viewerCounter-text">
-                <div className="viewer-counter-grid">
-                  <Field label="Tipografía">{id =>
-                    <Select id={id} value={merged.fontFamily} onChange={event => update('fontFamily', event.target.value)}>
-                      {[...systemFonts, ...googleFontOptions(fonts, merged.fontFamily)].map(([value, label]) =>
-                        <option key={value} value={value}>{label}</option>)}
-                    </Select>
-                  }</Field>
-                  <Field label="Grosor del número">{id =>
-                    <Select id={id} value={merged.fontWeight} onChange={event => update('fontWeight', event.target.value)}>
-                      <option value="400">Normal</option>
-                      <option value="600">Seminegrita</option>
-                      <option value="700">Negrita</option>
-                      <option value="900">Muy gruesa</option>
-                    </Select>
-                  }</Field>
-                  <Field label="Color del número">{id =>
-                    <input id={id} type="color" value={merged.color} onChange={event => update('color', event.target.value)}/>
-                  }</Field>
-                </div>
-                <div className="viewer-counter-toggles">
-                  <Toggle name="textShadow" label="Sombra del número" settings={merged} update={update}/>
-                </div>
-                <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
-                <TextEffectSettings settings={merged} update={update} hint="Se aplica al número de espectadores."/>
+              content: <div className="settings-tab" data-guide="viewer-counter-text">
+                <SettingsSection title="Tipografía">
+                  <div className="field-stack">
+                    <Field label="Tipografía">{id =>
+                      <Select id={id} value={merged.fontFamily} onChange={event => update('fontFamily', event.target.value)}>
+                        {[...systemFonts, ...googleFontOptions(fonts, merged.fontFamily)].map(([value, label]) =>
+                          <option key={value} value={value}>{label}</option>)}
+                      </Select>
+                    }</Field>
+                    <Field label="Grosor del número">{id =>
+                      <Select id={id} value={merged.fontWeight} onChange={event => update('fontWeight', event.target.value)}>
+                        <option value="400">Normal</option>
+                        <option value="600">Seminegrita</option>
+                        <option value="700">Negrita</option>
+                        <option value="900">Muy gruesa</option>
+                      </Select>
+                    }</Field>
+                  </div>
+                  <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
+                </SettingsSection>
+                <SettingsSection title="Color">
+                  <div className="color-field-grid">
+                    <ColorField label="Color del número" value={merged.color} onChange={value => update('color', value)}/>
+                  </div>
+                </SettingsSection>
+                <SettingsSection title="Efectos">
+                  <SwitchList>
+                    <Toggle name="textShadow" label="Sombra del número" description="Añade una sombra oscura para que el número se lea sobre fondos claros." settings={merged} update={update}/>
+                  </SwitchList>
+                  <TextEffectSettings settings={merged} update={update} hint="Se aplica al número de espectadores."/>
+                </SettingsSection>
               </div>,
             },
             {
               id: 'appearance',
               label: 'Apariencia',
               icon: Palette,
-              content: <div className="viewer-counter-details-body viewer-counter-appearance" data-guide="viewerCounter-appearance">
-                <div className="viewer-counter-colors-row">
+              content: <div className="settings-tab" data-guide="viewer-counter-appearance">
+                <SettingsSection title="Color">
                   <OverlayColors settings={merged} update={update}/>
-                </div>
-                <NumberSettings className="viewer-counter-style-row" fields={[
-                  ['opacity', 'Opacidad fondo · %', 0, 100],
-                  ['borderOpacity', 'Opacidad borde · %', 0, 100],
-                  ['borderWidth', 'Grosor borde · px', 0, 12],
-                  ['radius', 'Radio · px', 0, 120],
-                  ['padding', 'Espaciado · px', 0, 80],
-                  ['gap', 'Número-icono · px', 0, 200],
-                  ['itemGap', 'Entre iconos · px', 0, 400],
-                ]} settings={merged} update={update} required/>
+                </SettingsSection>
+                <SettingsSection title="Medidas">
+                  <div className="field-stack">
+                    <RangeField label="Opacidad del fondo" hint="0 = fondo transparente; 100 = fondo sólido." min={0} max={100} value={Number(merged.opacity) || 0} onChange={value => update('opacity', value)}/>
+                    <RangeField label="Opacidad del borde" hint="0 = borde invisible." min={0} max={100} value={Number(merged.borderOpacity) || 0} onChange={value => update('borderOpacity', value)}/>
+                    <RangeField label="Grosor del borde" hint="En píxeles." min={0} max={12} value={Number(merged.borderWidth) || 0} onChange={value => update('borderWidth', value)}/>
+                    <RangeField label="Radio de las esquinas" hint="En píxeles." min={0} max={120} value={Number(merged.radius) || 0} onChange={value => update('radius', value)}/>
+                    <RangeField label="Espaciado interior" hint="En píxeles." min={0} max={80} value={Number(merged.padding) || 0} onChange={value => update('padding', value)}/>
+                    <RangeField label="Separación entre número e icono" hint="En píxeles." min={0} max={200} value={Number(merged.gap) || 0} onChange={value => update('gap', value)}/>
+                    <RangeField label="Separación entre contadores" hint="En píxeles." min={0} max={400} value={Number(merged.itemGap) || 0} onChange={value => update('itemGap', value)}/>
+                  </div>
+                </SettingsSection>
               </div>,
             },
             {
               id: 'css',
               label: 'CSS',
               icon: Code2,
-              content: <div className="viewer-counter-details-body" data-guide="viewerCounter-css">
-                <p className="help">Se aplica en la vista previa y en la salida del directo.</p>
-                <div className="viewer-counter-css-editor">
-                  <WidgetCssEditor css={merged.customCss} change={value => update('customCss', value)}
-                    enabled={merged.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
-                    selector=".viewer-counter-board" properties={counterStyle(merged)}
-                    selectors={['.viewer-counter-item', '.viewer-counter-icon', '.viewer-counter-value']}
-                    widget="viewerCounter"
-                    notice={notice}/>
-                </div>
+              content: <div className="settings-tab" data-guide="viewer-counter-css">
+                <SettingsSection title="CSS personalizado">
+                  <p className="help">Se aplica en la vista previa y en la salida del directo.</p>
+                  <div className="viewer-counter-css-editor">
+                    <WidgetCssEditor css={merged.customCss} change={value => update('customCss', value)}
+                      enabled={merged.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
+                      selector=".viewer-counter-board" properties={counterStyle(merged)}
+                      selectors={['.viewer-counter-item', '.viewer-counter-icon', '.viewer-counter-value']}
+                      widget="viewerCounter"
+                      notice={notice}/>
+                  </div>
+                </SettingsSection>
               </div>,
             },
           ]}/>
 
-        <p role="status" className={'viewer-counter-status ' + (error ? 'error' : 'help')}>{error || (saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada')}</p>
+        {error && <p role="alert" className="error viewer-counter-status">{error}</p>}
       </Card>
 
       <div className="viewer-counter-monitor editor-workspace-monitor">
-        <Card className="viewer-counter-preview-card" data-guide="viewerCounter-preview">
+        <Card className="viewer-counter-preview-card" data-guide="viewer-counter-preview">
           <div className="viewer-counter-panel-heading">
             <div>
               <h2>Vista previa</h2>
@@ -386,6 +395,8 @@ export function ViewerCounterStudio({ tool, fonts, api, notice, online, connecte
               preview/>
           </AutoFitPreview>
           <div className="viewer-counter-preview-meta">
+            <span className="help">{connections.length ? connections.map(item => `${item.name} ${item.connected ? 'conectado' : 'sin conectar'}`).join(' · ') : 'Sin plataformas activas'}</span>
+            <span className="help">{merged.enabled ? 'Visible en la salida' : 'Oculto en la salida'}</span>
             <span className="help">{Number(merged.opacity) === 0 ? 'Fondo transparente: se verá el video detrás.' : 'La vista previa se ajusta al panel.'}</span>
           </div>
         </Card>
