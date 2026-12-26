@@ -9,8 +9,9 @@
 
 .quiz-editor .quiz-editor-heading h2 { margin: 0; }
 .quiz-editor .quiz-editor-heading .help { margin: 2px 0 0; }
-.quiz-editor .toggle-row { margin: 0; padding: 0; border: 0; gap: 8px; }
-.quiz-editor .toggle-row label { font-size: 12px; }
+.quiz-editor .quiz-editor-heading .toggle-row { margin: 0; padding: 0; border: 0; gap: 8px; }
+.quiz-editor .quiz-editor-heading .toggle-row label { font-size: 12px; }
+.quiz-editor input[type="range"] { accent-color: var(--quiz-accent, #a78bfa); }
 
 .quiz-tab-body { display: grid; gap: 10px; }
 .quiz-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 8px; align-items: end; }
@@ -164,11 +165,13 @@
 .quiz-question-actions {
   display: flex;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
   flex: 0 0 auto;
 }
 
-.quiz-question-actions .button { width: 26px; height: 26px; }
+.quiz-question-actions .button-icon { width: 26px; height: 26px; min-height: 26px; }
+.quiz-question-actions .button:not(.button-icon) { height: 26px; min-height: 26px; padding: 0 7px; font-size: 11px; }
+.quiz-question-select:hover .quiz-question-copy strong { color: var(--quiz-accent, #a78bfa); }
 
 /* Diálogo de edición de pregunta */
 .dialog-backdrop.quiz-dialog-backdrop {
@@ -343,6 +346,17 @@
 
 .quiz-dialog-footer .help,
 .quiz-dialog-footer .error { margin: 0; }
+.quiz-dialog-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+}
+.quiz-dialog-confirm .actions { margin: 0; gap: 6px; }
 
 .quiz-template-dialog { width: min(100%, 640px); }
 .quiz-template-body { display: grid; gap: 12px; padding: 16px 18px; }
@@ -395,6 +409,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
+  min-height: 28px;
   padding: 0;
   border: 1px solid #ffffff24;
   border-radius: 50%;
@@ -480,6 +495,17 @@
 }
 
 .quiz-controls { margin: 10px 0 8px; gap: 8px; flex-wrap: wrap; }
+.quiz-confirm {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 9px;
+  background: var(--studio-surface-2);
+}
+.quiz-confirm p { margin: 0; font-size: 12px; line-height: 1.45; }
+.quiz-confirm .actions { margin: 0; gap: 6px; flex-wrap: wrap; }
 
 .quiz-ranking {
   display: grid;

@@ -739,7 +739,7 @@ export const moduleGuides = {
         id: 'questions',
         selector: '[data-guide="quiz-questions"]',
         title: 'Banco de preguntas',
-        description: 'Añade preguntas de trivia o de ahorcado. Pulsa una pregunta para abrir su editor en una ventana: tipo, respuesta libre u opciones A/B/C/D, imagen opcional (archivo o URL https) y palabra del ahorcado. Puedes reordenar, duplicar, eliminar, importar y exportar el banco como JSON, o generar una plantilla con instrucciones para una IA.',
+        description: 'Añade preguntas de trivia o de ahorcado. Selecciona una pregunta para verla en la vista previa y pulsa «Editar» para abrir su editor en una ventana: tipo, respuesta libre u opciones A/B/C/D, imagen opcional (archivo o URL https) y palabra del ahorcado. Puedes reordenar, duplicar, eliminar, importar y exportar el banco como JSON, o generar una plantilla con instrucciones para una IA.',
       },
       {
         id: 'round',

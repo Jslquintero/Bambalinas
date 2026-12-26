@@ -45,8 +45,8 @@ import { boardStyle } from '../lib/widget-css';
 import { AutoFitPreview } from './auto-fit-preview';
 import { EditorTabs } from './editor-tabs';
 import { EditorViewSwitch } from './editor-view-switch';
-import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
-import { ModuleHeader } from './module-header';
+import { Field, ModuleIntro, OverlayColors, RangeField, SettingsSection, SwitchList, Toggle, ToggleRow } from './fields';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { OutputLinks } from './output-controls';
 import { TextEffectSettings } from './text-effects';
@@ -318,6 +318,8 @@ export function QuizStudio({ tool, api, notice, online }) {
   const [mobileView, setMobileView] = useState('editor');
   const [selectedId, setSelectedId] = useState(() => config.questions?.[0]?.id || '');
   const [editingId, setEditingId] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [resetScores, setResetScores] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [templateFormat, setTemplateFormat] = useState('libre');
   const [templateTopic, setTemplateTopic] = useState('');
@@ -338,8 +340,12 @@ export function QuizStudio({ tool, api, notice, online }) {
   const openQuestion = id => {
     setSelectedId(id);
     setEditingId(id);
+    setConfirmDelete(false);
   };
-  const closeQuestion = () => setEditingId('');
+  const closeQuestion = () => {
+    setEditingId('');
+    setConfirmDelete(false);
+  };
   useDialogDismiss(Boolean(editing), closeQuestion);
   useDialogDismiss(templateOpen, () => setTemplateOpen(false));
 
@@ -366,7 +372,7 @@ export function QuizStudio({ tool, api, notice, online }) {
       : phase === 'summary'
         ? 'Podio de la última ronda'
         : 'Sin ronda activa';
-  const saveStatus = error || (saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada');
+  const saveStatus = saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado';
   const act = async (action, message, body = {}) => {
     const ok = await api(action, body);
     if (ok) notice(message);
@@ -532,102 +538,123 @@ export function QuizStudio({ tool, api, notice, online }) {
       subtitle="Trivia con imagen, preguntas de opciones y ahorcado. El primer acierto suma puntos y la ronda termina con un podio."
       connections={[]}
       statusText={online ? questions.length + (questions.length === 1 ? ' pregunta' : ' preguntas') + ' · ' + (Number(config.answerSeconds) || 20) + ' s por pregunta · ' + (Number(config.pointsPerCorrect) || 0) + ' pts por acierto' : 'Sin conexión con el servidor.'}
-      actions={<><ModuleTourButton module="quiz"/><OutputLinks notice={notice} url={url} message="Enlace del Quiz copiado." iconSize={15} size="sm"/></>}/>
+      compatibility={false}
+      actions={<>
+        <Badge className={dirty || saving ? 'warn' : 'success'}>{saveStatus}</Badge>
+        <ModulePlatformCompatibility module="quiz"/>
+        <ModuleTourButton module="quiz"/>
+        <OutputLinks notice={notice} url={url} message="Enlace del Quiz copiado." copyLabel="Copiar enlace" openLabel="Abrir salida" iconSize={15} size="sm"/>
+      </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Configuración" monitorLabel="Vista previa y control"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="quiz-settings editor-workspace-settings">
-        <div className="quiz-editor-heading">
-          <div><h2>Configuración del quiz</h2><p className="help">Los cambios se guardan automáticamente.</p></div>
-          <Toggle name="enabled" label="Mostrar quiz en el directo" settings={config} update={update}/>
-        </div>
+        <ModuleIntro title="Quiz del chat" description="Elige el banco de preguntas, las reglas de la ronda y cómo se ve en tu directo.">
+          <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={update}/>
+        </ModuleIntro>
         <EditorTabs label="Ajustes del quiz" value={tab} onChange={setTab} tabs={[
           {
             id: 'questions',
             label: 'Preguntas',
             icon: ListChecks,
-            content: <div className="quiz-tab-body" data-guide="quiz-questions">
-              <div className="quiz-block-head">
-                <div><h3><ListChecks size={15} aria-hidden="true"/> Banco de preguntas</h3><p className="help">Añade trivias o ahorcados. Pulsa una pregunta para editarla en una ventana. La ronda respeta el orden de esta lista si no activas el orden aleatorio.</p></div>
+            content: <div className="settings-tab" data-guide="quiz-questions">
+              <SettingsSection title="Banco de preguntas" meta={`${questions.length} preguntas`}>
+                <p className="help">Añade trivias o ahorcados. Selecciona una pregunta para verla en la vista previa y pulsa «Editar» para abrirla en una ventana. La ronda respeta el orden de esta lista si no activas el orden aleatorio.</p>
                 <div className="quiz-block-actions">
-                  <Badge>{questions.length} preguntas</Badge>
                   <Button size="sm" onClick={() => addQuestion('trivia')} disabled={questions.length >= maxQuestions}><Plus size={14}/>Trivia</Button>
                   <Button size="sm" variant="outline" onClick={() => addQuestion('hangman')} disabled={questions.length >= maxQuestions}><Plus size={14}/>Ahorcado</Button>
                 </div>
-              </div>
-              <div className="quiz-bank-tools">
-                <Button variant="outline" size="sm" onClick={exportQuestions}><Download size={14}/>Exportar</Button>
-                <FilePicker label="Importar" inputLabel="Importar preguntas desde un archivo JSON" accept=".json,application/json"
-                  icon={Upload} onFile={file => void importQuestions(file)} title="Importa un archivo JSON con preguntas prehechas"
-                  disabled={questions.length >= maxQuestions}/>
-                <Button variant="outline" size="sm" onClick={() => setTemplateOpen(true)}><FileJson size={14}/>Generar plantilla</Button>
-                <span className="help">Comparte el banco como JSON o cárgalo en otro perfil. Al importar se añaden al banco actual; para imágenes compartidas usa una URL https.</span>
-              </div>
-              {questions.length > 0
-                ? <ul className="quiz-question-list" aria-label="Preguntas del quiz">
-                  {questions.map((question, index) => <li key={question.id} className={question.id === selected?.id ? 'is-selected' : ''}>
-                    <button type="button" className="quiz-question-select" onClick={() => openQuestion(question.id)} aria-label={'Editar ' + (question.prompt || 'pregunta ' + (index + 1))}>
-                      <span className="quiz-question-index">{index + 1}</span>
-                      <span className="quiz-question-copy">
-                        <strong>{question.prompt || 'Pregunta sin texto'}</strong>
-                        <small>{question.mode === 'hangman' ? 'Ahorcado · ' + (question.word || 'sin palabra') : 'Trivia · ' + (question.answerMode === 'options' ? (question.options?.length || 0) + ' opciones' : (question.answers?.length || 0) + ' respuestas')}</small>
-                      </span>
-                      <Pencil size={14} className="quiz-question-edit" aria-hidden="true"/>
-                    </button>
-                    <div className="quiz-question-actions">
-                      <Button variant="ghost" size="icon" aria-label="Subir pregunta" disabled={index === 0} onClick={() => moveQuestion(question.id, -1)}><ArrowUp size={14}/></Button>
-                      <Button variant="ghost" size="icon" aria-label="Bajar pregunta" disabled={index === questions.length - 1} onClick={() => moveQuestion(question.id, 1)}><ArrowDown size={14}/></Button>
-                    </div>
-                  </li>)}
-                </ul>
-                : <p className="help">Aún no hay preguntas. Pulsa «Trivia» o «Ahorcado» para crear la primera.</p>}
+                {questions.length > 0
+                  ? <ul className="quiz-question-list" aria-label="Preguntas del quiz">
+                    {questions.map((question, index) => <li key={question.id} className={question.id === selected?.id ? 'is-selected' : ''} data-selected={question.id === selected?.id ? 'true' : undefined}>
+                      <button type="button" className="quiz-question-select" onClick={() => setSelectedId(question.id)} aria-pressed={question.id === selected?.id} aria-label={'Seleccionar ' + (question.prompt || 'pregunta ' + (index + 1))}>
+                        <span className="quiz-question-index">{index + 1}</span>
+                        <span className="quiz-question-copy">
+                          <strong>{question.prompt || 'Pregunta sin texto'}</strong>
+                          <small>{question.mode === 'hangman' ? 'Ahorcado · ' + (question.word || 'sin palabra') : 'Trivia · ' + (question.answerMode === 'options' ? (question.options?.length || 0) + ' opciones' : (question.answers?.length || 0) + ' respuestas')}</small>
+                        </span>
+                      </button>
+                      <div className="quiz-question-actions">
+                        <Button variant="ghost" size="sm" aria-label={'Editar ' + (question.prompt || 'pregunta ' + (index + 1))} title={'Editar ' + (question.prompt || 'pregunta ' + (index + 1))} onClick={() => openQuestion(question.id)}><Pencil size={14}/>Editar</Button>
+                        <Button variant="ghost" size="icon" aria-label={'Subir pregunta ' + (index + 1)} title={'Subir pregunta ' + (index + 1)} disabled={index === 0} onClick={() => moveQuestion(question.id, -1)}><ArrowUp size={14}/></Button>
+                        <Button variant="ghost" size="icon" aria-label={'Bajar pregunta ' + (index + 1)} title={'Bajar pregunta ' + (index + 1)} disabled={index === questions.length - 1} onClick={() => moveQuestion(question.id, 1)}><ArrowDown size={14}/></Button>
+                      </div>
+                    </li>)}
+                  </ul>
+                  : <p className="help">Aún no hay preguntas. Pulsa «Trivia» o «Ahorcado» para crear la primera.</p>}
+              </SettingsSection>
+              <SettingsSection title="Compartir banco">
+                <div className="quiz-bank-tools">
+                  <Button variant="outline" size="sm" onClick={exportQuestions}><Download size={14}/>Exportar</Button>
+                  <FilePicker label="Importar" inputLabel="Importar preguntas desde un archivo JSON" accept=".json,application/json"
+                    icon={Upload} onFile={file => void importQuestions(file)} title="Importa un archivo JSON con preguntas prehechas"
+                    disabled={questions.length >= maxQuestions}/>
+                  <Button variant="outline" size="sm" onClick={() => setTemplateOpen(true)}><FileJson size={14}/>Generar plantilla</Button>
+                  <span className="help">Comparte el banco como JSON o cárgalo en otro perfil. Al importar se añaden al banco actual; para imágenes compartidas usa una URL https.</span>
+                </div>
+              </SettingsSection>
             </div>,
           },
           {
             id: 'round',
             label: 'Ronda',
             icon: Settings2,
-            content: <div className="quiz-tab-body" data-guide="quiz-round">
-              <NumberSettings settings={config} update={update} fields={[
-                ['answerSeconds', 'Tiempo para responder · s', 5, 180],
-                ['revealSeconds', 'Mostrar respuesta · s', 0, 30],
-                ['summarySeconds', 'Mostrar podio · s', 0, 600],
-                ['pointsPerCorrect', 'Puntos por acierto', 0, 1000000],
-                ['questionsPerRound', 'Preguntas por ronda · 0 = todas', 0, maxQuestions],
-                ['maxErrors', 'Fallos del ahorcado · 0 = sin límite', 0, 12],
-              ]}/>
-              <p className="help">Solo el <strong>primer</strong> usuario que acierta cada pregunta recibe los puntos. El podio final ordena por aciertos y muestra el top 3.</p>
-              <p className="help">Duración del podio 0 mantiene el top 3 en pantalla hasta que pulses «Limpiar podio».</p>
-              <div className="quiz-toggles">
-                <Toggle name="randomOrder" label="Orden aleatorio de preguntas" settings={config} update={update}
-                  description="Mezcla el banco antes de elegir las preguntas de la ronda."/>
-              </div>
+            content: <div className="settings-tab" data-guide="quiz-round">
+              <SettingsSection title="Reglas de la ronda">
+                <SwitchList>
+                  <ToggleRow label="Orden aleatorio de preguntas" description="Mezcla el banco antes de elegir las preguntas de la ronda."
+                    checked={config.randomOrder} onCheckedChange={value => update('randomOrder', value)}/>
+                </SwitchList>
+                <p className="help">Solo el <strong>primer</strong> usuario que acierta cada pregunta recibe los puntos. El podio final ordena por aciertos y muestra el top 3.</p>
+              </SettingsSection>
+              <SettingsSection title="Tiempos">
+                <div className="field-stack">
+                  <RangeField label="Tiempo para responder" hint="Segundos que el chat tiene para responder (5 a 180)." min={5} max={180} value={Number(config.answerSeconds)} display={value => value + ' s'} onChange={value => update('answerSeconds', value)}/>
+                  <RangeField label="Mostrar respuesta" hint="Segundos que se muestra la respuesta antes de pasar a la siguiente pregunta." min={0} max={30} value={Number(config.revealSeconds)} display={value => value + ' s'} onChange={value => update('revealSeconds', value)}/>
+                  <Field label="Mostrar podio" hint="Segundos que se muestra el podio. 0 = permanece hasta pulsar «Limpiar podio».">{id => <Input id={id} type="number" min={0} max={600} value={config.summarySeconds} onChange={event => update('summarySeconds', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+                </div>
+              </SettingsSection>
+              <SettingsSection title="Puntuación y límites">
+                <div className="field-stack">
+                  <Field label="Puntos por acierto" hint="Puntos que recibe el primer usuario que acierta cada pregunta.">{id => <Input id={id} type="number" min={0} max={1000000} value={config.pointsPerCorrect} onChange={event => update('pointsPerCorrect', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+                  <RangeField label="Preguntas por ronda" hint="0 = todas las preguntas del banco." min={0} max={maxQuestions} value={Number(config.questionsPerRound)} display={value => value === 0 ? 'Todas' : value} onChange={value => update('questionsPerRound', value)}/>
+                  <RangeField label="Fallos del ahorcado" hint="0 = sin límite de fallos." min={0} max={12} value={Number(config.maxErrors)} display={value => value === 0 ? 'Sin límite' : value} onChange={value => update('maxErrors', value)}/>
+                </div>
+              </SettingsSection>
             </div>,
           },
           {
             id: 'design',
             label: 'Diseño',
             icon: ImagePlus,
-            content: <div className="quiz-tab-body" data-guide="quiz-design">
-              <div className="quiz-fields">
-                <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
-                <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{quizPositions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
-              </div>
-              <OverlayColors settings={config} update={update}/>
-              <NumberSettings settings={config} update={update} fields={[
-                ['width', 'Ancho · px', 280, 1200],
-                ['fontSize', 'Texto · px', 14, 64],
-                ['opacity', 'Fondo · %', 0, 100],
-                ['borderOpacity', 'Borde · %', 0, 100],
-                ['radius', 'Bordes · px', 0, 80],
-              ]}/>
-              <div className="quiz-toggles">
-                <Toggle name="showTitle" label="Mostrar título" settings={config} update={update}/>
-              </div>
-              <TextEffectSettings settings={config} update={update} hint="Se aplica al título del quiz y a los nombres del podio."/>
+            content: <div className="settings-tab" data-guide="quiz-design">
+              <SettingsSection title="Título">
+                <div className="field-stack">
+                  <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
+                </div>
+                <SwitchList>
+                  <Toggle name="showTitle" label="Mostrar título" description="Muestra el título en la cabecera del quiz." settings={config} update={update}/>
+                </SwitchList>
+              </SettingsSection>
+              <SettingsSection title="Disposición y medidas">
+                <div className="field-stack">
+                  <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{quizPositions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
+                  <RangeField label="Ancho" hint="En píxeles, de 280 a 1200." min={280} max={1200} value={Number(config.width)} onChange={value => update('width', value)}/>
+                  <RangeField label="Tamaño del texto" hint="En píxeles, de 14 a 64." min={14} max={64} value={Number(config.fontSize)} onChange={value => update('fontSize', value)}/>
+                  <RangeField label="Opacidad del fondo" hint="0 = fondo transparente; 100 = fondo sólido." min={0} max={100} value={Number(config.opacity)} onChange={value => update('opacity', value)}/>
+                  <RangeField label="Opacidad del borde" hint="0 = borde invisible." min={0} max={100} value={Number(config.borderOpacity)} onChange={value => update('borderOpacity', value)}/>
+                  <RangeField label="Bordes redondeados" hint="En píxeles, de 0 a 80." min={0} max={80} value={Number(config.radius)} onChange={value => update('radius', value)}/>
+                </div>
+              </SettingsSection>
+              <SettingsSection title="Color">
+                <OverlayColors settings={config} update={update}/>
+              </SettingsSection>
+              <SettingsSection title="Efecto de texto">
+                <TextEffectSettings settings={config} update={update} hint="Se aplica al título del quiz y a los nombres del podio."/>
+              </SettingsSection>
             </div>,
           },
         ]}/>
-        <p role="status" className={error ? 'error' : 'help'}>{saveStatus}</p>
+        {error && <p role="alert" className="error quiz-status">{error}</p>}
       </Card>
       <div className="quiz-monitor editor-workspace-monitor">
         <Card data-guide="quiz-preview">
@@ -641,7 +668,7 @@ export function QuizStudio({ tool, api, notice, online }) {
               <QuizBoard config={{ ...config, enabled: true }} tool={tool} preview={phase === 'idle'} previewQuestion={previewQuestion}/>
             </div>
           </AutoFitPreview>
-          <p className="help">La salida muestra la pregunta con imagen o icono a la izquierda, la cuenta atrás, el tablero del ahorcado y el podio con medallas.</p>
+          <p className="help">La salida muestra la pregunta con imagen o icono a la izquierda, la cuenta atrás, el tablero del ahorcado y el podio con medallas. {config.enabled ? 'Se muestra en la salida.' : 'No se muestra en la salida.'}</p>
         </Card>
         <Card data-guide="quiz-control">
           <div className="quiz-editor-heading">
@@ -655,8 +682,15 @@ export function QuizStudio({ tool, api, notice, online }) {
             <Button variant="outline" disabled={!online || (phase !== 'question' && phase !== 'reveal')} onClick={() => act('quiz/next', phase === 'reveal' ? 'Siguiente pregunta.' : 'Pregunta saltada.')}><SkipForward size={15}/>{phase === 'reveal' ? 'Siguiente' : 'Saltar'}</Button>
             <Button variant="outline" disabled={!online || (phase !== 'question' && phase !== 'reveal')} onClick={() => act('quiz/stop', 'Ronda terminada.')}><Square size={14}/>Terminar ronda</Button>
             <Button variant="outline" disabled={!online || phase !== 'summary'} onClick={() => act('quiz/clear', 'Podio oculto.')}><RotateCcw size={14}/>Limpiar podio</Button>
-            <Button variant="ghost" disabled={!online} onClick={() => act('quiz/reset', 'Puntuaciones y podio reiniciados.')}><RotateCcw size={14}/>Reiniciar puntuación</Button>
+            {!resetScores && <Button variant="ghost" disabled={!online} onClick={() => setResetScores(true)}><RotateCcw size={14}/>Reiniciar puntuación</Button>}
           </div>
+          {resetScores && <div className="quiz-confirm" role="alert">
+            <p>¿Reiniciar las puntuaciones y el podio? Esta acción no se puede deshacer.</p>
+            <div className="actions">
+              <Button disabled={!online} onClick={async () => { if (await api('quiz/reset')) { setResetScores(false); notice('Puntuaciones y podio reiniciados.'); } }}>Confirmar reinicio</Button>
+              <Button variant="outline" onClick={() => setResetScores(false)}>Cancelar</Button>
+            </div>
+          </div>}
           <p className="help">El primer acierto cierra la pregunta. En el ahorcado, las letras acertadas se comparten entre todos los usuarios y la palabra completa da los puntos.</p>
           <div className="quiz-ranking">
             <div className="quiz-ranking-head"><h3>Ranking de la ronda</h3><Badge>{ranking.length} participantes</Badge></div>
@@ -685,71 +719,88 @@ export function QuizStudio({ tool, api, notice, online }) {
             <p className="help">Los cambios se guardan automáticamente en el banco de preguntas.</p>
           </div>
         </div>
-        <Button variant="ghost" size="icon" onClick={closeQuestion} aria-label="Cerrar editor de pregunta"><X size={18}/></Button>
+        <Button variant="ghost" size="icon" onClick={closeQuestion} aria-label="Cerrar editor de pregunta" title="Cerrar editor de pregunta"><X size={18}/></Button>
       </header>
       <div className="quiz-dialog-body">
         <div className="quiz-dialog-form">
-          <div className="quiz-fields">
-            <Field label="Tipo de pregunta">{id => <Select id={id} value={editing.mode} onChange={event => changeMode(event.target.value)}>
-              <option value="trivia">Trivia</option>
-              <option value="hangman">Ahorcado</option>
-            </Select>}</Field>
-            {editing.mode === 'trivia' && <Field label="Formato de respuesta">{id => <Select id={id} value={editing.answerMode} onChange={event => changeAnswerMode(event.target.value)}>
-              <option value="free">Respuesta libre</option>
-              <option value="options">Opciones A/B/C/D</option>
-            </Select>}</Field>}
-          </div>
-          <Field label="Pregunta o pista">{id => <Textarea ref={promptRef} id={id} rows={2} maxLength={300} value={editing.prompt} placeholder="¿A quién pertenece esta habilidad?" onChange={event => updateQuestion({ prompt: event.target.value })}/>}</Field>
-          <MediaFileField kind="image" title="Imagen de la pregunta" src={quizImage(editing.image)} busy={uploadBusy} disabled={!online}
-            onFile={file => void uploadImage(file)} onRemove={() => updateQuestion({ image: '' })} removeLabel="Quitar imagen"
-            hint="Opcional · se muestra a la izquierda de la pregunta. PNG, JPG, WebP o GIF de hasta 10 MB."/>
-          <Field label="URL de imagen" hint="También puedes pegar un enlace https, por ejemplo una imagen de una wiki. Si subes un archivo, se usará el archivo.">
-            {id => <Input id={id} value={editing.image || ''} maxLength={2048} inputMode="url" placeholder="https://ejemplo.com/imagen.png"
-              onChange={event => updateQuestion({ image: event.target.value })}/>}
-          </Field>
-          {editing.mode === 'trivia' && editing.answerMode === 'free' && <Field label="Respuestas aceptadas · una por línea" hint="Se ignoran tildes, mayúsculas y signos. Puedes añadir varias variantes de la misma respuesta.">
-            {id => <Textarea id={id} rows={4} value={(editing.answers || []).join('\n')} placeholder={'Leonardo da Vinci\nLeonardo'} onChange={event => updateQuestion({ answers: event.target.value.split('\n') })}/>}
-          </Field>}
-          {editing.mode === 'trivia' && editing.answerMode === 'options' && <div className="quiz-options-editor">
-            <div className="quiz-block-head"><div><h3><Check size={15} aria-hidden="true"/> Opciones y respuesta correcta</h3><p className="help">El chat puede responder con la letra (A, B, C…), el número o el texto de la opción.</p></div><Badge>{editing.options?.length || 0} de 4</Badge></div>
-            <ul>
-              {(editing.options || []).map((option, index) => <li key={index}>
-                <button type="button" className={index === editing.correctIndex ? 'quiz-option-mark is-correct' : 'quiz-option-mark'} aria-label={index === editing.correctIndex ? 'Opción correcta' : 'Marcar como correcta'} onClick={() => updateQuestion({ correctIndex: index })}>{String.fromCharCode(65 + index)}</button>
-                <Input value={option} maxLength={80} aria-label={'Opción ' + String.fromCharCode(65 + index)} onChange={event => updateOption(index, event.target.value)}/>
-                <Button variant="ghost" size="icon" aria-label="Eliminar opción" disabled={(editing.options?.length || 0) <= 2} onClick={() => removeOption(index)}><Trash2 size={14}/></Button>
-              </li>)}
-            </ul>
-            <Button variant="outline" size="sm" disabled={(editing.options?.length || 0) >= 4} onClick={addOption}><Plus size={14}/>Añadir opción</Button>
-          </div>}
-          {editing.mode === 'hangman' && <div className="quiz-hangman-editor">
-            <Field label="Palabra o frase secreta" hint="Se ocultan las letras; los espacios y guiones quedan visibles. El chat puede adivinar letras o la palabra completa.">
-              {id => <Input id={id} value={editing.word || ''} maxLength={80} placeholder="Gato" onChange={event => updateQuestion({ word: event.target.value })}/>}
-            </Field>
-            <p className="help">Fallos permitidos en toda la ronda: <strong>{config.maxErrors === 0 ? 'sin límite' : config.maxErrors}</strong>. Se configura en la pestaña «Ronda».</p>
-            <div className="quiz-hangman-preview" aria-hidden="true">
-              {Array.from(editing.word || '').map((char, index) => {
-                if (/\s/.test(char)) return <span key={index} className="quiz-word-space"/>;
-                const letter = isQuizLetter(char);
-                return <span key={index} className={letter ? 'quiz-letter is-hidden' : 'quiz-letter is-literal'}>{letter ? '' : char}</span>;
-              })}
+          <SettingsSection title="Pregunta">
+            <div className="field-stack">
+              <Field label="Tipo de pregunta">{id => <Select id={id} value={editing.mode} onChange={event => changeMode(event.target.value)}>
+                <option value="trivia">Trivia</option>
+                <option value="hangman">Ahorcado</option>
+              </Select>}</Field>
+              {editing.mode === 'trivia' && <Field label="Formato de respuesta">{id => <Select id={id} value={editing.answerMode} onChange={event => changeAnswerMode(event.target.value)}>
+                <option value="free">Respuesta libre</option>
+                <option value="options">Opciones A/B/C/D</option>
+              </Select>}</Field>}
+              <Field label="Pregunta o pista">{id => <Textarea ref={promptRef} id={id} rows={2} maxLength={300} value={editing.prompt} placeholder="¿A quién pertenece esta habilidad?" onChange={event => updateQuestion({ prompt: event.target.value })}/>}</Field>
+              <Field label="URL de imagen" hint="También puedes pegar un enlace https, por ejemplo una imagen de una wiki. Si subes un archivo, se usará el archivo.">
+                {id => <Input id={id} value={editing.image || ''} maxLength={2048} inputMode="url" placeholder="https://ejemplo.com/imagen.png"
+                  onChange={event => updateQuestion({ image: event.target.value })}/>}
+              </Field>
+              <MediaFileField kind="image" title="Imagen de la pregunta" src={quizImage(editing.image)} busy={uploadBusy} disabled={!online}
+                onFile={file => void uploadImage(file)} onRemove={() => updateQuestion({ image: '' })} removeLabel="Quitar imagen"
+                hint="Opcional · se muestra a la izquierda de la pregunta. PNG, JPG, WebP o GIF de hasta 10 MB."/>
             </div>
-          </div>}
+          </SettingsSection>
+          <SettingsSection title="Respuesta">
+            {editing.mode === 'trivia' && editing.answerMode === 'free' && <Field label="Respuestas aceptadas" hint="Una por línea. Se ignoran tildes, mayúsculas y signos. Puedes añadir varias variantes de la misma respuesta.">
+              {id => <Textarea id={id} rows={4} value={(editing.answers || []).join('\n')} placeholder={'Leonardo da Vinci\nLeonardo'} onChange={event => updateQuestion({ answers: event.target.value.split('\n') })}/>}
+            </Field>}
+            {editing.mode === 'trivia' && editing.answerMode === 'options' && <div className="quiz-options-editor">
+              <div className="quiz-block-head"><div><h3><Check size={15} aria-hidden="true"/> Opciones y respuesta correcta</h3><p className="help">El chat puede responder con la letra (A, B, C…), el número o el texto de la opción.</p></div><Badge>{editing.options?.length || 0} de 4</Badge></div>
+              <ul>
+                {(editing.options || []).map((option, index) => {
+                  const letter = String.fromCharCode(65 + index);
+                  const correct = index === editing.correctIndex;
+                  return <li key={index}>
+                    <Button type="button" variant={correct ? 'default' : 'outline'} size="icon" className={correct ? 'quiz-option-mark is-correct' : 'quiz-option-mark'} aria-pressed={correct} aria-label={correct ? 'Opción ' + letter + ' correcta' : 'Marcar opción ' + letter + ' como correcta'} title={correct ? 'Opción ' + letter + ' correcta' : 'Marcar opción ' + letter + ' como correcta'} onClick={() => updateQuestion({ correctIndex: index })}>{letter}</Button>
+                    <Input value={option} maxLength={80} aria-label={'Opción ' + letter} onChange={event => updateOption(index, event.target.value)}/>
+                    <Button variant="ghost" size="icon" aria-label={'Eliminar opción ' + letter} title={'Eliminar opción ' + letter} disabled={(editing.options?.length || 0) <= 2} onClick={() => removeOption(index)}><Trash2 size={14}/></Button>
+                  </li>;
+                })}
+              </ul>
+              <Button variant="outline" size="sm" disabled={(editing.options?.length || 0) >= 4} onClick={addOption}><Plus size={14}/>Añadir opción</Button>
+            </div>}
+            {editing.mode === 'hangman' && <div className="quiz-hangman-editor">
+              <Field label="Palabra o frase secreta" hint="Se ocultan las letras; los espacios y guiones quedan visibles. El chat puede adivinar letras o la palabra completa.">
+                {id => <Input id={id} value={editing.word || ''} maxLength={80} placeholder="Gato" onChange={event => updateQuestion({ word: event.target.value })}/>}
+              </Field>
+              <p className="help">Fallos permitidos en toda la ronda: <strong>{config.maxErrors === 0 ? 'sin límite' : config.maxErrors}</strong>. Se configura en la pestaña «Ronda».</p>
+              <div className="quiz-hangman-preview" aria-hidden="true">
+                {Array.from(editing.word || '').map((char, index) => {
+                  if (/\s/.test(char)) return <span key={index} className="quiz-word-space"/>;
+                  const letter = isQuizLetter(char);
+                  return <span key={index} className={letter ? 'quiz-letter is-hidden' : 'quiz-letter is-literal'}>{letter ? '' : char}</span>;
+                })}
+              </div>
+            </div>}
+          </SettingsSection>
         </div>
         <aside className="quiz-dialog-preview">
           <div className="quiz-dialog-preview-head"><h3>Vista previa</h3><Badge>{editing.mode === 'hangman' ? 'Ahorcado' : 'Trivia'}</Badge></div>
           <AutoFitPreview width={Number(config.width) || 640} className="quiz-dialog-preview-stage">
             <QuizBoard config={{ ...config, enabled: true }} tool={tool} preview previewQuestion={localQuestionView(editing, config.maxErrors)}/>
           </AutoFitPreview>
-          <p className="help">La imagen y la pregunta se muestran en la salida. Los cambios se aplican al guardar.</p>
+          <p className="help">La imagen y la pregunta se muestran en la salida. Los cambios se guardan automáticamente en el banco.</p>
         </aside>
       </div>
       <footer className="quiz-dialog-footer">
-        <Button variant="ghost" onClick={() => { removeQuestion(editing.id); closeQuestion(); }}><Trash2 size={15}/>Eliminar</Button>
-        <div className="actions">
-          <Button variant="ghost" onClick={duplicateQuestion} disabled={questions.length >= maxQuestions}><Copy size={15}/>Duplicar</Button>
-          <span className={error ? 'error' : 'help'} role="status">{error || (saving ? 'Guardando…' : dirty ? 'Guardando cambios…' : 'Cambios guardados')}</span>
-          <Button onClick={closeQuestion}>Listo</Button>
-        </div>
+        {confirmDelete
+          ? <div className="quiz-dialog-confirm" role="alert">
+            <span>¿Eliminar esta pregunta?</span>
+            <div className="actions">
+              <Button variant="destructive" onClick={() => { removeQuestion(editing.id); closeQuestion(); }}><Trash2 size={15}/>Eliminar pregunta</Button>
+              <Button variant="outline" onClick={() => setConfirmDelete(false)}>Cancelar</Button>
+            </div>
+          </div>
+          : <>
+            <Button variant="destructive" onClick={() => setConfirmDelete(true)}><Trash2 size={15}/>Eliminar</Button>
+            <div className="actions">
+              <Button variant="ghost" onClick={duplicateQuestion} disabled={questions.length >= maxQuestions}><Copy size={15}/>Duplicar</Button>
+              <Button onClick={closeQuestion}>Listo</Button>
+            </div>
+          </>}
       </footer>
     </Dialog>}
     {templateOpen && <Dialog open onClose={() => setTemplateOpen(false)} className="quiz-dialog quiz-template-dialog" backdropClassName="quiz-dialog-backdrop" aria-labelledby="quiz-template-title">
@@ -761,19 +812,19 @@ export function QuizStudio({ tool, api, notice, online }) {
             <p className="help">Descarga un JSON con instrucciones para que ChatGPT, Claude, Gemini u otro agente genere el quiz.</p>
           </div>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setTemplateOpen(false)} aria-label="Cerrar generador de plantilla"><X size={18}/></Button>
+        <Button variant="ghost" size="icon" onClick={() => setTemplateOpen(false)} aria-label="Cerrar generador de plantilla" title="Cerrar generador de plantilla"><X size={18}/></Button>
       </header>
       <div className="quiz-template-body">
-        <div className="quiz-fields">
+        <div className="field-stack">
           <Field label="Formato del quiz">{id => <Select id={id} value={templateFormat} onChange={event => setTemplateFormat(event.target.value)}>
             {quizTemplateFormats.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </Select>}</Field>
-          <Field label="Cantidad de preguntas">{id => <Input id={id} type="number" min={1} max={maxQuestions} value={templateCount}
+          <Field label="Cantidad de preguntas" hint="Entre 1 y 60 preguntas.">{id => <Input id={id} type="number" min={1} max={maxQuestions} value={templateCount}
             onChange={event => setTemplateCount(event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+          <Field label="Tema (opcional)" hint="Por ejemplo: League of Legends, historia de España, anime, cultura general…">
+            {id => <Input id={id} value={templateTopic} maxLength={120} placeholder="League of Legends" onChange={event => setTemplateTopic(event.target.value)}/>}
+          </Field>
         </div>
-        <Field label="Tema (opcional)" hint="Por ejemplo: League of Legends, historia de España, anime, cultura general…">
-          {id => <Input id={id} value={templateTopic} maxLength={120} placeholder="League of Legends" onChange={event => setTemplateTopic(event.target.value)}/>}
-        </Field>
         <div className="quiz-template-note">
           <p className="help">El archivo incluye un campo <code>prompt_para_el_agente</code> con las reglas y ejemplos. Pásaselo tal cual a tu IA y pídele que rellene <code>questions</code>. Después importa el JSON resultante con «Importar».</p>
         </div>
