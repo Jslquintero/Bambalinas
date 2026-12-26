@@ -135,6 +135,22 @@ Guía obligatoria para módulos nuevos y referencia para refactorizar los existe
 - Cada control debe tener etiqueta asociada (`Field` genera `htmlFor`/`id`), foco visible y contraste suficiente.
 - Los valores mostrados se actualizan en vivo sin perder el foco del control.
 
+### 13. Botones de acción e iconos
+
+- **Icono + texto visible por defecto.** Las acciones de una fila, tarjeta, barra de herramientas o listado deben mostrar el icono acompañado de una etiqueta corta e imperativa (`Editar`, `Duplicar`, `Eliminar`, `Cuadrícula`, `Lista`). No depender solo de un icono para que la acción se entienda.
+- **Icono solo como excepción.** Solo se permite un botón sin texto visible cuando el espacio es realmente reducido o la acción es universal y secundaria (por ejemplo, cerrar un diálogo o limpiar una búsqueda). En ese caso debe llevar `aria-label` y `title` descriptivos, foco visible y un tamaño cómodo de pulsación.
+- **Contexto completo en accesibilidad.** Aunque el texto visible sea corto, `aria-label` y `title` deben indicar la acción y el elemento afectado (`Editar !esparta`, `Eliminar !esparta`, `Cerrar editor`). Evitar etiquetas genéricas como «Editar» o «Eliminar» cuando conviven varias acciones iguales en una lista.
+- **La fila selecciona, el botón edita.** En listados y tablas, pulsar una fila o tarjeta solo la selecciona para la vista previa; no debe abrir un editor ni ejecutar acciones destructivas. Editar, duplicar o eliminar se hacen siempre desde un botón explícito. La selección actual debe verse resaltada (`data-selected`, `aria-pressed` o equivalente).
+- **Acción explícita para lo destructivo.** Eliminar, reiniciar o vaciar no se dispara desde la fila ni desde un icono sin contexto. Usar `variant="destructive"` o una acción secundaria claramente diferenciada y pedir confirmación cuando no sea reversible.
+- **Jerarquía visual clara:**
+  - Acción principal de la tarea: `Button` por defecto (`Guardar comandos`, `Probar comentario`).
+  - Acción secundaria: `variant="outline"` (`Probar en salida`, `Vaciar pantalla`).
+  - Acción terciaria o de ajuste: `variant="ghost"` (`Editar`, `Descartar`).
+  - Acción destructiva: `variant="destructive"` o `ghost` solo si es reversible y está confirmada.
+- **Estados visibles.** Los botones que alternan entre opciones (vistas, filtros, pestañas visuales) usan `aria-pressed` o el estado seleccionado correspondiente. Los botones deshabilitados deben explicar el motivo en la ayuda o en el contexto de la sección, no quedar mudos.
+- **Orden y ubicación.** Las acciones principales del módulo van en la cabecera (`estado`, `ModuleTourButton`, `OutputLinks`); las de probar y limpiar, debajo de la vista previa; las de guardar/descartar, al final de los ajustes. No mezclar acciones de prueba encima de los ajustes.
+- **Reutilizar `Button` de `ui/button.jsx`.** No crear botones ni estilos locales duplicados; usar sus variantes y tamaños para mantener consistencia.
+
 ## Componentes compartidos
 
 Todos en `web/src/components/fields.jsx` (estilos en `fields.css`) salvo los indicados:
@@ -150,6 +166,7 @@ Todos en `web/src/components/fields.jsx` (estilos en `fields.css`) salvo los ind
 | `ColorField` | Tarjeta de color con muestra, etiqueta y hex. |
 | `NumberSettings` | Grupo de inputs numéricos exactos. |
 | `Select` / `Input` / `Textarea` | Controles base de `ui/`. |
+| `Button` | Botón base de `ui/button.jsx`; variantes `default`, `outline`, `ghost`, `destructive` y tamaños `sm`/`icon`. |
 | `ModuleHeader` / `ModuleTourButton` / `OutputLinks` | Cabecera, recorrido y salida del módulo. |
 
 ## Reglas de copy
@@ -173,6 +190,8 @@ Todos en `web/src/components/fields.jsx` (estilos en `fields.css`) salvo los ind
 - [ ] Booleans en `SwitchList`, con etiqueta en positivo.
 - [ ] Colores con `ColorField`.
 - [ ] Acciones de prueba/limpieza debajo de la vista previa.
+- [ ] Botones de acción con icono + texto visible y contexto (`aria-label`/`title`); iconos solos solo como excepción justificada.
+- [ ] Pulsar una fila selecciona; editar, duplicar y eliminar tienen botón explícito.
 - [ ] Estado de guardado en la cabecera y errores bajo las pestañas.
 - [ ] Recorrido actualizado en `module-guides.js` y `data-guide` en los bloques.
 - [ ] Tests del módulo (`tests/<modulo>.test.js` y `tests/<modulo>-ui.test.js` si aplica).
@@ -188,6 +207,8 @@ Todos en `web/src/components/fields.jsx` (estilos en `fields.css`) salvo los ind
 - [ ] ¿Los campos están apilados en vertical y en orden jerárquico? Si no, pasarlos a una columna y colocar cada opción dependiente debajo de su interruptor.
 - [ ] ¿Hay rejillas `auto-fit` que mezclan selects, sliders o campos con y sin ayuda? Sustituirlas por una columna vertical.
 - [ ] ¿Las acciones de prueba/limpieza están encima de los ajustes? Moverlas bajo la vista previa.
+- [ ] ¿Hay botones de acción solo con icono? Añadir texto visible o, si es una excepción justificada, `aria-label` y `title` con contexto.
+- [ ] ¿Al pulsar una fila se abre un editor o se ejecuta una acción? Cambiarlo para que solo seleccione y usar botones explícitos para editar/duplicar/eliminar.
 - [ ] ¿Hay estilos o componentes locales duplicados que ya existen en `fields.jsx`? Reutilizarlos.
 - [ ] Actualizar los tests de UI del módulo si cambian selectores o tipos de input.
 - [ ] Ejecutar solo los tests del módulo editado.

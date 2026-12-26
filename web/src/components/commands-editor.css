@@ -350,12 +350,14 @@
 }
 
 .commands-view-toggle .button {
-  width: 28px;
+  width: auto;
   min-height: 28px;
-  padding: 0;
+  padding: 0 8px;
+  gap: 5px;
   border: 0;
   background: transparent;
   color: var(--c-subtle);
+  font-size: 11px;
 }
 
 .commands-view-toggle .button:hover {
@@ -403,6 +405,11 @@
 
 .command-row[data-active="true"] {
   box-shadow: inset 2px 0 0 var(--c-success);
+}
+
+.command-row[data-selected="true"] {
+  border-color: var(--c-text);
+  background: var(--c-surface-2);
 }
 
 .command-row-main {
@@ -516,7 +523,9 @@
 .command-row-actions {
   display: flex;
   align-items: center;
-  gap: 1px;
+  justify-content: flex-end;
+  gap: 3px;
+  flex-wrap: wrap;
   flex-shrink: 0;
 }
 
@@ -525,9 +534,12 @@
 }
 
 .command-row-actions .button {
-  width: 28px;
+  width: auto;
   min-height: 28px;
-  padding: 0;
+  padding: 0 7px;
+  gap: 4px;
+  font-size: 10px;
+  white-space: nowrap;
 }
 
 /* La cuadrícula coloca las acciones debajo para dar aire al texto. */
@@ -1291,7 +1303,6 @@
   }
 
   .command-row-actions .button {
-    width: 32px;
     min-height: 32px;
   }
 }
@@ -1398,7 +1409,6 @@
 
 @container (max-width: 560px) {
   .command-row-actions .button {
-    width: 32px;
     min-height: 32px;
   }
 }

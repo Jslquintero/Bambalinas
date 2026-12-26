@@ -251,7 +251,7 @@ test('command dashboard preserves the chosen view and saves point costs', async 
   window.localStorage.setItem('studio.commands.view','list');
   publish({token:'test',settings:defaults,tts:{resources:{}},events:[],tools:{layout:{},ads:{},commands:{config:structuredClone(defaultCommands)}}});
   await until(()=>window.document.querySelector('.commands-view-list'));
-  window.document.querySelector('.command-row-main').click();
+  window.document.querySelector('.command-row [aria-label^="Editar"]').click();
   await until(()=>window.document.querySelector('.commands-dialog-editor'));
   const label=Array.from(window.document.querySelectorAll('label')).find(el=>el.textContent==='Coste en puntos');
   const input=window.document.getElementById(label.htmlFor);
@@ -288,7 +288,7 @@ test('the built-in screen text command edits only its word, cost, text and effec
     tools: { layout: {}, ads: {}, commands: { config: structuredClone(defaultCommands) } } });
   await until(() => [...window.document.querySelectorAll('.command-row')].some(row => row.textContent.includes('!escribir')));
   const row = [...window.document.querySelectorAll('.command-row')].find(item => item.textContent.includes('!escribir'));
-  row.querySelector('.command-row-main').click();
+  row.querySelector('[aria-label^="Editar"]').click();
   await until(() => window.document.querySelector('.commands-dialog-editor'));
   assert.equal([...window.document.querySelectorAll('.commands-dialog-footer button')].some(button => button.textContent.includes('Eliminar')), false);
   assert.equal([...window.document.querySelectorAll('.commands-dialog-footer button')].some(button => button.textContent.includes('Duplicar')), false);
@@ -318,8 +318,8 @@ test('dropping audio on a command uploads it through the audio field', async t =
   publish({ token: 'test', settings: defaults, tts: { resources: {} }, events: [],
     tools: { layout: {}, ads: {}, commands: { config: structuredClone(defaultCommands) } } });
   const field = () => window.document.querySelector('.commands-dialog-editor section[aria-label="Sonido"]');
-  await until(() => window.document.querySelector('.command-row-main'));
-  window.document.querySelector('.command-row-main').click();
+  await until(() => window.document.querySelector('.command-row [aria-label^="Editar"]'));
+  window.document.querySelector('.command-row [aria-label^="Editar"]').click();
   await until(field);
   const drop = new window.Event('drop', { bubbles: true, cancelable: true });
   Object.defineProperty(drop, 'dataTransfer', { value: { files: [new window.File(['audio'], 'alerta.mp3', { type: 'audio/mpeg' })] } });

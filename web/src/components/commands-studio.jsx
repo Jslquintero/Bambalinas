@@ -264,7 +264,7 @@ function CommandVideoTrimmer({ row, onEdit }) {
         onEnded={() => setPlaying(false)}/>
     </div>
     <div className="command-clip-timeline">
-      <button type="button" className="command-clip-play" disabled={!known} onClick={toggle} aria-label={playing ? 'Pausar fragmento' : 'Reproducir fragmento'}>{playing ? <Pause size={14}/> : <Play size={14}/>}</button>
+      <button type="button" className="command-clip-play" disabled={!known} onClick={toggle} aria-label={playing ? 'Pausar fragmento' : 'Reproducir fragmento'} title={playing ? 'Pausar fragmento' : 'Reproducir fragmento'}>{playing ? <Pause size={14}/> : <Play size={14}/>}</button>
       <div className="command-clip-track" ref={track}>
         <span className="command-clip-selection" style={{ left: startPct + '%', width: Math.max(0, endPct - startPct) + '%' }} aria-hidden="true"/>
         {playing && <span className="command-clip-playhead" style={{ left: progressPct + '%' }} aria-hidden="true"/>}
@@ -283,11 +283,11 @@ function CommandVideoTrimmer({ row, onEdit }) {
   </div>;
 }
 
-function CommandRow({ row, locked, onEdit, onToggle, onDuplicate, onDelete }) {
+function CommandRow({ row, selected, locked, onSelect, onEdit, onToggle, onDuplicate, onDelete }) {
   const chips = mediaChips(row);
   const builtin = row.builtin === screenTextBuiltin;
-  return <article className="command-row" data-active={row.enabled ? 'true' : 'false'}>
-    <button type="button" className="command-row-main" onClick={() => onEdit(row.id)} aria-label={'Editar ' + row.command}>
+  return <article className="command-row" data-active={row.enabled ? 'true' : 'false'} data-selected={selected ? 'true' : 'false'}>
+    <button type="button" className="command-row-main" onClick={() => onSelect(row.id)} aria-pressed={selected} aria-label={'Seleccionar ' + row.command}>
       <CommandThumb row={row}/>
       <span className="command-row-copy">
         <span className="command-row-title">
@@ -301,9 +301,9 @@ function CommandRow({ row, locked, onEdit, onToggle, onDuplicate, onDelete }) {
     </button>
     <div className="command-row-actions">
       <Switch checked={Boolean(row.enabled)} disabled={locked} aria-label={(row.enabled ? 'Desactivar ' : 'Activar ') + row.command} onCheckedChange={value => onToggle(row.id, value)}/>
-      <Button variant="ghost" size="icon" onClick={() => onEdit(row.id)} aria-label={'Editar ' + row.command} title="Editar"><Pencil size={15}/></Button>
-      {!builtin && <Button variant="ghost" size="icon" disabled={locked} onClick={() => onDuplicate(row.id)} aria-label={'Duplicar ' + row.command} title="Duplicar"><Copy size={15}/></Button>}
-      {!builtin && <Button variant="ghost" size="icon" disabled={locked} onClick={() => onDelete(row.id)} aria-label={'Eliminar ' + row.command} title="Eliminar"><Trash2 size={15}/></Button>}
+      <Button variant="ghost" size="sm" onClick={() => onEdit(row.id)} aria-label={'Editar ' + row.command} title={'Editar ' + row.command}><Pencil size={15}/>Editar</Button>
+      {!builtin && <Button variant="ghost" size="sm" disabled={locked} onClick={() => onDuplicate(row.id)} aria-label={'Duplicar ' + row.command} title={'Duplicar ' + row.command}><Copy size={15}/>Duplicar</Button>}
+      {!builtin && <Button variant="ghost" size="sm" disabled={locked} onClick={() => onDelete(row.id)} aria-label={'Eliminar ' + row.command} title={'Eliminar ' + row.command}><Trash2 size={15}/>Eliminar</Button>}
     </div>
   </article>;
 }
@@ -321,7 +321,7 @@ function ScreenTextCommandDialog({ open, row, locked, busy, dirty, blocked, onBl
       </div>
       <div className="commands-dialog-header-actions">
         <Badge className={row.enabled ? 'success' : ''}>{row.enabled ? 'Activo' : 'Inactivo'}</Badge>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar editor"><X size={18}/></Button>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar editor" title="Cerrar editor"><X size={18}/></Button>
       </div>
     </header>
     <div className="commands-dialog-body">
@@ -469,7 +469,7 @@ function CommandEditorDialog({ open, row, locked, busy, dirty, blocked, onBlocke
       </div>
       <div className="commands-dialog-header-actions">
         <Badge className={row.enabled ? 'success' : ''}>{row.enabled ? 'Activo' : 'Inactivo'}</Badge>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar editor"><X size={18}/></Button>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar editor" title="Cerrar editor"><X size={18}/></Button>
       </div>
     </header>
     <div className="commands-dialog-body">
@@ -679,7 +679,7 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Comandos" monitorLabel="Vista previa y lista"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="commands-settings editor-workspace-settings">
-        <ModuleIntro title="Comandos de chat" description={activeCount + (activeCount === 1 ? ' activo' : ' activos') + ' de ' + commands.length + ' en total. Pulsa un comando para editarlo o usa su interruptor para activarlo.'} data-guide="commands-summary">
+        <ModuleIntro title="Comandos de chat" description={activeCount + (activeCount === 1 ? ' activo' : ' activos') + ' de ' + commands.length + ' en total. Pulsa un comando para seleccionarlo y verlo en la vista previa; usa el lápiz para editarlo o su interruptor para activarlo.'} data-guide="commands-summary">
           <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={(_, enabled) => update(old => ({ ...old, enabled }))} disabled={locked}/>
         </ModuleIntro>
 
@@ -689,7 +689,7 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
               <div className="commands-search">
                 <Search size={15} aria-hidden="true"/>
                 <Input type="search" value={query} placeholder="Buscar comando o descripción…" aria-label="Buscar comandos" onChange={event => setQuery(event.target.value)}/>
-                {query && <button type="button" className="commands-search-clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda"><X size={14}/></button>}
+                {query && <button type="button" className="commands-search-clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda" title="Limpiar búsqueda"><X size={14}/></button>}
               </div>
               <div className="commands-filters" role="group" aria-label="Filtrar comandos">
                 {filters.map(item => <button type="button" key={item.id} className="commands-filter" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>
@@ -698,8 +698,8 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
               </div>
               <div className="commands-toolbar-actions">
                 <div className="commands-view-toggle" role="group" aria-label="Vista de comandos">
-                  <Button variant="ghost" size="icon" aria-pressed={view === 'grid'} aria-label="Vista de cuadrícula" title="Cuadrícula" onClick={() => changeView('grid')}><LayoutGrid size={15}/></Button>
-                  <Button variant="ghost" size="icon" aria-pressed={view === 'list'} aria-label="Vista de lista" title="Lista" onClick={() => changeView('list')}><List size={15}/></Button>
+                  <Button variant="ghost" size="sm" aria-pressed={view === 'grid'} aria-label="Vista de cuadrícula" title="Ver en cuadrícula" onClick={() => changeView('grid')}><LayoutGrid size={15}/>Cuadrícula</Button>
+                  <Button variant="ghost" size="sm" aria-pressed={view === 'list'} aria-label="Vista de lista" title="Ver en lista" onClick={() => changeView('list')}><List size={15}/>Lista</Button>
                 </div>
                 <Button onClick={addCommand} disabled={locked || commands.length >= 100}><Plus size={15}/>Nuevo comando</Button>
               </div>
@@ -720,7 +720,8 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
                   <Button size="sm" variant="outline" onClick={() => { setQuery(''); setFilter('all'); }}>Limpiar filtros</Button>
                 </div>
                 : <div className={'commands-list commands-view-' + view}>
-                  {visible.map(row => <CommandRow key={row.id} row={row} locked={locked}
+                  {visible.map(row => <CommandRow key={row.id} row={row} selected={selected?.id === row.id} locked={locked}
+                    onSelect={setSelectedId}
                     onEdit={openEditor}
                     onToggle={(id, value) => edit(id, 'enabled', value)}
                     onDuplicate={duplicateCommand}
