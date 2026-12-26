@@ -74,6 +74,8 @@ test('viewer counter motion module provides the animated example like the other 
   const css = fs.readFileSync(new URL('../web/src/components/viewer-counter.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /viewer-counter-preview-stage/);
   assert.match(css, /\.viewer-counter-preview\s*\{[^}]*min-height:\s*220px/);
+  // La vista previa no queda fija al hacer scroll.
+  assert.match(css, /\.viewer-counter-editor\.editor-workspace \.viewer-counter-monitor\s*\{[^}]*position:\s*static/);
   // Fila o columna y animación del número.
   assert.match(css, /\.viewer-counter-board\.viewer-counter-dir-row\s*\{[^}]*flex-direction:\s*row/);
   assert.match(css, /\.viewer-counter-board\.viewer-counter-dir-column\s*\{[^}]*flex-direction:\s*column/);

@@ -243,6 +243,8 @@
 .viewer-counter-position-mini i { display: block; width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
 .viewer-counter-status { margin: 0; }
 .viewer-counter-monitor { display: flex; flex-direction: column; gap: 10px; }
+/* La vista previa permanece en su sitio: no acompaña al scroll como el resto de monitores. */
+.viewer-counter-editor.editor-workspace .viewer-counter-monitor { position: static; top: auto; }
 .viewer-counter-preview-card { min-width: 0; }
 /* Igual que la vista previa de Top likes: AutoFitPreview escala el board y la
    caja solo aporta el marco redondeado. */
