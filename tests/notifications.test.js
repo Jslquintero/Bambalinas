@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createNotificationsModule } from '../modules/notifications/index.js';
-import { defaultAlertAudio, defaultAlertImages, defaultNotifications, migrateNotifications, notificationText, validateNotifications, notificationDesign } from '../modules/notifications/config.js';
+import { defaultAlertAudio, defaultAlertImages, defaultNotifications, migrateNotifications, notificationText, notificationTextParts, validateNotifications, notificationDesign } from '../modules/notifications/config.js';
 
 function fixture(t) {
   const dataDir = fs.mkdtempSync(new URL('./scratch-notifications-', import.meta.url));
@@ -50,6 +50,62 @@ test('Super Fan migrates to the shared subscription alert with per-platform text
   assert.equal(saved.state().current.message, 'Ana se suscribió al canal.');
   saved.clear(); config.events.sub.enabled = false; saved.save(config);
   assert.equal(saved.enqueue('sub', {user:'Ana', platform:'twitch'}), false);
+});
+test('viewer name colors default per platform, validate and only mark the {usuario} text', t => {
+  const { module } = fixture(t);
+  assert.equal(defaultNotifications.nameColorTiktok, '#fe2c55');
+  assert.equal(defaultNotifications.nameColorTwitch, '#9146ff');
+  assert.equal(notificationDesign(defaultNotifications, 'follow').nameColorTiktok, '#fe2c55');
+  assert.equal(notificationDesign(defaultNotifications, 'follow').nameColorTwitch, '#9146ff');
+  assert.throws(() => validateNotifications({ ...defaultNotifications, nameColorTiktok: 'rojo' }), /Color inválido/);
+  assert.throws(() => validateNotifications({ ...defaultNotifications, nameColorTwitch: 'morado' }), /Color inválido/);
+  assert.deepEqual(notificationTextParts('{usuario}: {cantidad} de {regalo}', { user: 'Ana', count: 2, gift: 'Rosa' }), [
+    { text: 'Ana', name: true },
+    { text: ': ', name: false },
+    { text: '2', name: false },
+    { text: ' de ', name: false },
+    { text: 'Rosa', name: false },
+  ]);
+  assert.deepEqual(notificationTextParts('{usuario} {usuario}', { user: 'Ana' }), [
+    { text: 'Ana', name: true },
+    { text: ' ', name: false },
+    { text: 'Ana', name: true },
+  ]);
+  const legacy = structuredClone(defaultNotifications);
+  delete legacy.nameColorTiktok; delete legacy.nameColorTwitch;
+  legacy.nameColor = '#112233';
+  const oldAppearance = { ...notificationDesign(defaultNotifications, 'follow') };
+  delete oldAppearance.nameColorTiktok; delete oldAppearance.nameColorTwitch;
+  oldAppearance.nameColor = '#778899';
+  legacy.events.follow.appearance = oldAppearance;
+  const migrated = migrateNotifications(legacy);
+  assert.equal(migrated.nameColorTiktok, '#112233');
+  assert.equal(migrated.nameColorTwitch, '#112233');
+  assert.equal(migrated.events.follow.appearance.nameColorTiktok, '#778899');
+  assert.equal(migrated.events.follow.appearance.nameColorTwitch, '#778899');
+  const config = structuredClone(defaultNotifications);
+  config.nameColorTiktok = '#112233';
+  config.nameColorTwitch = '#223344';
+  module.save(config);
+  assert.equal(module.enqueue('follow', { user: 'Ana', platform: 'tiktok' }), true);
+  const current = module.state().current;
+  assert.equal(current.style.nameColorTiktok, '#112233');
+  assert.equal(current.style.nameColorTwitch, '#223344');
+  assert.deepEqual(current.messageParts, [
+    { text: 'Ana', name: true },
+    { text: ' se une a la comunidad.', name: false },
+  ]);
+  assert.deepEqual(current.titleParts, [{ text: '¡Gracias por seguirme!', name: false }]);
+  module.skip();
+  assert.equal(module.enqueue('follow', { user: 'Luis', platform: 'twitch' }), true);
+  assert.equal(module.state().current.platform, 'twitch');
+  assert.equal(module.state().current.style.nameColorTwitch, '#223344');
+  config.events.follow.appearance = { ...notificationDesign(config, 'follow'), nameColorTiktok: '#445566', nameColorTwitch: '#556677' };
+  module.save(config);
+  module.skip();
+  assert.equal(module.enqueue('follow', { user: 'Luis', platform: 'tiktok' }), true);
+  assert.equal(module.state().current.style.nameColorTiktok, '#445566');
+  assert.equal(module.state().current.style.nameColorTwitch, '#556677');
 });
 test('entry and chest alerts stay off, shared alerts respect their platforms and bits threshold', t => {
   const { module } = fixture(t);

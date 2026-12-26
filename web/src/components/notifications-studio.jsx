@@ -13,7 +13,7 @@ import { Badge, Button, Card, Dialog, Input, Textarea } from './ui';
 import { Field, Toggle } from './fields';
 import { EditorTabs } from './editor-tabs';
 import { useStudio } from '../hooks/use-studio';
-import { eventNames, eventPlatforms, platformNames, migrateNotifications, notificationText, notificationCopy, notificationOutputPath, notificationDesign, designExtras, isLocalNotificationAsset, defaultAlertAudio, defaultAlertImages } from '../../../modules/notifications/config';
+import { eventNames, eventPlatforms, platformNames, migrateNotifications, notificationText, notificationTextParts, notificationCopy, notificationOutputPath, notificationDesign, designExtras, isLocalNotificationAsset, defaultAlertAudio, defaultAlertImages } from '../../../modules/notifications/config';
 import { SocialPlatformIcon } from './social-icons';
 import { normalizePlatforms } from '../lib/platform-scope';
 import { NotificationDesign } from './notification-design';
@@ -83,17 +83,25 @@ function VideoTrimmer({event,duration,update}) {
   </div>;
 }
 
+function NotificationText({ parts, text }) {
+  const segments = Array.isArray(parts) && parts.length ? parts : [{ text: text || '', name: false }];
+  return segments.map((part, index) => part.name ? <span key={index} className="notification-name">{part.text}</span> : part.text);
+}
+
 export function NotificationVisual({ notification, live = false, bannerRef }) {
   if (!notification) return null;
-  const { type, title, message, image } = notification;
+  const { type, title, message, titleParts, messageParts, image } = notification;
   const style = { ...designExtras, ...notification.style };
   const Icon = icons[type] || Bell;
+  const nameColorTiktok = style.nameColorTiktok || designExtras.nameColorTiktok;
+  const nameColorTwitch = style.nameColorTwitch || designExtras.nameColorTwitch;
+  const nameColor = notification.platform === 'twitch' ? nameColorTwitch : nameColorTiktok;
   let css = ''; try { if (style.cssEnabled) css = validateThemeCSS(style.customCss); } catch {}
   return <div className={'notification-position ' + style.position}><NotificationFontResource family={style.fontFamily}/><style>{css}</style>
-    <div ref={bannerRef} className={'notification-banner layout-' + style.layout + ' animate-' + style.animation} data-text-effect={style.textEffect || 'solid'} style={{ background: style.background + Math.round(style.backgroundOpacity*2.55).toString(16).padStart(2,'0'), color: style.color, '--alert-accent': style.accent, '--sb-fx-1': style.textEffectColor || style.color, '--sb-fx-2': style.textEffectColor2 || style.accent, '--sb-fx-3': style.textEffectColor3 || '#7eeaff', '--sb-fx-4': style.textEffectColor4 || '#b7a3ff', '--sb-fx-5': style.textEffectColor5 || '#ffd166', fontSize: style.fontSize + 'px', borderRadius: style.radius + 'px', width:style.width+'px', padding:style.padding+'px', borderWidth:style.borderWidth+'px', boxShadow:style.shadow?undefined:'none', textAlign:style.textAlign, fontFamily:notificationFontStack(style.fontFamily),borderColor:style.accent+Math.round((style.borderOpacity??100)*2.55).toString(16).padStart(2,'0'),animationDuration:(style.animationSpeed??500)+'ms' }}>
+    <div ref={bannerRef} className={'notification-banner layout-' + style.layout + ' animate-' + style.animation} data-text-effect={style.textEffect || 'solid'} style={{ background: style.background + Math.round(style.backgroundOpacity*2.55).toString(16).padStart(2,'0'), color: style.color, '--alert-accent': style.accent, '--alert-name-color': nameColor, '--alert-name-color-tiktok': nameColorTiktok, '--alert-name-color-twitch': nameColorTwitch, '--sb-fx-1': style.textEffectColor || style.color, '--sb-fx-2': style.textEffectColor2 || style.accent, '--sb-fx-3': style.textEffectColor3 || '#7eeaff', '--sb-fx-4': style.textEffectColor4 || '#b7a3ff', '--sb-fx-5': style.textEffectColor5 || '#ffd166', fontSize: style.fontSize + 'px', borderRadius: style.radius + 'px', width:style.width+'px', padding:style.padding+'px', borderWidth:style.borderWidth+'px', boxShadow:style.shadow?undefined:'none', textAlign:style.textAlign, fontFamily:notificationFontStack(style.fontFamily),borderColor:style.accent+Math.round((style.borderOpacity??100)*2.55).toString(16).padStart(2,'0'),animationDuration:(style.animationSpeed??500)+'ms' }}>
       {isLocalNotificationAsset('video',notification.video)?<VideoClip src={notification.video} start={notification.videoStart} end={notification.videoEnd} muted={!live||!!notification.audio||notification.videoMuted} volume={notification.volume} fit={style.imageFit} autoPlay style={{width:style.imageSize+'px',height:style.imageSize+'px',maxWidth:'100%',borderRadius:style.imageRadius+'px',overflow:'hidden'}}/>:isLocalNotificationAsset('image',image)?<img className="notification-image" src={image} alt={style.layout==='image-only'?title:''} style={{width:style.imageSize+'px',height:style.imageSize+'px',objectFit:style.imageFit,borderRadius:style.imageRadius+'px'}}/>:<span className="notification-symbol"><Icon aria-hidden="true"/></span>}
       {style.layout !== 'image-only' && <div className="notification-copy" style={{textShadow: style.textShadow ? '0 1px 2px #000, 0 2px 6px #000c' : undefined}}>
-        <strong className="sb-text-fx" style={{fontWeight:style.fontWeight}}>{title}</strong><p className="sb-text-fx">{message}</p>
+        <strong className="sb-text-fx" style={{fontWeight:style.fontWeight}}><NotificationText parts={titleParts} text={title}/></strong><p className="sb-text-fx"><NotificationText parts={messageParts} text={message}/></p>
       </div>}
     </div>
   </div>;
@@ -197,7 +205,11 @@ export function NotificationsStudio({ tool, api, notice, connected, online, plat
   const updateDesign = (key,value) => event.appearance
     ? setConfig(state => ({...state,events:{...state.events,[type]:{...state.events[type],appearance:{...design,...state.events[type].appearance,[key]:value}}}}))
     : update(key,value);
-  const visual = { type, video:event.video, videoStart:event.videoStart, videoEnd:event.videoEnd, videoMuted:true, image:event.image, style: design, title: notificationText(text.title, { ...example, platform: editPlatform }), message: notificationText(text.message, { ...example, platform: editPlatform }) };
+  const previewData = { ...example, platform: editPlatform };
+  const visual = { type, platform: editPlatform, video:event.video, videoStart:event.videoStart, videoEnd:event.videoEnd, videoMuted:true, image:event.image, style: design, title: notificationText(text.title, previewData), message: notificationText(text.message, previewData), titleParts: notificationTextParts(text.title, previewData), messageParts: notificationTextParts(text.message, previewData) };
+  const activeEventPlatforms = eventPlatforms[type].filter(platform => activePlatforms.includes(platform));
+  const sourceNameColorPlatforms = activeEventPlatforms.filter(platform => (event.sources || []).includes(platform));
+  const nameColorPlatforms = sourceNameColorPlatforms.length ? sourceNameColorPlatforms : activeEventPlatforms;
   const setMedia = (target, kind, src, name, metadata = {}) => {
     const patch = { [kind]:src, [kind + 'Name']:name, ...metadata };
     if (src && kind === 'image') Object.assign(patch, { video:'', videoName:'' });
@@ -363,7 +375,7 @@ export function NotificationsStudio({ tool, api, notice, connected, online, plat
             <div className={'notification-custom-design' + (event.appearance ? ' is-active' : '')}>
               <Toggle name="custom" label="Diseño propio para esta alerta" description={event.appearance?'Solo cambia '+typeLabel(type)+'.':'Estás editando el diseño compartido.'} settings={{custom:!!event.appearance}} update={(_,value)=>updateEvent('appearance',value?notificationDesign(config,type):null)}/>
             </div>
-            <NotificationDesign design={design} update={updateDesign} resize={values=>setConfig(s=>s.events[type].appearance?{...s,events:{...s.events,[type]:{...s.events[type],appearance:{...s.events[type].appearance,...values}}}}:{...s,...values})} fonts={tool.fonts} api={api} online={online} custom={Boolean(event.appearance)}/>
+            <NotificationDesign design={design} update={updateDesign} resize={values=>setConfig(s=>s.events[type].appearance?{...s,events:{...s.events,[type]:{...s.events[type],appearance:{...s.events[type].appearance,...values}}}}:{...s,...values})} fonts={tool.fonts} api={api} online={online} custom={Boolean(event.appearance)} platforms={nameColorPlatforms} previewPlatform={editPlatform} onPreviewPlatform={setPreviewPlatform}/>
             </> },
           ]}
         />

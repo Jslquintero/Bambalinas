@@ -4,13 +4,17 @@ import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
 import { Input, Button, Select } from './ui';
 import { EditorTabs } from './editor-tabs';
 import { resizeNotification } from '../../../modules/notifications/size';
-import { notificationAnimations } from '../../../modules/notifications/config';
+import { notificationAnimations, designExtras, platformNames } from '../../../modules/notifications/config';
 import { systemFonts, googleFontOptions, NotificationFonts } from './notification-fonts';
 import { TextEffectSettings } from './text-effects';
 import { WidgetCssEditor } from './css-reference';
+import { SocialPlatformIcon } from './social-icons';
 
 const notificationCssProperties = design => ({
   '--alert-accent': design.accent,
+  '--alert-name-color': design.nameColorTiktok || designExtras.nameColorTiktok,
+  '--alert-name-color-tiktok': design.nameColorTiktok || designExtras.nameColorTiktok,
+  '--alert-name-color-twitch': design.nameColorTwitch || designExtras.nameColorTwitch,
   '--sb-fx-1': design.textEffectColor || design.color,
   '--sb-fx-2': design.textEffectColor2 || design.accent,
   '--sb-fx-3': design.textEffectColor3 || '#7eeaff',
@@ -18,9 +22,10 @@ const notificationCssProperties = design => ({
   '--sb-fx-5': design.textEffectColor5 || '#ffd166',
 });
 
-export function NotificationDesign({ design, update, resize, fonts, api, online, custom = false }) {
+export function NotificationDesign({ design, update, resize, fonts, api, online, custom = false, platforms = ['tiktok'], previewPlatform, onPreviewPlatform }) {
   const [tab, setTab] = useState('structure');
   const select = (key,label,options) => <Field key={key} label={label}>{id => <Select id={id} value={design[key]} onChange={e => update(key,e.target.value)}>{options.map(([value,text]) => <option key={value} value={value}>{text}</option>)}</Select>}</Field>;
+  const nameColors = platforms.map(platform => [platform === 'twitch' ? 'nameColorTwitch' : 'nameColorTiktok', 'Color de nombre · ' + (platformNames[platform] || platform)]);
   return <EditorTabs
     label="Diseño de la alerta"
     value={tab}
@@ -47,8 +52,11 @@ export function NotificationDesign({ design, update, resize, fonts, api, online,
         label: 'Colores',
         icon: Palette,
         content: <>
-          <p className="help notification-tab-hint">Fondo, texto y acento de la alerta.</p>
-          <OverlayColors settings={design} update={update}/>
+          <p className="help notification-tab-hint">Fondo, texto, acento y color del nombre del viewer según la plataforma activa.</p>
+          {platforms.length > 1 && onPreviewPlatform && <div className="notification-platform-switch" role="group" aria-label="Plataforma de la vista previa">
+            {platforms.map(platform => <button key={platform} type="button" className="notification-platform-option" aria-pressed={previewPlatform === platform} onClick={() => onPreviewPlatform(platform)}><SocialPlatformIcon platform={platform} size={14}/>{platformNames[platform]}</button>)}
+          </div>}
+          <OverlayColors settings={design} update={update} extra={nameColors}/>
         </>,
       },
       {
@@ -96,7 +104,7 @@ export function NotificationDesign({ design, update, resize, fonts, api, online,
           <WidgetCssEditor css={design.customCss} change={value => update('customCss', value)}
             enabled={design.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
             selector=".notification-banner" properties={notificationCssProperties(design)}
-            selectors={['.notification-position', '.notification-image', '.notification-symbol', '.notification-copy', '.alert-video-wrap']}
+            selectors={['.notification-position', '.notification-image', '.notification-symbol', '.notification-copy', '.notification-name', '.alert-video-wrap']}
             maxLength={20000}/>
         </>,
       },

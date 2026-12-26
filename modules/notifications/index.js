@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { defaultNotifications, validateNotifications, migrateNotifications, notificationText, notificationCopy, eventNames, notificationOutputPath, notificationDesign } from './config.js';
+import { defaultNotifications, validateNotifications, migrateNotifications, notificationText, notificationTextParts, notificationCopy, eventNames, notificationOutputPath, notificationDesign } from './config.js';
 import { notificationAssets } from './assets.js';
 import { notificationFonts } from './fonts.js';
 
@@ -49,7 +49,7 @@ export function createNotificationsModule({ dataDir, changed, log }) {
       if (type === 'gift' && platform === 'twitch' && Math.max(0, Number(data.bits ?? data.count ?? 0)) < (event.minBits || 0)) return false;
       if (queue.length >= 30) return false;
       const template = notificationCopy(event, platform);
-      queue.push({ id: randomUUID(), type, platform, image: event.image || '', video:event.video||'', videoStart:event.videoStart??0, videoEnd:event.videoEnd??6, videoMuted:event.videoMuted??true, audio: event.audio || '', audioStart:event.audioStart??0, audioEnd:event.audioEnd??0, audioDuration:event.audioDuration??0, volume: event.volume ?? 80, title: notificationText(template.title, data), message: notificationText(template.message, data), style: structuredClone(notificationDesign(style,type)) });
+      queue.push({ id: randomUUID(), type, platform, image: event.image || '', video:event.video||'', videoStart:event.videoStart??0, videoEnd:event.videoEnd??6, videoMuted:event.videoMuted??true, audio: event.audio || '', audioStart:event.audioStart??0, audioEnd:event.audioEnd??0, audioDuration:event.audioDuration??0, volume: event.volume ?? 80, title: notificationText(template.title, data), message: notificationText(template.message, data), titleParts: notificationTextParts(template.title, data), messageParts: notificationTextParts(template.message, data), style: structuredClone(notificationDesign(style,type)) });
       if (!current) next(); else changed();
       return true;
     },

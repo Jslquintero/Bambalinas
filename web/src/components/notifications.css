@@ -65,6 +65,7 @@
 }
 
 .notification-copy { flex: 1; }
+.notification-name { color: var(--alert-name-color, #fe2c55); -webkit-text-fill-color: var(--alert-name-color, #fe2c55); }
 .notification-banner.layout-right { flex-direction: row-reverse; }
 .notification-banner.layout-top,
 .notification-banner.layout-image-only { flex-direction: column; }

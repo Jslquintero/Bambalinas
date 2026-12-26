@@ -15,8 +15,8 @@ export function Toggle({ name, settings, update, ...props }) {
   return <ToggleRow {...props} checked={settings[name]} onCheckedChange={value => update(name, value)}/>;
 }
 
-export function OverlayColors({ settings, update }) {
-  const colors = [['background', 'Fondo'], ['color', 'Texto'], ['accent', 'Acento']];
+export function OverlayColors({ settings, update, extra = [] }) {
+  const colors = [['background', 'Fondo'], ['color', 'Texto'], ['accent', 'Acento'], ...extra];
   return <div className="form-row">{colors.map(([key, label]) =>
     <Field key={key} label={label}>{id =>
       <Input id={id} type="color" value={settings[key]} onChange={event => update(key, event.target.value)}/>

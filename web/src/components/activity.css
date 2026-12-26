@@ -316,7 +316,7 @@
 .activity-platform svg { width: .9em; height: .9em; }
 
 .activity-name {
-  color: var(--activity-user-color, #fff);
+  color: var(--activity-user-color, #fe2c55);
   font-weight: 700;
 }
 
@@ -707,8 +707,14 @@
   font-size: 13px;
 }
 .activity-design-panel .activity-colors {
-  grid-template-columns: repeat(4, minmax(0, 84px));
+  display: flex;
+  flex-wrap: nowrap;
   gap: 10px 12px;
+}
+.activity-design-panel .activity-colors .field {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 84px;
 }
 .activity-design-panel .activity-colors input[type=color] {
   width: 100%;
@@ -726,7 +732,7 @@
 }
 @media (max-width: 760px) {
   .activity-toggles { grid-template-columns: 1fr; }
-  .activity-design-panel .activity-colors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .activity-design-panel .activity-colors .field { max-width: none; }
   .activity-design-panel .activity-dimensions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .activity-preview-stage { min-height: 320px; padding: 12px; }
 }

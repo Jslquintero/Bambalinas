@@ -12,6 +12,7 @@ Registro combinado de chat y eventos del LIVE de TikTok y Twitch: comentarios, s
 - Los joins del mismo usuario se agrupan durante 30 segundos para evitar repetir entradas cuando TikTok envía varias notificaciones seguidas.
 - Super Fan y las suscripciones comparten el tipo «Suscripción». En Twitch los regalos son bits y los regalos masivos de suscripciones se resumen en una sola fila. Los cofres llegan desde los eventos de sobre/cofre del conector de TikTok.
 - La tipografía usa las fuentes del sistema o familias instaladas desde Google Fonts, compartidas con Notificaciones. La hora se puede mostrar en formato de 24 o 12 horas.
+- **Color de nombre** tiñe solo el nombre del viewer en cada fila y se configura por plataforma: TikTok usa `#fe2c55` y Twitch `#9146ff` por defecto. En el editor solo aparecen los colores de las plataformas activas; las configuraciones anteriores con un único color lo conservan en ambas.
 - La ventana de escritorio se puede arrastrar desde cualquier zona del panel, sin barra de títulos de Windows, y tiene un diseño tipo TikTok. El engranaje abre los ajustes de opacidad del fondo, opacidad del contenido y tamaño del texto, además del interruptor para mostrar u ocultar la ventana en la barra de tareas. Todos se guardan al momento.
 - El borde y la sombra del panel se desvanecen junto con la opacidad del fondo, y la ventana flotante no dibuja sombra propia para no recortarse contra el marco transparente.
 - La ventana de escritorio admite opacidad nativa y click-through. La fuente web para OBS conserva la transparencia del fondo.

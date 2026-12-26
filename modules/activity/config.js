@@ -91,7 +91,8 @@ export const defaultActivity = {
   background: '#0f1012',
   color: '#f4f5f6',
   accent: '#b9f678',
-  userColor: '#ffffff',
+  nameColorTiktok: '#fe2c55',
+  nameColorTwitch: '#9146ff',
   opacity: 92,
   borderOpacity: 18,
   borderWidth: 1,
@@ -215,6 +216,11 @@ function mergePlatformTypes(input, value) {
 export function migrateActivity(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
   const value = { ...defaultActivity, ...input };
+  // Las versiones anteriores guardaban un único color (nameColor o userColor)
+  // para todos los nombres; se conserva en ambas plataformas.
+  const legacyNameColor = input.userColor !== undefined ? input.userColor : input.nameColor;
+  if (input.nameColorTiktok == null && legacyNameColor !== undefined) value.nameColorTiktok = legacyNameColor;
+  if (input.nameColorTwitch == null && legacyNameColor !== undefined) value.nameColorTwitch = legacyNameColor;
   mergePlatformTypes(input, value);
   value.window = { ...defaultActivity.window, ...(input.window || {}) };
   // Las ventanas flotantes se ocultan de la barra de tareas desde la versión 2.
@@ -267,7 +273,7 @@ export function validateActivity(input) {
     if (!Number.isInteger(value[key]) || value[key] < min || value[key] > max) throw new Error('Valor inválido: ' + key);
     result[key] = value[key];
   }
-  for (const key of ['background', 'color', 'accent', 'userColor']) {
+  for (const key of ['background', 'color', 'accent', 'nameColorTiktok', 'nameColorTwitch']) {
     if (typeof value[key] !== 'string' || !/^#[a-f0-9]{6}$/i.test(value[key])) throw new Error('Color inválido: ' + key);
     result[key] = value[key];
   }

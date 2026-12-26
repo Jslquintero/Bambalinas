@@ -22,7 +22,7 @@ const localMedia = {
 export function isLocalNotificationAsset(kind, path) {
   return typeof path === 'string' && localMedia[kind].test(path);
 }
-export const designExtras = { layout: 'left', imageSize: 96, imageRadius: 0, imageFit: 'contain', width: 680, padding: 24, backgroundOpacity: 100, borderOpacity:100, animationSpeed:500, borderWidth: 2, shadow: true, textShadow: false, textEffect: 'solid', textEffectColor: '#ffffff', textEffectColor2: '#b9f678', textEffectColor3: '#7eeaff', textEffectColor4: '#b7a3ff', textEffectColor5: '#ffd166', fontFamily: 'sans', textAlign: 'left', fontWeight: '700', customCss: '', cssEnabled: true };
+export const designExtras = { layout: 'left', imageSize: 96, imageRadius: 0, imageFit: 'contain', width: 680, padding: 24, backgroundOpacity: 100, borderOpacity:100, animationSpeed:500, borderWidth: 2, shadow: true, textShadow: false, textEffect: 'solid', textEffectColor: '#ffffff', textEffectColor2: '#b9f678', textEffectColor3: '#7eeaff', textEffectColor4: '#b7a3ff', textEffectColor5: '#ffd166', fontFamily: 'sans', textAlign: 'left', fontWeight: '700', customCss: '', cssEnabled: true, nameColorTiktok: '#fe2c55', nameColorTwitch: '#9146ff' };
 export const defaultAlertAudio = {
   follow: { audio: '/notification-assets/f7e9b490992f1bae23ea8b03c22895eae704f7dee6678fa9481a6710187c251f.mp3', audioName: 'alerta_1_seguidor.mp3', audioDuration: 4.8 },
   gift: { audio: '/notification-assets/3857d3f78a157b396a9e0e4cbc405adcca355dbeb1a57293127f0870a0551c94.mp3', audioName: 'alerta_2_regalo.mp3', audioDuration: 3.448 },
@@ -99,9 +99,18 @@ function migrateSuperfan(merged, value) {
   if (!event.video && legacy.video) { event.video = legacy.video; event.videoName = legacy.videoName || ''; }
   if (event.appearance == null && legacy.appearance) event.appearance = { ...legacy.appearance };
 }
+function migrateNameColor(target) {
+  if (target.nameColor == null) return;
+  if (target.nameColorTiktok == null) target.nameColorTiktok = target.nameColor;
+  if (target.nameColorTwitch == null) target.nameColorTwitch = target.nameColor;
+  delete target.nameColor;
+}
 export function migrateNotifications(value) {
   if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Configuración local inválida');
-  const previousVersion=Number(value.schemaVersion)||1,merged={...defaultNotifications,...value,schemaVersion:3,events:{}};
+  const legacy = { ...value };
+  // Se migra antes de mezclar los valores por defecto para no ocultar el color antiguo.
+  migrateNameColor(legacy);
+  const previousVersion=Number(legacy.schemaVersion)||1,merged={...defaultNotifications,...legacy,schemaVersion:3,events:{}};
   for(const type of Object.keys(eventNames)){
     merged.events[type]={...defaultNotifications.events[type],...value?.events?.[type]};
     const event = merged.events[type];
@@ -118,7 +127,11 @@ export function migrateNotifications(value) {
       event.image = '';
       event.imageName = '';
     }
-    if(event.appearance)event.appearance={...notificationDesign(merged,type),...event.appearance};
+    if (event.appearance) {
+      const appearance = { ...event.appearance };
+      migrateNameColor(appearance);
+      event.appearance = { ...notificationDesign(merged,type), ...appearance };
+    }
   }
   if (previousVersion < 3) {
     migrateSuperfan(merged, value);
@@ -175,7 +188,7 @@ function validateDesign(input) {
     if (!Number.isFinite(value[key]) || value[key] < min || value[key] > max) throw new Error('Valor inválido: ' + key);
     result[key] = value[key];
   }
-  for (const key of ['background','color','accent']) {
+  for (const key of ['background','color','accent','nameColorTiktok','nameColorTwitch']) {
     if (typeof value[key] !== 'string' || !/^#[0-9a-f]{6}$/i.test(value[key])) throw new Error('Color inválido');
     result[key] = value[key];
   }
@@ -195,8 +208,9 @@ function validateDesign(input) {
   Object.assign(result, validateTextEffect(value, designExtras));
   return result;
 }
-export function notificationText(template, data = {}) {
-  const values = {
+const notificationTokens = /\{(usuario|regalo|cantidad|bits|tier|plataforma)\}/g;
+function notificationValues(data = {}) {
+  return {
     usuario: String(data.user || 'Tu comunidad').slice(0,80),
     regalo: String(data.gift || 'Rosa').slice(0,80),
     cantidad: String(data.count || 1).slice(0,8),
@@ -204,6 +218,21 @@ export function notificationText(template, data = {}) {
     tier: String(data.tier || 1).slice(0,4),
     plataforma: platformNames[data.platform] || platformNames.tiktok,
   };
-  return template.replace(/\{(usuario|regalo|cantidad|bits|tier|plataforma)\}/g, (_, key) => values[key]);
+}
+export function notificationText(template, data = {}) {
+  const values = notificationValues(data);
+  return String(template ?? '').replace(notificationTokens, (_, key) => values[key]);
+}
+// Trocea el texto para poder colorear solo el nombre del viewer sin insertar HTML.
+export function notificationTextParts(template, data = {}) {
+  const source = String(template ?? ''), values = notificationValues(data), parts = [];
+  let end = 0;
+  for (const match of source.matchAll(notificationTokens)) {
+    if (match.index > end) parts.push({ text: source.slice(end, match.index), name: false });
+    parts.push({ text: values[match[1]], name: match[1] === 'usuario' });
+    end = match.index + match[0].length;
+  }
+  if (end < source.length) parts.push({ text: source.slice(end), name: false });
+  return parts;
 }
 export const notificationOutputPath = '/?notifications-output=1#tiktok.studio';

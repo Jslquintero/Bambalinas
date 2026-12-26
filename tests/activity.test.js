@@ -24,6 +24,16 @@ function scratch(t) {
 test('activity configuration validates event types, numbers, colors and window options', () => {
   assert.deepEqual(validateActivity(structuredClone(defaultActivity)), defaultActivity);
   assert.deepEqual(migrateActivity({ ...defaultActivity, schemaVersion: 0 }), defaultActivity);
+  assert.equal(defaultActivity.nameColorTiktok, '#fe2c55', 'TikTok usa su rojo por defecto');
+  assert.equal(defaultActivity.nameColorTwitch, '#9146ff', 'Twitch usa su morado por defecto');
+  const legacyUser = migrateActivity({ ...defaultActivity, nameColorTiktok: undefined, nameColorTwitch: undefined, userColor: '#123456' });
+  assert.equal(legacyUser.nameColorTiktok, '#123456');
+  assert.equal(legacyUser.nameColorTwitch, '#123456', 'Las configuraciones anteriores conservan su color de nombre en ambas plataformas');
+  const legacyName = migrateActivity({ ...defaultActivity, nameColorTiktok: undefined, nameColorTwitch: undefined, nameColor: '#654321' });
+  assert.equal(legacyName.nameColorTiktok, '#654321');
+  assert.equal(legacyName.nameColorTwitch, '#654321');
+  assert.throws(() => validateActivity({ ...defaultActivity, nameColorTiktok: 'rosa' }));
+  assert.throws(() => validateActivity({ ...defaultActivity, nameColorTwitch: 'morado' }));
   assert.equal(validateActivity({ ...defaultActivity, platformTypes: { ...defaultActivity.platformTypes, tiktok: { ...defaultActivity.platformTypes.tiktok, join: false } } }).platformTypes.tiktok.join, false);
   const legacy = migrateActivity({ ...defaultActivity, platformTypes: undefined, types: { ...defaultActivity.platformTypes.tiktok, gift: false }, schemaVersion: 0 });
   assert.equal(legacy.platformTypes.tiktok.gift, false);

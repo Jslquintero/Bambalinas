@@ -101,7 +101,9 @@ function activityCssProperties(config, width) {
     '--activity-background': alpha(config.background, backgroundOpacity),
     '--activity-content-opacity': Math.max(0, Math.min(100, Number(config.contentOpacity ?? 100))) / 100,
     '--activity-color': config.color,
-    '--activity-user-color': config.userColor,
+    '--activity-user-color': config.nameColorTiktok,
+    '--activity-name-color-tiktok': config.nameColorTiktok,
+    '--activity-name-color-twitch': config.nameColorTwitch,
     '--activity-accent': config.accent,
     // El borde y la sombra se desvanecen junto con el fondo: a opacidad 0 el panel queda realmente invisible.
     '--activity-border': alpha(config.accent, borderOpacity * backgroundOpacity / 100),
@@ -199,7 +201,8 @@ function ActivityRow({ event, config }) {
   const Icon = activityIcon(event.type, platform);
   const showAvatar = config.showAvatars && safeAvatar(event.avatar);
   const platformName = platform === 'twitch' ? 'Twitch' : 'TikTok';
-  return <li className={'activity-row activity-row-' + event.type} data-type={event.type} style={{ '--activity-type-color': meta.color }}>
+  const nameColor = platform === 'twitch' ? config.nameColorTwitch : config.nameColorTiktok;
+  return <li className={'activity-row activity-row-' + event.type} data-type={event.type} style={{ '--activity-type-color': meta.color, '--activity-user-color': nameColor }}>
     {config.showIcons && !showAvatar && <span className="activity-icon" style={{ '--activity-type-color': meta.color }}><Icon size={14} aria-hidden="true"/></span>}
     {showAvatar && <ActivityAvatar event={event} showAvatars/>}
     <div className="activity-copy">
@@ -691,10 +694,10 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
             <section className="activity-design-section">
               <div className="activity-design-section-head">
                 <h3>Colores</h3>
-                <p className="help">Fondo del panel, texto, acento y color de los nombres.</p>
+                <p className="help">Fondo del panel, texto, acento y color del nombre según la plataforma activa.</p>
               </div>
               <div className="form-row activity-colors">
-                {[['background', 'Fondo'], ['color', 'Texto'], ['accent', 'Acento'], ['userColor', 'Nombre']].map(([key, label]) =>
+                {[['background', 'Fondo'], ['color', 'Texto'], ['accent', 'Acento'], ...visiblePlatforms.map(([platform, label]) => [platform === 'twitch' ? 'nameColorTwitch' : 'nameColorTiktok', 'Color de nombre · ' + label])].map(([key, label]) =>
                   <Field key={key} label={label}>{id => <Input id={id} type="color" value={config[key]} onChange={event => update(key, event.target.value)}/>}</Field>
                 )}
               </div>

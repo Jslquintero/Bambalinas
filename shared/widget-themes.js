@@ -129,7 +129,7 @@ const specs = {
     styleLabels: { default: 'Clásico' },
     styleKey: 'style',
     defaultStyle: 'default',
-    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'gap', 'padding', 'background', 'color', 'accent', 'userColor', 'opacity', 'contentOpacity', 'borderOpacity', 'borderWidth', 'radius', 'fontFamily', 'position', 'animation', 'showHeader', 'showStatus', 'showCounters', 'showIcons', 'showAvatars', 'showPlatform', 'showTime', 'timeFormat', 'hideCommands', 'maxEvents', 'order'],
+    appearance: ['style', 'width', 'widthMode', 'widthPercent', 'fontSize', 'gap', 'padding', 'background', 'color', 'accent', 'nameColorTiktok', 'nameColorTwitch', 'opacity', 'contentOpacity', 'borderOpacity', 'borderWidth', 'radius', 'fontFamily', 'position', 'animation', 'showHeader', 'showStatus', 'showCounters', 'showIcons', 'showAvatars', 'showPlatform', 'showTime', 'timeFormat', 'hideCommands', 'maxEvents', 'order'],
     validate: validateActivity,
     validateAppearance: value => validateActivity({ ...defaultActivity, ...value }),
   },
@@ -213,6 +213,15 @@ export function widgetThemeAppearancePatch(widget, appearance) {
   if (['likes', 'gifters', 'auction'].includes(spec.id) && source.rgbNames !== undefined) {
     if (source.rgbNames === true && source.textEffect === undefined) source.textEffect = 'prism';
     delete source.rgbNames;
+  }
+  if (spec.id === 'activity') {
+    const legacyNameColor = source.userColor !== undefined ? source.userColor : source.nameColor;
+    if (legacyNameColor !== undefined) {
+      if (source.nameColorTiktok === undefined) source.nameColorTiktok = legacyNameColor;
+      if (source.nameColorTwitch === undefined) source.nameColorTwitch = legacyNameColor;
+    }
+    delete source.userColor;
+    delete source.nameColor;
   }
   const allowed = new Set(spec.appearance);
   for (const key of Object.keys(source)) {
