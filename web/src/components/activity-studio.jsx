@@ -3,7 +3,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import {
   Code2,
-  Copy,
   Crown,
   Eye,
   Gem,
@@ -31,11 +30,11 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from './ui';
 import { SocialPlatformIcon } from './social-icons';
-import { Field, NumberSettings, Toggle, ToggleRow, WidthSetting } from './fields';
+import { ColorField, Field, ModuleIntro, RangeField, SettingsSection, SwitchList, Toggle, ToggleRow, WidthSetting } from './fields';
 import { EditorTabs } from './editor-tabs';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
-import { CopyLinkButton } from './output-controls';
+import { OutputLinks } from './output-controls';
 import { WidgetCssEditor } from './css-reference';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { useStudio } from '../hooks/use-studio';
@@ -591,98 +590,97 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
   }
 
   const preview = <ActivityBoard config={config} events={rows} counters={counters} viewers={viewers} peakViewers={peakViewers} viewersByPlatform={viewersByPlatform} peakViewersByPlatform={peakViewersByPlatform} platforms={previewPlatforms} live={liveConnected} preview previewWidth={720}/>;
+  const widthMode = config.widthMode === 'percent' ? 'percent' : 'px';
 
   return <div className="activity-editor editor-workspace">
-    <ModuleHeader module="activity" guide="activity-header" connections={connections}
+    <ModuleHeader module="activity" guide="activity-header" connections={connections} compatibility={false}
       subtitle="Chat y eventos de TikTok y Twitch en una sola lista, con salida para OBS."
       actions={<>
         <Badge className={dirty ? 'warn' : 'success'}>{saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado'}</Badge>
+        <ModulePlatformCompatibility module="activity"/>
         <ModuleTourButton module="activity"/>
-        <CopyLinkButton url={sourceUrl} notice={notice} message="Salida de Chat y eventos copiada." fallback="Salida de Chat y eventos" size="sm" title={'URL para OBS: ' + sourceUrl} aria-label={'Copiar salida de Chat y eventos: ' + sourceUrl}>
-          <Copy size={15}/>Copiar salida
-        </CopyLinkButton>
+        <OutputLinks url={sourceUrl} notice={notice} message="Salida de Chat y eventos copiada." fallback="Salida de Chat y eventos" copyLabel="Copiar salida" openLabel="Abrir salida" iconSize={15} size="sm" title={'URL para OBS: ' + sourceUrl} ariaLabel={'Copiar salida de Chat y eventos: ' + sourceUrl}/>
       </>}/>
-    <div className="activity-toolbar" data-guide="activity-toolbar">
-      <Button variant="outline" onClick={openWindow} disabled={!desktop || working === 'open'}><Monitor size={15}/>{working === 'open' ? 'Abriendo…' : 'Ventana flotante'}</Button>
-      <Button variant="outline" onClick={closeWindow} disabled={!desktop || working === 'close'}>{working === 'close' ? 'Cerrando…' : 'Cerrar ventana flotante'}</Button>
-    </div>
     <div className="editor-workspace-grid activity-editor-grid">
       <Card className="activity-settings">
-        <EditorTabs value={tab} onChange={setTab} label="Ajustes de actividad" tabs={[
+        <ModuleIntro title="Chat y eventos" description="Elige qué actividad aparece y cómo se ve en tu directo." data-guide="activity-activation">
+          <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={update}/>
+        </ModuleIntro>
+        <EditorTabs value={tab} onChange={setTab} label="Ajustes de Chat y eventos" tabs={[
           { id: 'view', label: 'Vista', icon: Eye, content: <div className="activity-tab-panel">
             <h2>Vista del directo</h2>
-            <Toggle name="enabled" label="Mostrar actividad en el directo" settings={config} update={update}/>
-            <div className="form-row">
-              <Field label="Título">{id => <Input id={id} value={config.title} maxLength={40} onChange={event => update('title', event.target.value)}/>}</Field>
-              <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{Object.entries(positionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
-            </div>
-            <div className="form-row">
-              <Field label="Eventos visibles">{id => <Input id={id} type="number" min="1" max="50" value={config.maxEvents} onChange={event => update('maxEvents', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-              <Field label="Orden">{id => <Select id={id} value={config.order} onChange={event => update('order', event.target.value)}><option value="bottom">Lo nuevo abajo</option><option value="top">Lo nuevo arriba</option></Select>}</Field>
-            </div>
-            <div className="activity-toggles">
-              <Toggle name="showHeader" label="Mostrar cabecera" settings={config} update={update}/>
-              <Toggle name="showStatus" label="Mostrar estado En directo" settings={config} update={update}/>
-              <Toggle name="showViewers" label="Mostrar espectadores" settings={config} update={update}/>
-              <Toggle name="showCounters" label="Mostrar contadores" settings={config} update={update}/>
-              <Toggle name="showIcons" label="Mostrar iconos" settings={config} update={update}/>
-              <Toggle name="showAvatars" label="Fotos de usuario" settings={config} update={update}/>
-              <Toggle name="showPlatform" label="Mostrar plataforma" settings={config} update={update}/>
-              <Toggle name="showTime" label="Mostrar hora" settings={config} update={update}/>
-              <Toggle name="hideCommands" label="Ocultar comandos (!)" settings={config} update={update}/>
-            </div>
-            {config.showTime && <Field label="Formato de hora" hint="Elige cómo se muestra la hora en cada evento.">{id => <Select id={id} value={config.timeFormat} onChange={event => update('timeFormat', event.target.value)}><option value="24">24 horas · 21:05</option><option value="12">12 horas · 9:05 PM</option></Select>}</Field>}
+            <SettingsSection title="Cabecera">
+              <SwitchList>
+                <Toggle name="showHeader" label="Mostrar cabecera" description="Añade el título, el estado, los espectadores y los contadores." settings={config} update={update}/>
+              </SwitchList>
+              {config.showHeader && <>
+                <Field label="Título" hint="Máximo 40 caracteres.">{id => <Input id={id} value={config.title} maxLength={40} onChange={event => update('title', event.target.value)}/>}</Field>
+                <SwitchList>
+                  <Toggle name="showStatus" label="Mostrar estado En directo" description="Indica si el directo está en curso." settings={config} update={update}/>
+                  <Toggle name="showViewers" label="Mostrar espectadores" description="Añade el número de espectadores conectados." settings={config} update={update}/>
+                  <Toggle name="showCounters" label="Mostrar contadores" description="Resume la actividad recibida de cada tipo." settings={config} update={update}/>
+                </SwitchList>
+              </>}
+            </SettingsSection>
+            <SettingsSection title="Disposición">
+              <div className="activity-fields">
+                <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{Object.entries(positionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
+                <Field label="Orden">{id => <Select id={id} value={config.order} onChange={event => update('order', event.target.value)}><option value="bottom">Lo nuevo abajo</option><option value="top">Lo nuevo arriba</option></Select>}</Field>
+                <RangeField label="Eventos visibles" hint="Cuántos eventos se mantienen en pantalla." min={1} max={50} value={Number(config.maxEvents) || defaultActivity.maxEvents} onChange={value => update('maxEvents', value)}/>
+              </div>
+            </SettingsSection>
+            <SettingsSection title="Contenido de cada evento">
+              <SwitchList>
+                <ToggleRow label="Mostrar comandos (!)" description="Mensajes que empiezan por !, como !precio o !redes." checked={!config.hideCommands} onCheckedChange={checked => update('hideCommands', !checked)}/>
+                <Toggle name="showIcons" label="Mostrar iconos" description="Añade un icono con el tipo de evento." settings={config} update={update}/>
+                <Toggle name="showAvatars" label="Fotos de usuario" description="Usa la foto de perfil en lugar del icono cuando esté disponible." settings={config} update={update}/>
+                <Toggle name="showPlatform" label="Mostrar plataforma" description="Indica si el evento viene de TikTok o Twitch." settings={config} update={update}/>
+                <Toggle name="showTime" label="Mostrar hora" description="Añade la hora de cada evento." settings={config} update={update}/>
+              </SwitchList>
+              {config.showTime && <Field label="Formato de hora" hint="Elige cómo se muestra la hora en cada evento.">{id => <Select id={id} value={config.timeFormat} onChange={event => update('timeFormat', event.target.value)}><option value="24">24 horas · 21:05</option><option value="12">12 horas · 9:05 PM</option></Select>}</Field>}
+            </SettingsSection>
           </div> },
           { id: 'events', label: 'Eventos', icon: Users, content: <div className="activity-tab-panel">
             <h2>Qué aparece en la lista</h2>
-            <p className="help">Desactiva el tipo que no quieras mostrar en cada plataforma. Los contadores siguen contando la actividad recibida.</p>
-            <div className="activity-type-groups" data-guide="activity-types">
-              {visiblePlatforms.map(([platform, platformLabel]) => {
-                const ids = activityPlatformTypeIds[platform] || [];
-                return <section className="activity-type-group" data-platform={platform} key={platform}>
-                  <div className="activity-type-group-head">
-                    <SocialPlatformIcon platform={platform} size={14}/>
-                    <strong>{platformLabel}</strong>
-                  </div>
-                  <div className="activity-type-list">
-                    {activityTypes.filter(([id]) => ids.includes(id)).map(([id, label, description]) => {
-                      const Icon = activityIcon(id, platform);
-                      const platformType = activityPlatformTypeMeta[platform]?.[id];
-                      return <div className="activity-type-row" key={id}>
-                        <span className="activity-type-icon" style={{ '--activity-type-color': activityTypeMeta[id]?.color }}><Icon size={16}/></span>
-                        <ToggleRow label={platformType?.label || label} description={platformType?.description || description} checked={config.platformTypes?.[platform]?.[id] !== false} onCheckedChange={value => updateType(platform, id, value)}/>
-                      </div>;
-                    })}
-                  </div>
-                </section>;
-              })}
-            </div>
-            <div className="activity-test-row">
-              <Field label="Probar un evento">{id => <Select id={id} value={testType} onChange={event => setTestType(event.target.value)}>{activityTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
-              <Button onClick={sendTest}><Play size={15}/>Enviar prueba</Button>
-            </div>
-            <div className="activity-test-row">
-              <Button variant="outline" onClick={clearFeed}><Trash2 size={15}/>Vaciar lista</Button>
-              <Button variant="outline" onClick={resetCounters}><RotateCcw size={15}/>Reiniciar contadores</Button>
-            </div>
+            <SettingsSection title="Tipos por plataforma" data-guide="activity-types">
+              <p className="help">Desactiva el tipo que no quieras mostrar en cada plataforma. Los contadores siguen contando la actividad recibida.</p>
+              <div className="activity-type-groups">
+                {visiblePlatforms.map(([platform, platformLabel]) => {
+                  const ids = activityPlatformTypeIds[platform] || [];
+                  return <section className="activity-type-group" data-platform={platform} key={platform}>
+                    <div className="activity-type-group-head">
+                      <SocialPlatformIcon platform={platform} size={14}/>
+                      <strong>{platformLabel}</strong>
+                    </div>
+                    <SwitchList className="activity-type-list">
+                      {activityTypes.filter(([id]) => ids.includes(id)).map(([id, label, description]) => {
+                        const Icon = activityIcon(id, platform);
+                        const platformType = activityPlatformTypeMeta[platform]?.[id];
+                        return <div className="activity-type-row" key={id}>
+                          <span className="activity-type-icon" style={{ '--activity-type-color': activityTypeMeta[id]?.color }}><Icon size={16}/></span>
+                          <ToggleRow label={platformType?.label || label} description={platformType?.description || description} checked={config.platformTypes?.[platform]?.[id] !== false} onCheckedChange={value => updateType(platform, id, value)}/>
+                        </div>;
+                      })}
+                    </SwitchList>
+                  </section>;
+                })}
+              </div>
+            </SettingsSection>
           </div> },
           { id: 'design', label: 'Diseño', icon: Palette, content: <div className="activity-tab-panel activity-design-panel" data-guide="activity-design">
             <h2>Apariencia</h2>
-            <section className="activity-design-section">
-              <div className="activity-design-section-head">
-                <h3>Tamaño del panel</h3>
-                <p className="help">Define el ancho que ocupa la lista en la salida.</p>
+            <SettingsSection title="Tamaño del panel">
+              <div className="activity-fields">
+                <WidthSetting settings={config} update={update} min={240} max={1600} labels={{
+                  mode: 'Medida del ancho',
+                  px: 'Ancho',
+                  percent: 'Ancho',
+                  hint: widthMode === 'percent' ? 'Porcentaje del ancho de la salida.' : 'Píxeles de ancho del panel.',
+                }}/>
               </div>
-              <div className="form-row activity-width-row">
-                <WidthSetting settings={config} update={update} min={240} max={1600}/>
-              </div>
-            </section>
-            <section className="activity-design-section">
-              <div className="activity-design-section-head">
-                <h3>Tipografía y movimiento</h3>
-                <p className="help">Fuente, animación de entrada y fuentes adicionales.</p>
-              </div>
-              <div className="form-row">
+            </SettingsSection>
+            <SettingsSection title="Tipografía y movimiento">
+              <div className="activity-fields">
                 <Field label="Tipografía">{id => <Select id={id} value={config.fontFamily} onChange={event => update('fontFamily', event.target.value)}>
                   {activityFonts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   {googleFontOptions(fonts, config.fontFamily).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -690,34 +688,33 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
                 <Field label="Animación">{id => <Select id={id} value={config.animation} onChange={event => update('animation', event.target.value)}>{activityAnimations.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
               </div>
               <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
-            </section>
-            <section className="activity-design-section">
-              <div className="activity-design-section-head">
-                <h3>Colores</h3>
-                <p className="help">Fondo del panel, texto, acento y color del nombre según la plataforma activa.</p>
-              </div>
-              <div className="form-row activity-colors">
-                {[['background', 'Fondo'], ['color', 'Texto'], ['accent', 'Acento'], ...visiblePlatforms.map(([platform, label]) => [platform === 'twitch' ? 'nameColorTwitch' : 'nameColorTiktok', 'Color de nombre · ' + label])].map(([key, label]) =>
-                  <Field key={key} label={label}>{id => <Input id={id} type="color" value={config[key]} onChange={event => update(key, event.target.value)}/>}</Field>
+            </SettingsSection>
+            <SettingsSection title="Color">
+              <div className="color-field-grid">
+                <ColorField label="Fondo" value={config.background} onChange={value => update('background', value)}/>
+                <ColorField label="Texto" value={config.color} onChange={value => update('color', value)}/>
+                <ColorField label="Acento" value={config.accent} onChange={value => update('accent', value)}/>
+                {visiblePlatforms.map(([platform, label]) =>
+                  <ColorField key={platform} label={'Nombre en ' + label} value={platform === 'twitch' ? config.nameColorTwitch : config.nameColorTiktok} onChange={value => update(platform === 'twitch' ? 'nameColorTwitch' : 'nameColorTiktok', value)}/>
                 )}
               </div>
-            </section>
-            <section className="activity-design-section">
-              <div className="activity-design-section-head">
-                <h3>Dimensiones</h3>
-                <p className="help">Tamaño del texto, espaciado, bordes y opacidad.</p>
+            </SettingsSection>
+            <SettingsSection title="Tamaño y espaciado">
+              <div className="activity-fields">
+                <RangeField label="Tamaño del texto" min={10} max={40} value={Number(config.fontSize) || defaultActivity.fontSize} display={value => value + ' px'} onChange={value => update('fontSize', value)}/>
+                <RangeField label="Separación" hint="Espacio vertical entre eventos." min={0} max={24} value={Number(config.gap) || 0} display={value => value + ' px'} onChange={value => update('gap', value)}/>
+                <RangeField label="Relleno" hint="Margen interior del panel." min={0} max={40} value={Number(config.padding) || 0} display={value => value + ' px'} onChange={value => update('padding', value)}/>
+                <RangeField label="Radio" hint="Redondeo de las esquinas." min={0} max={60} value={Number(config.radius) || 0} display={value => value + ' px'} onChange={value => update('radius', value)}/>
+                <RangeField label="Borde" hint="Grosor del borde. 0 lo oculta." min={0} max={6} value={Number(config.borderWidth) || 0} display={value => value + ' px'} onChange={value => update('borderWidth', value)}/>
               </div>
-              <NumberSettings className="activity-dimensions" settings={config} update={update} fields={[
-                ['fontSize', 'Tamaño · px', 10, 40],
-                ['gap', 'Separación · px', 0, 24],
-                ['padding', 'Relleno · px', 0, 40],
-                ['radius', 'Radio · px', 0, 60],
-                ['borderWidth', 'Borde · px', 0, 6],
-                ['opacity', 'Fondo · %', 0, 100],
-                ['contentOpacity', 'Contenido · %', 0, 100],
-                ['borderOpacity', 'Borde · %', 0, 100],
-              ]}/>
-            </section>
+            </SettingsSection>
+            <SettingsSection title="Opacidad">
+              <div className="activity-fields">
+                <RangeField label="Opacidad del fondo" hint="0 = transparente; 100 = fondo sólido." min={0} max={100} value={Number(config.opacity) || 0} display={value => value + ' %'} onChange={value => update('opacity', value)}/>
+                <RangeField label="Opacidad del contenido" hint="Afecta a los eventos y a la cabecera." min={0} max={100} value={Number(config.contentOpacity ?? 100)} display={value => value + ' %'} onChange={value => update('contentOpacity', value)}/>
+                <RangeField label="Opacidad del borde" hint="Se desvanece junto con el fondo." min={0} max={100} value={Number(config.borderOpacity) || 0} display={value => value + ' %'} onChange={value => update('borderOpacity', value)}/>
+              </div>
+            </SettingsSection>
           </div> },
           { id: 'css', label: 'CSS', icon: Code2, content: <div className="activity-tab-panel activity-css" data-guide="activity-css">
             <h2>CSS personalizado</h2>
@@ -731,7 +728,7 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
               onImportTheme={theme => setConfig(current => applyActivityWidgetTheme(current, theme))}/>
           </div> },
         ]}/>
-        {error && <p className="help is-error">{error}</p>}
+        {error && <p className="help is-error" role="alert">{error}</p>}
       </Card>
       <Card className="activity-monitor">
         <div className="activity-preview-head">
@@ -739,10 +736,23 @@ export function ActivityStudio({ tool, fonts, api, notice, online, connected, tw
           <SampleSwitch showSample={showSample} setShowSample={setShowSample} hasEvents={hasEvents}/>
         </div>
         <div className="activity-preview-stage" data-guide="activity-preview">{preview}</div>
+        <div className="activity-preview-actions" data-guide="activity-test">
+          <Field label="Probar un evento">{id => <Select id={id} value={testType} onChange={event => setTestType(event.target.value)}>{activityTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
+          <div className="activity-preview-buttons">
+            <Button onClick={sendTest}><Play size={15}/>Probar evento</Button>
+            <Button variant="outline" onClick={clearFeed}><Trash2 size={15}/>Vaciar lista</Button>
+            <Button variant="outline" onClick={resetCounters}><RotateCcw size={15}/>Reiniciar contadores</Button>
+          </div>
+        </div>
+        <div className="activity-toolbar" data-guide="activity-toolbar">
+          <Button variant="outline" onClick={openWindow} disabled={!desktop || working === 'open'}><Monitor size={15}/>{working === 'open' ? 'Abriendo…' : 'Ventana flotante'}</Button>
+          <Button variant="outline" onClick={closeWindow} disabled={!desktop || working === 'close'}>{working === 'close' ? 'Cerrando…' : 'Cerrar ventana flotante'}</Button>
+        </div>
         <div className="activity-preview-meta">
           <span><Radio size={13}/>{liveConnected ? 'En directo' : 'Sin conexión'}</span>
           {peakViewers > 0 && <span>Pico: {peakViewers.toLocaleString('es')}</span>}
           <span>{tool.events?.length || 0} eventos guardados</span>
+          <span>{config.enabled ? 'Visible' : 'Oculto en la salida'}</span>
         </div>
       </Card>
     </div>

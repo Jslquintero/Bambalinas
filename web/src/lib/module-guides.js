@@ -325,6 +325,12 @@ export const moduleGuides = {
         description: 'El título del módulo y el enlace que se añade al directo. «Copiar salida» genera la URL limpia para una fuente o un muelle de OBS. El estado de TikTok y Twitch indica si la actividad está llegando y el badge de cada fila muestra su origen.',
       },
       {
+        id: 'activation',
+        selector: '[data-guide="activity-activation"]',
+        title: 'Activar en el directo',
+        description: 'El interruptor «Mostrar en el directo» decide si el panel aparece en la salida. Las pestañas de debajo agrupan la vista, los eventos, el diseño y el CSS.',
+      },
+      {
         id: 'toolbar',
         selector: '[data-guide="activity-toolbar"]',
         title: 'Ventana flotante',
@@ -353,6 +359,12 @@ export const moduleGuides = {
         selector: '[data-guide="activity-preview"]',
         title: 'Vista previa',
         description: 'Así se verá la actividad. Si aún no hay eventos reales, la vista usa ejemplos para colocar la fuente en OBS.',
+      },
+      {
+        id: 'test',
+        selector: '[data-guide="activity-test"]',
+        title: 'Probar y limpiar',
+        description: 'Envía un evento de prueba a la salida, vacía la lista en pantalla o reinicia los contadores del directo.',
       },
     ],
   },
