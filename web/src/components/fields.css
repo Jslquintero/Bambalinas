@@ -167,13 +167,32 @@
   min-width: 0;
 }
 
-.settings-section > h3 {
+.settings-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.settings-section > h3,
+.settings-section-head > h3 {
   margin: 0;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--studio-muted);
+}
+
+.settings-section-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--studio-muted);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .settings-section .field {

@@ -6,6 +6,7 @@ import { ModuleTourButton } from './module-tour';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { LayoutLibrary } from './layout-library';
 import { Button, Card, Dialog, Select, Input, Textarea, Badge } from './ui';
+import { ColorField, Field, RangeField, SettingsSection, SwitchList, ToggleRow } from './fields';
 import { maxLayoutFontSize, maxLayoutElements, recommendedMaxElements, themes, themePalettes, themeColorRoles, themePalette, layoutTemplates, createVerticalLayout, isCameraWindow, phaseBackgroundMode, phaseBackground, backgroundBounds, createIconRow, canvasSize, messengerCameraKind, messengerCameraDimensions, layoutFonts, layoutFontStack, layoutFontWeights, layoutShapes, createShapeElement, maxShapeStroke, maxShapeRadius, defaultShapeColor, createClockElement, defaultClockColor, createDateElement, defaultDateColor } from '../../../shared/layout';
 import { clockFormatPresets, dateFormatPresets, defaultClockFormat, defaultDateFormat, formatClock, formatClockDate, maxClockFormatLength, maxDateFormatLength } from '../../../shared/layout-clock';
 import { lineChord, maxLineAngle, normalizeLineAngle } from '../../../shared/layout-geometry';
@@ -350,78 +351,91 @@ const elementDisplayName = element => {
 const backgroundLabels = { transparent: 'Sin fondo', color: 'Color', image: 'Imagen', video: 'Video' };
 const inPhase = (element, phase) => !element?.phase || element.phase === 'both' || phase === 'both' || element.phase === phase;
 
+const alignOptions = [['left', 'Izquierda', AlignLeft], ['center', 'Centro', AlignCenter], ['right', 'Derecha', AlignRight]];
+const weightLabels = { 400: 'Normal', 500: 'Medio', 600: 'Seminegrita', 700: 'Negrita', 800: 'Extra', 900: 'Negra' };
+
+function AlignButtons({ value, onChange, label }) {
+  return <div className="layout-text-align" role="group" aria-label={label}>
+    {alignOptions.map(([align, name, Icon]) => <Button key={align} size="sm" variant={value === align ? 'default' : 'outline'}
+      aria-pressed={value === align} aria-label={`Alinear a la ${name.toLowerCase()}`} title={`Alinear a la ${name.toLowerCase()}`}
+      onClick={() => onChange(align)}><Icon size={14}/>{name}</Button>)}
+  </div>;
+}
+
 function ShapeControls({ element, change, setBackground }) {
   const shape = element.shape || 'rect';
   const strokeWidth = element.strokeWidth ?? 0;
   const lineAngle = element.lineAngle ?? 0;
   const setShape = next => change(next === 'line' && strokeWidth === 0 ? { shape: next, strokeWidth: 6, stroke: element.stroke || element.color || '#0f172a' } : { shape: next });
-  return <section className="layout-prop-group">
-    <div className="layout-block-head"><h3>Forma</h3></div>
+  const strokeLabel = shape === 'line' ? 'Color de la línea' : 'Color del borde';
+  return <SettingsSection title="Forma" className="layout-prop-group">
     {element.preset
       ? <p className="layout-note">Esta forma usa un estilo predefinido del tema. Puedes ajustar sus colores desde el CSS del tema.</p>
-      : <>
-        <label>Tipo<Select value={shape} onChange={e=>setShape(e.target.value)}>{Object.entries(layoutShapes).map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select></label>
-        {shape!=='line'&&<label>Relleno<span className="layout-color-field"><Input type="color" value={element.color||defaultShapeColor} onChange={e=>change({color:e.target.value})}/><span>{element.color||defaultShapeColor}</span></span></label>}
-        <div className="layout-field-grid">
-          <label>{shape==='line'?'Color de la línea':'Color del borde'}<span className="layout-color-field"><Input type="color" value={element.stroke||'#0f172a'} onChange={e=>change({stroke:e.target.value})}/><span>{element.stroke||'#0f172a'}</span></span></label>
-          <LayoutNumberField label={shape==='line'?'Grosor de la línea (px)':'Grosor del borde (px)'} value={strokeWidth} min={0} max={maxShapeStroke} onChange={value=>change({strokeWidth:value})}/>
+      : <div className="field-stack">
+        <Field label="Tipo">{id => <Select id={id} value={shape} onChange={e=>setShape(e.target.value)}>{Object.entries(layoutShapes).map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select>}</Field>
+        <div className="color-field-grid">
+          {shape !== 'line' && <ColorField label="Relleno" value={element.color||defaultShapeColor} onChange={value=>change({color:value})}/>}
+          <ColorField label={strokeLabel} value={element.stroke||'#0f172a'} onChange={value=>change({stroke:value})}/>
         </div>
-        {shape==='line'&&<div className="layout-line-angle">
-          <LayoutNumberField label="Rotación de la línea (°)" value={lineAngle} min={0} max={maxLineAngle} onChange={value=>change({lineAngle:value})}/>
-          <label>Ángulo<span className="layout-range-field"><Input type="range" aria-label="Ángulo de la línea" min="0" max={maxLineAngle} step="1" value={Math.round(lineAngle)} onChange={e=>change({lineAngle:Number(e.target.value)})}/><span>{Math.round(lineAngle)}°</span></span></label>
+        <LayoutNumberField label={shape==='line'?'Grosor de la línea':'Grosor del borde'} ariaLabel={shape==='line'?'Grosor de la línea (px)':'Grosor del borde (px)'} hint="En píxeles." value={strokeWidth} min={0} max={maxShapeStroke} onChange={value=>change({strokeWidth:value})}/>
+        {shape === 'line' && <>
+          <RangeField label="Ángulo" hint="0° es horizontal y 90° vertical. También puedes arrastrar el tirador giratorio de la línea; mantén Mayús para pasos de 15°." min={0} max={maxLineAngle} step={1} value={Math.round(lineAngle)} display={value=>value+'°'} onChange={value=>change({lineAngle:value})}/>
           <div className="layout-inline-actions"><Button variant="outline" size="sm" onClick={()=>change({lineAngle:0})}>Restablecer 0°</Button></div>
-          <p className="help">0° es horizontal y 90° vertical. También puedes arrastrar el tirador giratorio de la línea; mantén Mayús para pasos de 15°.</p>
-        </div>}
-        {shape==='rect'&&<LayoutNumberField label="Radio de esquinas (px)" value={element.radius??0} min={0} max={maxShapeRadius} onChange={value=>change({radius:value})}/>}
-      </>}
-    <LayoutNumberField label="Opacidad (%)" value={Math.round((element.opacity??1)*100)} min={0} max={100} onChange={value=>change({opacity:value/100})}/>
-    <label className="layout-check"><input type="checkbox" checked={element.asBackground??false} onChange={e=>setBackground(e.target.checked)}/> Usar como fondo</label>
-    <p className="help">Como fondo se recorta en los interiores de las ventanas y no tapa la cámara.</p>
-  </section>;
+        </>}
+        {shape === 'rect' && <LayoutNumberField label="Radio de esquinas" ariaLabel="Radio de esquinas (px)" hint="En píxeles." value={element.radius??0} min={0} max={maxShapeRadius} onChange={value=>change({radius:value})}/>}
+      </div>}
+    <RangeField label="Opacidad" hint="0 = transparente; 100 = opaco." min={0} max={100} value={Math.round((element.opacity??1)*100)} display={value=>value+' %'} onChange={value=>change({opacity:value/100})}/>
+    <SwitchList>
+      <ToggleRow label="Usar como fondo" description="Se recorta en los interiores de las ventanas y no tapa la cámara." checked={element.asBackground??false} onCheckedChange={setBackground}/>
+    </SwitchList>
+  </SettingsSection>;
 }
 
 function ReadoutStyleControls({ element, change, title, sizeLabel, alignLabel, fonts, api, online }) {
   const align = element.textAlign || 'center';
-  const weightLabels = {400:'Normal',500:'Medio',600:'Seminegrita',700:'Negrita',800:'Extra',900:'Negra'};
-  return <section className="layout-prop-group">
-    <div className="layout-block-head"><h3>{title}</h3></div>
-    <label>Fuente<Select value={element.fontFamily||'mono'} onChange={e=>change({fontFamily:e.target.value})}>{[...layoutFonts,...googleFontOptions(fonts,element.fontFamily)].map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select></label>
-    <NotificationFonts fonts={fonts} api={api} online={online} select={value=>change({fontFamily:value})}/>
-    <div className="layout-field-grid">
-      <LayoutNumberField key={element.id+'-font-size'} label={sizeLabel} value={element.fontSize} min={10} max={maxLayoutFontSize} onChange={value=>change({fontSize:value})}/>
-      <label>Grosor<Select value={element.fontWeight||700} onChange={e=>change({fontWeight:Number(e.target.value)})}>{layoutFontWeights.map(value=><option key={value} value={value}>{weightLabels[value]}</option>)}</Select></label>
-    </div>
-    <div className="layout-text-align" role="group" aria-label={alignLabel}>
-      {[['left','Izquierda',AlignLeft],['center','Centro',AlignCenter],['right','Derecha',AlignRight]].map(([value,label,Icon])=><Button key={value} size="sm" variant={align===value?'default':'outline'} aria-pressed={align===value} aria-label={label} title={label} onClick={()=>change({textAlign:value})}><Icon size={15}/></Button>)}
-    </div>
-    <label>Color del texto<span className="layout-color-field"><Input type="color" value={element.color||defaultClockColor} onChange={e=>change({color:e.target.value})}/><span>{element.color||defaultClockColor}</span></span></label>
-  </section>;
+  return <>
+    <SettingsSection title={title} className="layout-prop-group">
+      <div className="field-stack">
+        <Field label="Fuente">{id => <Select id={id} value={element.fontFamily||'mono'} onChange={e=>change({fontFamily:e.target.value})}>{[...layoutFonts,...googleFontOptions(fonts,element.fontFamily)].map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select>}</Field>
+        <NotificationFonts fonts={fonts} api={api} online={online} select={value=>change({fontFamily:value})}/>
+        <LayoutNumberField key={element.id+'-font-size'} label={sizeLabel} ariaLabel={`${sizeLabel} (px)`} hint="En píxeles." value={element.fontSize} min={10} max={maxLayoutFontSize} onChange={value=>change({fontSize:value})}/>
+        <Field label="Grosor">{id => <Select id={id} value={element.fontWeight||700} onChange={e=>change({fontWeight:Number(e.target.value)})}>{layoutFontWeights.map(value=><option key={value} value={value}>{weightLabels[value]}</option>)}</Select>}</Field>
+        <AlignButtons value={align} label={alignLabel} onChange={value=>change({textAlign:value})}/>
+      </div>
+    </SettingsSection>
+    <SettingsSection title="Color" className="layout-prop-group">
+      <div className="color-field-grid">
+        <ColorField label="Texto" value={element.color||defaultClockColor} onChange={value=>change({color:value})}/>
+      </div>
+    </SettingsSection>
+  </>;
 }
 
 function PhaseControl({ element, change, showPhases }) {
-  return showPhases ? <label>Mostrar en<Select value={element.phase||'both'} onChange={e=>change({phase:e.target.value==='both'?undefined:e.target.value})}><option value="both">Cuenta regresiva y bienvenida</option><option value="countdown">Solo cuenta regresiva</option><option value="welcome">Solo bienvenida</option></Select></label> : null;
+  return showPhases ? <Field label="Mostrar en">{id => <Select id={id} value={element.phase||'both'} onChange={e=>change({phase:e.target.value==='both'?undefined:e.target.value})}><option value="both">Cuenta regresiva y bienvenida</option><option value="countdown">Solo cuenta regresiva</option><option value="welcome">Solo bienvenida</option></Select>}</Field> : null;
 }
 
 function ClockControls({ element, change, showPhases, fonts, api, online }) {
   const format = element.timeFormat ?? defaultClockFormat;
   const [customFormat, setCustomFormat] = useState(() => !clockFormatPresets.some(item => item.format === format));
   const preset = customFormat ? 'custom' : (clockFormatPresets.find(item => item.format === format)?.id || 'custom');
+  const formatHint = 'Usa HH (24 h), hh (12 h), mm, ss y A (AM/PM). Escribe entre corchetes el texto literal: [Hora] HH:mm.';
   return <>
-    <section className="layout-prop-group">
-      <div className="layout-block-head"><h3>Reloj</h3></div>
-      <label>Formato de hora<Select value={preset} onChange={e=>{
-        if(e.target.value==='custom'){setCustomFormat(true);return;}
-        setCustomFormat(false);
-        change({timeFormat:clockFormatPresets.find(item=>item.id===e.target.value).format});
-      }}>
-        {clockFormatPresets.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
-        <option value="custom">Personalizado</option>
-      </Select></label>
-      {preset==='custom'&&<label>Formato personalizado<Input maxLength={maxClockFormatLength} value={format} placeholder="HH:mm:ss" onChange={e=>change({timeFormat:e.target.value})}/></label>}
-      <p className="help">Usa HH (24 h), hh (12 h), mm, ss y A (AM/PM). Escribe entre corchetes el texto literal: [Hora] HH:mm.</p>
-      <PhaseControl element={element} change={change} showPhases={showPhases}/>
-    </section>
-    <ReadoutStyleControls element={element} change={change} title="Tipografía del reloj" sizeLabel="Tamaño de la hora (px)" alignLabel="Alineación del reloj" fonts={fonts} api={api} online={online}/>
+    <SettingsSection title="Reloj" className="layout-prop-group">
+      <div className="field-stack">
+        <Field label="Formato de hora">{id => <Select id={id} value={preset} onChange={e=>{
+          if(e.target.value==='custom'){setCustomFormat(true);return;}
+          setCustomFormat(false);
+          change({timeFormat:clockFormatPresets.find(item=>item.id===e.target.value).format});
+        }}>
+          {clockFormatPresets.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+          <option value="custom">Personalizado</option>
+        </Select>}</Field>
+        {preset==='custom' && <Field label="Formato personalizado" hint={formatHint}>{id => <Input id={id} maxLength={maxClockFormatLength} value={format} placeholder="HH:mm:ss" onChange={e=>change({timeFormat:e.target.value})}/>}</Field>}
+        <PhaseControl element={element} change={change} showPhases={showPhases}/>
+      </div>
+    </SettingsSection>
+    <ReadoutStyleControls element={element} change={change} title="Tipografía del reloj" sizeLabel="Tamaño de la hora" alignLabel="Alineación del reloj" fonts={fonts} api={api} online={online}/>
   </>;
 }
 
@@ -429,52 +443,53 @@ function DateControls({ element, change, showPhases, fonts, api, online }) {
   const format = element.dateFormat ?? defaultDateFormat;
   const [customFormat, setCustomFormat] = useState(() => !dateFormatPresets.some(item => item.format === format));
   const preset = customFormat ? 'custom' : (dateFormatPresets.find(item => item.format === format)?.id || 'custom');
+  const formatHint = 'Usa dd o d para el día, mm o m para el mes, yyyy o yy para el año, mmmm o mmm para el mes en letras. Escribe entre corchetes el texto literal: [Año] yyyy.';
   return <>
-    <section className="layout-prop-group">
-      <div className="layout-block-head"><h3>Fecha</h3></div>
-      <label>Formato de fecha<Select value={preset} onChange={e=>{
-        if(e.target.value==='custom'){setCustomFormat(true);return;}
-        setCustomFormat(false);
-        change({dateFormat:dateFormatPresets.find(item=>item.id===e.target.value).format});
-      }}>
-        {dateFormatPresets.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
-        <option value="custom">Personalizado</option>
-      </Select></label>
-      {preset==='custom'&&<label>Formato personalizado<Input maxLength={maxDateFormatLength} value={format} placeholder="dd.mm.yyyy" onChange={e=>change({dateFormat:e.target.value})}/></label>}
-      <p className="help">Usa dd o d para el día, mm o m para el mes, yyyy o yy para el año, mmmm o mmm para el mes en letras. Escribe entre corchetes el texto literal: [Año] yyyy.</p>
-      <PhaseControl element={element} change={change} showPhases={showPhases}/>
-    </section>
-    <ReadoutStyleControls element={element} change={change} title="Tipografía de la fecha" sizeLabel="Tamaño de la fecha (px)" alignLabel="Alineación de la fecha" fonts={fonts} api={api} online={online}/>
+    <SettingsSection title="Fecha" className="layout-prop-group">
+      <div className="field-stack">
+        <Field label="Formato de fecha">{id => <Select id={id} value={preset} onChange={e=>{
+          if(e.target.value==='custom'){setCustomFormat(true);return;}
+          setCustomFormat(false);
+          change({dateFormat:dateFormatPresets.find(item=>item.id===e.target.value).format});
+        }}>
+          {dateFormatPresets.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+          <option value="custom">Personalizado</option>
+        </Select>}</Field>
+        {preset==='custom' && <Field label="Formato personalizado" hint={formatHint}>{id => <Input id={id} maxLength={maxDateFormatLength} value={format} placeholder="dd.mm.yyyy" onChange={e=>change({dateFormat:e.target.value})}/>}</Field>}
+        <PhaseControl element={element} change={change} showPhases={showPhases}/>
+      </div>
+    </SettingsSection>
+    <ReadoutStyleControls element={element} change={change} title="Tipografía de la fecha" sizeLabel="Tamaño de la fecha" alignLabel="Alineación de la fecha" fonts={fonts} api={api} online={online}/>
   </>;
 }
 
 function TextStyleControls({ element, change, fonts, api, online }) {
   const align = element.textAlign || 'left';
   const set = patch => change(patch);
-  const weightLabels = {400:'Normal',500:'Medio',600:'Seminegrita',700:'Negrita',800:'Extra',900:'Negra'};
   return <>
-    <section className="layout-prop-group">
-      <div className="layout-block-head"><h3>Tipografía</h3></div>
-      <label>Fuente<Select value={element.fontFamily || 'sans'} onChange={e=>set({fontFamily:e.target.value})}>{[...layoutFonts,...googleFontOptions(fonts,element.fontFamily)].map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select></label>
-      <NotificationFonts fonts={fonts} api={api} online={online} select={value=>set({fontFamily:value})}/>
-      <div className="layout-field-grid">
-        <LayoutNumberField label="Tamaño de texto (px)" value={element.fontSize} min={10} max={maxLayoutFontSize} onChange={value=>set({fontSize:value})}/>
-        <label>Grosor<Select value={element.fontWeight || 600} onChange={e=>set({fontWeight:Number(e.target.value)})}>{layoutFontWeights.map(value=><option key={value} value={value}>{weightLabels[value]}</option>)}</Select></label>
-        <label>Interlineado<Input type="number" min="0.8" max="2.5" step="0.1" value={element.lineHeight ?? 1.2} onChange={e=>set({lineHeight:e.target.value===''?undefined:Number(e.target.value)})}/></label>
-        <label>Espaciado<Input type="number" min="-2" max="20" step="0.5" value={element.letterSpacing ?? 0} onChange={e=>set({letterSpacing:e.target.value===''?undefined:Number(e.target.value)})}/></label>
+    <SettingsSection title="Tipografía" className="layout-prop-group">
+      <div className="field-stack">
+        <Field label="Fuente">{id => <Select id={id} value={element.fontFamily || 'sans'} onChange={e=>set({fontFamily:e.target.value})}>{[...layoutFonts,...googleFontOptions(fonts,element.fontFamily)].map(([id,name])=><option key={id} value={id}>{name}</option>)}</Select>}</Field>
+        <NotificationFonts fonts={fonts} api={api} online={online} select={value=>set({fontFamily:value})}/>
+        <LayoutNumberField label="Tamaño del texto" ariaLabel="Tamaño de texto (px)" hint="En píxeles." value={element.fontSize} min={10} max={maxLayoutFontSize} onChange={value=>set({fontSize:value})}/>
+        <Field label="Grosor">{id => <Select id={id} value={element.fontWeight || 600} onChange={e=>set({fontWeight:Number(e.target.value)})}>{layoutFontWeights.map(value=><option key={value} value={value}>{weightLabels[value]}</option>)}</Select>}</Field>
+        <Field label="Interlineado" hint="De 0.8 a 2.5.">{id => <Input id={id} type="number" min="0.8" max="2.5" step="0.1" value={element.lineHeight ?? 1.2} onChange={e=>set({lineHeight:e.target.value===''?undefined:Number(e.target.value)})}/>}</Field>
+        <Field label="Espaciado entre letras" hint="De -2 a 20.">{id => <Input id={id} type="number" min="-2" max="20" step="0.5" value={element.letterSpacing ?? 0} onChange={e=>set({letterSpacing:e.target.value===''?undefined:Number(e.target.value)})}/>}</Field>
+        <AlignButtons value={align} label="Alineación del texto" onChange={value=>set({textAlign:value})}/>
+        <SwitchList>
+          <ToggleRow label="Mayúsculas" description="Muestra el texto en mayúsculas." checked={(element.textTransform || 'none')==='uppercase'} onCheckedChange={checked=>set({textTransform:checked?'uppercase':'none'})}/>
+          <ToggleRow label="Cursiva" description="Aplica inclinación al texto." checked={(element.fontStyle || 'normal')==='italic'} onCheckedChange={checked=>set({fontStyle:checked?'italic':'normal'})}/>
+        </SwitchList>
       </div>
-      <div className="layout-text-align" role="group" aria-label="Alineación del texto">
-        {[['left','Izquierda',AlignLeft],['center','Centro',AlignCenter],['right','Derecha',AlignRight]].map(([value,label,Icon])=><Button key={value} size="sm" variant={align===value?'default':'outline'} aria-pressed={align===value} aria-label={label} title={label} onClick={()=>set({textAlign:value})}><Icon size={15}/></Button>)}
+    </SettingsSection>
+    <SettingsSection title="Color" className="layout-prop-group">
+      <div className="color-field-grid">
+        <ColorField label="Texto" value={element.color||defaultClockColor} onChange={value=>set({color:value})}/>
       </div>
-      <div className="layout-text-checks">
-        <label className="layout-check"><input type="checkbox" checked={(element.textTransform || 'none')==='uppercase'} onChange={e=>set({textTransform:e.target.checked?'uppercase':'none'})}/> Mayúsculas</label>
-        <label className="layout-check"><input type="checkbox" checked={(element.fontStyle || 'normal')==='italic'} onChange={e=>set({fontStyle:e.target.checked?'italic':'normal'})}/> Cursiva</label>
-      </div>
-    </section>
-    <section className="layout-prop-group">
-      <div className="layout-block-head"><h3>Estilo del texto</h3></div>
+    </SettingsSection>
+    <SettingsSection title="Estilo del texto" className="layout-prop-group">
       <TextEffectSettings settings={element} update={(key,value)=>set({[key]:value})} preview={false}/>
-    </section>
+    </SettingsSection>
   </>;
 }
 
@@ -671,7 +686,7 @@ export function LayoutStudio({
   const controlPosition = axis => {
     const range=axis==='x'?controlsBounds.rangeX:controlsBounds.rangeY;
     const position=axis==='x'?controlsBounds.left:controlsBounds.top;
-    return <LayoutNumberField label={`Controles ${axis.toUpperCase()} (px)`} value={position} min={controlsBounds.padding} max={controlsBounds.padding+range} onChange={value=>update(current.id,{xpControls:{...current.xpControls,x:current.xpControls?.x??1,y:current.xpControls?.y??0,[axis]:range?Math.min(1,Math.max(0,(value-controlsBounds.padding)/range)):axis==='x'?1:0}})}/>;
+    return <LayoutNumberField label={`Controles ${axis.toUpperCase()}`} ariaLabel={`Controles ${axis.toUpperCase()} (px)`} hint="Posición en píxeles." value={position} min={controlsBounds.padding} max={controlsBounds.padding+range} onChange={value=>update(current.id,{xpControls:{...current.xpControls,x:current.xpControls?.x??1,y:current.xpControls?.y??0,[axis]:range?Math.min(1,Math.max(0,(value-controlsBounds.padding)/range)):axis==='x'?1:0}})}/>;
   };
   const applyTemplate = template => {
     const next=templates[template];
@@ -823,19 +838,20 @@ export function LayoutStudio({
     if(copy.kind==='icons')chooseIcon(copy.id,copy.icons[0].id);
   };
 
-  const number = (key,label,min,max) => {
+  const number = (key,label,min,max,hint) => {
     const factor=['x','w'].includes(key)?width/100:['y','h'].includes(key)?height/100:1;
+    const visibleLabel = label.replace(/\s*\((px|%)\)$/, '');
     if (key==='h' && current.kind==='taskbar' && draft.theme!=='xp') {
-      return <LayoutNumberField key={current.id+'-height'} label={label} value={current.h*factor} min={factor} max={height} onChange={pixels=>{
+      return <LayoutNumberField key={current.id+'-height'} label={visibleLabel} ariaLabel={label} hint={hint} value={current.h*factor} min={factor} max={height} onChange={pixels=>{
         const h=pixels/factor;
         const docked=Math.abs(current.y+current.h-100)<.00001;
         update(current.id,{h,y:docked?100-h:Math.min(current.y,100-h)});
       }}/>;
     }
-    return <LayoutNumberField key={current.id+'-'+key+'-'+draft.format} label={label} value={current[key]*factor} min={min*factor} max={max*factor} onChange={pixels=>update(current.id,{[key]:pixels/factor})}/>;
+    return <LayoutNumberField key={current.id+'-'+key+'-'+draft.format} label={visibleLabel} ariaLabel={label} hint={hint} value={current[key]*factor} min={min*factor} max={max*factor} onChange={pixels=>update(current.id,{[key]:pixels/factor})}/>;
   };
   const saveState = saveError ? 'error' : saving ? 'saving' : dirty ? 'dirty' : 'saved';
-  const saveLabel = saveError ? 'No se pudo guardar' : saving ? 'Guardando…' : dirty ? 'Cambios sin guardar' : 'Todo guardado';
+  const saveLabel = saveError ? 'Error al guardar' : saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado';
   const preset = width===1080&&height===1920 ? 'portrait' : width===1920&&height===1080 ? 'landscape' : 'custom';
   const activeCustomTheme = draft.customThemes?.find(theme=>theme.id===draft.theme);
   const themeLabel = themes[draft.theme] ?? activeCustomTheme?.name ?? 'Tema personalizado';
@@ -884,8 +900,8 @@ export function LayoutStudio({
   const tooManyElements = draft.elements.length > recommendedMaxElements;
   const gridStepChange = event => {const next=Number(event.target.value);if(Number.isFinite(next))setGridSize(Math.min(128,Math.max(1,Math.round(next))));};
   const editingActions = <>
-    <Button size="icon" variant="ghost" disabled={!canUndo} onClick={undoChange} aria-label="Deshacer" title="Deshacer · Ctrl+Z"><Undo2 size={16}/></Button>
-    <Button size="icon" variant="ghost" disabled={!canRedo} onClick={redoChange} aria-label="Rehacer" title="Rehacer · Ctrl+Shift+Z"><Redo2 size={16}/></Button>
+    <Button size="sm" variant="ghost" disabled={!canUndo} onClick={undoChange} title="Deshacer · Ctrl+Z"><Undo2 size={14}/>Deshacer</Button>
+    <Button size="sm" variant="ghost" disabled={!canRedo} onClick={redoChange} title="Rehacer · Ctrl+Shift+Z"><Redo2 size={14}/>Rehacer</Button>
     <div className="layout-scene-menu" ref={sceneMenuRef}>
       <Button variant="outline" size="sm" aria-haspopup="menu" aria-expanded={sceneMenuOpen} disabled={sceneWorking} onClick={()=>setSceneMenuOpen(open=>!open)}><Layers size={14}/>Escena<ChevronDown size={13}/></Button>
       {sceneMenuOpen&&<div className="layout-scene-menu-panel" role="menu" aria-label="Acciones de la escena">
@@ -901,11 +917,11 @@ export function LayoutStudio({
   </>;
 
   return <div className="layout-studio layout-editor layout-editor-figma" onKeyDown={deleteKey}>
-    <ModuleHeader module={module} guide="layout-header" className="layout-header" eyebrow={eyebrow} compatibility={false}
+    <ModuleHeader module={module} guide={module === 'introOutro' ? 'intro-outro-header' : 'layout-header'} className="layout-header" eyebrow={eyebrow} compatibility={false}
       title={<span className="layout-scene-title">{activeSceneName}{composition && <Button className="layout-scene-rename" variant="ghost" size="icon" aria-label="Renombrar escena" title="Renombrar escena" disabled={sceneWorking} onClick={startRename}><Pencil size={13}/></Button>}</span>}
       subtitle={subtitle ?? ((composition ? 'Escena guardada · ' : '') + 'Arrastra el fondo y las ventanas para diseñar lo que verá tu audiencia. Se guarda solo.')}
       actions={<>
-        <span className={'layout-status is-'+saveState} role="status" title="Se guarda automáticamente y actualiza la salida del directo"><span className="layout-status-dot"/>{saveLabel}</span>
+        <Badge className={`layout-status is-${saveState}`} role="status" title="Se guarda automáticamente y actualiza la salida del directo"><span className="layout-status-dot"/>{saveLabel}</Badge>
         <ModulePlatformCompatibility module={module}/>
         <ModuleTourButton module={module}/>
         <OutputLinks notice={notice} url={output} message={module === 'introOutro' ? 'Enlace de Intro, Outro y BRB copiado.' : `Enlace de ${activeSceneName} copiado.`} fallback="Salida" size="sm" iconSize={14}/>
@@ -915,7 +931,6 @@ export function LayoutStudio({
         {editingActions}
       </>}/>
     {tool.error&&<p className="layout-alert error" role="alert">{tool.error}</p>}
-    {saveError&&<p className="layout-alert error" role="alert">{saveError} Tus cambios siguen en el editor.</p>}
     {templateUndo&&<div className="layout-undo-bar" role="status"><Wand2 size={15}/><span>Plantilla <strong>{templateUndo}</strong> aplicada.</span><Button variant="ghost" size="sm" onClick={undoTemplate}><Undo2 size={14}/>Deshacer plantilla</Button></div>}
     <>
       <div className="editor-mobile-view layout-figma-mobile" role="group" aria-label="Vista del módulo">
@@ -960,8 +975,10 @@ export function LayoutStudio({
           <div className="layout-figma-canvas-bar">
             <div className="layout-preview-title"><span>ESCENA</span><strong>{width} × {height}</strong></div>
             <div className="layout-view-options">
-              <label className="layout-check"><input type="checkbox" checked={grid} onChange={e=>setGrid(e.target.checked)}/> Cuadrícula</label>
-              {grid&&<label className="layout-grid-size">Tamaño<Input type="number" min="1" max="128" value={gridSize} aria-label="Tamaño de la cuadrícula (px)" onChange={gridStepChange}/>px</label>}
+              <SwitchList className="layout-grid-switch">
+                <ToggleRow label="Cuadrícula" description="Muestra una rejilla para alinear." checked={grid} onCheckedChange={setGrid}/>
+              </SwitchList>
+              {grid&&<Field label="Tamaño de la cuadrícula" hint="En píxeles, de 1 a 128.">{id => <Input id={id} type="number" min="1" max="128" value={gridSize} aria-label="Tamaño de la cuadrícula (px)" onChange={gridStepChange}/>}</Field>}
             </div>
           </div>
           <p className="help layout-preview-help">Pantalla de {width} × {height} px · Arrastra para mover y pulsa un elemento para editarlo.</p>
@@ -1000,6 +1017,7 @@ export function LayoutStudio({
         </section>
 
         <aside className="layout-inspector layout-figma-side layout-figma-right" data-guide="layout-inspector" aria-label="Propiedades">
+          {saveError && <p className="layout-alert error" role="alert">{saveError} Tus cambios siguen en el editor.</p>}
           {setupExtra}
           {current ? <>
             <div className="layout-figma-inspector-head">
@@ -1008,62 +1026,65 @@ export function LayoutStudio({
               <div><strong>{elementDisplayName(current)}</strong><small>{elementKind(current.kind).label===elementDisplayName(current)?'':elementKind(current.kind).label}</small></div>
             </div>
             <div className="layout-inspector-body">
-              {current.kind!=='clock'&&current.kind!=='date'&&(current.kind!=='fill'||showPhases)&&<section className="layout-prop-group">
-                <div className="layout-block-head"><h3>{current.kind==='text'?'Texto':'Contenido'}</h3></div>
-                {current.kind==='countdown'&&<label>Estilo<Select value={current.variant||'text'} onChange={e=>{const bar=e.target.value==='bar';update(current.id,{variant:bar?'bar':undefined,...(bar?{title:''}:{})});}}><option value="text">Texto</option><option value="bar">Barra de carga</option></Select></label>}
-                {current.kind!=='text'&&current.kind!=='fill'&&!countdownBar&&<label>{current.kind==='taskbar'?'Texto del botón':current.kind==='image'?'Nombre del elemento':current.kind==='countdown'?'Etiqueta del contador':'Título'}<Input maxLength={80} value={current.title} onChange={e=>update(current.id,{title:e.target.value})}/></label>}
-                {current.kind==='image'&&<>
-                  <img className="layout-image-thumbnail" src={current.image} alt="Vista previa del GIF o imagen"/>
-                  <FilePicker label={imageTasks>0?'Preparando imagen…':'Cambiar GIF o imagen'} inputLabel="Seleccionar GIF o imagen" accept="image/gif,image/png,image/jpeg,image/webp,.gif,.png,.jpg,.jpeg,.webp" disabled={imageTasks>0} onFile={file=>replaceImage(current.id,file)}/>
-                  <label>Ajuste de la imagen<Select value={current.fit||'cover'} onChange={e=>update(current.id,{fit:e.target.value})}><option value="cover">Llenar el espacio (recorta)</option><option value="contain">Ver la imagen completa</option><option value="stretch">Estirar</option></Select></label>
-                  <p className="help">Al cambiar el tamaño del marco, la imagen se ajusta al espacio.</p>
-                  <label className="layout-check"><input type="checkbox" checked={current.asBackground??false} onChange={e=>setElementBackground(e.target.checked)}/> Usar como fondo</label>
-                  <p className="help">Se mueve al fondo y se recorta en los interiores de las ventanas.</p>
-                </>}
-                {current.kind!=='icons'&&current.kind!=='image'&&current.kind!=='fill'&&!messengerSelected&&!countdownBar&&<label>{current.kind==='taskbar'?'Reloj (vacío para ocultar)':current.kind==='countdown'?'Texto inferior':'Texto'}<Textarea rows={3} maxLength={300} value={current.text} onChange={e=>update(current.id,{text:e.target.value})}/></label>}
-                {current.kind==='text'&&current.title&&<Button variant="ghost" size="sm" onClick={()=>update(current.id,{title:''})}>Quitar encabezado</Button>}
-                {countdownBar&&<p className="help">La barra de carga avanza con la cuenta regresiva.</p>}
-                {current.kind!=='text'&&current.kind!=='fill'&&!messengerSelected&&current.kind!=='image'&&!countdownBar&&number('fontSize',current.kind==='icons'?'Tamaño del texto de los iconos (px)':current.kind==='frame'?'Tamaño de texto de la ventana (px)':current.kind==='countdown'?'Tamaño del contador (px)':'Tamaño de texto (px)',10,maxLayoutFontSize)}
-                {showPhases&&<label>Mostrar en<Select value={current.phase||'both'} onChange={e=>update(current.id,{phase:e.target.value==='both'?undefined:e.target.value})}><option value="both">Cuenta regresiva y bienvenida</option><option value="countdown">Solo cuenta regresiva</option><option value="welcome">Solo bienvenida</option></Select></label>}
-              </section>}
+              {current.kind!=='clock'&&current.kind!=='date'&&(current.kind!=='fill'||showPhases)&&<SettingsSection title={current.kind==='text'?'Texto':'Contenido'} className="layout-prop-group">
+                <div className="field-stack">
+                  {current.kind==='countdown'&&<Field label="Estilo">{id => <Select id={id} value={current.variant||'text'} onChange={e=>{const bar=e.target.value==='bar';update(current.id,{variant:bar?'bar':undefined,...(bar?{title:''}:{})});}}><option value="text">Texto</option><option value="bar">Barra de carga</option></Select>}</Field>}
+                  {current.kind!=='text'&&current.kind!=='fill'&&!countdownBar&&<Field label={current.kind==='taskbar'?'Texto del botón':current.kind==='image'?'Nombre del elemento':current.kind==='countdown'?'Etiqueta del contador':'Título'}>{id => <Input id={id} maxLength={80} value={current.title} onChange={e=>update(current.id,{title:e.target.value})}/>}</Field>}
+                  {current.kind==='image'&&<>
+                    <img className="layout-image-thumbnail" src={current.image} alt="Vista previa del GIF o imagen"/>
+                    <FilePicker label={imageTasks>0?'Preparando imagen…':'Cambiar GIF o imagen'} inputLabel="Seleccionar GIF o imagen" accept="image/gif,image/png,image/jpeg,image/webp,.gif,.png,.jpg,.jpeg,.webp" disabled={imageTasks>0} onFile={file=>replaceImage(current.id,file)}/>
+                    <Field label="Ajuste de la imagen" hint="Al cambiar el tamaño del marco, la imagen se ajusta al espacio.">{id => <Select id={id} value={current.fit||'cover'} onChange={e=>update(current.id,{fit:e.target.value})}><option value="cover">Llenar el espacio (recorta)</option><option value="contain">Ver la imagen completa</option><option value="stretch">Estirar</option></Select>}</Field>
+                    <SwitchList>
+                      <ToggleRow label="Usar como fondo" description="Se mueve al fondo y se recorta en los interiores de las ventanas." checked={current.asBackground??false} onCheckedChange={setElementBackground}/>
+                    </SwitchList>
+                  </>}
+                  {current.kind!=='icons'&&current.kind!=='image'&&current.kind!=='fill'&&!messengerSelected&&!countdownBar&&<Field label={current.kind==='taskbar'?'Reloj (vacío para ocultar)':current.kind==='countdown'?'Texto inferior':'Texto'}>{id => <Textarea id={id} rows={3} maxLength={300} value={current.text} onChange={e=>update(current.id,{text:e.target.value})}/>}</Field>}
+                  {current.kind==='text'&&current.title&&<div className="layout-inline-actions"><Button variant="ghost" size="sm" onClick={()=>update(current.id,{title:''})}>Quitar encabezado</Button></div>}
+                  {countdownBar&&<p className="help">La barra de carga avanza con la cuenta regresiva.</p>}
+                  {current.kind!=='text'&&current.kind!=='fill'&&!messengerSelected&&current.kind!=='image'&&!countdownBar&&number('fontSize',current.kind==='icons'?'Tamaño del texto de los iconos (px)':current.kind==='frame'?'Tamaño de texto de la ventana (px)':current.kind==='countdown'?'Tamaño del contador (px)':'Tamaño de texto (px)',10,maxLayoutFontSize,'En píxeles.')}
+                  {showPhases&&<PhaseControl element={current} change={patch=>update(current.id,patch)} showPhases={showPhases}/>}
+                </div>
+              </SettingsSection>}
               {current.kind==='fill'&&<ShapeControls element={current} change={patch=>update(current.id,patch)} setBackground={setElementBackground}/>}
               {current.kind==='text'&&<TextStyleControls element={current} change={patch=>update(current.id,patch)} fonts={fonts} api={api} online={online}/>}
               {current.kind==='clock'&&<ClockControls key={current.id} element={current} change={patch=>update(current.id,patch)} showPhases={showPhases} fonts={fonts} api={api} online={online}/>}
               {current.kind==='date'&&<DateControls key={current.id} element={current} change={patch=>update(current.id,patch)} showPhases={showPhases} fonts={fonts} api={api} online={online}/>}
-              <section className="layout-prop-group">
-                <div className="layout-block-head"><h3>Posición y tamaño</h3></div>
+              <SettingsSection title="Posición y tamaño" className="layout-prop-group">
                 <div className="layout-field-grid">
                   {number('x','X (px)',0,Math.min(99,100-current.w))}
                   {number('y','Y (px)',0,Math.min(99,100-current.h))}
                   {number('w','Ancho (px)',current.kind==='fill'?1:5,100-current.x)}{number('h','Alto (px)',(current.kind==='taskbar'||current.kind==='fill')?1:5,100-current.y)}
                 </div>
-                <p className="help">Arrastra el elemento en la pantalla o escribe los valores exactos.</p>
-              </section>
+                <p className="help">Arrastra el elemento en la pantalla o escribe los valores exactos. Se miden en píxeles.</p>
+              </SettingsSection>
               <details className="layout-advanced">
                 <summary><span>Clase CSS</span><span className="layout-fold-meta">{current.cssClass||'Ninguna'}</span></summary>
-                <label>Clase CSS<Input maxLength={60} placeholder="mi-panel" value={current.cssClass||''} onChange={e=>update(current.id,{cssClass:e.target.value.replace(/[^A-Za-z0-9_-]/g,'').replace(/^[^A-Za-z_]+/,'').slice(0,60)})}/></label>
-                <p className="help">Úsala en el CSS del tema como <code>.mi-panel</code>. Se copia al duplicar el elemento.</p>
+                <Field label="Clase CSS" hint="Úsala en el CSS del tema como .mi-panel. Se copia al duplicar el elemento.">{id => <Input id={id} maxLength={60} placeholder="mi-panel" value={current.cssClass||''} onChange={e=>update(current.id,{cssClass:e.target.value.replace(/[^A-Za-z0-9_-]/g,'').replace(/^[^A-Za-z_]+/,'').slice(0,60)})}/>}</Field>
               </details>
-              {messengerSelected&&<section className="layout-prop-group">
-                <div className="layout-block-head"><h3>Marco de la cámara</h3></div>
-                <label>Color del marco<span className="layout-color-field"><Input type="color" value={current.frameColor??defaultCameraColor} onChange={e=>update(current.id,{frameColor:e.target.value===defaultCameraColor?undefined:e.target.value})}/><span>{current.frameColor??defaultCameraColor}</span></span></label>
+              {messengerSelected&&<SettingsSection title="Marco de la cámara" className="layout-prop-group">
+                <div className="color-field-grid">
+                  <ColorField label="Color del marco" value={current.frameColor??defaultCameraColor} onChange={value=>update(current.id,{frameColor:value===defaultCameraColor?undefined:value})}/>
+                </div>
                 <div className="layout-inline-actions"><Button variant="outline" size="sm" disabled={!current.frameColor} onClick={()=>update(current.id,{frameColor:undefined})}>Restablecer color</Button></div>
-                <label className="layout-check"><input type="checkbox" checked={current.frameAnimated??false} onChange={e=>update(current.id,{frameAnimated:e.target.checked})}/> Animar colores del marco</label>
-              </section>}
-              {draft.theme==='xp'&&current.kind==='frame'&&<section className="layout-prop-group">
+                <SwitchList>
+                  <ToggleRow label="Animar colores del marco" description="El marco cambia de color suavemente." checked={current.frameAnimated??false} onCheckedChange={checked=>update(current.id,{frameAnimated:checked})}/>
+                </SwitchList>
+              </SettingsSection>}
+              {draft.theme==='xp'&&current.kind==='frame'&&<SettingsSection title="Ventana XP" className="layout-prop-group">
                 <details className="layout-advanced">
                   <summary><span>Controles de ventana XP</span><span className="layout-fold-meta">Avanzado</span></summary>
                   <p className="help">Arrastra los tres controles juntos dentro de la ventana.</p>
                   <div className="layout-inline-actions"><Button variant="outline" size="sm" onClick={()=>update(current.id,{xpControls:{x:1,y:0}})}>Restablecer controles XP</Button></div>
                   <div className="layout-field-grid">{controlPosition('x')}{controlPosition('y')}</div>
-                  <LayoutNumberField label="Tamaño de controles (%)" value={(current.xpControls?.scale??1)*100} min={50} max={400} onChange={value=>update(current.id,{xpControls:{x:current.xpControls?.x??1,y:current.xpControls?.y??0,scale:value/100}})}/>
+                  <LayoutNumberField label="Tamaño de controles" ariaLabel="Tamaño de controles (%)" hint="Escala de los controles, de 50 a 400." value={(current.xpControls?.scale??1)*100} min={50} max={400} onChange={value=>update(current.id,{xpControls:{x:current.xpControls?.x??1,y:current.xpControls?.y??0,scale:value/100}})}/>
                 </details>
-              </section>}
-              {current.kind==='icons'&&<section className="layout-prop-group">
-                <div className="layout-block-head"><h3>Iconos</h3></div>
+              </SettingsSection>}
+              {current.kind==='icons'&&<SettingsSection title="Iconos" className="layout-prop-group">
                 <IconRowEditor key={current.id} row={current} selectedIcon={selectedIcon} selectIcon={setSelectedIcon} updateRow={patch=>update(current.id,patch)} updateIcon={updateIcon} notice={notice} imageTask={delta=>setIconImageTasks(count=>count+delta)} format={draft.format} canvasWidth={width} canvasHeight={height}/>
-              </section>}
-              <label className="layout-check"><input type="checkbox" checked={!current.hidden} onChange={e=>update(current.id,{hidden:!e.target.checked})}/> Visible en la salida</label>
+              </SettingsSection>}
+              <SwitchList>
+                <ToggleRow label="Visible en la salida" description="Desactívalo para ocultarlo de la salida sin borrarlo." checked={!current.hidden} onCheckedChange={checked=>update(current.id,{hidden:!checked})}/>
+              </SwitchList>
               <div className="layout-inspector-actions">
                 <Button size="sm" variant="outline" onClick={()=>change({elements:[...draft.elements.filter(e=>e.id!==selected),current]})}><Layers size={14}/>Traer al frente</Button>
                 {(current.kind==='image'||current.kind==='fill'||current.kind==='clock'||current.kind==='date')&&<Button size="sm" variant="outline" disabled={!canAdd} onClick={()=>duplicateElement(current.id)}><Copy size={14}/>Duplicar</Button>}
@@ -1076,8 +1097,7 @@ export function LayoutStudio({
               <div><strong>{setupTitle}</strong><small>{setupDescription}</small></div>
             </div>
             <div className="layout-inspector-body">
-              <div className="layout-panel-block">
-                <div className="layout-block-head"><h3><Palette size={14}/>Tema</h3><span className="layout-block-meta">{themeLabel}</span></div>
+              <SettingsSection title="Tema" meta={themeLabel} className="layout-prop-group">
                 <div className="layout-theme-grid">
                   {Object.entries(themes).map(([id,name])=><button key={id} type="button" data-theme={id} className="layout-theme-card" aria-pressed={draft.theme===id} onClick={()=>change({theme:id})}>
                     <span className="layout-theme-preview" aria-hidden="true" style={themePreviewStyle(id)}/><span className="layout-theme-name">{name}</span>
@@ -1090,12 +1110,12 @@ export function LayoutStudio({
                 </div>
                 {palette&&<details className="layout-advanced layout-theme-colors">
                   <summary><span>Colores del tema</span><span className="layout-fold-meta">{themeLabel}</span></summary>
-                  <div className="layout-field-grid">
-                    {themeColorRoles.map(role=>{const label=draft.theme==='xp'?role.xpLabel??role.label:role.label;return <label key={role.key}>{label}<span className="layout-color-field"><Input type="color" aria-label={label+' del tema'} value={palette[role.key]} onChange={event=>setThemeColor(role.key,event.target.value)}/><span>{palette[role.key]}</span></span></label>;})}
+                  <div className="color-field-grid">
+                    {themeColorRoles.map(role=>{const label=draft.theme==='xp'?role.xpLabel??role.label:role.label;return <ColorField key={role.key} label={label} ariaLabel={label+' del tema'} value={palette[role.key]} onChange={value=>setThemeColor(role.key,value)}/>;})}
                   </div>
                   {draft.themeColors?.[draft.theme]&&<Button variant="outline" size="sm" onClick={resetThemeColors}>Restablecer colores del tema</Button>}
                 </details>}
-              </div>
+              </SettingsSection>
               <details className="layout-fold" open>
                 <summary><span>{welcomeBackgroundEditing ? 'Fondo de la bienvenida' : 'Fondo'}</span><span className="layout-fold-meta">{activeBackgroundLabel}</span></summary>
                 <div className="layout-fold-body">
@@ -1103,7 +1123,9 @@ export function LayoutStudio({
                     <button type="button" aria-pressed={activeBackgroundMode==='transparent'} title="Deja ver lo que hay detrás de la escena" onClick={()=>welcomeBackgroundEditing?change({welcomeBackgroundMode:'transparent'}):change({backgroundMode:'transparent',transparent:true,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}><EyeOff size={15}/>Sin fondo</button>
                     <button type="button" aria-pressed={activeBackgroundMode==='color'} onClick={()=>welcomeBackgroundEditing?change({welcomeBackgroundMode:'color',welcomeBackground:activeBackground}):change({backgroundMode:'color',transparent:false,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}><Palette size={15}/>Color</button>
                   </div>
-                  <label>Color de fondo<span className="layout-color-field"><Input type="color" value={activeBackground} onChange={e=>welcomeBackgroundEditing?change({welcomeBackground:e.target.value,welcomeBackgroundMode:'color'}):change({background:e.target.value,backgroundMode:'color',transparent:false,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}/><span>{activeBackground}</span></span></label>
+                  <div className="color-field-grid">
+                    <ColorField label="Color de fondo" value={activeBackground} onChange={value=>welcomeBackgroundEditing?change({welcomeBackground:value,welcomeBackgroundMode:'color'}):change({background:value,backgroundMode:'color',transparent:false,backgroundImage:'',backgroundVideo:'',backgroundBounds:undefined})}/>
+                  </div>
                   {welcomeBackgroundEditing
                     ? <p className="layout-note">{hasWelcomeBackground?'Este color solo se usa en la bienvenida.':'La bienvenida usa el mismo fondo que la cuenta regresiva hasta que cambies este color.'}</p>
                     : hasWelcomeBackground ? <p className="layout-note">La bienvenida tiene su propio fondo.</p> : null}
@@ -1113,17 +1135,17 @@ export function LayoutStudio({
               <details className="layout-fold">
                 <summary><span>Tamaño de la pantalla</span><span className="layout-fold-meta">{width} × {height}</span></summary>
                 <div className="layout-fold-body">
-                  <label>Orientación<Select value={customResolution?'custom':preset} onChange={event=>{
+                  <Field label="Orientación">{id => <Select id={id} value={customResolution?'custom':preset} onChange={event=>{
                     const format=event.target.value;
                     setCustomResolution(format==='custom');
                     if(format==='custom'){
                       const input=event.currentTarget.closest('.layout-panel-setup, .layout-scene-panel')?.querySelector('[aria-label="Ancho de la pantalla (px)"]');
                       input?.focus();input?.select();
                     }else setCanvasSize(format==='portrait'?1080:1920,format==='portrait'?1920:1080);
-                  }}><option value="custom">Personalizado</option><option value="landscape">Horizontal · 16:9 (PC)</option><option value="portrait">Vertical · 9:16 (móvil)</option></Select></label>
+                  }}><option value="custom">Personalizado</option><option value="landscape">Horizontal · 16:9 (PC)</option><option value="portrait">Vertical · 9:16 (móvil)</option></Select>}</Field>
                   <div className="layout-field-grid">
-                    <LayoutNumberField label="Ancho de la pantalla (px)" value={width} min={240} max={7680} onChange={value=>resizeCanvas('width',value)}/>
-                    <LayoutNumberField label="Alto de la pantalla (px)" value={height} min={240} max={7680} onChange={value=>resizeCanvas('height',value)}/>
+                    <LayoutNumberField label="Ancho de la pantalla" ariaLabel="Ancho de la pantalla (px)" hint="En píxeles." value={width} min={240} max={7680} onChange={value=>resizeCanvas('width',value)}/>
+                    <LayoutNumberField label="Alto de la pantalla" ariaLabel="Alto de la pantalla (px)" hint="En píxeles." value={height} min={240} max={7680} onChange={value=>resizeCanvas('height',value)}/>
                   </div>
                   <p className="layout-note"><SlidersHorizontal size={13}/>{preset==='custom'?'Tamaño personalizado. Todo se adapta solo.':'Al cambiar la orientación, todo se adapta solo.'}</p>
                 </div>
@@ -1148,7 +1170,7 @@ export function LayoutStudio({
           <div><p className="eyebrow">RENOMBRAR</p><h2 id="layout-rename-scene-title">Cambiar el nombre</h2><p className="help">Solo cambia el nombre de esta escena. No crea ni duplica nada.</p></div>
         </header>
         <form className="layout-scene-form" onSubmit={renameScene}>
-          <label>Nombre de la escena<Input autoFocus maxLength={80} value={renameName} onChange={event=>{setRenameName(event.target.value);setRenameError('');}}/></label>
+          <Field label="Nombre de la escena">{id => <Input id={id} autoFocus maxLength={80} value={renameName} onChange={event=>{setRenameName(event.target.value);setRenameError('');}}/>}</Field>
           {renameError&&<p className="error" role="alert">{renameError}</p>}
           <div className="layout-scene-form-actions">
             <Button type="submit" disabled={sceneWorking||!renameName.trim()}>{sceneWorking?'Guardando…':'Guardar nombre'}</Button>

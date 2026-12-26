@@ -2857,3 +2857,41 @@
     width: 100%;
   }
 }
+
+/* Estandar UX: componentes compartidos dentro del editor */
+.app-shell .layout-editor .field { margin: 0; min-width: 0; gap: 5px; }
+.app-shell .layout-editor .field > label { display: block; margin: 0; font-size: 10px; font-weight: 500; color: var(--figma-muted); }
+.app-shell .layout-editor .field > .help { margin: 0; font-size: 10px; line-height: 1.45; color: var(--figma-muted); }
+.app-shell .layout-editor label.color-field { display: flex; flex-direction: row; align-items: center; gap: 10px; margin: 0; padding: 7px 10px; border: 1px solid var(--studio-border); border-radius: 8px; background: var(--studio-surface-2); font-size: 11px; font-weight: 500; color: var(--studio-text); cursor: pointer; }
+.app-shell .layout-editor label.color-field .color-field-label { font-size: 10px; }
+.app-shell .layout-editor label.color-field .color-field-value { font-size: 10px; }
+.app-shell .layout-editor .color-field input[type="color"] { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; opacity: 0; background: transparent; }
+.app-shell .layout-editor .range-field { min-height: 28px; }
+.app-shell .layout-editor .range-field output { font-size: 10px; }
+.app-shell .layout-editor .toggle-row { margin: 0; padding: 10px 0; gap: 10px; border-bottom: 1px solid var(--figma-border); }
+.app-shell .layout-editor .toggle-row label { display: block; margin: 0; font-size: 11px; font-weight: 600; color: var(--studio-text); }
+.app-shell .layout-editor .toggle-row .help { margin: 2px 0 0; font-size: 10px; line-height: 1.45; color: var(--figma-muted); }
+.app-shell .layout-editor .switch-list .toggle-row { padding: 10px 0; }
+.app-shell .layout-editor-figma .layout-inspector-body .field { margin: 0; }
+.app-shell .layout-editor-figma .layout-inspector-body .field > label { display: block; margin: 0; font-size: 10px; color: var(--figma-muted); }
+.app-shell .layout-editor-figma .layout-inspector-body .field > .help { margin: 0; font-size: 10px; line-height: 1.45; color: var(--figma-muted); }
+.app-shell .layout-editor-figma .layout-inspector-body label.color-field { display: flex; flex-direction: row; align-items: center; gap: 10px; margin: 0; padding: 7px 10px; font-size: 11px; color: var(--studio-text); }
+.app-shell .layout-editor-figma .layout-inspector-body .toggle-row label { display: block; margin: 0; font-size: 11px; color: var(--studio-text); }
+.app-shell .layout-editor-figma .layout-inspector-body .toggle-row .help { margin: 2px 0 0; font-size: 10px; line-height: 1.45; color: var(--figma-muted); }
+.app-shell .layout-editor-figma .layout-prop-group.settings-section { gap: 8px; padding: 12px 0; border-top: 0; border-bottom: 1px solid var(--figma-border); }
+.app-shell .layout-editor-figma .layout-prop-group.settings-section:last-of-type { border-bottom: 0; }
+.app-shell .layout-editor-figma .layout-scene-panel .layout-prop-group.settings-section { padding: 12px 0; }
+.app-shell .layout-editor-figma .layout-scene-panel .layout-fold-body .field { margin: 8px 0 0; }
+.app-shell .layout-theme-colors .color-field-grid { margin-bottom: 10px; }
+.app-shell .layout-scene-form .field { margin: 0; }
+.app-shell .layout-editor .custom-theme-chip-action { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; height: 24px; padding: 0 7px; font-size: 10px; }
+.app-shell .layout-editor .icon-row-editor .field-stack { gap: 8px; }
+.app-shell .layout-view-options { align-items: end; }
+.app-shell .layout-view-options .layout-grid-switch .toggle-row { padding: 0; border-bottom: 0; gap: 8px; }
+.app-shell .layout-view-options .layout-grid-switch .toggle-row .help { display: none; }
+.app-shell .layout-view-options .field { margin: 0; }
+.app-shell .layout-view-options .field > label { display: block; margin: 0; font-size: 10px; color: var(--figma-muted); }
+.app-shell .layout-view-options .field .input { width: 78px; min-height: 28px; padding: 3px 6px; font-size: 11px; }
+.app-shell .layout-view-options .field .help { display: none; }
+.app-shell .layout-text-align { flex-wrap: wrap; }
+.app-shell .layout-text-align .button { flex: 1 1 auto; padding: 5px 7px; gap: 5px; font-size: 10px; }

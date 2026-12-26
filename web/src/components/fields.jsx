@@ -1,7 +1,7 @@
 ﻿import { Input, Switch, Textarea, Select } from './ui';
 import { useId } from 'react';
 import './fields.css';
-export function Field({ label, hint, children }) { const id = useId(); return <div className="field"><label htmlFor={id}>{label}</label>{typeof children === 'function' ? children(id) : children}{hint && <p className="help">{hint}</p>}</div>; }
+export function Field({ label, hint, children, className = '' }) { const id = useId(); return <div className={'field' + (className ? ' ' + className : '')}><label htmlFor={id}>{label}</label>{typeof children === 'function' ? children(id) : children}{hint && <p className="help">{hint}</p>}</div>; }
 export function Setting({ name, label, settings, update, options, multiline, ...props }) {
  return <Field label={label}>{id => options ? <Select id={id} value={settings[name]} onChange={e => update(name, name === 'Speaker' ? Number(e.target.value) : e.target.value)} {...props}>{options.map(o => <option key={o.id ?? o.path} value={o.id ?? o.path}>{o.name}</option>)}</Select> : multiline ? <Textarea id={id} value={Array.isArray(settings[name]) ? settings[name].join('\n') : settings[name]} onChange={e => update(name, e.target.value.split('\n'))} rows={4} {...props} /> : <Input id={id} value={settings[name]} onChange={e => update(name, props.type === 'number' ? Number(e.target.value) : e.target.value)} {...props} />}</Field>;
 }
@@ -50,17 +50,17 @@ export function NumberSettings({ fields, settings, update, required, className =
   )}</div>;
 }
 
-export function RangeField({ label, hint, value, min, max, step = 1, display, onChange, className = '' }) {
+export function RangeField({ label, hint, value, min, max, step = 1, display, onChange, disabled, className = '' }) {
   return <Field label={label} hint={hint}>{id => <div className={'range-field' + (className ? ' ' + className : '')}>
-    <input id={id} type="range" min={min} max={max} step={step} value={value}
+    <input id={id} type="range" min={min} max={max} step={step} value={value} disabled={disabled}
       onChange={event => onChange(Number(event.target.value))}/>
     <output htmlFor={id}>{display ? display(value) : value}</output>
   </div>}</Field>;
 }
 
-export function ColorField({ label, value, onChange }) {
+export function ColorField({ label, value, onChange, disabled, ariaLabel }) {
   return <label className="color-field">
-    <input type="color" value={value} onChange={event => onChange(event.target.value)}/>
+    <input type="color" value={value} disabled={disabled} aria-label={ariaLabel ?? label} onChange={event => onChange(event.target.value)}/>
     <span className="color-field-swatch" style={{ background: value }} aria-hidden="true"/>
     <span className="color-field-text">
       <span className="color-field-label">{label}</span>
@@ -73,9 +73,12 @@ export function SwitchList({ children, className = '' }) {
   return <div className={'switch-list' + (className ? ' ' + className : '')}>{children}</div>;
 }
 
-export function SettingsSection({ title, children, className = '', ...props }) {
+export function SettingsSection({ title, meta, children, className = '', ...props }) {
   return <section className={'settings-section' + (className ? ' ' + className : '')} {...props}>
-    {title && <h3>{title}</h3>}
+    {(title || meta) && <div className="settings-section-head">
+      {title && <h3>{title}</h3>}
+      {meta && <span className="settings-section-meta">{meta}</span>}
+    </div>}
     {children}
   </section>;
 }

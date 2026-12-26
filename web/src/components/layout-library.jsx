@@ -5,6 +5,7 @@ import { FilePicker } from './ui/file-picker';
 import { OutputLinks } from './output-controls';
 import { useEffect, useState } from 'react';
 import { Button, Dialog, Input } from './ui';
+import { Field } from './fields';
 import { Copy, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { canvasSize, themes } from '../../../shared/layout';
 import { layoutBackgroundAsset, layoutImageAssets, maxLayoutFileBytes, parseLayoutFile, serializeLayoutFile } from '../../../shared/layout-file';
@@ -207,8 +208,8 @@ export function LayoutLibrary({ document, tool, api, notice, open, compositionId
           {showActivation && <Button size="sm" variant={inOutput ? 'outline' : 'ghost'} disabled={working || busy || inOutput} title={inOutput ? 'Esta escena ya está en la salida' : 'Mostrar esta escena en la salida'} aria-label={(inOutput ? 'En la salida: ' : 'Usar en la salida: ') + item.name} onClick={() => onActivate?.(item.id ?? null)}>{inOutput ? 'En la salida' : 'Usar en la salida'}</Button>}
           <Button size="sm" variant="outline" disabled={working || busy || atLimit} title={atLimit ? `Máximo ${maxScenes} escenas` : 'Crear una copia de esta escena'} aria-label={'Duplicar ' + item.name} onClick={() => duplicate(item)}><Copy size={13}/>Duplicar</Button>
           {item.id && <>
-            <Button size="icon" variant="ghost" title="Renombrar escena" aria-label={'Renombrar ' + item.name} disabled={working} onClick={() => startRename(item)}><Pencil size={13}/></Button>
-            <Button size="icon" variant="destructive" title="Eliminar escena" aria-label={'Eliminar ' + item.name} disabled={working} onClick={() => setDeleting(item)}><Trash2 size={13}/></Button>
+            <Button size="sm" variant="outline" title="Renombrar escena" aria-label={'Renombrar ' + item.name} disabled={working} onClick={() => startRename(item)}><Pencil size={13}/>Renombrar</Button>
+            <Button size="sm" variant="destructive" title="Eliminar escena" aria-label={'Eliminar ' + item.name} disabled={working} onClick={() => setDeleting(item)}><Trash2 size={13}/>Eliminar</Button>
           </>}
         </div>
       </article>;
@@ -223,7 +224,7 @@ export function LayoutLibrary({ document, tool, api, notice, open, compositionId
           <div><p className="eyebrow">NUEVA ESCENA</p><h2 id="layout-create-title">Crear una escena</h2><p className="help">Se añadirá a Mis escenas. La escena actual no se modifica.</p></div>
         </header>
         <form className="layout-scene-form" onSubmit={create}>
-          <label>Nombre de la escena<Input autoFocus maxLength={80} value={newName} onChange={event => { setNewName(event.target.value); setCreateError(''); }} placeholder="Mi nueva escena"/></label>
+          <Field label="Nombre de la escena">{id => <Input id={id} autoFocus maxLength={80} value={newName} onChange={event => { setNewName(event.target.value); setCreateError(''); }} placeholder="Mi nueva escena"/>}</Field>
           <fieldset className="layout-scene-modes">
             <legend>Punto de partida</legend>
             <label className={newMode === 'copy' ? 'is-selected' : ''}>
@@ -252,7 +253,7 @@ export function LayoutLibrary({ document, tool, api, notice, open, compositionId
           <div><p className="eyebrow">RENOMBRAR</p><h2 id="layout-rename-title">Cambiar el nombre</h2><p className="help">Solo cambia el nombre de esta escena. No crea ni duplica nada.</p></div>
         </header>
         <form className="layout-scene-form" onSubmit={rename}>
-          <label>Nombre de la escena<Input autoFocus maxLength={80} value={renaming?.name ?? ''} onChange={event => { setRenaming({ ...renaming, name: event.target.value }); setRenameError(''); }}/></label>
+          <Field label="Nombre de la escena">{id => <Input id={id} autoFocus maxLength={80} value={renaming?.name ?? ''} onChange={event => { setRenaming({ ...renaming, name: event.target.value }); setRenameError(''); }}/>}</Field>
           {renameError && <p className="error" role="alert">{renameError}</p>}
           <div className="layout-scene-form-actions">
             <Button type="submit" disabled={working || !renaming?.name.trim()}>{working ? 'Guardando…' : 'Guardar nombre'}</Button>

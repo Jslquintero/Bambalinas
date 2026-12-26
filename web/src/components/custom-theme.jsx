@@ -2,14 +2,14 @@ import { DownloadButton } from './ui/download-button';
 import { FilePicker } from './ui/file-picker';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, Input } from './ui';
+import { Button, Input, Textarea } from './ui';
 import { Copy, Palette, Trash2 } from 'lucide-react';
 import { baseThemeCSS, maxCustomThemes, validateThemeCSS } from '../../../shared/custom-themes';
 import baseCSS from './custom-theme-base.css?raw';
 import effectsCSS from './text-effects.css?raw';
 import { readThemeFile, downloadThemeCSS } from '../lib/theme-files';
 import { CssReference } from './css-reference';
-import { ToggleRow } from './fields';
+import { Field, ToggleRow } from './fields';
 
 export function CustomThemeSurface({ css, children }) {
   const host=useRef(null),[root,setRoot]=useState(null);
@@ -36,10 +36,10 @@ function ThemeCodeEditor({ theme, update }) {
     window.addEventListener('beforeunload',protect);
     return ()=>window.removeEventListener('beforeunload',protect);
   },[code,theme.css]);
-  return <div className="theme-code-editor"><label>Nombre del tema<Input maxLength={60} value={theme.name} onChange={e=>update({name:e.target.value||'Mi tema'})}/></label>
-    <ToggleRow label="Aplicar CSS personalizado" checked={theme.cssEnabled!==false} onCheckedChange={cssEnabled=>update({cssEnabled})}/>
-    <label>CSS del overlay<textarea className="input css-source" spellCheck={false} value={code} maxLength={20000} onChange={e=>setCode(e.target.value)} rows={22}/></label>
-    {error?<p className="error" role="alert">{error} El CSS con errores no se aplica ni se guarda.</p>:<p className="help">El CSS válido se guarda automáticamente.</p>}
+  return <div className="theme-code-editor"><Field label="Nombre del tema">{id => <Input id={id} maxLength={60} value={theme.name} onChange={e=>update({name:e.target.value||'Mi tema'})}/>}</Field>
+    <ToggleRow label="Aplicar CSS personalizado" description="Usa este CSS en la vista previa y en la salida." checked={theme.cssEnabled!==false} onCheckedChange={cssEnabled=>update({cssEnabled})}/>
+    <Field label="CSS del overlay" hint="El CSS válido se guarda automáticamente.">{id => <Textarea id={id} className="css-source" spellCheck={false} value={code} maxLength={20000} onChange={e=>setCode(e.target.value)} rows={22}/>}</Field>
+    {error&&<p className="error" role="alert">{error} El CSS con errores no se aplica ni se guarda.</p>}
     <div className="actions"><DownloadButton onClick={async()=>{try{await downloadThemeCSS({name:theme.name,css:code});}catch(e){setError(e.message);}}}>Exportar CSS</DownloadButton><Button size="sm" variant="outline" onClick={()=>setCode(baseThemeCSS)}>Restablecer plantilla CSS</Button></div>
     <CssReference selectors={[':host', '.overlay-root', '.layout-background', '.layout-item', '.layout-element', '.layout-image-item', '.layout-image', '.layout-fill-item', '.layout-shape', '.layout-shape-bg', '.layout-title', '.layout-content', '.layout-countdown', '.layout-clock', '.layout-date', '.frame', '.taskbar', '.layout-icon-row', '.row-shortcut', '.row-icon-picture', '.row-icon-name', '[data-element-id]', '[data-shape]']}
       variables={['--accent', '--text', '--title-background', '--shape-fill', '--shape-stroke', '--shape-stroke-width', '--shape-radius', '--shape-opacity']}>
@@ -79,8 +79,8 @@ export function CustomThemeEditor({ document, change, preview }) {
       return <div key={theme.id} className={'custom-theme-chip'+(selected?' active':'')}>
         <button type="button" className="custom-theme-chip-name" title={theme.name} aria-pressed={selected} onClick={()=>change({theme:theme.id})}>{theme.name}</button>
         <span className="custom-theme-chip-actions">
-          <button type="button" className="custom-theme-chip-action" title={'Duplicar «'+theme.name+'»'} aria-label={'Duplicar tema '+theme.name} disabled={library.length>=maxCustomThemes} onClick={()=>create(theme)}><Copy size={11}/></button>
-          <button type="button" className="custom-theme-chip-action is-destructive" title={'Eliminar «'+theme.name+'»'} aria-label={'Eliminar tema '+theme.name} onClick={()=>remove(theme)}><Trash2 size={11}/></button>
+          <button type="button" className="custom-theme-chip-action" title={'Duplicar «'+theme.name+'»'} aria-label={'Duplicar tema '+theme.name} disabled={library.length>=maxCustomThemes} onClick={()=>create(theme)}><Copy size={11}/><span>Duplicar</span></button>
+          <button type="button" className="custom-theme-chip-action is-destructive" title={'Eliminar «'+theme.name+'»'} aria-label={'Eliminar tema '+theme.name} onClick={()=>remove(theme)}><Trash2 size={11}/><span>Eliminar</span></button>
         </span>
       </div>;
     })}</div>}

@@ -452,7 +452,7 @@ test('autosave serializes requests, retains newer edits and retries failures wit
   await until(()=>requests.length===2);
   assert.equal(requests[1].body.elements[0].text,'Newer edit');
   requests[1].resolve({ok:true,json:async()=>({ok:true,layoutRevision:102})});
-  await until(()=>f.window.document.body.textContent.includes('Todo guardado'));
+  await until(()=>f.window.document.body.textContent.includes('Guardado'));
   f.state.tools.layout.revision=101;f.send();await pause(40);
   assert.equal(f.window.document.querySelector('.layout-inspector textarea').value,'Newer edit','An older SSE must not restore stale elements');
   await f.input('.layout-inspector textarea','Retry edit');await until(()=>requests.length===3);
@@ -462,7 +462,7 @@ test('autosave serializes requests, retains newer edits and retries failures wit
   await until(()=>requests.length===4,7000);
   assert.equal(requests[3].body.elements[0].text,'Retry edit');
   requests[3].resolve({ok:true,json:async()=>({ok:true,layoutRevision:103})});
-  await until(()=>f.window.document.body.textContent.includes('Todo guardado'));
+  await until(()=>f.window.document.body.textContent.includes('Guardado'));
 });
 
 test('custom CSS themes autosave valid code, isolate styles and retain their library across templates',async t=>{
@@ -554,7 +554,7 @@ test('layout properties use pixels and autosave the same geometry in both orient
   const element=requests.at(-1).elements[0];
   for(const [key,expected] of Object.entries({x:10,y:10,w:50,h:10}))assert.ok(Math.abs(element[key]-expected)<.000001,key);
   f.window.document.querySelector('.layout-figma-scene').click();await pause(40);
-  const select=[...f.window.document.querySelectorAll('label')].find(e=>e.textContent.startsWith('Orientación')).querySelector('select');
+  const select=[...f.window.document.querySelectorAll('.layout-inspector .field')].find(field=>field.querySelector('label')?.textContent.startsWith('Orientación')).querySelector('select');
   Object.getOwnPropertyDescriptor(f.window.HTMLSelectElement.prototype,'value').set.call(select,'landscape');select.dispatchEvent(new f.window.Event('change',{bubbles:true}));await pause(40);
   f.window.document.querySelector('.layout-layer-row[data-element-id="welcome"] .layout-layer-select').click();await pause(40);
   assert.equal(field('X').value,'192');assert.equal(field('Y').value,'108');assert.equal(field('Ancho').value,'960');assert.equal(field('Alto').value,'108');
@@ -610,9 +610,9 @@ test('scene typography lists installed Google fonts, loads them and installs new
   const requests=[];
   const f=await fixture(t,async(url,options)=>{const body=JSON.parse(options.body);requests.push({url,body});return {ok:true,json:async()=>url==='/api/notifications/fonts/install'?{ok:true,id:newId,name:body.name}:{ok:true,layoutRevision:100+requests.length}};});
   f.state.tools.notifications={config:structuredClone(defaultNotifications),revision:1,fonts:{items:[{id:installedId,name:'Montserrat'}]},current:null,queued:0};f.send();
-  const fontLabel=()=>[...f.window.document.querySelectorAll('.layout-inspector label')].find(label=>label.textContent.startsWith('Fuente'));
-  await until(()=>fontLabel()?.querySelector(`option[value="${installed}"]`)?.textContent==='Montserrat · instalada');
-  const select=fontLabel().querySelector('select');
+  const fontField=()=>[...f.window.document.querySelectorAll('.layout-inspector .field')].find(field=>field.querySelector('label')?.textContent.startsWith('Fuente'));
+  await until(()=>fontField()?.querySelector(`option[value="${installed}"]`)?.textContent==='Montserrat · instalada');
+  const select=fontField().querySelector('select');
   Object.getOwnPropertyDescriptor(f.window.HTMLSelectElement.prototype,'value').set.call(select,installed);
   select.dispatchEvent(new f.window.Event('change',{bubbles:true}));
   await until(()=>requests.some(r=>r.url==='/api/layout/save'&&r.body.elements[0].fontFamily===installed));
@@ -626,14 +626,14 @@ test('scene typography lists installed Google fonts, loads them and installs new
   await until(()=>requests.some(r=>r.url==='/api/notifications/fonts/install'));
   assert.equal(requests.find(r=>r.url==='/api/notifications/fonts/install').body.name,'Poppins');
   await until(()=>requests.some(r=>r.url==='/api/layout/save'&&r.body.elements[0].fontFamily===created));
-  assert.equal(fontLabel().querySelector('select').value,created);
+  assert.equal(fontField().querySelector('select').value,created);
   assert.ok(f.window.document.head.querySelector(`link[href="/notification-fonts/${newId}.css"]`));
 });
 test('custom canvas dimensions autosave and drive preview and pixel properties',async t=>{
   const requests=[];
   const f=await fixture(t,async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,layoutRevision:100+requests.length})};});
   f.window.document.querySelector('.layout-figma-scene').click();await pause(40);
-  const select=[...f.window.document.querySelectorAll('label')].find(e=>e.textContent.startsWith('Orientación')).querySelector('select');
+  const select=[...f.window.document.querySelectorAll('.layout-inspector .field')].find(field=>field.querySelector('label')?.textContent.startsWith('Orientación')).querySelector('select');
   assert.equal(select.querySelector('[value="custom"]').disabled,false);
   Object.getOwnPropertyDescriptor(f.window.HTMLSelectElement.prototype,'value').set.call(select,'custom');
   select.dispatchEvent(new f.window.Event('change',{bubbles:true}));await pause(40);

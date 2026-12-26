@@ -67,9 +67,9 @@ test('Intro, Outro y BRB mounts with tabs, countdown, themes, BRB, library and o
   assert.ok([...studio.querySelectorAll('button')].some(button => button.textContent.trim() === 'Plantillas'));
   assert.ok([...studio.querySelectorAll('button')].some(button => button.textContent.trim().startsWith('Mis escenas')));
 
-  const welcomeToggle = [...studio.querySelectorAll('.intro-outro-controls label.layout-check')].find(label => label.textContent.includes('Mostrar pantalla de bienvenida'));
+  const welcomeToggle = [...studio.querySelectorAll('.intro-outro-controls .toggle-row')].find(row => row.textContent.includes('Mostrar pantalla de bienvenida'));
   assert.ok(welcomeToggle, 'Falta la opción para activar la bienvenida');
-  welcomeToggle.querySelector('input').click();
+  welcomeToggle.querySelector('[role="switch"]').click();
   await until(() => studio.querySelector('.intro-outro-phase button'));
   assert.ok(studio.querySelector('input[aria-label="Segundos de la pantalla de bienvenida"]'), 'La duración aparece al activar la bienvenida');
   const xpSound = [...studio.querySelectorAll('button')].find(button => button.textContent.trim() === 'Usar sonido de Windows XP');

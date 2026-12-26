@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Eye, EyeOff, Image as ImageIcon, Keyboard, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Select } from './ui';
 import { FilePicker } from './ui/file-picker';
+import { ColorField, Field, ModuleIntro, RangeField, SettingsSection, ToggleRow } from './fields';
+import { EditorTabs } from './editor-tabs';
 import { ModuleHeader } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { OutputLinks } from './output-controls';
@@ -117,10 +119,10 @@ function CensorPreview({ config }) {
 }
 
 function settingsStatus({ dirty, saving, error }) {
-  if (error) return { state: 'error', label: 'Error al guardar los ajustes' };
-  if (saving) return { state: 'saving', label: 'Guardando ajustes…' };
-  if (dirty) return { state: 'dirty', label: 'Cambios pendientes…' };
-  return { state: 'saved', label: 'Ajustes sincronizados' };
+  if (error) return { state: 'error', label: 'Error al guardar', tone: 'warn' };
+  if (saving) return { state: 'saving', label: 'Guardando…', tone: 'warn' };
+  if (dirty) return { state: 'dirty', label: 'Cambios pendientes', tone: 'warn' };
+  return { state: 'saved', label: 'Guardado', tone: 'success' };
 }
 
 export function CensorStudio({ tool, api, notice, online }) {
@@ -132,6 +134,7 @@ export function CensorStudio({ tool, api, notice, online }) {
   const [mods, setMods] = useState(parsed.mods);
   const [key, setKey] = useState(parsed.key);
   const [uploading, setUploading] = useState(false);
+  const [tab, setTab] = useState('cover');
 
   useEffect(() => {
     const next = splitShortcut(hotkey);
@@ -197,106 +200,106 @@ export function CensorStudio({ tool, api, notice, online }) {
     notice('Imagen de censura quitada.', { type: 'info' });
   };
 
+  const intensityLabel = mode === 'mosaic' ? 'Tamaño de bloques' : mode === 'blur' ? 'Radio de desenfoque' : 'Escala del vidrio';
+  const intensityHint = mode === 'mosaic'
+    ? 'Tamaño de cada bloque de píxeles.'
+    : mode === 'blur'
+      ? 'Intensidad del desenfoque.'
+      : 'Tamaño del patrón del vidrio esmerilado.';
+
   return <div className="censor-studio editor-workspace">
     <ModuleHeader module="censor" guide="censor-header" title="Censura rápida"
       subtitle="Cubre el directo al instante con un atajo global. Coloca la salida por encima del juego en OBS o TikTok LIVE Studio."
       actions={<>
-        <Badge className={active ? 'success' : ''}>{active ? 'Censura activa' : 'Censura oculta'}</Badge>
+        <Badge className={saveStatus.tone} role="status">{saveStatus.label}</Badge>
         <ModuleTourButton module="censor"/>
         <OutputLinks notice={notice} url={url} message="Enlace de Censura rápida copiado." iconSize={15} size="sm"/>
       </>}/>
     <div className="censor-grid">
-      <div className="censor-column">
-        <Card className="censor-panel" data-guide="censor-hotkey">
-          <div className="censor-summary">
-            <div>
-              <h2>{active ? 'La censura está cubriendo el directo' : 'Censura lista para activarse'}</h2>
-              <p className="help">{active
-                ? 'Pulsa el atajo o el botón para quitar la censura.'
-                : 'Pulsa el atajo global para cubrir la salida al instante.'}</p>
+      <Card className="censor-panel censor-settings">
+        <ModuleIntro title="Censura rápida" description="Elige cómo cubrir el directo y con qué atajo activarlo." data-guide="censor-activation">
+          <ToggleRow label="Censura activa" description={active ? 'La salida está cubierta ahora mismo.' : 'Cubre la salida al instante sin usar el teclado.'}
+            checked={active} disabled={!online} onCheckedChange={checked => { if (checked !== active) void toggle(); }}/>
+        </ModuleIntro>
+        <EditorTabs value={tab} onChange={setTab} label="Ajustes de Censura rápida" tabs={[
+          {
+            id: 'cover',
+            label: 'Cubierta',
+            icon: EyeOff,
+            content: <div className="settings-tab" data-guide="censor-mode">
+              <SettingsSection title="Tipo de censura">
+                <div className="censor-mode-grid" role="group" aria-label="Tipo de censura">
+                  {censorModes.map(([id, label]) => <button key={id} type="button" className={settings.mode === id ? 'is-active' : ''}
+                    aria-pressed={settings.mode === id} disabled={!online} onClick={() => update('mode', id)}>{label}</button>)}
+                </div>
+                {(mode === 'frosted' || mode === 'blur' || mode === 'mosaic') &&
+                  <RangeField label={intensityLabel} hint={intensityHint} min={4} max={80}
+                    value={Number(settings.intensity) || defaultCensor.intensity}
+                    display={value => value + ' px'} disabled={!online}
+                    onChange={value => update('intensity', value)}/>}
+                {(mode === 'blur' || mode === 'mosaic') && <p className="censor-note"><EyeOff size={13}/>{mode === 'mosaic'
+                  ? 'Los bloques de píxeles son translúcidos para que se siga intuyendo el juego en movimiento. Ajusta la opacidad para dejar ver más o menos.'
+                  : 'El desenfoque gaussiano es translúcido para que se siga intuyendo el juego en movimiento. Ajusta la opacidad para dejar ver más o menos.'}</p>}
+              </SettingsSection>
+              <SettingsSection title="Color" className="censor-color-section">
+                <div className="color-field-grid">
+                  <ColorField label="Cubierta" value={safeColor(settings.color)} disabled={!online}
+                    onChange={value => update('color', value)}/>
+                </div>
+              </SettingsSection>
+              <SettingsSection title="Ajustes de la cubierta">
+                <RangeField label="Opacidad" hint="50 deja ver más el juego; 100 cubre por completo." min={50} max={100}
+                  value={Number(settings.opacity) || defaultCensor.opacity}
+                  display={value => value + ' %'} disabled={!online}
+                  onChange={value => update('opacity', value)}/>
+              </SettingsSection>
+              {mode === 'image' && <SettingsSection title="Imagen de censura" className="censor-image-box" meta="PNG, JPG, WebP, GIF o SVG · hasta 10 MB">
+                <div className="censor-image-preview">
+                  {settings.image ? <img src={settings.image} alt="Imagen de censura"/> : <span>Sin imagen seleccionada</span>}
+                </div>
+                <div className="censor-image-actions">
+                  <FilePicker label={uploading ? 'Subiendo…' : settings.image ? 'Cambiar imagen' : 'Subir imagen'} inputLabel="Seleccionar imagen de censura"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg"
+                    disabled={!online || uploading} onFile={uploadImage}/>
+                  {settings.image && <Button variant="ghost" size="sm" disabled={!online || uploading} onClick={removeImage}><Trash2 size={14}/>Quitar imagen</Button>}
+                </div>
+                <Field label="Ajuste de la imagen" hint="Cómo se adapta la imagen al tamaño de la salida.">{id =>
+                  <Select id={id} value={settings.imageFit === 'contain' ? 'contain' : 'cover'} disabled={!online}
+                    onChange={event => update('imageFit', event.target.value)}>
+                    {censorImageFits.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                  </Select>}</Field>
+                {!settings.image && <p className="censor-hotkey-warning" role="status">Sube una imagen o la salida usará el color de fondo.</p>}
+              </SettingsSection>}
             </div>
-            <Button size="sm" variant={active ? 'default' : 'outline'} disabled={!online} onClick={toggle}>
-              {active ? <Eye size={15}/> : <EyeOff size={15}/>}{active ? 'Quitar censura' : 'Censurar ahora'}
-            </Button>
-          </div>
-          <div className="censor-block-head">
-            <h3><Keyboard size={14}/> Atajo global</h3>
-            <span className="censor-block-meta">{hotkey || 'Sin atajo'}</span>
-          </div>
-          <div className="censor-key-picker" role="group" aria-label="Combinación de teclas del atajo de censura">
-            {modifierOrder.map(mod => <button key={mod} type="button" aria-pressed={mods.includes(mod)}
-              disabled={!online}
-              onClick={() => commit(mods.includes(mod) ? mods.filter(item => item !== mod) : [...mods, mod], key)}>{mod}</button>)}
-            <Select aria-label="Tecla del atajo de censura" value={sceneKeys.includes(key) ? key : ''} disabled={!online}
-              onChange={event => commit(mods, event.target.value)}>
-              <option value="">Elegir tecla</option>
-              {key && !sceneKeys.includes(key) && <option value={key}>{key}</option>}
-              {sceneKeys.map(option => <option key={option} value={option}>{option}</option>)}
-            </Select>
-          </div>
-          <p className={'censor-hotkey-status ' + statusTone} role="status">{statusLabel}</p>
-          {!valid && <p className="censor-hotkey-warning" role="alert">Elige al menos Ctrl, Alt o Shift y una tecla para que el atajo funcione.</p>}
-          {status === 'error' && <Button size="sm" variant="outline" disabled={!online} onClick={retry}>Volver a registrar</Button>}
-          <p className="censor-note"><Keyboard size={13}/>El atajo se captura en todo Windows: evita combinaciones que uses al escribir o jugar. Coloca esta misma fuente de navegador en OBS o TikTok LIVE Studio, por encima del juego; cuando la censura está oculta es transparente.</p>
-          <span className={'censor-save is-' + saveStatus.state} role="status"><span className="censor-save-dot"/>{saveStatus.label}</span>
-        </Card>
-        <Card className="censor-panel" data-guide="censor-mode">
-          <div className="censor-section-head">
-            <div>
-              <h2>Tipo de censura</h2>
-              <p className="help">Elige cómo se cubre la pantalla cuando se activa el atajo.</p>
+          },
+          {
+            id: 'hotkey',
+            label: 'Atajo',
+            icon: Keyboard,
+            content: <div className="settings-tab" data-guide="censor-hotkey">
+              <SettingsSection title="Atajo global" meta={hotkey || 'Sin atajo'}>
+                <Field label="Combinación de teclas" hint="Elige al menos Ctrl, Alt o Shift y una tecla para que el atajo funcione.">{id =>
+                  <div className="censor-key-picker" role="group" aria-label="Combinación de teclas del atajo de censura">
+                    {modifierOrder.map(mod => <button key={mod} type="button" aria-pressed={mods.includes(mod)}
+                      disabled={!online}
+                      onClick={() => commit(mods.includes(mod) ? mods.filter(item => item !== mod) : [...mods, mod], key)}>{mod}</button>)}
+                    <Select id={id} aria-label="Tecla del atajo de censura" value={sceneKeys.includes(key) ? key : ''} disabled={!online}
+                      onChange={event => commit(mods, event.target.value)}>
+                      <option value="">Elegir tecla</option>
+                      {key && !sceneKeys.includes(key) && <option value={key}>{key}</option>}
+                      {sceneKeys.map(option => <option key={option} value={option}>{option}</option>)}
+                    </Select>
+                  </div>}</Field>
+                <p className={'censor-hotkey-status ' + statusTone} role="status">{statusLabel}</p>
+                {!valid && <p className="censor-hotkey-warning" role="alert">Elige al menos Ctrl, Alt o Shift y una tecla para que el atajo funcione.</p>}
+                {status === 'error' && <Button size="sm" variant="outline" disabled={!online} onClick={retry}>Volver a registrar</Button>}
+                <p className="censor-note"><Keyboard size={13}/>El atajo se captura en todo Windows: evita combinaciones que uses al escribir o jugar. Coloca esta misma fuente de navegador en OBS o TikTok LIVE Studio, por encima del juego; cuando la censura está oculta es transparente.</p>
+              </SettingsSection>
             </div>
-            <Badge>{modeLabel}</Badge>
-          </div>
-          <div className="censor-mode-grid" role="group" aria-label="Tipo de censura">
-            {censorModes.map(([id, label]) => <button key={id} type="button" className={settings.mode === id ? 'is-active' : ''}
-              aria-pressed={settings.mode === id} disabled={!online} onClick={() => update('mode', id)}>{label}</button>)}
-          </div>
-          <div className="censor-controls">
-            <div className="field">
-              <label htmlFor="censor-color">Color de la cubierta</label>
-              <input id="censor-color" type="color" value={safeColor(settings.color)} disabled={!online}
-                onChange={event => update('color', event.target.value)}/>
-            </div>
-            <div className="field">
-              <label htmlFor="censor-opacity">Opacidad · {Number(settings.opacity) || defaultCensor.opacity}%</label>
-              <input id="censor-opacity" type="range" min="50" max="100" step="1" value={Number(settings.opacity) || defaultCensor.opacity}
-                disabled={!online} onChange={event => update('opacity', Number(event.target.value))}/>
-            </div>
-            {(mode === 'frosted' || mode === 'blur' || mode === 'mosaic') && <div className="field">
-              <label htmlFor="censor-intensity">{mode === 'mosaic' ? 'Tamaño de bloques' : mode === 'blur' ? 'Radio de desenfoque' : 'Escala del vidrio'} · {Number(settings.intensity) || defaultCensor.intensity}</label>
-              <input id="censor-intensity" type="range" min="4" max="80" step="1" value={Number(settings.intensity) || defaultCensor.intensity}
-                disabled={!online} onChange={event => update('intensity', Number(event.target.value))}/>
-            </div>}
-          </div>
-          {(mode === 'blur' || mode === 'mosaic') && <p className="censor-note"><EyeOff size={13}/>{mode === 'mosaic'
-            ? 'Los bloques de píxeles son translúcidos para que se siga intuyendo el juego en movimiento. Ajusta la opacidad para dejar ver más o menos.'
-            : 'El desenfoque gaussiano es translúcido para que se siga intuyendo el juego en movimiento. Ajusta la opacidad para dejar ver más o menos.'}</p>}
-          {mode === 'image' && <div className="censor-image-box">
-            <div className="censor-block-head">
-              <h3><ImageIcon size={14}/> Imagen de censura</h3>
-              <span className="censor-block-meta">PNG, JPG, WebP, GIF o SVG · hasta 10 MB</span>
-            </div>
-            <div className="censor-image-preview">
-              {settings.image ? <img src={settings.image} alt="Imagen de censura"/> : <span>Sin imagen seleccionada</span>}
-            </div>
-            <div className="censor-image-actions">
-              <FilePicker label={uploading ? 'Subiendo…' : settings.image ? 'Cambiar imagen' : 'Subir imagen'} inputLabel="Seleccionar imagen de censura"
-                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg"
-                disabled={!online || uploading} onFile={uploadImage}/>
-              {settings.image && <Button variant="ghost" size="sm" disabled={!online || uploading} onClick={removeImage}><Trash2 size={14}/>Quitar imagen</Button>}
-            </div>
-            <div className="field">
-              <label htmlFor="censor-fit">Ajuste de la imagen</label>
-              <Select id="censor-fit" value={settings.imageFit === 'contain' ? 'contain' : 'cover'} disabled={!online}
-                onChange={event => update('imageFit', event.target.value)}>
-                {censorImageFits.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-              </Select>
-            </div>
-            {!settings.image && <p className="censor-hotkey-warning" role="status">Sube una imagen o la salida usará el color de fondo.</p>}
-          </div>}
-        </Card>
-      </div>
+          },
+        ]}/>
+        {error && <p className="help is-error" role="alert">{error}</p>}
+      </Card>
       <Card className="censor-panel censor-preview-card" data-guide="censor-preview">
         <div className="censor-section-head">
           <div>
@@ -306,6 +309,16 @@ export function CensorStudio({ tool, api, notice, online }) {
           <Badge>{modeLabel}</Badge>
         </div>
         <CensorPreview config={settings}/>
+        <div className="censor-preview-meta">
+          <span><ImageIcon size={13}/>{modeLabel}</span>
+          <span><Eye size={13}/>{active ? 'Censura visible en la salida' : 'Censura oculta en la salida'}</span>
+          <span><Keyboard size={13}/>{hotkey || 'Sin atajo'}</span>
+        </div>
+        <div className="censor-preview-actions">
+          <Button disabled={!online} variant={active ? 'outline' : 'default'} onClick={toggle}>
+            {active ? <Eye size={15}/> : <EyeOff size={15}/>}{active ? 'Quitar censura' : 'Censurar ahora'}
+          </Button>
+        </div>
         <p className="censor-note">La salida ocupa toda la pantalla y no bloquea clics. Cuando la censura está oculta no dibuja nada.</p>
       </Card>
     </div>

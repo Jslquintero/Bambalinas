@@ -78,7 +78,7 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  const sceneMode=async()=>{window.document.querySelector('.layout-figma-scene').click();await pause();};
  const cameraLayer=async()=>{await click('Cámara flotante');await pause();};
  const frameColorInput=()=>window.document.querySelector('.layout-inspector input[type="color"]');
- const animateFrameToggle=()=>Array.from(window.document.querySelectorAll('.layout-inspector label')).find(label=>label.textContent.includes('Animar colores del marco')).querySelector('input');
+ const animateFrameToggle=()=>Array.from(window.document.querySelectorAll('.layout-inspector .toggle-row')).find(row=>row.textContent.includes('Animar colores del marco')).querySelector('[role="switch"]');
  assert.equal(rimColor(),'#b8e2f6');
  await sceneMode();
  await click('Neón');
@@ -94,11 +94,11 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  colorInput.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
  assert.notEqual(rimColor(),'#b8e2f6');
  const animateFrame=animateFrameToggle();
- assert.equal(animateFrame.checked,false);
+ assert.equal(animateFrame.getAttribute('aria-checked'),'false');
  animateFrame.click();await pause();
  assert.ok(window.document.querySelector('.layout-stage .messenger-camera animate[repeatCount="indefinite"]'));
  await sceneMode();
- const format=[...window.document.querySelectorAll('label')].find(e=>e.textContent.startsWith('Orientación')).querySelector('select');
+ const format=Array.from(window.document.querySelectorAll('.layout-inspector .field')).find(field=>field.querySelector('label')?.textContent.startsWith('Orientación')).querySelector('select');
  format.value='portrait';
  format.dispatchEvent(new window.Event('change',{bubbles:true}));await pause();
  await cameraLayer();
@@ -153,9 +153,9 @@ test('React dashboard preserves edits across SSE, previews draft settings and co
  window.HTMLCanvasElement.prototype.toDataURL=()=>sampleImage;
  await click('+ Fila de iconos');
  assert.equal(window.document.querySelectorAll('.layout-stage .row-shortcut').length,6);
- const setIconField=async(label,value)=>{const field=Array.from(window.document.querySelectorAll('.icon-row-editor label')).find(e=>e.textContent.startsWith(label)).querySelector('input,select');Object.getOwnPropertyDescriptor(field.tagName==='SELECT'?window.HTMLSelectElement.prototype:window.HTMLInputElement.prototype,'value').set.call(field,value);field.dispatchEvent(new window.Event(field.tagName==='SELECT'?'change':'input',{bubbles:true}));await pause();};
+ const setIconField=async(label,value)=>{const field=Array.from(window.document.querySelectorAll('.icon-row-editor .field')).find(e=>e.querySelector('label')?.textContent.startsWith(label)).querySelector('input,select');Object.getOwnPropertyDescriptor(field.tagName==='SELECT'?window.HTMLSelectElement.prototype:window.HTMLInputElement.prototype,'value').set.call(field,value);field.dispatchEvent(new window.Event(field.tagName==='SELECT'?'change':'input',{bubbles:true}));await pause();};
  await setIconField('Nombre del icono','Mi juego');
- await setIconField('Tamaño del icono (px)','96');
+ await setIconField('Tamaño del icono','96');
  await setIconField('Posición del texto','top');
  await setIconField('Estilo del icono','xp');
  const iconFile=window.document.querySelector('.icon-row-editor input[type="file"]');

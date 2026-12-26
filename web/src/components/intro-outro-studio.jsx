@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, Clapperboard, Coffee, EyeOff, Keyboard, Music2, Pause, Play, Radio, RotateCcw, Timer, Trash2 } from 'lucide-react';
-import { Badge, Button, Select } from './ui';
+import { Badge, Button, Input, Select } from './ui';
+import { Field, RangeField, SettingsSection, SwitchList, ToggleRow } from './fields';
 import { FilePicker } from './ui/file-picker';
 import { LayoutCanvas, LayoutStudio } from './layout-studio';
 import { useSettingsAutosave } from '../hooks/use-settings-autosave';
@@ -29,13 +30,6 @@ function useNow(interval = 1000) {
   return now;
 }
 
-function settingsStatus({ dirty, saving, error }) {
-  if (error) return { state: 'error', label: 'Error al guardar los ajustes' };
-  if (saving) return { state: 'saving', label: 'Guardando ajustes…' };
-  if (dirty) return { state: 'dirty', label: 'Cambios pendientes…' };
-  return { state: 'saved', label: 'Ajustes sincronizados' };
-}
-
 const modifierOrder = ['Ctrl', 'Alt', 'Shift'];
 function splitShortcut(value) {
   const parts = String(value || '').split('+').map(part => part.trim()).filter(Boolean);
@@ -44,8 +38,7 @@ function splitShortcut(value) {
 
 function BrbControls({ scene, api, notice, online }) {
   const saveApi = useCallback((action, body, options) => api(action, { kind: 'brb', settings: body }, options), [api]);
-  const { settings, update, dirty, saving, error } = useSettingsAutosave(scene.settings, saveApi, online, { action: 'introOutro/save-settings' });
-  const saveStatus = settingsStatus({ dirty, saving, error });
+  const { settings, update, error } = useSettingsAutosave(scene.settings, saveApi, online, { action: 'introOutro/save-settings' });
   const hotkey = settings.hotkey ?? '';
   const parsed = splitShortcut(hotkey);
   const [mods, setMods] = useState(parsed.mods);
@@ -81,39 +74,41 @@ function BrbControls({ scene, api, notice, online }) {
     if (await api('introOutro/save-settings', { kind: 'brb', settings })) notice('Atajo de BRB actualizado.', { type: 'info' });
   };
 
-  return <section className="intro-outro-controls" data-guide="intro-outro-brb" aria-label="Pantalla BRB y atajo global">
-    <div className="layout-block-head"><h3><Coffee size={14}/>Pantalla BRB</h3><span className="layout-block-meta">{scene.visible ? 'Visible' : 'Oculta'}</span></div>
-    <p className={'intro-outro-status is-' + (scene.visible ? 'running' : 'idle')} role="status">
-      {scene.visible ? 'La pantalla BRB está visible en la salida.' : 'La pantalla BRB está oculta.'}
-    </p>
-    <div className="intro-outro-control-actions">
-      <Button size="sm" disabled={!online} onClick={toggle}><Coffee size={14}/>{scene.visible ? 'Ocultar BRB ahora' : 'Mostrar BRB ahora'}</Button>
-    </div>
-    <div className="layout-block-head intro-outro-audio-head"><h3><Keyboard size={14}/>Atajo global</h3><span className="layout-block-meta">{hotkey || 'Sin atajo'}</span></div>
-    <div className="intro-outro-key-picker" role="group" aria-label="Combinación de teclas del atajo BRB">
-      {modifierOrder.map(mod => <button key={mod} type="button" aria-pressed={mods.includes(mod)}
-        disabled={!online}
-        onClick={() => commit(mods.includes(mod) ? mods.filter(item => item !== mod) : [...mods, mod], key)}>{mod}</button>)}
-      <Select aria-label="Tecla del atajo BRB" value={sceneKeys.includes(key) ? key : ''} disabled={!online}
-        onChange={event => commit(mods, event.target.value)}>
-        <option value="">Elegir tecla</option>
-        {key && !sceneKeys.includes(key) && <option value={key}>{key}</option>}
-        {sceneKeys.map(option => <option key={option} value={option}>{option}</option>)}
-      </Select>
-    </div>
-    <p className={'intro-outro-hotkey-status ' + statusTone} role="status">{statusLabel}</p>
-    {!valid && <p className="intro-outro-hotkey-warning" role="alert">Elige al menos Ctrl, Alt o Shift y una tecla para que el atajo funcione.</p>}
-    {status === 'error' && <Button size="sm" variant="outline" disabled={!online} onClick={retry}>Volver a registrar</Button>}
-    <p className="layout-note"><Coffee size={13}/>Pulsa el atajo en cualquier momento para mostrar u ocultar la pantalla. Se captura en todo Windows: evita combinaciones que uses al escribir o jugar. Coloca esta misma fuente de navegador en las escenas donde quieras que aparezca; cuando está oculta es transparente.</p>
-    <span className={'layout-status intro-outro-save is-' + saveStatus.state} role="status"><span className="layout-status-dot"/>{saveStatus.label}</span>
-  </section>;
+  return <div className="intro-outro-controls" data-guide="intro-outro-brb" aria-label="Pantalla BRB y atajo global">
+    <SettingsSection title="Pantalla BRB" meta={scene.visible ? 'Visible' : 'Oculta'}>
+      <p className={'intro-outro-status is-' + (scene.visible ? 'running' : 'idle')} role="status">
+        {scene.visible ? 'La pantalla BRB está visible en la salida.' : 'La pantalla BRB está oculta.'}
+      </p>
+      <div className="intro-outro-control-actions">
+        <Button size="sm" disabled={!online} onClick={toggle}><Coffee size={14}/>{scene.visible ? 'Ocultar BRB ahora' : 'Mostrar BRB ahora'}</Button>
+      </div>
+      <p className="layout-note"><Coffee size={13}/>Pulsa el atajo en cualquier momento para mostrar u ocultar la pantalla. Se captura en todo Windows: evita combinaciones que uses al escribir o jugar. Coloca esta misma fuente de navegador en las escenas donde quieras que aparezca; cuando está oculta es transparente.</p>
+    </SettingsSection>
+    <SettingsSection title="Atajo global" meta={hotkey || 'Sin atajo'}>
+      <Field label="Combinación de teclas" hint="Elige al menos Ctrl, Alt o Shift y una tecla para que el atajo funcione.">{id =>
+        <div className="intro-outro-key-picker" role="group" aria-label="Combinación de teclas del atajo BRB">
+          {modifierOrder.map(mod => <button key={mod} type="button" aria-pressed={mods.includes(mod)}
+            disabled={!online}
+            onClick={() => commit(mods.includes(mod) ? mods.filter(item => item !== mod) : [...mods, mod], key)}>{mod}</button>)}
+          <Select id={id} aria-label="Tecla del atajo BRB" value={sceneKeys.includes(key) ? key : ''} disabled={!online}
+            onChange={event => commit(mods, event.target.value)}>
+            <option value="">Elegir tecla</option>
+            {key && !sceneKeys.includes(key) && <option value={key}>{key}</option>}
+            {sceneKeys.map(option => <option key={option} value={option}>{option}</option>)}
+          </Select>
+        </div>}</Field>
+      <p className={'intro-outro-hotkey-status ' + statusTone} role="status">{statusLabel}</p>
+      {!valid && <p className="intro-outro-hotkey-warning" role="alert">Elige al menos Ctrl, Alt o Shift y una tecla para que el atajo funcione.</p>}
+      {status === 'error' && <Button size="sm" variant="outline" disabled={!online} onClick={retry}>Volver a registrar</Button>}
+    </SettingsSection>
+    {error && <p className="help is-error" role="alert">{error}</p>}
+  </div>;
 }
 
 function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode = 'hidden', phase = 'countdown', onPhaseChange, onWelcomeEnabledChange, welcomeRemaining = 0 }) {
   const saveApi = useCallback((action, body, options) => api(action, { kind, settings: body }, options), [api, kind]);
-  const { settings, update, dirty, saving, error, save } = useSettingsAutosave(scene.settings, saveApi, online, { action: 'introOutro/save-settings' });
+  const { settings, update, dirty, error, save } = useSettingsAutosave(scene.settings, saveApi, online, { action: 'introOutro/save-settings' });
   const [uploading, setUploading] = useState(false);
-  const saveStatus = settingsStatus({ dirty, saving, error });
   const audio = settings.audio ?? { url: '', name: '', volume: 80, loop: true, playAt: 'start' };
   const welcomeAudio = settings.welcomeAudio ?? { url: '', name: '', volume: 80, loop: false };
   const welcomeAudioUrl = welcomeSoundURL(welcomeAudio);
@@ -185,48 +180,47 @@ function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode 
     if (await api('introOutro/mode', { mode: 'hidden' })) notice('Salida oculta.', { type: 'info' });
   };
 
-  return <section className="intro-outro-controls" data-guide="intro-outro-controls" aria-label="Cuenta regresiva y audio">
-    <div className="layout-block-head"><h3><Timer size={14}/>{kind === 'intro' ? 'Cuenta regresiva' : 'Salida manual'}</h3><span className="layout-block-meta">{kind === 'intro' ? formatCountdown(remaining) : 'Sin contador'}</span></div>
+  return <div className="intro-outro-controls" data-guide="intro-outro-controls" aria-label="Cuenta regresiva y audio">
     {kind === 'intro' ? <>
-      {onPhaseChange&&welcomeEnabled&&<div className="intro-outro-phase" role="group" aria-label="Fase de vista previa">
-        <button type="button" aria-pressed={phase === 'countdown'} onClick={() => onPhaseChange('countdown')}>Cuenta regresiva</button>
-        <button type="button" aria-pressed={phase === 'welcome'} onClick={() => onPhaseChange('welcome')}>Bienvenida</button>
-      </div>}
-      <label>El directo empieza en
-        <span className="intro-outro-inline">
-          <input type="number" min="0" max="1440" value={minutes} aria-label="Minutos de la cuenta regresiva" onChange={event => {
+      <SettingsSection title="Cuenta regresiva" meta={formatCountdown(remaining)}>
+        <Field label="Minutos" hint="Minutos de la cuenta regresiva, de 0 a 1440.">{id =>
+          <Input id={id} type="number" min="0" max="1440" value={minutes} aria-label="Minutos de la cuenta regresiva" onChange={event => {
             const next = Number(event.target.value);
             if (Number.isFinite(next)) setDuration(next, seconds);
-          }}/>
-          <span>min</span>
-          <input type="number" min="0" max="59" value={seconds} aria-label="Segundos de la cuenta regresiva" onChange={event => {
+          }}/>}</Field>
+        <Field label="Segundos" hint="Segundos de la cuenta regresiva, de 0 a 59.">{id =>
+          <Input id={id} type="number" min="0" max="59" value={seconds} aria-label="Segundos de la cuenta regresiva" onChange={event => {
             const next = Number(event.target.value);
             if (Number.isFinite(next)) setDuration(minutes, next);
-          }}/>
-          <span>s</span>
-        </span>
-      </label>
-      <label className="layout-check"><input type="checkbox" checked={welcomeEnabled} disabled={!online} onChange={event => setWelcomeEnabled(event.target.checked)}/> Mostrar pantalla de bienvenida al llegar a 00:00</label>
-      {welcomeEnabled && <label>La bienvenida dura
-        <span className="intro-outro-inline">
-          <input type="number" min="1" max="120" value={Math.max(1, welcomeSeconds)} aria-label="Segundos de la pantalla de bienvenida" onChange={event => setWelcomeDuration(Number(event.target.value))}/>
-          <span>segundos tras el contador</span>
-        </span>
-      </label>}
-      <p className={'intro-outro-status is-' + displayStatus} role="status">
-        {displayStatus === 'running' ? 'Contando · ' + formatCountdown(remaining)
-          : displayStatus === 'paused' ? 'En pausa · ' + formatCountdown(remaining)
-            : displayStatus === 'welcome' ? 'Bienvenida visible · ' + Math.ceil(welcomeRemaining / 1000) + ' s'
-              : displayStatus === 'done' ? 'Finalizado · la salida ya es transparente'
-                : 'En espera'}
-      </p>
-      <div className="intro-outro-control-actions">
-        <Button size="sm" disabled={!online || status === 'running'} onClick={() => control('start')}><Play size={14}/>{status === 'paused' ? 'Reanudar' : 'Iniciar cuenta regresiva'}</Button>
-        <Button size="sm" variant="outline" disabled={!online || status !== 'running'} onClick={() => control('pause')}><Pause size={14}/>Pausar</Button>
-        <Button size="sm" variant="ghost" disabled={!online} onClick={() => control('reset')}><RotateCcw size={14}/>Reiniciar</Button>
-      </div>
-      <p className="layout-note"><Timer size={13}/>{welcomeEnabled ? 'Al llegar a 00:00, el widget muestra la bienvenida y después se desvanece. La salida queda transparente sin cambiar de escena.' : 'Al llegar a 00:00, el widget se desvanece directamente. La salida queda transparente sin cambiar de escena.'}</p>
-    </> : <>
+          }}/>}</Field>
+        <p className={'intro-outro-status is-' + displayStatus} role="status">
+          {displayStatus === 'running' ? 'Contando · ' + formatCountdown(remaining)
+            : displayStatus === 'paused' ? 'En pausa · ' + formatCountdown(remaining)
+              : displayStatus === 'welcome' ? 'Bienvenida visible · ' + Math.ceil(welcomeRemaining / 1000) + ' s'
+                : displayStatus === 'done' ? 'Finalizado · la salida ya es transparente'
+                  : 'En espera'}
+        </p>
+        <div className="intro-outro-control-actions">
+          <Button size="sm" disabled={!online || status === 'running'} onClick={() => control('start')}><Play size={14}/>{status === 'paused' ? 'Reanudar' : 'Iniciar cuenta regresiva'}</Button>
+          <Button size="sm" variant="outline" disabled={!online || status !== 'running'} onClick={() => control('pause')}><Pause size={14}/>Pausar</Button>
+          <Button size="sm" variant="ghost" disabled={!online} onClick={() => control('reset')}><RotateCcw size={14}/>Reiniciar</Button>
+        </div>
+        <p className="layout-note"><Timer size={13}/>{welcomeEnabled ? 'Al llegar a 00:00, el widget muestra la bienvenida y después se desvanece. La salida queda transparente sin cambiar de escena.' : 'Al llegar a 00:00, el widget se desvanece directamente. La salida queda transparente sin cambiar de escena.'}</p>
+      </SettingsSection>
+      <SettingsSection title="Pantalla de bienvenida">
+        <SwitchList>
+          <ToggleRow label="Mostrar pantalla de bienvenida al llegar a 00:00" description="Muestra un mensaje al terminar el contador antes de cerrar la salida." checked={welcomeEnabled} disabled={!online} onCheckedChange={setWelcomeEnabled}/>
+        </SwitchList>
+        {welcomeEnabled && <>
+          {onPhaseChange && <div className="intro-outro-phase" role="group" aria-label="Fase de vista previa">
+            <button type="button" aria-pressed={phase === 'countdown'} onClick={() => onPhaseChange('countdown')}>Cuenta regresiva</button>
+            <button type="button" aria-pressed={phase === 'welcome'} onClick={() => onPhaseChange('welcome')}>Bienvenida</button>
+          </div>}
+          <Field label="Duración de la bienvenida" hint="Segundos que se muestra tras el contador, de 1 a 120.">{id =>
+            <Input id={id} type="number" min="1" max="120" value={Math.max(1, welcomeSeconds)} aria-label="Segundos de la pantalla de bienvenida" onChange={event => setWelcomeDuration(Number(event.target.value))}/>}</Field>
+        </>}
+      </SettingsSection>
+    </> : <SettingsSection title="Salida manual">
       <p className={'intro-outro-status is-' + (mode === 'outro' ? 'running' : 'idle')} role="status">
         {mode === 'outro' ? 'El Outro está visible en la salida.' : 'El Outro está oculto.'}
       </p>
@@ -235,32 +229,33 @@ function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode 
         <Button size="sm" variant="ghost" disabled={!online} onClick={hide}><EyeOff size={14}/>Ocultar salida</Button>
       </div>
       <p className="layout-note"><Clapperboard size={13}/>Actívalo al terminar el directo: la despedida entra con un fundido al 100%.</p>
-    </>}
-    <div className="layout-block-head intro-outro-audio-head"><h3><Music2 size={14}/>{kind === 'intro' ? 'Música del Intro' : 'Música del Outro'}</h3><span className="layout-block-meta">{audio.url ? 'Cargado' : 'Sin audio'}</span></div>
-    <div className="intro-outro-audio">
-      <div className="intro-outro-audio-actions">
-        <FilePicker label={uploading ? 'Subiendo…' : audio.url ? 'Cambiar audio' : 'Subir audio'} inputLabel="Seleccionar archivo de audio" icon={Music2} title="MP3, WAV u OGG · hasta 5 MB"
-          accept="audio/mpeg,audio/wav,audio/ogg,.mp3,.wav,.ogg" disabled={!online || uploading} onFile={uploadAudio}/>
-        {audio.url && <Button size="sm" variant="ghost" disabled={!online} onClick={() => update('audio', { ...audio, url: '', name: '' })}><Trash2 size={14}/>Quitar</Button>}
+    </SettingsSection>}
+    <SettingsSection title={kind === 'intro' ? 'Música del Intro' : 'Música del Outro'} meta={audio.url ? 'Cargado' : 'Sin audio'}>
+      <div className="intro-outro-audio">
+        <div className="intro-outro-audio-actions">
+          <FilePicker label={uploading ? 'Subiendo…' : audio.url ? 'Cambiar audio' : 'Subir audio'} inputLabel="Seleccionar archivo de audio" icon={Music2} title="MP3, WAV u OGG · hasta 5 MB"
+            accept="audio/mpeg,audio/wav,audio/ogg,.mp3,.wav,.ogg" disabled={!online || uploading} onFile={uploadAudio}/>
+          {audio.url && <Button size="sm" variant="ghost" disabled={!online} onClick={() => update('audio', { ...audio, url: '', name: '' })}><Trash2 size={14}/>Quitar</Button>}
+        </div>
+        {audio.url
+          ? <audio className="intro-outro-audio-player" src={audio.url} controls preload="metadata" aria-label={audio.name || 'Audio de la escena'}/>
+          : <p className="help intro-outro-audio-empty">Puedes añadir música de espera para el Intro y una despedida musical para el Outro.</p>}
+        {audio.url && <small className="intro-outro-audio-name" title={audio.name}>{audio.name}</small>}
       </div>
-      {audio.url
-        ? <audio className="intro-outro-audio-player" src={audio.url} controls preload="metadata" aria-label={audio.name || 'Audio de la escena'}/>
-        : <p className="help intro-outro-audio-empty">Puedes añadir música de espera para el Intro y una despedida musical para el Outro.</p>}
-      {audio.url && <small className="intro-outro-audio-name" title={audio.name}>{audio.name}</small>}
-    </div>
-    <label>Reproducir audio
-      <Select value={audioPlayAt} disabled={!online} onChange={event => update('audio', { ...audio, playAt: event.target.value })}>
-        <option value="start">Al iniciar la Intro</option>
-        {welcomeEnabled && <option value="countdownEnd">Al llegar a 00:00 (bienvenida)</option>}
-      </Select>
-    </label>
-    <label className="intro-outro-volume">Volumen <span>{audio.volume}%</span>
-      <input type="range" min="0" max="100" value={audio.volume} disabled={!online} onChange={event => update('audio', { ...audio, volume: Number(event.target.value) })}/>
-    </label>
-    <label className="layout-check"><input type="checkbox" checked={audio.loop} disabled={!online} onChange={event => update('audio', { ...audio, loop: event.target.checked })}/> Repetir en bucle</label>
-    <p className="layout-note"><Radio size={13}/>El audio suena mientras la escena está visible y se detiene al ocultarla. Si el navegador bloquea el autoplay, la salida muestra «Activar audio».{welcomeEnabled&&welcomeAudioUrl?' Con sonido de bienvenida la música no se solapa: se detiene al llegar a 00:00 o, si empieza a esa hora, el aviso suena al terminar.':''}</p>
-    {kind === 'intro' && welcomeEnabled && <>
-      <div className="layout-block-head intro-outro-audio-head"><h3><Bell size={14}/>Sonido de bienvenida</h3><span className="layout-block-meta">{welcomeAudioUrl ? 'Listo' : 'Sin sonido'}</span></div>
+      <Field label="Reproducir audio">{id =>
+        <Select id={id} value={audioPlayAt} disabled={!online} onChange={event => update('audio', { ...audio, playAt: event.target.value })}>
+          <option value="start">Al iniciar la Intro</option>
+          {welcomeEnabled && <option value="countdownEnd">Al llegar a 00:00 (bienvenida)</option>}
+        </Select>}</Field>
+      <RangeField label="Volumen" hint="Volumen de la música, de 0 a 100." min={0} max={100} value={audio.volume} display={value => value + ' %'} disabled={!online}
+        onChange={value => update('audio', { ...audio, volume: value })}/>
+      <SwitchList>
+        <ToggleRow label="Repetir en bucle" description="La música vuelve a empezar mientras la escena está visible." checked={audio.loop} disabled={!online}
+          onCheckedChange={checked => update('audio', { ...audio, loop: checked })}/>
+      </SwitchList>
+      <p className="layout-note"><Radio size={13}/>El audio suena mientras la escena está visible y se detiene al ocultarla. Si el navegador bloquea el autoplay, la salida muestra «Activar audio».{welcomeEnabled&&welcomeAudioUrl?' Con sonido de bienvenida la música no se solapa: se detiene al llegar a 00:00 o, si empieza a esa hora, el aviso suena al terminar.':''}</p>
+    </SettingsSection>
+    {kind === 'intro' && welcomeEnabled && <SettingsSection title="Sonido de bienvenida" meta={welcomeAudioUrl ? 'Listo' : 'Sin sonido'}>
       <div className="intro-outro-audio">
         <div className="intro-outro-audio-actions">
           <FilePicker label={uploading ? 'Subiendo…' : welcomeAudioUrl ? 'Cambiar sonido' : 'Subir sonido'} inputLabel="Seleccionar sonido de bienvenida" icon={Bell} title="MP3, WAV u OGG · hasta 5 MB"
@@ -273,14 +268,16 @@ function IntroOutroControls({ kind, scene, api, notice, online, remaining, mode 
           : <p className="help intro-outro-audio-empty">Suena una sola vez al llegar a 00:00, después de la música del Intro. Configura al menos 1 segundo de bienvenida para escucharlo.</p>}
         {welcomeAudioUrl && <small className="intro-outro-audio-name" title={welcomeAudio.name}>{welcomeAudio.name || 'Sonido de Windows XP'}</small>}
       </div>
-      <label className="intro-outro-volume">Volumen del aviso <span>{welcomeAudio.volume}%</span>
-        <input type="range" min="0" max="100" value={welcomeAudio.volume} disabled={!online} onChange={event => update('welcomeAudio', { ...welcomeAudio, volume: Number(event.target.value) })}/>
-      </label>
-      <label className="layout-check"><input type="checkbox" checked={welcomeAudio.loop} disabled={!online} onChange={event => update('welcomeAudio', { ...welcomeAudio, loop: event.target.checked })}/> Repetir mientras dure la bienvenida</label>
+      <RangeField label="Volumen del aviso" hint="Volumen del sonido de bienvenida, de 0 a 100." min={0} max={100} value={welcomeAudio.volume} display={value => value + ' %'} disabled={!online}
+        onChange={value => update('welcomeAudio', { ...welcomeAudio, volume: value })}/>
+      <SwitchList>
+        <ToggleRow label="Repetir mientras dure la bienvenida" description="El aviso vuelve a sonar hasta que termina la pantalla de bienvenida." checked={welcomeAudio.loop} disabled={!online}
+          onCheckedChange={checked => update('welcomeAudio', { ...welcomeAudio, loop: checked })}/>
+      </SwitchList>
       <p className="layout-note"><Bell size={13}/>El aviso suena en cuanto termina la música del Intro, nunca a la vez.</p>
-    </>}
-    <span className={'layout-status intro-outro-save is-' + saveStatus.state} role="status"><span className="layout-status-dot"/>{saveStatus.label}</span>
-  </section>;
+    </SettingsSection>}
+    {error && <p className="help is-error" role="alert">{error}</p>}
+  </div>;
 }
 
 export function IntroOutroStudio({ tool, api, notice, online, fonts }) {
