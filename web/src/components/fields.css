@@ -1,0 +1,177 @@
+/* Controles compartidos del estándar de UX. */
+
+/* Slider con valor visible */
+.range-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.range-field input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+
+.range-field output {
+  flex: 0 0 auto;
+  min-width: 3ch;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--studio-muted, #8a8a84);
+}
+
+/* Tarjeta de color con muestra, etiqueta y hexadecimal */
+.color-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.color-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+  background: var(--studio-surface-2);
+  cursor: pointer;
+}
+
+.color-field input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.color-field:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.color-field-swatch {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 6px;
+}
+
+.color-field-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.color-field-label {
+  font-size: 11px;
+  color: var(--studio-muted);
+}
+
+.color-field-value {
+  font-size: 12px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--studio-text);
+}
+
+/* Lista vertical de switches con título y descripción */
+.switch-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.switch-list .toggle-row {
+  margin: 0;
+  padding: 11px 12px;
+  gap: 16px;
+  border-bottom: 1px solid var(--studio-border);
+}
+
+.switch-list .toggle-row:last-child {
+  border-bottom: 0;
+}
+
+.switch-list .toggle-row label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.switch-list .toggle-row .help {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* Cabecera introductoria con interruptor general */
+.module-intro {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--studio-border);
+}
+
+.module-intro-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.module-intro-heading > div {
+  min-width: 0;
+}
+
+.module-intro-heading h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.module-intro-heading .help {
+  margin: 2px 0 0;
+}
+
+.module-intro .toggle-row {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 5px 0;
+  border: 0;
+  gap: 8px;
+}
+
+.module-intro .toggle-row label {
+  font-size: 12px;
+}
+
+/* Bloque de ajustes con título y separador */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--studio-border);
+  min-width: 0;
+}
+
+.settings-section > h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--studio-muted);
+}

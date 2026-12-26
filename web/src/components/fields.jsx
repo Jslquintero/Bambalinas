@@ -1,5 +1,6 @@
 ﻿import { Input, Switch, Textarea, Select } from './ui';
 import { useId } from 'react';
+import './fields.css';
 export function Field({ label, hint, children }) { const id = useId(); return <div className="field"><label htmlFor={id}>{label}</label>{typeof children === 'function' ? children(id) : children}{hint && <p className="help">{hint}</p>}</div>; }
 export function Setting({ name, label, settings, update, options, multiline, ...props }) {
  return <Field label={label}>{id => options ? <Select id={id} value={settings[name]} onChange={e => update(name, name === 'Speaker' ? Number(e.target.value) : e.target.value)} {...props}>{options.map(o => <option key={o.id ?? o.path} value={o.id ?? o.path}>{o.name}</option>)}</Select> : multiline ? <Textarea id={id} value={Array.isArray(settings[name]) ? settings[name].join('\n') : settings[name]} onChange={e => update(name, e.target.value.split('\n'))} rows={4} {...props} /> : <Input id={id} value={settings[name]} onChange={e => update(name, props.type === 'number' ? Number(e.target.value) : e.target.value)} {...props} />}</Field>;
@@ -46,4 +47,46 @@ export function NumberSettings({ fields, settings, update, required, className =
         onChange={({ target }) => update(key, target.value === '' ? '' : Number(target.value))}/>
     }</Field>
   )}</div>;
+}
+
+export function RangeField({ label, hint, value, min, max, step = 1, display, onChange, className = '' }) {
+  return <Field label={label} hint={hint}>{id => <div className={'range-field' + (className ? ' ' + className : '')}>
+    <input id={id} type="range" min={min} max={max} step={step} value={value}
+      onChange={event => onChange(Number(event.target.value))}/>
+    <output htmlFor={id}>{display ? display(value) : value}</output>
+  </div>}</Field>;
+}
+
+export function ColorField({ label, value, onChange }) {
+  return <label className="color-field">
+    <input type="color" value={value} onChange={event => onChange(event.target.value)}/>
+    <span className="color-field-swatch" style={{ background: value }} aria-hidden="true"/>
+    <span className="color-field-text">
+      <span className="color-field-label">{label}</span>
+      <span className="color-field-value">{String(value).toUpperCase()}</span>
+    </span>
+  </label>;
+}
+
+export function SwitchList({ children, className = '' }) {
+  return <div className={'switch-list' + (className ? ' ' + className : '')}>{children}</div>;
+}
+
+export function SettingsSection({ title, children, className = '', ...props }) {
+  return <section className={'settings-section' + (className ? ' ' + className : '')} {...props}>
+    {title && <h3>{title}</h3>}
+    {children}
+  </section>;
+}
+
+export function ModuleIntro({ title, description, children, ...props }) {
+  return <div className="module-intro" {...props}>
+    <div className="module-intro-heading">
+      <div>
+        <h2>{title}</h2>
+        {description && <p className="help">{description}</p>}
+      </div>
+      {children}
+    </div>
+  </div>;
 }

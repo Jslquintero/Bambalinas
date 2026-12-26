@@ -49,6 +49,14 @@ Todo módulo nuevo debe reutilizar los componentes existentes de `web/src/compon
 - Registrar el módulo en el menú/listado que corresponda y, cuando aplique, en `module-guides.js` y `platform-scope.js`.
 - Tests: solo los del módulo (`node --test tests/<modulo>.test.js` y, si tiene UI, `node --test tests/<modulo>-ui.test.js`), según la regla 1.
 
+### 5. Estándar de UX
+
+Todo módulo nuevo y toda modificación de UI debe seguir `docs/estandar-ux.md`, que desglosa los casos de uso (activación general, agrupación de ajustes, switches, sliders, números exactos, selección, colores, textos, acciones, salida, estados y recorrido) y los componentes compartidos correspondientes.
+
+- Reutilizar los componentes de `web/src/components/fields.jsx` (`ModuleIntro`, `SettingsSection`, `SwitchList`, `RangeField`, `ColorField`, `Toggle`, `ToggleRow`, `NumberSettings`, etc.) antes de crear controles o estilos locales.
+- El interruptor general va fuera de las pestañas con `ModuleIntro`; los ajustes se agrupan por tarea con `EditorTabs` y `SettingsSection`.
+- Los módulos existentes se migrarán de forma gradual siguiendo el checklist del estándar, un módulo por commit y ejecutando solo sus tests.
+
 ## Contexto del proyecto
 
 - Aplicación Node.js + Vite + React, con backend en `backend/` y server en `server.js`.
