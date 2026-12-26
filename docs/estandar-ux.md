@@ -8,11 +8,12 @@ Guía obligatoria para módulos nuevos y referencia para refactorizar los existe
    - Cabecera con `ModuleHeader` (`web/src/components/module-header.jsx`), compatibilidad de plataforma, botón de recorrido y enlaces de salida.
    - Ajustes en una tarjeta a la izquierda y vista previa/salida en una tarjeta a la derecha (sticky cuando el layout lo permita).
 2. **Los ajustes se agrupan por tarea**, normalmente en pestañas (`EditorTabs`), y dentro de cada pestaña en bloques con título y separador.
-3. **Cada control responde a una necesidad concreta.** Si un control no encaja en un caso de uso del catálogo, no se inventa: se adapta el caso o se justifica.
-4. **Etiquetas limpias.** No se muestran unidades técnicas en la etiqueta (`Tamaño`, no `Tamaño · px`). El contexto y la ayuda explican la unidad cuando hace falta.
-5. **La ayuda va debajo del control** y solo cuando aporta información real (qué hace, límites, valores especiales).
-6. **El estado general del módulo va fuera de las pestañas**, en la cabecera o en una sección introductoria.
-7. **Reutilizar los componentes compartidos** de `web/src/components/fields.jsx` y `web/src/components/ui/`. No duplicar estilos ni controles locales.
+3. **Jerarquía vertical por defecto.** Dentro de cada bloque los controles se apilan en una sola columna, en orden de arriba abajo: primero lo general o el método de activación, después las opciones que dependen de él y al final los límites o ajustes avanzados. Lo que depende de un interruptor aparece inmediatamente debajo y solo cuando está activo.
+4. **Cada control responde a una necesidad concreta.** Si un control no encaja en un caso de uso del catálogo, no se inventa: se adapta el caso o se justifica.
+5. **Etiquetas limpias.** No se muestran unidades técnicas en la etiqueta (`Tamaño`, no `Tamaño · px`). El contexto y la ayuda explican la unidad cuando hace falta.
+6. **La ayuda va debajo del control** y solo cuando aporta información real (qué hace, límites, valores especiales).
+7. **El estado general del módulo va fuera de las pestañas**, en la cabecera o en una sección introductoria.
+8. **Reutilizar los componentes compartidos** de `web/src/components/fields.jsx` y `web/src/components/ui/`. No duplicar estilos ni controles locales.
 
 ## Catálogo de casos de uso
 
@@ -30,12 +31,21 @@ Guía obligatoria para módulos nuevos y referencia para refactorizar los existe
 </ModuleIntro>
 ```
 
-### 2. Organizar los ajustes
+### 2. Organizar los ajustes y su jerarquía
 
 - **Pestañas (`EditorTabs`)** cuando hay varios grupos de tarea claramente distintos (por ejemplo: Chat, Filtros, Estilo).
 - **Bloques (`SettingsSection`)** dentro de una pestaña cuando se separan subconjuntos de la misma tarea (`Origen y filtro`, `Disposición en pantalla`, `Color`).
 - Cada bloque lleva un título corto y un separador superior; no se usan títulos decorativos ni subtítulos vacíos.
-- Las rejillas de campos se adaptan al ancho disponible (`auto-fit` / `minmax`). Evitar columnas fijas que se rompan en pantallas estrechas.
+- **Orden jerárquico dentro de la pestaña y del bloque:**
+  1. Lo general o el método de activación (`Leer todos`, `Leer por puntos`, `Motor de voz`).
+  2. Las opciones que dependen de lo anterior, justo debajo del control que las activa (`Puntos por mensaje` debajo de `Leer por puntos`).
+  3. Los límites, tiempos y ajustes avanzados (`Espera por usuario`, `Máximo de caracteres`, `Límite de mensajes en cola`).
+  4. La gestión o copia de la configuración al final (`Biblioteca`).
+- **Disposición vertical por defecto:** un control por fila y a ancho completo, en el mismo orden en que se lee y se configura. La etiqueta, el control y su ayuda forman una unidad que no se comparte con otros campos.
+- **No usar rejillas `auto-fit`/`minmax` para mezclar campos de distinta naturaleza o altura** (por ejemplo, un `Select` con ayuda y otro sin ella, o inputs numéricos con sliders). Provoca que los controles queden en filas distintas, desalineados y con aspecto de estar mal colocados.
+- **Rejillas solo para grupos homogéneos:** tarjetas de color (`ColorField`), sliders de la misma familia (`Tamaño`, `Contorno`, `Opacidad`) o `NumberSettings` con campos equivalentes. Todos los elementos de la fila deben tener la misma estructura y altura; si unos llevan ayuda y otros no, usar columna vertical.
+- **Relación entre controles:** agrupar en el mismo bloque solo lo que se configura junto (motor y voz; velocidad y volumen; filtros de texto y usuarios). Lo que se configura en otro bloque no se intercala.
+- **Referencias:** `/chat` para pestañas y bloques; `/tts` para jerarquía vertical y campos dependientes.
 
 ### 3. Activar o desactivar una opción
 
@@ -156,6 +166,8 @@ Todos en `web/src/components/fields.jsx` (estilos en `fields.css`) salvo los ind
 - [ ] `OutputLinks` con la salida del módulo.
 - [ ] Interruptor general fuera de las pestañas con `ModuleIntro`.
 - [ ] Ajustes agrupados en pestañas y bloques `SettingsSection`.
+- [ ] Jerarquía vertical: general → dependientes → límites/avanzado; cada dependiente debajo de su interruptor.
+- [ ] Campos apilados en una columna; rejillas solo para grupos homogéneos de la misma estructura.
 - [ ] Cada control usa el componente compartido que corresponde a su caso de uso.
 - [ ] Etiquetas sin unidades; ayudas solo cuando aportan información.
 - [ ] Booleans en `SwitchList`, con etiqueta en positivo.
@@ -173,6 +185,8 @@ Todos en `web/src/components/fields.jsx` (estilos en `fields.css`) salvo los ind
 - [ ] ¿Los switches están en rejilla de dos columnas o sin descripción? Pasarlos a `SwitchList`.
 - [ ] ¿Los colores usan inputs `type="color"` sueltos? Pasarlos a `ColorField`.
 - [ ] ¿Los ajustes están mezclados sin bloques? Reagrupar con `EditorTabs` y `SettingsSection`.
+- [ ] ¿Los campos están apilados en vertical y en orden jerárquico? Si no, pasarlos a una columna y colocar cada opción dependiente debajo de su interruptor.
+- [ ] ¿Hay rejillas `auto-fit` que mezclan selects, sliders o campos con y sin ayuda? Sustituirlas por una columna vertical.
 - [ ] ¿Las acciones de prueba/limpieza están encima de los ajustes? Moverlas bajo la vista previa.
 - [ ] ¿Hay estilos o componentes locales duplicados que ya existen en `fields.jsx`? Reutilizarlos.
 - [ ] Actualizar los tests de UI del módulo si cambian selectores o tipos de input.
@@ -180,4 +194,4 @@ Todos en `web/src/components/fields.jsx` (estilos en `fields.css`) salvo los ind
 
 ## Estado de adopción
 
-El estándar es obligatorio para módulos nuevos. La migración de módulos existentes se hará de forma gradual, un módulo por commit, empezando por los que más inputs numéricos y switches acumulan (`points`, `commands`, `banners`, `auction`, `social`, `activity`, `notifications`, `wheel`, `giveaway`…). Los módulos ya alineados son `chat` (referencia) y `likes` (activación general).
+El estándar es obligatorio para módulos nuevos. La migración de módulos existentes se hará de forma gradual, un módulo por commit, empezando por los que más inputs numéricos y switches acumulan (`points`, `commands`, `banners`, `auction`, `social`, `activity`, `notifications`, `wheel`, `giveaway`…). Los módulos ya alineados son `chat` (referencia de pestañas y vista previa), `likes` (activación general) y `tts` (jerarquía vertical y filtros).
