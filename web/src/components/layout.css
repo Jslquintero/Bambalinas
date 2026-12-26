@@ -962,16 +962,6 @@
   gap: 10px;
 }
 
-.app-shell .layout-editor-figma .text-effect-colors {
-  gap: 8px;
-}
-
-.app-shell .layout-editor-figma .text-effect-colors input[type="color"] {
-  width: 30px;
-  height: 30px;
-  min-height: 30px;
-}
-
 .app-shell .layout-empty {
   display: flex;
   flex-direction: column;

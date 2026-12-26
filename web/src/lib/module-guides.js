@@ -789,7 +789,7 @@ export const moduleGuides = {
         id: 'summary',
         selector: '[data-guide="commands-summary"]',
         title: 'Resumen y activación',
-        description: 'Muestra cuántos comandos están activos y cuántos hay en total. El interruptor «Comandos activos» enciende o apaga todos los comandos.',
+        description: 'Muestra cuántos comandos están activos y cuántos hay en total. El interruptor «Mostrar en el directo» enciende o apaga todos los comandos.',
       },
       {
         id: 'toolbar',
@@ -801,7 +801,7 @@ export const moduleGuides = {
         id: 'save',
         selector: '[data-guide="commands-save"]',
         title: 'Guardar cambios',
-        description: 'Aquí ves si hay cambios pendientes. Guarda los comandos antes de cerrar el módulo; también puedes descartar los cambios.',
+        description: 'El estado de guardado aparece también en la cabecera. Guarda los comandos antes de cerrar el módulo; también puedes descartar los cambios.',
       },
       {
         id: 'preview',
@@ -813,7 +813,7 @@ export const moduleGuides = {
         id: 'list',
         selector: '[data-guide="commands-list"]',
         title: 'Lista en el directo',
-        description: 'Configura la palabra que muestra el catálogo, su cooldown y el enlace de la lista. Desde aquí también puedes probar el comando de lista.',
+        description: 'La palabra que muestra el catálogo, sus esperas y el enlace de la lista se ajustan en la pestaña «Lista en el directo». Desde aquí también puedes probar el comando de lista.',
       },
     ],
   },

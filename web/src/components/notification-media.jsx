@@ -41,7 +41,7 @@ export function AlertAudio({notification}) {
 const fallbackWaveform = Array.from({ length: 96 }, (_, index) => .18 + .72 * Math.abs(Math.sin(index * .55)) * (.55 + .45 * Math.sin(index * .11 + .6)));
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export function AudioTrimmer({src,start=0,end=0,duration=0,limit=6,accent='#b9f678',active=true,onChange}) {
+export function AudioTrimmer({src,start=0,end=0,duration=0,limit=6,accent='#b9f678',active=true,onChange,unitLabels=true}) {
   const player=useRef(null),track=useRef(null),previewEnd=useRef(0);
   const [peaks,setPeaks]=useState(null),[playing,setPlaying]=useState(false),[progress,setProgress]=useState(start);
   const known=Number(duration)>=.1;
@@ -161,8 +161,8 @@ export function AudioTrimmer({src,start=0,end=0,duration=0,limit=6,accent='#b9f6
       </div>
     </div>
     <div className="form-row">
-      <Field label="Inicio del audio · segundos">{id=><Input id={id} type="number" min="0" max={maxStart} step="0.1" value={start} disabled={!known} onChange={e=>changeStart(e.target.value)}/>}</Field>
-      <Field label="Fin del audio · segundos">{id=><Input id={id} type="number" min={start+.1} max={known?Math.min(duration,start+limit):start+limit} step="0.1" value={selectedEnd} disabled={!known} onChange={e=>changeEnd(e.target.value)}/>}</Field>
+      <Field label={unitLabels ? 'Inicio del audio · segundos' : 'Inicio'} hint={unitLabels ? undefined : 'Segundos del audio donde empieza el fragmento.'}>{id=><Input id={id} type="number" min="0" max={maxStart} step="0.1" value={start} disabled={!known} onChange={e=>changeStart(e.target.value)}/>}</Field>
+      <Field label={unitLabels ? 'Fin del audio · segundos' : 'Fin'} hint={unitLabels ? undefined : 'Segundos del audio donde termina el fragmento.'}>{id=><Input id={id} type="number" min={start+.1} max={known?Math.min(duration,start+limit):start+limit} step="0.1" value={selectedEnd} disabled={!known} onChange={e=>changeEnd(e.target.value)}/>}</Field>
     </div>
     <div className="actions">
       <Button variant="ghost" size="sm" disabled={!known} onClick={reset}>Usar desde el inicio</Button>

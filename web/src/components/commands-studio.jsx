@@ -3,7 +3,7 @@ import { isDesktopApp, openOutput } from '../lib/desktop';
 import { MediaFileField } from './ui/file-picker';
 import { AudioTrimmer } from './notification-media';
 import { OutputLinks } from './output-controls';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { useEffect, useRef, useState } from 'react';
 import { useProfileChangeGuard } from '../hooks/use-studio-profile';
@@ -19,6 +19,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Radio,
   Search,
   Send,
   Settings2,
@@ -28,7 +29,8 @@ import {
   X,
 } from 'lucide-react';
 import { Button, Card, Dialog, Input, Badge, Switch, Textarea } from './ui';
-import { Field, Toggle } from './fields';
+import { Field, ModuleIntro, RangeField, SettingsSection, SwitchList, Toggle } from './fields';
+import { EditorTabs } from './editor-tabs';
 import { TextEffectSettings } from './text-effects';
 import { textEffectColors } from '../../../shared/text-effects';
 import { defaultBlocked } from '../../../shared/blocked-words';
@@ -272,8 +274,8 @@ function CommandVideoTrimmer({ row, onEdit }) {
       <span className="command-clip-time">{playing ? progress.toFixed(2) : fragment.toFixed(2)}s</span>
     </div>
     <div className="commands-dialog-fields">
-      <Field label="Inicio del clip · s">{id => <Input id={id} type="number" min="0" max={maxStart} step="0.1" value={start} disabled={!known} onChange={event => changeStart(event.target.value)}/>}</Field>
-      <Field label="Fin del clip · s">{id => <Input id={id} type="number" min={start + .1} max={known ? Math.min(duration, start + limit) : start + limit} step="0.1" value={selectedEnd} disabled={!known} onChange={event => changeEnd(event.target.value)}/>}</Field>
+      <Field label="Inicio" hint="Segundos del clip donde empieza el fragmento.">{id => <Input id={id} type="number" min="0" max={maxStart} step="0.1" value={start} disabled={!known} onChange={event => changeStart(event.target.value)}/>}</Field>
+      <Field label="Fin" hint="Segundos del clip donde termina el fragmento.">{id => <Input id={id} type="number" min={start + .1} max={known ? Math.min(duration, start + limit) : start + limit} step="0.1" value={selectedEnd} disabled={!known} onChange={event => changeEnd(event.target.value)}/>}</Field>
     </div>
     <div className="actions">
       <Button variant="ghost" size="sm" disabled={!known} onClick={reset}>Usar clip completo</Button>
@@ -315,7 +317,6 @@ function ScreenTextCommandDialog({ open, row, locked, busy, dirty, blocked, onBl
         <span className="commands-dialog-icon"><Type size={18}/></span>
         <div>
           <h2 id="commands-text-title">Texto en pantalla</h2>
-          <p className="help">Comando fijo del módulo. Puedes editarlo o desactivarlo, pero no borrarlo ni duplicarlo.</p>
         </div>
       </div>
       <div className="commands-dialog-header-actions">
@@ -326,28 +327,27 @@ function ScreenTextCommandDialog({ open, row, locked, busy, dirty, blocked, onBl
     <div className="commands-dialog-body">
       <fieldset className="commands-dialog-fieldset" disabled={locked}>
         <div className="commands-dialog-form">
-          <section className="commands-dialog-section">
-            <div className="commands-dialog-section-heading">
-              <h3>Comando</h3>
-              <Toggle name="enabled" label={row.enabled ? 'Activo' : 'Inactivo'} settings={row} update={(_, value) => onEdit(row.id, 'enabled', value)} disabled={locked}/>
-            </div>
-            <div className="commands-dialog-fields">
+          <ModuleIntro title="Activación" description="Comando fijo del módulo. Puedes editarlo o desactivarlo, pero no borrarlo ni duplicarlo.">
+            <Toggle name="enabled" label="Activo" settings={row} update={(_, value) => onEdit(row.id, 'enabled', value)} disabled={locked}/>
+          </ModuleIntro>
+          <div className="commands-tab-panel">
+            <SettingsSection title="Comando">
               <Field label="Palabra del comando" hint="Debe empezar por ! y no tener espacios.">{id => <Input id={id} value={row.command} maxLength={41} onChange={event => onEdit(row.id, 'command', event.target.value)}/>}</Field>
               <Field label="Coste en puntos" hint="0 = gratis. Se descuenta al usar el comando.">{id => <Input id={id} type="number" min="0" max="1000000" value={row.cost ?? 0} onChange={event => onEdit(row.id, 'cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-            </div>
-            <Field label="Texto a mostrar" hint="Usa {texto} para lo que escriba el viewer y {usuario} para su nombre.">{id => <Input id={id} value={row.text ?? ''} maxLength={300} onChange={event => onEdit(row.id, 'text', event.target.value)}/>}</Field>
-            <Field label="Palabras prohibidas" hint="Se comparten con Texto a voz. Una por línea; si el texto las contiene, no se muestra en pantalla.">{id => <Textarea id={id} rows={4} value={(blocked ?? []).join('\n')} onChange={event => onBlockedChange(event.target.value.split('\n'))}/>}</Field>
-            <div className="actions">
-              <Button variant="outline" size="sm" disabled={locked} onClick={() => onBlockedChange([...new Set([...(blocked ?? []), ...defaultBlocked])])}>Añadir lista recomendada</Button>
-            </div>
-            <p className="help">Duración fija: 10 segundos. Se muestra en la salida de Comandos de chat.</p>
-          </section>
-          <section className="commands-dialog-section">
-            <div className="commands-dialog-section-heading">
-              <div><h3>Efectos del texto</h3><p className="help">Se aplican al texto que aparece en pantalla.</p></div>
-            </div>
-            <TextEffectSettings settings={row} update={(key, value) => onEdit(row.id, key, value)}/>
-          </section>
+            </SettingsSection>
+            <SettingsSection title="Mensaje">
+              <Field label="Texto a mostrar" hint="Usa {texto} para lo que escriba el viewer y {usuario} para su nombre.">{id => <Input id={id} value={row.text ?? ''} maxLength={300} onChange={event => onEdit(row.id, 'text', event.target.value)}/>}</Field>
+              <Field label="Palabras prohibidas" hint="Se comparten con Texto a voz. Una por línea; si el texto las contiene, no se muestra en pantalla.">{id => <Textarea id={id} rows={4} value={(blocked ?? []).join('\n')} onChange={event => onBlockedChange(event.target.value.split('\n'))}/>}</Field>
+              <div className="actions">
+                <Button variant="outline" size="sm" disabled={locked} onClick={() => onBlockedChange([...new Set([...(blocked ?? []), ...defaultBlocked])])}>Añadir lista recomendada</Button>
+              </div>
+              <p className="help">Duración fija: 10 segundos. Se muestra en la salida de Comandos de chat.</p>
+            </SettingsSection>
+            <SettingsSection title="Efectos del texto">
+              <p className="help">Se aplican al texto que aparece en pantalla.</p>
+              <TextEffectSettings settings={row} update={(key, value) => onEdit(row.id, key, value)}/>
+            </SettingsSection>
+          </div>
         </div>
       </fieldset>
       <aside className="commands-dialog-preview">
@@ -372,6 +372,7 @@ function ScreenTextCommandDialog({ open, row, locked, busy, dirty, blocked, onBl
 function CommandEditorDialog({ open, row, locked, busy, dirty, blocked, onBlockedChange, onClose, onEdit, onMedia, onUpload, onDuplicate, onDelete, onTest, onSend, onSave }) {
   useDialogDismiss(open, onClose);
   const first = useRef(null);
+  const [tab, setTab] = useState('command');
   useEffect(() => {
     if (!open) return;
     const timer = window.setTimeout(() => {
@@ -379,15 +380,91 @@ function CommandEditorDialog({ open, row, locked, busy, dirty, blocked, onBlocke
     }, 40);
     return () => window.clearTimeout(timer);
   }, [open]);
+  useEffect(() => {
+    if (open) setTab('command');
+  }, [open, row?.id]);
+  useEffect(() => {
+    if ((tab === 'clip' && !row?.video) || (tab === 'audio' && !row?.audio)) setTab('command');
+  }, [tab, row?.video, row?.audio]);
   if (!row) return null;
   if (row.builtin === screenTextBuiltin) return <ScreenTextCommandDialog open={open} row={row} locked={locked} busy={busy} dirty={dirty} blocked={blocked} onBlockedChange={onBlockedChange} onClose={onClose} onEdit={onEdit} onTest={onTest} onSend={onSend} onSave={onSave}/>;
+  const tabs = [
+    {
+      id: 'command',
+      label: 'Comando',
+      icon: Type,
+      content: <fieldset className="commands-dialog-fieldset" disabled={locked}><div className="commands-tab-panel">
+        <SettingsSection title="General">
+          <Field label="Palabra del comando" hint="Debe empezar por ! y no tener espacios.">{id => <Input ref={first} id={id} value={row.command} maxLength={41} onChange={event => onEdit(row.id, 'command', event.target.value)}/>}</Field>
+          <Field label="Coste en puntos" hint="0 = gratis. Se descuenta cuando el viewer usa el comando.">{id => <Input id={id} type="number" min="0" max="1000000" value={row.cost ?? 0} onChange={event => onEdit(row.id, 'cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+        </SettingsSection>
+      </div></fieldset>,
+    },
+    {
+      id: 'media',
+      label: 'Multimedia',
+      icon: Film,
+      content: <fieldset className="commands-dialog-fieldset" disabled={locked}><div className="commands-tab-panel">
+        <SettingsSection title="Recursos">
+          <p className="help">Una imagen o un clip, con sonido opcional.</p>
+          <div className="commands-dialog-media">
+            {mediaFields.map(({ kind, label }) => <MediaFileField key={kind} kind={kind} title={label} src={row[kind]} hint={kind === 'video' ? 'máximo 30 segundos' : undefined} onRemove={() => onMedia(row.id, kind, '')} removeLabel={'Quitar ' + label.toLowerCase()} compact disabled={locked} onFile={file => onUpload(row.id, kind, file)}>
+              <details className="command-file-url">
+                <summary>Usar enlace</summary>
+                <Field label={'Enlace de ' + label.toLowerCase()} hint={kind === 'image' ? 'Enlace directo o de Tenor.' : 'Enlace directo al archivo.'}>{id => <Input id={id} value={row[kind] ?? ''} placeholder="https://..." onChange={event => onMedia(row.id, kind, event.target.value)}/>}</Field>
+              </details>
+            </MediaFileField>)}
+          </div>
+        </SettingsSection>
+      </div></fieldset>,
+    },
+    {
+      id: 'playback',
+      label: 'Reproducción',
+      icon: Play,
+      content: <fieldset className="commands-dialog-fieldset" disabled={locked}><div className="commands-tab-panel">
+        <SettingsSection title="Mensaje">
+          <Field label="Texto de notificación (opcional)" hint="Se muestra debajo de la imagen o el clip.">{id => <Input id={id} maxLength={200} value={row.text ?? ''} onChange={event => onEdit(row.id, 'text', event.target.value)}/>}</Field>
+        </SettingsSection>
+        <SettingsSection title="Duración y volumen">
+          <RangeField label="Duración" hint={row.video ? 'Máximo 30 segundos cuando el comando tiene un clip.' : 'Segundos que el comando permanece en pantalla.'} min={1} max={row.video ? 30 : 120} value={seconds(row.duration, 5)} display={value => value + ' s'} onChange={value => onEdit(row.id, 'duration', value)}/>
+          <RangeField label="Volumen" min={0} max={100} value={seconds(row.volume, 80)} display={value => value + ' %'} onChange={value => onEdit(row.id, 'volume', value)}/>
+        </SettingsSection>
+        <SettingsSection title="Esperas">
+          <Field label="Espera por usuario" hint="Segundos que espera cada viewer. 0 = sin espera.">{id => <Input id={id} type="number" min="0" max="3600" value={row.cooldown ?? 0} onChange={event => onEdit(row.id, 'cooldown', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+          <Field label="Espera global" hint="Bloquea el comando para todos durante esos segundos. 0 = sin espera.">{id => <Input id={id} type="number" min="0" max="3600" value={row.globalCooldown ?? 0} onChange={event => onEdit(row.id, 'globalCooldown', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+        </SettingsSection>
+      </div></fieldset>,
+    },
+    ...(row.video ? [{
+      id: 'clip',
+      label: 'Clip',
+      icon: Film,
+      content: <fieldset className="commands-dialog-fieldset" disabled={locked}><div className="commands-tab-panel">
+        <SettingsSection title="Fragmento del clip">
+          <p className="help">Elige qué parte del video se reproduce en el directo.</p>
+          <CommandVideoTrimmer key={row.video} row={row} onEdit={onEdit}/>
+        </SettingsSection>
+      </div></fieldset>,
+    }] : []),
+    ...(row.audio ? [{
+      id: 'audio',
+      label: 'Sonido',
+      icon: Music2,
+      content: <fieldset className="commands-dialog-fieldset" disabled={locked}><div className="commands-tab-panel">
+        <SettingsSection title="Fragmento de sonido">
+          <p className="help">Elige qué parte del audio suena y consulta su duración.</p>
+          <AudioTrimmer key={row.audio} src={row.audio} start={row.audioStart ?? 0} end={row.audioEnd ?? 0} duration={row.audioDuration ?? 0} limit={120} accent="#b9f678" active={open} unitLabels={false} onChange={(key, value) => onEdit(row.id, key, value)}/>
+        </SettingsSection>
+      </div></fieldset>,
+    }] : []),
+  ];
   return <Dialog open={open} onClose={onClose} className="commands-dialog commands-dialog-editor" backdropClassName="commands-dialog-backdrop" aria-labelledby="commands-editor-title">
     <header className="commands-dialog-header">
       <div className="commands-dialog-heading">
         <span className="commands-dialog-icon"><Sparkles size={18}/></span>
         <div>
           <h2 id="commands-editor-title">{row.command || 'Nuevo comando'}</h2>
-          <p className="help">Configura qué ocurre cuando alguien escribe la palabra en el chat.</p>
         </div>
       </div>
       <div className="commands-dialog-header-actions">
@@ -396,57 +473,12 @@ function CommandEditorDialog({ open, row, locked, busy, dirty, blocked, onBlocke
       </div>
     </header>
     <div className="commands-dialog-body">
-      <fieldset className="commands-dialog-fieldset" disabled={locked}>
-        <div className="commands-dialog-form">
-          <section className="commands-dialog-section">
-            <div className="commands-dialog-section-heading">
-              <h3>Comando</h3>
-              <Toggle name="enabled" label={row.enabled ? 'Activo' : 'Inactivo'} settings={row} update={(_, value) => onEdit(row.id, 'enabled', value)} disabled={locked}/>
-            </div>
-            <div className="commands-dialog-fields">
-              <Field label="Palabra del comando" hint="Debe empezar por ! y no tener espacios.">{id => <Input ref={first} id={id} value={row.command} maxLength={41} onChange={event => onEdit(row.id, 'command', event.target.value)}/>}</Field>
-              <Field label="Coste en puntos" hint="0 = gratis. Se descuenta cuando el viewer usa el comando.">{id => <Input id={id} type="number" min="0" max="1000000" value={row.cost ?? 0} onChange={event => onEdit(row.id, 'cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-            </div>
-          </section>
-          <section className="commands-dialog-section">
-            <div className="commands-dialog-section-heading">
-              <div><h3>Multimedia</h3><p className="help">Una imagen o un clip, con sonido opcional.</p></div>
-            </div>
-            <div className="commands-dialog-media">
-              {mediaFields.map(({ kind, label }) => <MediaFileField key={kind} kind={kind} title={label} src={row[kind]} hint={kind === 'video' ? 'máximo 30 segundos' : undefined} onRemove={() => onMedia(row.id, kind, '')} removeLabel={'Quitar ' + label.toLowerCase()} compact disabled={locked} onFile={file => onUpload(row.id, kind, file)}>
-                <details className="command-file-url">
-                  <summary>Usar enlace</summary>
-                  <Field label={'Enlace de ' + label.toLowerCase()} hint={kind === 'image' ? 'Enlace directo o de Tenor.' : 'Enlace directo al archivo.'}>{id => <Input id={id} value={row[kind] ?? ''} placeholder="https://..." onChange={event => onMedia(row.id, kind, event.target.value)}/>}</Field>
-                </details>
-              </MediaFileField>)}
-            </div>
-          </section>
-          <section className="commands-dialog-section">
-            <div className="commands-dialog-section-heading">
-              <div><h3>Reproducción</h3><p className="help">Ajusta el mensaje y cuánto tiempo permanece en pantalla.</p></div>
-            </div>
-            <Field label="Texto de notificación (opcional)" hint="Se muestra debajo de la imagen o el clip.">{id => <Input id={id} maxLength={200} value={row.text ?? ''} onChange={event => onEdit(row.id, 'text', event.target.value)}/>}</Field>
-            <div className="commands-dialog-fields">
-              <Field label="Duración visual · s">{id => <Input id={id} type="number" min="1" max="120" value={row.duration} onChange={event => onEdit(row.id, 'duration', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-              <Field label="Volumen · %">{id => <Input id={id} type="number" min="0" max="100" value={row.volume} onChange={event => onEdit(row.id, 'volume', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-              <Field label="Cooldown · s/usuario" hint="0 desactiva la espera por viewer.">{id => <Input id={id} type="number" min="0" max="3600" value={row.cooldown ?? 0} onChange={event => onEdit(row.id, 'cooldown', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-              <Field label="Cooldown global · s" hint="Bloquea el comando para todos durante ese tiempo.">{id => <Input id={id} type="number" min="0" max="3600" value={row.globalCooldown ?? 0} onChange={event => onEdit(row.id, 'globalCooldown', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-            </div>
-          </section>
-          {row.video && <section className="commands-dialog-section">
-            <div className="commands-dialog-section-heading">
-              <div><h3>Fragmento del clip</h3><p className="help">Elige qué parte del video se reproduce en el directo.</p></div>
-            </div>
-            <CommandVideoTrimmer key={row.video} row={row} onEdit={onEdit}/>
-          </section>}
-          {row.audio && <section className="commands-dialog-section">
-            <div className="commands-dialog-section-heading">
-              <div><h3>Fragmento de sonido</h3><p className="help">Elige qué parte del audio suena y consulta su duración.</p></div>
-            </div>
-            <AudioTrimmer key={row.audio} src={row.audio} start={row.audioStart ?? 0} end={row.audioEnd ?? 0} duration={row.audioDuration ?? 0} limit={120} accent="#b9f678" active={open} onChange={(key, value) => onEdit(row.id, key, value)}/>
-          </section>}
-        </div>
-      </fieldset>
+      <div className="commands-dialog-form">
+        <ModuleIntro title="Activación" description="Configura qué ocurre cuando alguien escribe la palabra en el chat.">
+          <Toggle name="enabled" label="Activo" settings={row} update={(_, value) => onEdit(row.id, 'enabled', value)} disabled={locked}/>
+        </ModuleIntro>
+        <EditorTabs value={tab} onChange={setTab} label="Ajustes del comando" tabs={tabs}/>
+      </div>
       <aside className="commands-dialog-preview">
         <div className="commands-dialog-section-heading"><h3>Vista previa</h3></div>
         <CommandPreview row={row}/>
@@ -478,46 +510,6 @@ function DeleteCommandDialog({ row, locked, onCancel, onConfirm }) {
       <Button variant="outline" onClick={onCancel}>Cancelar</Button>
       <Button variant="destructive" onClick={onConfirm} disabled={locked}>Eliminar comando</Button>
     </div>
-  </Dialog>;
-}
-
-function ListSettingsDialog({ open, onClose, config, update, locked, busy, dirty, listCommand, activeCount, onSave }) {
-  useDialogDismiss(open, onClose);
-  const cooldown = modelCooldown(config.listCooldown);
-  const globalCooldown = modelCooldown(config.listGlobalCooldown, 0);
-  return <Dialog open={open} onClose={onClose} className="commands-dialog commands-dialog-settings" backdropClassName="commands-dialog-backdrop" aria-labelledby="commands-list-title">
-    <header className="commands-dialog-header">
-      <div className="commands-dialog-heading">
-        <span className="commands-dialog-icon"><ListChecks size={18}/></span>
-        <div>
-          <h2 id="commands-list-title">Lista en el directo</h2>
-          <p className="help">La lista reúne los comandos activos y se muestra en la salida del directo.</p>
-        </div>
-      </div>
-      <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar ajustes de la lista"><X size={18}/></Button>
-    </header>
-    <div className="commands-dialog-body is-single">
-      <fieldset className="commands-dialog-fieldset" disabled={locked}>
-        <Toggle name="listAlwaysVisible" label="Mantener la lista visible siempre" description="Si lo desactivas, se oculta a los 12 segundos." settings={config} update={(_, value) => update(old => ({ ...old, listAlwaysVisible: value }))}/>
-        <div className="commands-dialog-fields">
-          <Field label="Palabra para mostrar la lista" hint="Sin espacios. Ej.: !comandos.">{id => <Input id={id} maxLength={41} value={config.listCommand ?? '!comandos'} onChange={event => update(old => ({ ...old, listCommand: event.target.value }))}/>}</Field>
-          <Field label="Cooldown de la lista · s/usuario" hint="0 desactiva la espera por viewer.">{id => <Input id={id} type="number" min="0" max="3600" value={config.listCooldown ?? 20} onChange={event => update(old => ({ ...old, listCooldown: event.target.value === '' ? '' : Number(event.target.value) }))}/>}</Field>
-          <Field label="Cooldown global de la lista · s" hint="Bloquea la lista para todos durante ese tiempo.">{id => <Input id={id} type="number" min="0" max="3600" value={config.listGlobalCooldown ?? 0} onChange={event => update(old => ({ ...old, listGlobalCooldown: event.target.value === '' ? '' : Number(event.target.value) }))}/>}</Field>
-        </div>
-      </fieldset>
-      <div className="commands-dialog-note">
-        <span className="commands-live-keyword-code">{listCommand}</span>
-        <span className="help">{activeCount === 1 ? '1 comando activo' : activeCount + ' comandos activos'} · hasta 6 por página. Añade un número al final para abrir otra página.</span>
-      </div>
-      <p className="help">Cooldown actual: {cooldown === 0 ? 'sin espera' : cooldown + ' segundos por usuario'} · {globalCooldown === 0 ? 'sin espera global' : globalCooldown + ' segundos para todos'}.</p>
-    </div>
-    <footer className="commands-dialog-footer">
-      <p className="help">{dirty ? 'Cambios sin guardar.' : 'Los cambios se aplican al guardar los comandos.'}</p>
-      <div className="actions">
-        <Button variant="outline" onClick={onClose}>Listo</Button>
-        <Button onClick={onSave} disabled={locked || !dirty}>{busy ? 'Guardando…' : 'Guardar comandos'}</Button>
-      </div>
-    </footer>
   </Dialog>;
 }
 
@@ -554,7 +546,8 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
   const [selectedId, setSelectedId] = useState(tool.config.commands[0]?.id ?? null);
   const [editorId, setEditorId] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
-  const [listOpen, setListOpen] = useState(false);
+  const [tab, setTab] = useState('commands');
+  const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [mobileView, setMobileView] = useState('editor');
@@ -618,6 +611,7 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
     setConfig(saved);
     setBlocked(savedBlocked);
     setDirty(false);
+    setError('');
     setEditorId(null);
     setSelectedId(saved.commands[0]?.id ?? null);
     notice('Cambios descartados.', { type: 'info' });
@@ -646,6 +640,7 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
   }
   async function save() {
     setBusy(true);
+    setError('');
     try {
       const next = validateCommands(config);
       if (!await api('commands/save', next)) return false;
@@ -654,7 +649,7 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
       setConfig(next); setSaved(next); setDirty(false);
       setBlocked(nextBlocked); setSavedBlocked(nextBlocked);
       notice('Comandos guardados.'); return true;
-    } catch (e) { notice(e.message, { type: 'error' }); return false; }
+    } catch (e) { setError(e.message); notice(e.message, { type: 'error' }); return false; }
     finally { setBusy(false); }
   }
   async function upload(id, kind, file) {
@@ -674,70 +669,86 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
       subtitle={subtitle}
       connections={connections}
       statusText={statusText}
+      compatibility={false}
       actions={<>
+        <Badge className={busy || isDirty ? 'warn' : 'success'}>{busy ? 'Guardando…' : isDirty ? 'Cambios pendientes' : 'Guardado'}</Badge>
+        <ModulePlatformCompatibility module="commands"/>
         <ModuleTourButton module="commands"/>
         <OutputLinks notice={notice} url={url} message="Salida de comandos copiada." fallback="Salida" size="sm" iconSize={15}/>
-        <Button variant="outline" size="sm" disabled={!online} onClick={async () => { if (await api('commands/clear')) notice('Salida de comandos detenida.', { type: 'info' }); }}>Detener salida</Button>
       </>}/>
-    {tool.error && <p className="error" role="alert">{tool.error}</p>}
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Comandos" monitorLabel="Vista previa y lista"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="commands-settings editor-workspace-settings">
-        <div className="commands-summary" data-guide="commands-summary">
-          <div className="commands-summary-copy">
-            <h2>Comandos</h2>
-            <p className="help">Pulsa un comando para editarlo o usa el interruptor para activarlo.</p>
-          </div>
-          <div className="commands-summary-side">
-            <div className="commands-stats" aria-label="Resumen de comandos">
-              <span className="commands-stat"><span className="commands-stat-dot" data-on={activeCount > 0}/><strong>{activeCount}</strong> activos</span>
-              <span className="commands-stat"><strong>{commands.length}</strong> en total</span>
-            </div>
-            <Toggle name="enabled" label="Comandos activos" settings={config} update={(_, enabled) => update(old => ({ ...old, enabled }))} disabled={locked}/>
-          </div>
-        </div>
+        <ModuleIntro title="Comandos de chat" description={activeCount + (activeCount === 1 ? ' activo' : ' activos') + ' de ' + commands.length + ' en total. Pulsa un comando para editarlo o usa su interruptor para activarlo.'} data-guide="commands-summary">
+          <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={(_, enabled) => update(old => ({ ...old, enabled }))} disabled={locked}/>
+        </ModuleIntro>
 
-        <div className="commands-toolbar" data-guide="commands-toolbar">
-          <div className="commands-search">
-            <Search size={15} aria-hidden="true"/>
-            <Input type="search" value={query} placeholder="Buscar comando o descripción…" aria-label="Buscar comandos" onChange={event => setQuery(event.target.value)}/>
-            {query && <button type="button" className="commands-search-clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda"><X size={14}/></button>}
-          </div>
-          <div className="commands-filters" role="group" aria-label="Filtrar comandos">
-            {filters.map(item => <button type="button" key={item.id} className="commands-filter" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>
-              {item.label}<span>{filterCount(item.id)}</span>
-            </button>)}
-          </div>
-          <div className="commands-toolbar-actions">
-            <div className="commands-view-toggle" role="group" aria-label="Vista de comandos">
-              <Button variant="ghost" size="icon" aria-pressed={view === 'grid'} aria-label="Vista de cuadrícula" title="Cuadrícula" onClick={() => changeView('grid')}><LayoutGrid size={15}/></Button>
-              <Button variant="ghost" size="icon" aria-pressed={view === 'list'} aria-label="Vista de lista" title="Lista" onClick={() => changeView('list')}><List size={15}/></Button>
+        <EditorTabs value={tab} onChange={setTab} label="Ajustes de Comandos de chat" tabs={[
+          { id: 'commands', label: 'Comandos', icon: ListChecks, content: <div className="commands-tab-panel">
+            <div className="commands-toolbar" data-guide="commands-toolbar">
+              <div className="commands-search">
+                <Search size={15} aria-hidden="true"/>
+                <Input type="search" value={query} placeholder="Buscar comando o descripción…" aria-label="Buscar comandos" onChange={event => setQuery(event.target.value)}/>
+                {query && <button type="button" className="commands-search-clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda"><X size={14}/></button>}
+              </div>
+              <div className="commands-filters" role="group" aria-label="Filtrar comandos">
+                {filters.map(item => <button type="button" key={item.id} className="commands-filter" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>
+                  {item.label}<span>{filterCount(item.id)}</span>
+                </button>)}
+              </div>
+              <div className="commands-toolbar-actions">
+                <div className="commands-view-toggle" role="group" aria-label="Vista de comandos">
+                  <Button variant="ghost" size="icon" aria-pressed={view === 'grid'} aria-label="Vista de cuadrícula" title="Cuadrícula" onClick={() => changeView('grid')}><LayoutGrid size={15}/></Button>
+                  <Button variant="ghost" size="icon" aria-pressed={view === 'list'} aria-label="Vista de lista" title="Lista" onClick={() => changeView('list')}><List size={15}/></Button>
+                </div>
+                <Button onClick={addCommand} disabled={locked || commands.length >= 100}><Plus size={15}/>Nuevo comando</Button>
+              </div>
             </div>
-            <Button onClick={addCommand} disabled={locked || commands.length >= 100}><Plus size={15}/>Nuevo comando</Button>
-          </div>
-        </div>
 
-        {commands.length === 0
-          ? <div className="commands-empty">
-            <Sparkles size={24}/>
-            <strong>Tu primer comando</strong>
-            <p>Crea un comando con una imagen, un clip o un sonido. Tu comunidad lo activará escribiéndolo en el chat.</p>
-            <Button size="sm" onClick={addCommand} disabled={locked}><Plus size={14}/>Crear comando</Button>
-          </div>
-          : visible.length === 0
-            ? <div className="commands-empty">
-              <Search size={24}/>
-              <strong>Sin resultados</strong>
-              <p>No hay comandos que coincidan con “{query || (filter === 'active' ? 'activos' : 'inactivos')}”.</p>
-              <Button size="sm" variant="outline" onClick={() => { setQuery(''); setFilter('all'); }}>Limpiar filtros</Button>
+            {commands.length === 0
+              ? <div className="commands-empty">
+                <Sparkles size={24}/>
+                <strong>Tu primer comando</strong>
+                <p>Crea un comando con una imagen, un clip o un sonido. Tu comunidad lo activará escribiéndolo en el chat.</p>
+                <Button size="sm" onClick={addCommand} disabled={locked}><Plus size={14}/>Crear comando</Button>
+              </div>
+              : visible.length === 0
+                ? <div className="commands-empty">
+                  <Search size={24}/>
+                  <strong>Sin resultados</strong>
+                  <p>No hay comandos que coincidan con “{query || (filter === 'active' ? 'activos' : 'inactivos')}”.</p>
+                  <Button size="sm" variant="outline" onClick={() => { setQuery(''); setFilter('all'); }}>Limpiar filtros</Button>
+                </div>
+                : <div className={'commands-list commands-view-' + view}>
+                  {visible.map(row => <CommandRow key={row.id} row={row} locked={locked}
+                    onEdit={openEditor}
+                    onToggle={(id, value) => edit(id, 'enabled', value)}
+                    onDuplicate={duplicateCommand}
+                    onDelete={id => { setSelectedId(id); setDeleteId(id); }}/>)}
+                </div>}
+          </div> },
+          { id: 'list', label: 'Lista en el directo', icon: List, content: <div className="commands-tab-panel">
+            <SettingsSection title="Visibilidad">
+              <SwitchList>
+                <Toggle name="listAlwaysVisible" label="Mantener la lista visible siempre" description="Si lo desactivas, se oculta a los 12 segundos." settings={config} update={(_, value) => update(old => ({ ...old, listAlwaysVisible: value }))} disabled={locked}/>
+              </SwitchList>
+            </SettingsSection>
+            <SettingsSection title="Activación">
+              <Field label="Palabra para mostrar la lista" hint="Debe empezar por ! y no tener espacios. Ej.: !comandos.">{id => <Input id={id} maxLength={41} value={config.listCommand ?? '!comandos'} disabled={locked} onChange={event => update(old => ({ ...old, listCommand: event.target.value }))}/>}</Field>
+            </SettingsSection>
+            <SettingsSection title="Esperas">
+              <Field label="Espera por usuario" hint="Segundos que espera cada viewer entre usos. 0 = sin espera.">{id => <Input id={id} type="number" min="0" max="3600" value={config.listCooldown ?? 20} disabled={locked} onChange={event => update(old => ({ ...old, listCooldown: event.target.value === '' ? '' : Number(event.target.value) }))}/>}</Field>
+              <Field label="Espera global" hint="Bloquea la lista para todos durante esos segundos. 0 = sin espera.">{id => <Input id={id} type="number" min="0" max="3600" value={config.listGlobalCooldown ?? 0} disabled={locked} onChange={event => update(old => ({ ...old, listGlobalCooldown: event.target.value === '' ? '' : Number(event.target.value) }))}/>}</Field>
+            </SettingsSection>
+            <div className="commands-dialog-note">
+              <span className="commands-live-keyword-code">{listCommand}</span>
+              <span className="help">{activeCount === 1 ? '1 comando activo' : activeCount + ' comandos activos'} · hasta 6 por página. Añade un número al final para abrir otra página.</span>
             </div>
-            : <div className={'commands-list commands-view-' + view}>
-              {visible.map(row => <CommandRow key={row.id} row={row} locked={locked}
-                onEdit={openEditor}
-                onToggle={(id, value) => edit(id, 'enabled', value)}
-                onDuplicate={duplicateCommand}
-                onDelete={id => { setSelectedId(id); setDeleteId(id); }}/>)}
-            </div>}
+            <p className="help">Espera actual: {listCooldown === 0 ? 'sin espera' : listCooldown + ' segundos por usuario'} · {listGlobalCooldown === 0 ? 'sin espera global' : listGlobalCooldown + ' segundos para todos'}.</p>
+          </div> },
+        ]}/>
+
+        {(error || tool.error) && <p className="help is-error" role="alert">{error || tool.error}</p>}
 
         <div className="commands-savebar" data-guide="commands-save">
           <span className={busy ? 'help' : isDirty ? 'unsaved' : 'help'} role="status">{busy ? 'Procesando…' : isDirty ? 'Cambios sin guardar' : 'Guardado en este equipo'}</span>
@@ -764,11 +775,6 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
                 <span>{selected.cost > 0 ? Number(selected.cost).toLocaleString('es') + ' puntos' : 'Gratis'}</span>
               </div>
               <CommandPreview row={selected}/>
-              <div className="commands-preview-actions">
-                <Button size="sm" disabled={locked} onClick={() => sendToLive(selected.id)}><Send size={14}/>Enviar al directo</Button>
-                <Button size="sm" variant="outline" disabled={locked} onClick={() => testOutput(selected.id)}><Play size={14}/>Probar en salida</Button>
-                <Button size="sm" variant="ghost" onClick={() => openEditor(selected.id)}><Pencil size={14}/>Editar</Button>
-              </div>
             </>
             : <div className="commands-empty is-compact">
               <Sparkles size={22}/>
@@ -776,6 +782,19 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
               <p>Crea tu primer comando para probarlo aquí.</p>
               <Button size="sm" onClick={addCommand} disabled={locked}><Plus size={14}/>Crear comando</Button>
             </div>}
+          <div className="commands-preview-meta">
+            <span><Radio size={13}/>{live ? (source === 'both' ? 'TikTok y Twitch conectados' : source === 'twitch' ? 'Twitch conectado' : 'TikTok conectado') : 'Sin conexión'}</span>
+            <span><Sparkles size={13}/>{activeCount} activos de {commands.length}</span>
+            <span>{config.enabled ? 'Visible en la salida' : 'Oculto en la salida'}</span>
+          </div>
+          <div className="commands-preview-actions">
+            {selected && <>
+              <Button size="sm" disabled={locked} onClick={() => sendToLive(selected.id)}><Send size={14}/>Enviar al directo</Button>
+              <Button size="sm" variant="outline" disabled={locked} onClick={() => testOutput(selected.id)}><Play size={14}/>Probar en salida</Button>
+              <Button size="sm" variant="ghost" onClick={() => openEditor(selected.id)}><Pencil size={14}/>Editar</Button>
+            </>}
+            <Button size="sm" variant="ghost" disabled={!online} onClick={async () => { if (await api('commands/clear')) notice('Salida de comandos detenida.', { type: 'info' }); }}><Trash2 size={14}/>Detener salida</Button>
+          </div>
         </Card>
 
         <Card className="commands-live-card" data-guide="commands-list">
@@ -791,11 +810,11 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
               <span>Palabra clave</span>
               <code>{listCommand}</code>
             </div>
-            <Button variant="outline" size="sm" onClick={() => setListOpen(true)}><Settings2 size={14}/>Ajustes</Button>
+            <Button variant="outline" size="sm" onClick={() => { setTab('list'); setMobileView('editor'); }}><Settings2 size={14}/>Ajustes</Button>
           </div>
           <dl className="commands-live-meta">
-            <div><dt>Cooldown</dt><dd>{listCooldown === 0 ? 'Sin espera' : listCooldown + ' s'}</dd></div>
-            <div><dt>Cooldown global</dt><dd>{listGlobalCooldown === 0 ? 'Sin espera' : listGlobalCooldown + ' s'}</dd></div>
+            <div><dt>Espera</dt><dd>{listCooldown === 0 ? 'Sin espera' : listCooldown + ' s'}</dd></div>
+            <div><dt>Espera global</dt><dd>{listGlobalCooldown === 0 ? 'Sin espera' : listGlobalCooldown + ' s'}</dd></div>
             <div><dt>Comandos activos</dt><dd>{activeCount}</dd></div>
           </dl>
           <p className="inline-note" role="status">
@@ -820,7 +839,6 @@ export function CommandsStudio({ tool, api, notice, online, connected, twitchCon
       onDelete={id => { setEditorId(null); setDeleteId(id); }}
       onTest={testOutput} onSend={sendToLive} onSave={save}/>
     <DeleteCommandDialog row={deleteRow} locked={busy} onCancel={() => setDeleteId(null)} onConfirm={confirmDelete}/>
-    <ListSettingsDialog open={listOpen} onClose={() => setListOpen(false)} config={config} update={update} locked={locked} busy={busy} dirty={isDirty} listCommand={listCommand} activeCount={activeCount} onSave={save}/>
   </div>;
 }
 

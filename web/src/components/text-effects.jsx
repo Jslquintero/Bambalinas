@@ -1,6 +1,6 @@
 import { textEffects, textEffectColorCount, textEffectColorKeys, textEffectColors } from '../../../shared/text-effects';
-import { Field } from './fields';
-import { Input, Select } from './ui';
+import { ColorField, Field } from './fields';
+import { Select } from './ui';
 
 export function TextEffectPreview({ effect, colors }) {
   const style = Object.fromEntries(colors.map((color, index) => ['--sb-fx-' + (index + 1), color]));
@@ -19,10 +19,8 @@ export function TextEffectSettings({ settings, update, hint, preview = true }) {
         {textEffects.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </Select>
     }</Field>
-    <div className="text-effect-colors">
-      {textEffectColorKeys.slice(0, count).map((key, index) => <Field key={key} label={count === 1 ? 'Color' : 'Color ' + (index + 1)}>{id =>
-        <Input id={id} type="color" value={colors[index]} onChange={event => update(key, event.target.value)}/>
-      }</Field>)}
+    <div className="text-effect-colors color-field-grid">
+      {textEffectColorKeys.slice(0, count).map((key, index) => <ColorField key={key} label={count === 1 ? 'Color' : 'Color ' + (index + 1)} value={colors[index]} onChange={value => update(key, value)}/>)}
     </div>
     {preview && <TextEffectPreview effect={effect} colors={colors.slice(0, count)}/>}
   </div>;

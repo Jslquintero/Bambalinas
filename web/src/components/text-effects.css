@@ -10,32 +10,7 @@
 }
 
 .text-effect-colors {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-}
-
-.text-effect-colors .field {
-  flex: 0 0 auto;
-  margin: 0;
-  gap: 6px;
-}
-
-.text-effect-colors .field label {
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.text-effect-colors input[type="color"] {
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
-  padding: 3px;
-  border-radius: 8px;
-  cursor: pointer;
+  min-width: 0;
 }
 
 .text-effect-preview {
