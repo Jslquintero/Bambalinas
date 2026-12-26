@@ -763,6 +763,7 @@ body {
 .app-shell .layout-stage .layout-canvas,
 .app-shell .likes-preview,
 .app-shell .gifters-preview,
+.app-shell .viewer-counter-preview,
 .app-shell .command-image-preview-stage {
   background-image: conic-gradient(#ececea 25%, #f8f8f6 0 50%, #ececea 0 75%, #f8f8f6 0);
   background-size: 20px 20px;

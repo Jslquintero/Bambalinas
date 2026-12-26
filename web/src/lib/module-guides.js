@@ -591,6 +591,61 @@ export const moduleGuides = {
     ],
   },
 
+  viewerCounter: {
+    title: 'Contador de espectadores',
+    root: '.viewer-counter-editor',
+    elements: [
+      {
+        id: 'header',
+        selector: '[data-guide="viewerCounter-header"]',
+        title: 'Cabecera y salida',
+        description: 'El título del módulo, la compatibilidad con TikTok y Twitch y el enlace que se añade al directo para mostrar el contador.',
+      },
+      {
+        id: 'activation',
+        selector: '[data-guide="viewerCounter-activation"]',
+        title: 'Activar el contador',
+        description: 'Activa o desactiva la visibilidad del contador en el directo.',
+      },
+      {
+        id: 'platforms',
+        selector: '[data-guide="viewerCounter-platforms"]',
+        title: 'Plataformas',
+        description: 'Elige qué plataformas integradas aparecen en la fila del contador. Cada una muestra su icono con el color real de la plataforma y su número.',
+      },
+      {
+        id: 'icon',
+        selector: '[data-guide="viewerCounter-icon"]',
+        title: 'Icono y número',
+        description: 'Ajusta el tamaño del icono y del número, elige si los contadores van en fila o en columna, si el número va arriba, abajo, a la izquierda o a la derecha de cada icono y la animación al cambiar el número. Los iconos usan siempre el color real de su plataforma.',
+      },
+      {
+        id: 'text',
+        selector: '[data-guide="viewerCounter-text"]',
+        title: 'Tipografía',
+        description: 'Elige la fuente (incluidas las instaladas desde Google Fonts), el grosor, el color y el efecto de texto del número. Activando «Colores reales de cada plataforma» los iconos usan el color de TikTok y Twitch; desactívalo para teñirlos con el color del icono.',
+      },
+      {
+        id: 'appearance',
+        selector: '[data-guide="viewerCounter-appearance"]',
+        title: 'Apariencia',
+        description: 'Fondo, borde, radio, espaciado, separación entre iconos y distancia entre icono y número. Con la opacidad del fondo al 0 % solo se ven los iconos con sus números.',
+      },
+      {
+        id: 'css',
+        selector: '[data-guide="viewerCounter-css"]',
+        title: 'CSS',
+        description: 'Añade CSS personalizado si necesitas retocar el contador en la vista previa y en la salida.',
+      },
+      {
+        id: 'preview',
+        selector: '[data-guide="viewerCounter-preview"]',
+        title: 'Vista previa',
+        description: 'Así se verá el contador en el directo. Activa «Ver ejemplo» para colocarlo antes de que llegue el primer dato real.',
+      },
+    ],
+  },
+
   giveaway: {
     title: 'Sorteo',
     root: '.giveaway-editor',

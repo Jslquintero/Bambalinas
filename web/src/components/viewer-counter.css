@@ -1,0 +1,270 @@
+/* Salida: fondo transparente sobre el video del directo. */
+.viewer-counter-output,
+.viewer-counter-output body,
+.viewer-counter-output #root {
+  background: transparent !important;
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+  color-scheme: normal;
+}
+
+.viewer-counter-stage {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.viewer-counter-stage.top-left { display: flex; align-items: flex-start; justify-content: flex-start; padding: 16px; }
+.viewer-counter-stage.top-center { display: flex; align-items: flex-start; justify-content: center; padding: 16px; }
+.viewer-counter-stage.top-right { display: flex; align-items: flex-start; justify-content: flex-end; padding: 16px; }
+.viewer-counter-stage.bottom-left { display: flex; align-items: flex-end; justify-content: flex-start; padding: 16px; }
+.viewer-counter-stage.bottom-center { display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.viewer-counter-stage.bottom-right { display: flex; align-items: flex-end; justify-content: flex-end; padding: 16px; }
+
+/* Contador: los iconos de las plataformas activas van en fila y cada número se
+   coloca alrededor de su propio icono (arriba, abajo, izquierda o derecha).
+   El número va en el flujo del item (rejilla), no en absoluto, para que nunca
+   se solape con el icono vecino ni fuerce un salto de fila. */
+.viewer-counter-board {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--viewer-counter-item-gap, 36px);
+  width: max-content;
+  max-width: 100%;
+  padding: var(--viewer-counter-padding, 14px);
+  border: 1px solid var(--viewer-counter-border, #b9f67873);
+  border-radius: var(--viewer-counter-radius, 18px);
+  background: var(--viewer-counter-background, #171b24bf);
+  color: var(--viewer-counter-color, #ffffff);
+  font-family: var(--viewer-counter-font, Arial, sans-serif);
+  text-align: center;
+  line-height: 1;
+}
+
+.viewer-counter-board.viewer-counter-flat {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+/* Disposición: contadores en fila (horizontal) o en columna (vertical). */
+.viewer-counter-board.viewer-counter-dir-row { flex-direction: row; }
+.viewer-counter-board.viewer-counter-dir-column { flex-direction: column; }
+
+.viewer-counter-item {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  row-gap: var(--viewer-counter-gap, 14px);
+  column-gap: var(--viewer-counter-gap, 14px);
+  grid-template-areas: "num" "icon";
+  perspective: 600px;
+}
+
+.viewer-counter-label-top > .viewer-counter-item { grid-template-areas: "num" "icon"; }
+.viewer-counter-label-bottom > .viewer-counter-item { grid-template-areas: "icon" "num"; }
+.viewer-counter-label-left > .viewer-counter-item { grid-template-areas: "num icon"; grid-template-columns: auto auto; }
+.viewer-counter-label-right > .viewer-counter-item { grid-template-areas: "icon num"; grid-template-columns: auto auto; }
+
+.viewer-counter-icon {
+  grid-area: icon;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  line-height: 0;
+}
+
+/* Colores reales de cada plataforma (TikTok cian, Twitch morado) en el icono. */
+.viewer-counter-item[data-platform="tiktok"] .viewer-counter-icon { color: #25f4ee; }
+.viewer-counter-item[data-platform="twitch"] .viewer-counter-icon { color: #9146ff; }
+
+.viewer-counter-icon svg,
+.viewer-counter-icon .social-icon-image {
+  display: block;
+  width: var(--viewer-counter-icon-size, 96px);
+  height: var(--viewer-counter-icon-size, 96px);
+}
+
+.viewer-counter-value {
+  grid-area: num;
+  display: inline-block;
+  color: var(--viewer-counter-color, #ffffff);
+  font-family: inherit;
+  font-size: var(--viewer-counter-font-size, 44px);
+  font-weight: var(--viewer-counter-weight, 700);
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.viewer-counter-shadow .viewer-counter-value {
+  text-shadow: 0 2px 6px #000000b3;
+}
+
+/* Animaciones al cambiar el número. */
+.viewer-counter-value.is-bumping { animation: viewer-counter-bump .48s cubic-bezier(.22, 1, .36, 1); }
+.viewer-counter-value.is-bumping.is-pop { animation-name: viewer-counter-bump; }
+.viewer-counter-value.is-bumping.is-flip { animation: viewer-counter-flip .55s ease; }
+.viewer-counter-value.is-bumping.is-slide { animation: viewer-counter-slide .5s cubic-bezier(.22, 1, .36, 1); }
+@keyframes viewer-counter-bump {
+  0% { transform: scale(1); filter: brightness(1); }
+  35% { transform: scale(1.18); filter: brightness(1.3); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+@keyframes viewer-counter-flip {
+  0% { transform: rotateX(0deg); opacity: 1; }
+  50% { transform: rotateX(90deg); opacity: .55; }
+  100% { transform: rotateX(0deg); opacity: 1; }
+}
+@keyframes viewer-counter-slide {
+  0% { transform: translateY(.35em); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* Odómetro: cada dígito rueda en una tira vertical 0-9, como el cuentakilómetros
+   de un coche. */
+.viewer-counter-value.has-odometer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.viewer-counter-reel {
+  display: inline-block;
+  height: 1em;
+  line-height: 1;
+  overflow: hidden;
+}
+.viewer-counter-reel-track {
+  display: flex;
+  flex-direction: column;
+  transition: transform .55s cubic-bezier(.22, 1, .36, 1);
+}
+.viewer-counter-reel-track > span {
+  display: block;
+  height: 1em;
+  line-height: 1;
+  text-align: center;
+}
+.viewer-counter-reel-sep { display: inline-block; }
+@media (prefers-reduced-motion: reduce) {
+  .viewer-counter-reel-track { transition: none; }
+  .viewer-counter-value.is-bumping { animation: none; }
+}
+
+/* Efectos de texto: colores del efecto (el resto lo aporta text-effects.css). */
+.viewer-counter-board[data-text-effect] .viewer-counter-value {
+  --sb-fx-1: var(--viewer-counter-text-effect-color, var(--viewer-counter-color, #ffffff));
+  --sb-fx-2: var(--viewer-counter-text-effect-color-2, var(--viewer-counter-accent, #b9f678));
+  --sb-fx-3: var(--viewer-counter-text-effect-color-3, #7eeaff);
+  --sb-fx-4: var(--viewer-counter-text-effect-color-4, #b7a3ff);
+  --sb-fx-5: var(--viewer-counter-text-effect-color-5, #ffd166);
+}
+
+/* Editor */
+.viewer-counter-editor .viewer-counter-settings { display: flex; flex-direction: column; gap: 14px; }
+.viewer-counter-section,
+.viewer-counter-details-body { display: flex; flex-direction: column; gap: 12px; }
+/* Mismo encabezado que .ranking-section-heading/.ranking-panel-heading de los rankings. */
+.viewer-counter-section-heading,
+.viewer-counter-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.viewer-counter-section-heading > div,
+.viewer-counter-panel-heading > div { min-width: 0; }
+.viewer-counter-section-heading h2,
+.viewer-counter-panel-heading h2 { font-size: 16px; line-height: 1.3; margin: 0; }
+.viewer-counter-section-heading h3 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--muted, #6c6c67);
+  margin: 0;
+}
+.viewer-counter-section-heading .help,
+.viewer-counter-panel-heading .help { margin: 2px 0 0; }
+.viewer-counter-platforms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.viewer-counter-platform-option { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border, #2c2f36); border-radius: 10px; background: transparent; color: inherit; font-size: .85rem; cursor: pointer; opacity: .55; }
+.viewer-counter-platform-option.is-active { opacity: 1; border-color: var(--accent, #b9f678); background: color-mix(in srgb, var(--accent, #b9f678) 14%, transparent); }
+.viewer-counter-platform-option:hover { opacity: 1; }
+.viewer-counter-platform-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; line-height: 0; }
+.viewer-counter-platform-icon svg { width: 20px; height: 20px; }
+.viewer-counter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.viewer-counter-toggles { display: flex; flex-direction: column; gap: 8px; }
+.viewer-counter-position-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.viewer-counter-direction-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.viewer-counter-direction-mini { font-size: 1.05rem; }
+.viewer-counter-animation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.viewer-counter-animation-mini { font-size: .9rem; font-weight: 700; line-height: 1; }
+
+/* Apariencia al estilo compacto de Chat: los tres colores en una sola fila y
+   el resto de medidas en una rejilla que se reparte según el ancho. */
+.viewer-counter-appearance { gap: 10px; }
+.viewer-counter-appearance .field { margin: 0; min-width: 0; gap: 4px; }
+.viewer-counter-appearance .field > label { font-size: 11px; line-height: 1.3; }
+.viewer-counter-appearance .input,
+.viewer-counter-appearance select { min-height: 32px; padding: 5px 8px; font-size: 13px; }
+.viewer-counter-appearance .help { font-size: 11px; line-height: 1.45; }
+.viewer-counter-colors-row > .form-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+  align-items: end;
+}
+.viewer-counter-colors-row .field { gap: 4px; }
+.viewer-counter-colors-row .input[type=color] { width: 100%; height: 32px; padding: 3px; cursor: pointer; }
+.viewer-counter-appearance .viewer-counter-style-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
+  gap: 8px 10px;
+  align-items: start;
+}
+.viewer-counter-position-option { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border: 1px solid var(--border, #2c2f36); border-radius: 10px; background: transparent; color: inherit; font-size: .75rem; cursor: pointer; }
+.viewer-counter-position-option[aria-pressed="true"] { border-color: var(--accent, #b9f678); background: color-mix(in srgb, var(--accent, #b9f678) 14%, transparent); }
+.viewer-counter-position-mini { display: inline-flex; align-items: center; gap: 3px; font-size: 1rem; line-height: 1; }
+.viewer-counter-position-bottom .viewer-counter-position-mini { flex-direction: column; }
+.viewer-counter-position-top .viewer-counter-position-mini { flex-direction: column-reverse; }
+.viewer-counter-position-left .viewer-counter-position-mini { flex-direction: row-reverse; }
+.viewer-counter-position-mini i { display: block; width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+.viewer-counter-status { margin: 0; }
+.viewer-counter-monitor { display: flex; flex-direction: column; gap: 10px; }
+.viewer-counter-preview-card { min-width: 0; }
+/* Igual que la vista previa de Top likes: AutoFitPreview escala el board y la
+   caja solo aporta el marco redondeado. */
+.viewer-counter-preview {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 220px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--border, #2c2f36);
+  border-radius: 12px;
+  overflow: hidden;
+  background-image: conic-gradient(#ececea 25%, #f8f8f6 0 50%, #ececea 0 75%, #f8f8f6 0);
+  background-size: 20px 20px;
+}
+
+/* Tabla de temas: fondo de checkers claro como el resto de vistas previas. */
+.app-shell .viewer-counter-preview {
+  background-image: conic-gradient(#ececea 25%, #f8f8f6 0 50%, #ececea 0 75%, #f8f8f6 0);
+  background-size: 20px 20px;
+}
+.viewer-counter-preview-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; margin-top: 10px; }
+.viewer-counter-preview-meta .help { margin: 0; }
+.viewer-counter-css-editor { min-width: 0; }

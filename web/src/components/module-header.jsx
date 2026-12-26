@@ -1,4 +1,4 @@
-import { AudioLines, Bell, Brain, CirclePlay, Clapperboard, Coins, Dices, EyeOff, GalleryHorizontal, Gavel, Gift, Heart, MessageSquare, Monitor, Music2, PartyPopper, Plug, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
+import { AudioLines, Bell, Brain, CirclePlay, Clapperboard, Coins, Dices, Eye, EyeOff, GalleryHorizontal, Gavel, Gift, Heart, MessageSquare, Monitor, Music2, PartyPopper, Plug, Radio, Share2, Sparkles, Trophy } from 'lucide-react';
 import { Badge } from './ui';
 import { SocialPlatformIcon } from './social-icons';
 import { compatiblePlatforms, compatibilityLabel, platformNames } from '../lib/platform-scope';
@@ -18,6 +18,7 @@ const moduleMeta = {
   activity: { icon: Radio, tone: 'mint', title: 'Chat y eventos' },
   chat: { icon: MessageSquare, tone: 'pink', title: 'Chat flotante' },
   likes: { icon: Heart, tone: 'pink', title: 'Top likes' },
+  viewerCounter: { icon: Eye, tone: 'mint', title: 'Contador de espectadores' },
   gifters: { icon: Gift, tone: 'amber', title: 'Top gifters' },
   points: { icon: Coins, tone: 'violet', title: 'Puntos del canal' },
   auction: { icon: Gavel, tone: 'orange', title: 'Subasta' },

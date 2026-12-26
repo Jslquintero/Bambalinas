@@ -25,6 +25,7 @@ import { createPointsModule } from '../modules/points/index.js';
 import { createWheelModule } from '../modules/wheel/index.js';
 import { createGiveawayModule } from '../modules/giveaway/index.js';
 import { createQuizModule } from '../modules/quiz/index.js';
+import { createViewerCounterModule } from '../modules/viewer-counter/index.js';
 
 import { createRiotModule } from '../modules/riot/index.js';
 
@@ -50,6 +51,14 @@ export class Center extends EventEmitter {
     const context = { root, dataDir, desktop, settings: this.settings, twitch: this.twitch, processes: this.processes, log: text => this.log(text), changed: () => this.changed() };
     this.notifications = createNotificationsModule(context);
     this.activity = createActivityModule({ ...context, isLive: () => Boolean(this.tts?.connected || this.twitch?.live), platforms: () => this.settings.read().Platforms });
+    // El contador de espectadores pinta la instantánea de Chat y eventos; la
+    // actividad ya emite su `state` cuando cambian los espectadores.
+    this.viewerCounter = createViewerCounterModule({
+      ...context,
+      source: () => this.activity.state(),
+      platforms: () => this.settings.read().Platforms,
+      isLive: () => Boolean(this.tts?.connected || this.twitch?.live),
+    });
     this.chat = createChatModule(context);
     this.spotify = createSpotifyModule(context);
     this.likes = createLikesModule(context);
@@ -87,7 +96,7 @@ export class Center extends EventEmitter {
     this.introOutro = createIntroOutroModule(context);
     this.censor = createCensorModule(context);
     this.hotkeys = Boolean(hotkeys);
-    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, censor: this.censor, notifications: this.notifications, activity: this.activity, chat: this.chat, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, giveaway:this.giveaway, quiz:this.quiz, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners };
+    this.tools = { riot: this.riot, ...(tools || { layout: createLayoutModule(context), ads: createAdsModule(context) }), introOutro: this.introOutro, censor: this.censor, notifications: this.notifications, activity: this.activity, chat: this.chat, likes:this.likes, gifters:this.gifters, auction:this.auction, points:this.points, wheel:this.wheel, giveaway:this.giveaway, quiz:this.quiz, commands:this.commands, spotify: this.spotify, social: this.social, banners: this.banners, viewerCounter: this.viewerCounter };
   }
   log(text) {
     this.events.push({ time: new Date().toLocaleTimeString('es-PA', { hour12: false }), text: String(text).slice(0, 1500) });
@@ -251,7 +260,10 @@ export class Center extends EventEmitter {
       this.notifications.enqueue(alertType, normalized);
     }
   }
-  changed() { if (!this.closing) this.emit('state'); }
+  changed() {
+    if (this.closing) return;
+    this.emit('state');
+  }
   // Se activa cuando el centro ya es el perfil activo: cambiar de perfil cierra
   // el centro anterior antes de registrar el atajo global del nuevo.
   enableHotkeys() { if (this.hotkeys) { this.introOutro.enableHotkey(); this.censor.enableHotkey(); } }
@@ -289,6 +301,7 @@ export class Center extends EventEmitter {
       case 'commands/blocked': this.settings.save({ ...this.settings.read(), Blocked: body.blocked }); this.changed(); break;
       case 'commands/test': await this.commands.test(body.id); break;
       case 'commands/clear': this.commands.clear(); break;
+      case 'viewer-counter/save': this.viewerCounter.save(body);return {notificationRevision:this.viewerCounter.state().revision};
       case 'likes/save': this.likes.save(body);return {notificationRevision:this.likes.state().revision};
       case 'likes/export': return this.likes.scoreboard();
       case 'likes/reset': this.likes.reset();break;
@@ -428,6 +441,7 @@ export class Center extends EventEmitter {
     this.introOutro.close();
     this.censor.close();
     this.likes.close();
+    this.viewerCounter.close();
     this.gifters.close();
     this.auction.close();
     this.points.close();
