@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom';
 import { useStudio } from '../hooks/use-studio';
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { EditorTabs } from './editor-tabs';
 import { EditorViewSwitch } from './editor-view-switch';
@@ -19,7 +19,7 @@ import { OutputLinks } from './output-controls';
 import { AutoFitPreview } from './auto-fit-preview';
 import { WidgetCssEditor } from './css-reference';
 import { TextEffectSettings } from './text-effects';
-import { Field, NumberSettings, OverlayColors, Toggle, ToggleRow } from './fields';
+import { Field, ModuleIntro, OverlayColors, RangeField, SettingsSection, SwitchList, Toggle, ToggleRow } from './fields';
 import { Badge, Button, Card, Input, Select } from './ui';
 import './wheel.css';
 import './editor-workspace.css';
@@ -337,6 +337,7 @@ export function WheelStudio({ tool, api, notice, online, connected, twitchConnec
   const { config, setConfig, dirty, saving, error } = useNotificationSettings(tool.config, tool.revision, api, online, storage);
   const [tab, setTab] = useState('challenges');
   const [mobileView, setMobileView] = useState('editor');
+  const [pendingDelete, setPendingDelete] = useState('');
   const url = new URL(wheelOutputPath, outputOrigin).href;
   const update = (key, value) => setConfig(current => ({ ...current, [key]: value }));
   const phase = tool.phase || 'idle';
@@ -354,7 +355,7 @@ export function WheelStudio({ tool, api, notice, online, connected, twitchConnec
       : twitchReady ? (twitchEnabled ? 'Recibiendo comandos y canjes de Twitch.' : 'Recibiendo comandos del chat de Twitch.')
         : tiktokReady ? 'Recibiendo comandos del LIVE.'
           : 'Conecta TikTok o Twitch para recibir giros.';
-  const saveStatus = error || (saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada');
+  const saveStatus = saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado';
   const act = async (action, message) => { if (await api(action)) notice(message); };
 
   function addItem() {
@@ -383,80 +384,122 @@ export function WheelStudio({ tool, api, notice, online, connected, twitchConnec
       subtitle="Tu comunidad gasta puntos para girar la rueda y descubrir un desafío en directo."
       connections={connections}
       statusText={statusText}
-      actions={<><ModuleTourButton module="wheel"/><OutputLinks notice={notice} url={url} message="Enlace de Rueda de desafíos copiado." iconSize={15} size="sm"/></>}/>
+      compatibility={false}
+      actions={<>
+        <Badge className={dirty || saving ? 'warn' : 'success'}>{saveStatus}</Badge>
+        <ModulePlatformCompatibility module="wheel"/>
+        <ModuleTourButton module="wheel"/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Rueda de desafíos copiado." copyLabel="Copiar enlace" openLabel="Abrir salida" iconSize={15} size="sm"/>
+      </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Configuración" monitorLabel="Vista previa y control"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="wheel-settings editor-workspace-settings" data-guide="wheel-settings">
-        <div className="wheel-editor-heading">
-          <div><h2>Configuración de la rueda</h2><p className="help">Los cambios se guardan automáticamente.</p></div>
-          <Toggle name="enabled" label="Mostrar rueda en el directo" settings={config} update={update}/>
-        </div>
+        <ModuleIntro title="Rueda de desafíos" description="Elige cuándo gira la rueda, qué desafíos muestra y cómo se ve en tu directo.">
+          <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={update}/>
+        </ModuleIntro>
         <EditorTabs label="Ajustes de la rueda" value={tab} onChange={setTab} tabs={[
           {
             id: 'challenges',
             label: 'Desafíos',
             icon: Dices,
-            content: <div className="wheel-tab-body" data-guide="wheel-challenges">
-              <div className="wheel-fields">
-                <Field label="Comando">{id => <Input id={id} value={config.command} maxLength={41} onChange={event => update('command', event.target.value)}/>}</Field>
-                <Field label="Coste en puntos (chat)">{id => <Input id={id} type="number" min={0} max={1000000} value={config.cost} onChange={event => update('cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-                <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
-              </div>
-              <div className="wheel-twitch-settings" data-guide="wheel-twitch">
-                <ToggleRow label="Girar con puntos del canal de Twitch" description="Crea una recompensa en Twitch; al canjearla, Twitch descuenta sus puntos y la rueda gira sin tocar el saldo interno." checked={twitchEnabled} onCheckedChange={value => update('twitch', { ...(config.twitch || defaultWheel.twitch), enabled: value })}/>
+            content: <div className="settings-tab" data-guide="wheel-challenges">
+              <SettingsSection title="Comando y coste">
+                <div className="field-stack">
+                  <Field label="Comando" hint="Los mensajes del chat que empiezan por este comando inician un giro.">{id => <Input id={id} value={config.command} maxLength={41} onChange={event => update('command', event.target.value)}/>}</Field>
+                  <Field label="Coste en puntos" hint="Puntos internos que se descuentan en cada giro desde el chat. 0 = gratis.">{id => <Input id={id} type="number" min={0} max={1000000} value={config.cost} onChange={event => update('cost', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+                </div>
+              </SettingsSection>
+              <SettingsSection title="Puntos del canal de Twitch" data-guide="wheel-twitch">
+                <SwitchList>
+                  <ToggleRow label="Girar con puntos del canal de Twitch" description="Crea una recompensa en Twitch; al canjearla, Twitch descuenta sus puntos y la rueda gira sin tocar el saldo interno." checked={twitchEnabled} onCheckedChange={value => update('twitch', { ...(config.twitch || defaultWheel.twitch), enabled: value })}/>
+                </SwitchList>
                 {twitchEnabled && <Field label="Recompensa de Twitch" hint="Escribe el nombre exacto de la recompensa (o su ID). Si acabas de activar los canjes, desconecta y vuelve a conectar Twitch para autorizar el permiso.">{id => <Input id={id} value={config.twitch?.reward || ''} maxLength={100} placeholder="Girar la rueda" onChange={event => update('twitch', { ...(config.twitch || defaultWheel.twitch), reward: event.target.value })}/>}</Field>}
-              </div>
-              <NumberSettings fields={[['duration', 'Duración del giro · s', 2, 15], ['resultDuration', 'Duración del resultado · s', 0, 120]]} settings={config} update={update}/>
-              <p className="help">Duración del resultado 0 significa que el texto permanece hasta el próximo giro o hasta pulsar «Ocultar resultado».</p>
-              <div className="wheel-items-head">
-                <div><h3>Desafíos</h3><p className="help">{items.length} de {maxItems}. El orden cambia las secciones de la rueda.</p></div>
-                <Button type="button" size="sm" variant="outline" disabled={items.length >= maxItems} onClick={addItem}><Plus size={15}/>Añadir desafío</Button>
-              </div>
-              <ol className="wheel-items">
-                {items.map((item, index) => <li key={item.id} className="wheel-item-row">
-                  <span className="wheel-item-index">{index + 1}</span>
-                  <Input value={item.text} maxLength={80} aria-label={'Desafío ' + (index + 1)} onChange={event => changeItem(item.id, event.target.value)}/>
-                  <div className="wheel-item-actions">
-                    <Button type="button" variant="ghost" size="icon" aria-label={'Subir desafío ' + (index + 1)} disabled={index === 0} onClick={() => moveItem(item.id, -1)}><ArrowUp size={15}/></Button>
-                    <Button type="button" variant="ghost" size="icon" aria-label={'Bajar desafío ' + (index + 1)} disabled={index === items.length - 1} onClick={() => moveItem(item.id, 1)}><ArrowDown size={15}/></Button>
-                    <Button type="button" variant="ghost" size="icon" aria-label={'Eliminar desafío ' + (index + 1)} onClick={() => removeItem(item.id)}><Trash2 size={15}/></Button>
-                  </div>
-                </li>)}
-              </ol>
-              {!items.length && <p className="wheel-empty-note">Añade al menos 2 desafíos para activar la rueda.</p>}
+              </SettingsSection>
+              <SettingsSection title="Tiempos">
+                <div className="field-stack">
+                  <RangeField label="Duración del giro" hint="Segundos que gira la rueda antes de mostrar el resultado." min={2} max={15} value={Number(config.duration)} display={value => value + ' s'} onChange={value => update('duration', value)}/>
+                  <RangeField label="Duración del resultado" hint="Segundos que se muestra el desafío. 0 = permanece hasta el próximo giro o hasta pulsar «Ocultar resultado»." min={0} max={120} value={Number(config.resultDuration)} display={value => value === 0 ? 'Permanente' : value + ' s'} onChange={value => update('resultDuration', value)}/>
+                </div>
+              </SettingsSection>
+              <SettingsSection title="Desafíos" meta={`${items.length} de ${maxItems}`}>
+                <p className="help">El orden cambia las secciones de la rueda. Cada desafío admite hasta 80 caracteres.</p>
+                <div className="actions">
+                  <Button type="button" size="sm" variant="outline" disabled={items.length >= maxItems} onClick={addItem}><Plus size={15}/>Añadir desafío</Button>
+                </div>
+                <ol className="wheel-items">
+                  {items.map((item, index) => <li key={item.id} className="wheel-item-row">
+                    <span className="wheel-item-index">{index + 1}</span>
+                    <Input value={item.text} maxLength={80} aria-label={'Desafío ' + (index + 1)} onChange={event => changeItem(item.id, event.target.value)}/>
+                    <div className="wheel-item-actions">
+                      {pendingDelete === item.id
+                        ? <>
+                          <Button type="button" variant="destructive" size="sm" onClick={() => { removeItem(item.id); setPendingDelete(''); }}>Confirmar</Button>
+                          <Button type="button" variant="outline" size="sm" onClick={() => setPendingDelete('')}>Cancelar</Button>
+                        </>
+                        : <>
+                          <Button type="button" variant="ghost" size="icon" aria-label={'Subir desafío ' + (index + 1)} title={'Subir desafío ' + (index + 1)} disabled={index === 0} onClick={() => moveItem(item.id, -1)}><ArrowUp size={15}/></Button>
+                          <Button type="button" variant="ghost" size="icon" aria-label={'Bajar desafío ' + (index + 1)} title={'Bajar desafío ' + (index + 1)} disabled={index === items.length - 1} onClick={() => moveItem(item.id, 1)}><ArrowDown size={15}/></Button>
+                          <Button type="button" variant="destructive" size="icon" aria-label={'Eliminar desafío ' + (index + 1)} title={'Eliminar desafío ' + (index + 1)} onClick={() => setPendingDelete(item.id)}><Trash2 size={15}/></Button>
+                        </>}
+                    </div>
+                  </li>)}
+                </ol>
+                {!items.length && <p className="wheel-empty-note">Añade al menos 2 desafíos para activar la rueda.</p>}
+              </SettingsSection>
             </div>,
           },
           {
             id: 'design',
             label: 'Diseño',
             icon: Settings2,
-            content: <div className="wheel-tab-body" data-guide="wheel-design">
-              <div className="wheel-fields">
-                <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{wheelPositions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
-                <Field label="Sonidos de la rueda">{id => <ToggleRowSound id={id} checked={config.soundEnabled} onChange={value => update('soundEnabled', value)}/>}</Field>
-                <Field label={'Volumen de los sonidos: ' + (config.soundVolume ?? 80) + '%'}>{id => <input id={id} type="range" min="0" max="100" value={config.soundVolume} disabled={!config.soundEnabled} onChange={event => update('soundVolume', Number(event.target.value))}/>}</Field>
-              </div>
-              <OverlayColors settings={config} update={update}/>
-              <NumberSettings fields={[['width', 'Ancho · px', 280, 1000], ['fontSize', 'Texto · px', 14, 64], ['opacity', 'Fondo · %', 0, 100], ['borderOpacity', 'Borde · %', 0, 100], ['radius', 'Bordes · px', 0, 80]]} settings={config} update={update}/>
-              <div className="wheel-toggles">
-                <Toggle name="showTitle" label="Mostrar título" settings={config} update={update}/>
-              </div>
-              <TextEffectSettings settings={config} update={update} hint="Se aplica al título y al texto del resultado; las secciones de la rueda usan un texto sólido para leerse bien."/>
+            content: <div className="settings-tab" data-guide="wheel-design">
+              <SettingsSection title="Título">
+                <div className="field-stack">
+                  <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
+                </div>
+                <SwitchList>
+                  <Toggle name="showTitle" label="Mostrar título" description="Muestra el título encima de la rueda y en el resultado." settings={config} update={update}/>
+                </SwitchList>
+              </SettingsSection>
+              <SettingsSection title="Disposición y medidas">
+                <div className="field-stack">
+                  <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{wheelPositions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
+                  <RangeField label="Ancho" hint="En píxeles, de 280 a 1000." min={280} max={1000} value={Number(config.width)} onChange={value => update('width', value)}/>
+                  <RangeField label="Tamaño del texto" hint="En píxeles, de 14 a 64." min={14} max={64} value={Number(config.fontSize)} onChange={value => update('fontSize', value)}/>
+                  <RangeField label="Opacidad del fondo" hint="0 = fondo transparente; 100 = fondo sólido." min={0} max={100} value={Number(config.opacity)} onChange={value => update('opacity', value)}/>
+                  <RangeField label="Opacidad del borde" hint="0 = borde invisible." min={0} max={100} value={Number(config.borderOpacity)} onChange={value => update('borderOpacity', value)}/>
+                  <RangeField label="Bordes redondeados" hint="En píxeles, de 0 a 80." min={0} max={80} value={Number(config.radius)} onChange={value => update('radius', value)}/>
+                </div>
+              </SettingsSection>
+              <SettingsSection title="Color">
+                <OverlayColors settings={config} update={update}/>
+              </SettingsSection>
+              <SettingsSection title="Sonido">
+                <SwitchList>
+                  <Toggle name="soundEnabled" label="Sonidos de la rueda" description="Reproduce el sonido del giro y el del resultado." settings={config} update={update}/>
+                </SwitchList>
+                {config.soundEnabled && <RangeField label="Volumen" hint="0 = silencio; 100 = volumen máximo." min={0} max={100} value={Number(config.soundVolume ?? 80)} onChange={value => update('soundVolume', value)}/>}
+              </SettingsSection>
+              <SettingsSection title="Efecto de texto">
+                <TextEffectSettings settings={config} update={update} hint="Se aplica al título y al texto del resultado; las secciones de la rueda usan un texto sólido para leerse bien."/>
+              </SettingsSection>
             </div>,
           },
           {
             id: 'css',
             label: 'CSS',
             icon: Code2,
-            content: <div className="wheel-tab-body">
-              <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)} enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
-                selector=".wheel-board" properties={boardStyle('wheel', config)}
-                selectors={['head', 'title', 'area', 'disc', 'svg', 'pointer', 'hub', 'hub-ring', 'status', 'segment', 'segment-text', 'result', 'result-head', 'result-text', 'avatar', 'empty'].map(name => '.wheel-' + name).concat(['.wheel-board > header', '.wheel-result > footer'])}
-                extraVariables={['label-size']} maxLength={20000}/>
+            content: <div className="settings-tab">
+              <SettingsSection title="CSS personalizado">
+                <WidgetCssEditor css={config.customCss} change={value => update('customCss', value)} enabled={config.cssEnabled} onEnabledChange={value => update('cssEnabled', value)}
+                  selector=".wheel-board" properties={boardStyle('wheel', config)}
+                  selectors={['head', 'title', 'area', 'disc', 'svg', 'pointer', 'hub', 'hub-ring', 'status', 'segment', 'segment-text', 'result', 'result-head', 'result-text', 'avatar', 'empty'].map(name => '.wheel-' + name).concat(['.wheel-board > header', '.wheel-result > footer'])}
+                  extraVariables={['label-size']} maxLength={20000}/>
+              </SettingsSection>
             </div>,
           },
         ]}/>
-        <p role="status" className={error ? 'error' : 'help'}>{saveStatus}</p>
+        {error && <p role="alert" className="error wheel-status">{error}</p>}
       </Card>
       <div className="wheel-monitor editor-workspace-monitor">
         <Card data-guide="wheel-preview">
@@ -471,7 +514,7 @@ export function WheelStudio({ tool, api, notice, online, connected, twitchConnec
                 chosenText={tool.chosenText} user={tool.user} avatar={tool.avatar} startedAt={tool.startedAt} endsAt={tool.endsAt} spinId={tool.spinId}/>
             </div>
           </AutoFitPreview>
-          <p className="help">La rueda aparece en el directo cuando alguien escribe <code>{config.command}</code>{twitchEnabled ? ' o canjea la recompensa de Twitch' : ''}.</p>
+          <p className="help">La rueda aparece en el directo cuando alguien escribe <code>{config.command}</code>{twitchEnabled ? ' o canjea la recompensa de Twitch' : ''}. {config.enabled ? 'Se muestra en la salida.' : 'No se muestra en la salida.'}</p>
         </Card>
         <Card data-guide="wheel-control">
           <div className="wheel-editor-heading"><h2>Control</h2><Badge className={phase === 'spinning' ? 'success' : ''}>{phaseLabels[phase] || 'Lista'}</Badge></div>
@@ -489,10 +532,4 @@ export function WheelStudio({ tool, api, notice, online, connected, twitchConnec
       </div>
     </div>
   </div>;
-}
-
-function ToggleRowSound({ id, checked, onChange }) {
-  return <button type="button" id={id} className={'wheel-sound-toggle' + (checked ? ' is-on' : '')} aria-pressed={checked} onClick={() => onChange(!checked)}>
-    <span aria-hidden="true"/>{checked ? 'Activado' : 'Desactivado'}
-  </button>;
 }

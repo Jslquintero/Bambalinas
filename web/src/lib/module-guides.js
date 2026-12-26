@@ -592,7 +592,7 @@ export const moduleGuides = {
         id: 'settings',
         selector: '[data-guide="wheel-settings"]',
         title: 'Configuración de la rueda',
-        description: 'Activa la rueda, cambia el comando, el coste en puntos y las duraciones. Los cambios se guardan automáticamente.',
+        description: 'Activa la rueda con «Mostrar en el directo», cambia el comando, el coste en puntos y las duraciones. Los cambios se guardan automáticamente.',
       },
       {
         id: 'twitch',

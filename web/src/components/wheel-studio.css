@@ -9,8 +9,8 @@
 
 .wheel-editor .wheel-editor-heading h2 { margin: 0; }
 .wheel-editor .wheel-editor-heading .help { margin: 2px 0 0; }
-.wheel-editor .toggle-row { margin: 0; padding: 0; border: 0; gap: 8px; }
-.wheel-editor .toggle-row label { font-size: 12px; }
+.wheel-editor .wheel-editor-heading .toggle-row { margin: 0; padding: 0; border: 0; gap: 8px; }
+.wheel-editor .wheel-editor-heading .toggle-row label { font-size: 12px; }
 
 .wheel-tab-body { display: grid; gap: 10px; }
 .wheel-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; align-items: end; }
@@ -74,9 +74,9 @@
 }
 
 .wheel-item-row .input { min-height: 30px; padding: 4px 7px; font-size: 12px; }
-.wheel-item-actions { display: flex; align-items: center; gap: 1px; }
-.wheel-item-actions .button { width: 28px; height: 28px; padding: 0; }
-.wheel-item-actions .button:last-child { color: #ff9ba3; }
+.wheel-item-actions { display: flex; align-items: center; gap: 2px; }
+.wheel-item-actions .button-icon { width: 28px; height: 28px; min-height: 28px; padding: 0; }
+.wheel-item-actions .button:not(.button-icon) { height: 28px; min-height: 28px; padding: 0 7px; font-size: 11px; }
 
 .wheel-empty-note {
   margin: 2px 0 0;
@@ -115,8 +115,6 @@
 .wheel-sound-toggle.is-on > span { background: #b9f678; box-shadow: 0 0 8px #b9f67899; }
 
 .wheel-editor input[type="range"] {
-  width: 100%;
-  min-height: 32px;
   accent-color: var(--wheel-accent, #a78bfa);
 }
 
