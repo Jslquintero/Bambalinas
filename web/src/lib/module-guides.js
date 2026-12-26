@@ -696,7 +696,7 @@ export const moduleGuides = {
         id: 'setup',
         selector: '[data-guide="giveaway-setup"]',
         title: 'Configuración y participantes',
-        description: 'Activa el sorteo, elige cuántos ganadores y suplentes habrá y pega un participante por línea. También puedes pulsar «Viewers activos» para cargar a quienes están participando en TikTok y Twitch con su foto y nombre. Al guardar se eliminan los duplicados.',
+        description: 'Activa el sorteo con «Mostrar en el directo», elige cuántos ganadores y suplentes habrá y pega un participante por línea. También puedes pulsar «Viewers activos» para cargar a quienes están participando en TikTok y Twitch con su foto y nombre. Al guardar se eliminan los duplicados.',
       },
       {
         id: 'prizes',

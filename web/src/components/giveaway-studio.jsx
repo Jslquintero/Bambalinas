@@ -7,14 +7,14 @@ import { boardStyle } from '../lib/widget-css';
 import { useStudio } from '../hooks/use-studio';
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { EditorTabs } from './editor-tabs';
 import { EditorViewSwitch } from './editor-view-switch';
 import { OutputLinks } from './output-controls';
 import { AutoFitPreview } from './auto-fit-preview';
 import { TextEffectSettings } from './text-effects';
-import { Field, NumberSettings, OverlayColors, Toggle } from './fields';
+import { Field, ModuleIntro, OverlayColors, RangeField, SettingsSection, SwitchList, Toggle } from './fields';
 import { Badge, Button, Card, Input, Select, Textarea } from './ui';
 import './giveaway.css';
 import './editor-workspace.css';
@@ -378,6 +378,7 @@ export function GiveawayStudio({ tool, api, notice, online }) {
   const [tab, setTab] = useState('setup');
   const [mobileView, setMobileView] = useState('editor');
   const [autoBusy, setAutoBusy] = useState(false);
+  const [reset, setReset] = useState(false);
   const url = new URL(giveawayOutputPath, outputOrigin).href;
   const update = (key, value) => setConfig(current => ({ ...current, [key]: value }));
   const phase = tool.phase || 'idle';
@@ -408,7 +409,7 @@ export function GiveawayStudio({ tool, api, notice, online }) {
   const eligible = participants.filter(person => !isDrawn(person)).length;
   const winnerCount = Math.max(1, Number(config.winnerCount) || 1);
   const showWinners = phase !== 'spinning' && winners.length > 0;
-  const saveStatus = error || (saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada');
+  const saveStatus = saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado';
   const act = async (action, message, body = {}) => {
     const ok = await api(action, body);
     if (ok) notice(message);
@@ -435,36 +436,44 @@ export function GiveawayStudio({ tool, api, notice, online }) {
       subtitle="Elige ganadores y suplentes sin repetir participantes, con un sorteo visual de tragaperras."
       connections={[]}
       statusText={online ? eligible + (eligible === 1 ? ' participante disponible' : ' participantes disponibles') : 'Sin conexión con el servidor.'}
-      actions={<><ModuleTourButton module="giveaway"/><OutputLinks notice={notice} url={url} message="Enlace de Sorteo copiado." iconSize={15} size="sm"/></>}/>
+      compatibility={false}
+      actions={<>
+        <Badge className={dirty || saving ? 'warn' : 'success'}>{saveStatus}</Badge>
+        <ModulePlatformCompatibility module="giveaway"/>
+        <ModuleTourButton module="giveaway"/>
+        <OutputLinks notice={notice} url={url} message="Enlace de Sorteo copiado." copyLabel="Copiar enlace" openLabel="Abrir salida" iconSize={15} size="sm"/>
+      </>}/>
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Configuración" monitorLabel="Vista previa y control"/>
     <div className="editor-workspace-grid" data-view={mobileView}>
       <Card className="giveaway-settings editor-workspace-settings" data-guide="giveaway-setup">
-        <div className="giveaway-editor-heading">
-          <div><h2>Configuración del sorteo</h2><p className="help">Los cambios se guardan automáticamente.</p></div>
-          <Toggle name="enabled" label="Mostrar sorteo en el directo" settings={config} update={update}/>
-        </div>
+        <ModuleIntro title="Sorteo" description="Elige a quién sortear, cuántos ganadores habrá y cómo se ve en tu directo.">
+          <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={update}/>
+        </ModuleIntro>
         <EditorTabs label="Ajustes del sorteo" value={tab} onChange={setTab} tabs={[
           {
             id: 'setup',
             label: 'Sorteo',
             icon: PartyPopper,
-            content: <div className="giveaway-tab-body">
-              <div className="giveaway-fields">
-                <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
-                <Field label="Ganadores">{id => <Input id={id} type="number" min={1} max={20} value={config.winnerCount} onChange={event => update('winnerCount', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-                <Field label="Suplentes">{id => <Input id={id} type="number" min={0} max={20} value={config.substituteCount} onChange={event => update('substituteCount', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-              </div>
-              <NumberSettings fields={[['duration', 'Duración del sorteo · s', 2, 15], ['resultDuration', 'Mostrar ganador · s', 0, 120]]} settings={config} update={update}/>
-              <p className="help">Duración del resultado 0 mantiene el ganador en pantalla hasta el próximo sorteo o hasta pulsar «Ocultar resultado».</p>
-              <div className="giveaway-list-block" data-guide="giveaway-participants">
-                <div className="giveaway-list-head">
-                  <div><h3><Users size={15} aria-hidden="true"/> Participantes</h3><p className="help">Escribe uno por línea o rellena la lista con viewers activos de TikTok y Twitch, con su foto y nombre. Se eliminan los duplicados.</p></div>
-                  <div className="giveaway-list-actions">
-                    <Badge>{participants.length} nombres</Badge>
-                    <Button type="button" size="sm" variant="outline" disabled={!online || saving || autoBusy} onClick={autoSelect} title="Reemplaza la lista con los viewers activos de TikTok y Twitch"><Users size={14}/>{autoBusy ? 'Buscando…' : 'Viewers activos'}</Button>
-                  </div>
+            content: <div className="settings-tab">
+              <SettingsSection title="Datos del sorteo">
+                <div className="field-stack">
+                  <Field label="Título">{id => <Input id={id} value={config.title} maxLength={80} onChange={event => update('title', event.target.value)}/>}</Field>
+                  <Field label="Ganadores" hint="Cuántos ganadores se revelan en cada sorteo (1 a 20).">{id => <Input id={id} type="number" min={1} max={20} value={config.winnerCount} onChange={event => update('winnerCount', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+                  <Field label="Suplentes" hint="Participantes de reserva por si un ganador no cumple las reglas (0 a 20).">{id => <Input id={id} type="number" min={0} max={20} value={config.substituteCount} onChange={event => update('substituteCount', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
                 </div>
-                <Textarea rows={7} value={participantsDraft} aria-label="Participantes del sorteo" placeholder={'Ana\nLuis\nMarta'} onChange={event => updateParticipantsText(event.target.value)}/>
+              </SettingsSection>
+              <SettingsSection title="Tiempos">
+                <div className="field-stack">
+                  <RangeField label="Duración del sorteo" hint="Segundos que giran los rodillos antes de revelar al ganador." min={2} max={15} value={Number(config.duration)} display={value => value + ' s'} onChange={value => update('duration', value)}/>
+                  <RangeField label="Mostrar ganador" hint="Segundos que se muestra el ganador. 0 = permanece hasta el próximo sorteo o hasta pulsar «Ocultar resultado»." min={0} max={120} value={Number(config.resultDuration)} display={value => value === 0 ? 'Permanente' : value + ' s'} onChange={value => update('resultDuration', value)}/>
+                </div>
+              </SettingsSection>
+              <SettingsSection title="Participantes" meta={`${participants.length} nombres`} data-guide="giveaway-participants">
+                <p className="help">Escribe uno por línea o rellena la lista con viewers activos de TikTok y Twitch, con su foto y nombre. Se eliminan los duplicados.</p>
+                <div className="actions">
+                  <Button type="button" size="sm" variant="outline" disabled={!online || saving || autoBusy} onClick={autoSelect} title="Reemplaza la lista con los viewers activos de TikTok y Twitch"><Users size={14}/>{autoBusy ? 'Buscando…' : 'Viewers activos'}</Button>
+                </div>
+                <Field label="Lista de participantes">{id => <Textarea id={id} rows={7} value={participantsDraft} placeholder={'Ana\nLuis\nMarta'} onChange={event => updateParticipantsText(event.target.value)}/>}</Field>
                 {participants.length > 0 && <ul className="giveaway-participant-list" aria-label="Participantes seleccionados">
                   {participants.slice(0, 100).map(person => <li key={person.id || person.name} className={isDrawn(person) ? 'is-drawn' : ''}>
                     <GiveawayAvatar person={person}/>
@@ -475,36 +484,49 @@ export function GiveawayStudio({ tool, api, notice, online }) {
                   </li>)}
                 </ul>}
                 {participants.length > 100 && <p className="help">Mostrando 100 de {participants.length}. El sorteo usa todos los participantes.</p>}
-              </div>
-              <div className="giveaway-list-block" data-guide="giveaway-prizes">
-                <div className="giveaway-list-head">
-                  <div><h3><Trophy size={15} aria-hidden="true"/> Premios</h3><p className="help">Un premio por línea: el ganador 1 recibe el primero, el 2 el segundo, etc.</p></div>
-                  <Badge>{prizes.filter(name => String(name).trim()).length} premios</Badge>
-                </div>
-                <Textarea rows={4} value={prizesDraft} aria-label="Premios del sorteo" placeholder={'Premio principal\nPremio sorpresa'} onChange={event => updatePrizesText(event.target.value)}/>
-              </div>
+              </SettingsSection>
+              <SettingsSection title="Premios" meta={`${prizes.filter(name => String(name).trim()).length} premios`} data-guide="giveaway-prizes">
+                <p className="help">Un premio por línea: el ganador 1 recibe el primero, el 2 el segundo, etc.</p>
+                <Field label="Lista de premios">{id => <Textarea id={id} rows={4} value={prizesDraft} placeholder={'Premio principal\nPremio sorpresa'} onChange={event => updatePrizesText(event.target.value)}/>}</Field>
+              </SettingsSection>
             </div>,
           },
           {
             id: 'design',
             label: 'Diseño',
             icon: Settings2,
-            content: <div className="giveaway-tab-body" data-guide="giveaway-design">
-              <div className="giveaway-fields">
-                <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{giveawayPositions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
-                <Field label="Sonidos del sorteo">{id => <GiveawaySoundToggle id={id} checked={config.soundEnabled} onChange={value => update('soundEnabled', value)}/>}</Field>
-                <Field label={'Volumen de los sonidos: ' + (config.soundVolume ?? 80) + '%'}>{id => <input id={id} type="range" min="0" max="100" value={config.soundVolume} disabled={!config.soundEnabled} onChange={event => update('soundVolume', Number(event.target.value))}/>}</Field>
-              </div>
-              <OverlayColors settings={config} update={update}/>
-              <NumberSettings fields={[['width', 'Ancho · px', 280, 1000], ['fontSize', 'Texto · px', 14, 64], ['opacity', 'Fondo · %', 0, 100], ['borderOpacity', 'Borde · %', 0, 100], ['radius', 'Bordes · px', 0, 80]]} settings={config} update={update}/>
-              <div className="giveaway-toggles">
-                <Toggle name="showTitle" label="Mostrar título" settings={config} update={update}/>
-              </div>
-              <TextEffectSettings settings={config} update={update} hint="Se aplica al título del sorteo, al premio y a los ganadores."/>
+            content: <div className="settings-tab" data-guide="giveaway-design">
+              <SettingsSection title="Título">
+                <SwitchList>
+                  <Toggle name="showTitle" label="Mostrar título" description="Muestra el título encima de la máquina de sorteo." settings={config} update={update}/>
+                </SwitchList>
+              </SettingsSection>
+              <SettingsSection title="Disposición y medidas">
+                <div className="field-stack">
+                  <Field label="Posición">{id => <Select id={id} value={config.position} onChange={event => update('position', event.target.value)}>{giveawayPositions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>}</Field>
+                  <RangeField label="Ancho" hint="En píxeles, de 280 a 1000." min={280} max={1000} value={Number(config.width)} onChange={value => update('width', value)}/>
+                  <RangeField label="Tamaño del texto" hint="En píxeles, de 14 a 64." min={14} max={64} value={Number(config.fontSize)} onChange={value => update('fontSize', value)}/>
+                  <RangeField label="Opacidad del fondo" hint="0 = fondo transparente; 100 = fondo sólido." min={0} max={100} value={Number(config.opacity)} onChange={value => update('opacity', value)}/>
+                  <RangeField label="Opacidad del borde" hint="0 = borde invisible." min={0} max={100} value={Number(config.borderOpacity)} onChange={value => update('borderOpacity', value)}/>
+                  <RangeField label="Bordes redondeados" hint="En píxeles, de 0 a 80." min={0} max={80} value={Number(config.radius)} onChange={value => update('radius', value)}/>
+                </div>
+              </SettingsSection>
+              <SettingsSection title="Color">
+                <OverlayColors settings={config} update={update}/>
+              </SettingsSection>
+              <SettingsSection title="Sonido">
+                <SwitchList>
+                  <Toggle name="soundEnabled" label="Sonidos del sorteo" description="Reproduce el sonido de los rodillos y el del ganador." settings={config} update={update}/>
+                </SwitchList>
+                {config.soundEnabled && <RangeField label="Volumen" hint="0 = silencio; 100 = volumen máximo." min={0} max={100} value={Number(config.soundVolume ?? 80)} onChange={value => update('soundVolume', value)}/>}
+              </SettingsSection>
+              <SettingsSection title="Efecto de texto">
+                <TextEffectSettings settings={config} update={update} hint="Se aplica al título del sorteo, al premio y a los ganadores."/>
+              </SettingsSection>
             </div>,
           },
         ]}/>
-        <p role="status" className={error ? 'error' : 'help'}>{saveStatus}</p>
+        {error && <p role="alert" className="error giveaway-status">{error}</p>}
       </Card>
       <div className="giveaway-monitor editor-workspace-monitor">
         <Card data-guide="giveaway-preview">
@@ -519,7 +541,7 @@ export function GiveawayStudio({ tool, api, notice, online }) {
                 substitutes={substitutes} startedAt={tool.startedAt} endsAt={tool.endsAt} spinId={tool.spinId}/>
             </div>
           </AutoFitPreview>
-          <p className="help">El sorteo aparece en el directo al pulsar «Sortear ahora». Los ganadores se revelan con tres rodillos iguales.</p>
+          <p className="help">El sorteo aparece en el directo al pulsar «Sortear ahora». Los ganadores se revelan con tres rodillos iguales. {config.enabled ? 'Se muestra en la salida.' : 'No se muestra en la salida.'}</p>
         </Card>
         <Card data-guide="giveaway-control">
           <div className="giveaway-editor-heading">
@@ -533,7 +555,7 @@ export function GiveawayStudio({ tool, api, notice, online }) {
                 <span className="giveaway-winner-index">{index + 1}</span>
                 <GiveawayAvatar person={person}/>
                 <div><strong>{person.name}</strong><span>{person.prize || 'Sin premio definido'}</span></div>
-                <Button variant="ghost" size="sm" disabled={!online || !substitutes.length} onClick={() => act('giveaway/promote', 'Suplente promovido.', { index })}><Shuffle size={14}/>Sustituir</Button>
+                <Button variant="ghost" size="sm" disabled={!online || !substitutes.length} aria-label={'Sustituir a ' + person.name + ' por el siguiente suplente'} title={'Sustituir a ' + person.name + ' por el siguiente suplente'} onClick={() => act('giveaway/promote', 'Suplente promovido.', { index })}><Shuffle size={14}/>Sustituir</Button>
               </li>)}
             </ol>
             {substitutes.length > 0 && <p className="giveaway-substitute-list">Suplentes: {substitutes.map((person, index) => <span key={person.id || index} className="giveaway-substitute"><GiveawayAvatar person={person}/>{person.name}</span>)}</p>}
@@ -544,17 +566,18 @@ export function GiveawayStudio({ tool, api, notice, online }) {
           <div className="actions giveaway-controls">
             <Button disabled={!online || saving || !config.enabled || phase === 'spinning' || eligible < winnerCount} onClick={draw}><Play size={15}/>Sortear ahora</Button>
             <Button variant="outline" disabled={!online || phase === 'idle'} onClick={() => act('giveaway/clear', 'Resultado oculto.')}><RotateCcw size={15}/>Ocultar resultado</Button>
-            <Button variant="outline" disabled={!online} onClick={() => act('giveaway/reset', 'Sorteo reiniciado. Todos los participantes vuelven a estar disponibles.')}><Shuffle size={15}/>Reiniciar historial</Button>
+            {!reset && <Button variant="outline" disabled={!online} onClick={() => setReset(true)}><Shuffle size={15}/>Reiniciar historial</Button>}
           </div>
+          {reset && <div className="giveaway-confirm" role="alert">
+            <p>¿Reiniciar el historial? Todos los participantes volverán a estar disponibles.</p>
+            <div className="actions">
+              <Button disabled={!online} onClick={async () => { if (await api('giveaway/reset')) { setReset(false); notice('Sorteo reiniciado. Todos los participantes vuelven a estar disponibles.'); } }}>Confirmar reinicio</Button>
+              <Button variant="outline" onClick={() => setReset(false)}>Cancelar</Button>
+            </div>
+          </div>}
           <p className="help">Cada sorteo descuenta a los ganadores y suplentes de la lista, así que nadie se repite. «Reiniciar historial» los devuelve todos.</p>
         </Card>
       </div>
     </div>
   </div>;
-}
-
-function GiveawaySoundToggle({ id, checked, onChange }) {
-  return <button type="button" id={id} className={'giveaway-sound-toggle' + (checked ? ' is-on' : '')} aria-pressed={checked} onClick={() => onChange(!checked)}>
-    <span aria-hidden="true"/>{checked ? 'Activado' : 'Desactivado'}
-  </button>;
 }
