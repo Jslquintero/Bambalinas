@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Eye, Filter, MessageSquare, Palette, Play, Radio, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, Input, Select, Textarea } from './ui';
-import { Field, NumberSettings, Toggle } from './fields';
+import { Badge, Button, Card, Select, Textarea } from './ui';
+import { Field, Toggle, ToggleRow } from './fields';
 import { EditorTabs } from './editor-tabs';
 import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
@@ -27,6 +27,25 @@ import './editor-workspace.css';
 import './chat.css';
 
 const storage = { key: 'live-studio.chat.pending.v1', validate: validateChat, migrate: migrateChat, action: 'chat/save' };
+
+function ChatRange({ label, hint, value, min, max, step = 1, display, onChange }) {
+  return <Field label={label} hint={hint}>{id => <div className="chat-range">
+    <input id={id} type="range" min={min} max={max} step={step} value={value}
+      onChange={event => onChange(Number(event.target.value))}/>
+    <output htmlFor={id}>{display ? display(value) : value}</output>
+  </div>}</Field>;
+}
+
+function ChatColor({ label, value, onChange }) {
+  return <label className="chat-color">
+    <input type="color" value={value} onChange={event => onChange(event.target.value)}/>
+    <span className="chat-color-swatch" style={{ background: value }} aria-hidden="true"/>
+    <span className="chat-color-text">
+      <span className="chat-color-label">{label}</span>
+      <span className="chat-color-value">{String(value).toUpperCase()}</span>
+    </span>
+  </label>;
+}
 
 function estimateWidth(item, config) {
   const content = (config.showName ? item.user + ': ' : '') + item.text;
@@ -357,41 +376,42 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
         <ModuleTourButton module="chat"/>
         <OutputLinks url={url} notice={notice} message="Salida del Chat flotante copiada." fallback="Salida del Chat flotante" copyLabel="Copiar salida" openLabel="Abrir salida" iconSize={15} size="sm"/>
       </>}/>
-    <div className="chat-toolbar" data-guide="chat-test">
-      <Button onClick={sendTest}><Play size={15}/>Probar comentario</Button>
-      <Button variant="outline" onClick={clearChat}><Trash2 size={15}/>Vaciar pantalla</Button>
-    </div>
     <div className="editor-workspace-grid chat-editor-grid">
       <Card className="chat-settings" data-guide="chat-settings">
+        <div className="chat-intro" data-guide="chat-activation">
+          <div className="chat-intro-heading">
+            <div>
+              <h2>Chat flotante</h2>
+              <p className="help">Elige qué comentarios aparecen y cómo se ven en tu directo.</p>
+            </div>
+            <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={update}/>
+          </div>
+        </div>
         <EditorTabs value={tab} onChange={setTab} label="Ajustes del Chat flotante" tabs={[
           { id: 'chat', label: 'Chat', icon: MessageSquare, content: <div className="chat-tab-panel">
             <h2>Qué comentarios aparecen</h2>
-            <Toggle name="enabled" label="Mostrar chat en el directo" settings={config} update={update}/>
-            <div className="chat-fields">
+            <div className="chat-switch-list">
+              <ToggleRow label="Mostrar comandos (!)" description="Mensajes que empiezan por !, como !precio o !redes." checked={!config.hideCommands} onCheckedChange={checked => update('hideCommands', !checked)}/>
+              <Toggle name="showName" label="Mostrar nombre" description="Añade el usuario delante de cada comentario." settings={config} update={update}/>
+            </div>
+            <section className="chat-group">
+              <h3>Origen y filtro</h3>
               <Field label="Plataforma" hint="El overlay muestra un solo chat a la vez.">{id => <Select id={id} value={platform} onChange={event => update('platform', event.target.value)}>
                 {activePlatforms.map(value => <option key={value} value={value}>{platformNames[value] || value}</option>)}
               </Select>}</Field>
-              <Field label="Límite de caracteres" hint="Los mensajes más largos no se muestran.">{id => <Input id={id} type="number" min="1" max="500" value={config.charLimit} onChange={event => update('charLimit', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-            </div>
-            <div className="chat-fields">
-              <Field label="Máximo en pantalla">{id => <Input id={id} type="number" min="1" max="60" value={config.maxOnScreen} onChange={event => update('maxOnScreen', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
+              <ChatRange label="Límite de caracteres" hint="Los mensajes más largos no se muestran." min={1} max={500} value={config.charLimit} onChange={value => update('charLimit', value)}/>
+            </section>
+            <section className="chat-group">
+              <h3>Disposición en pantalla</h3>
+              <div className="chat-fields">
+                <ChatRange label="Máximo en pantalla" min={1} max={60} value={config.maxOnScreen} onChange={value => update('maxOnScreen', value)}/>
+                <ChatRange label="Filas" hint="0 = automático (1 a 20)." min={0} max={20} value={config.lanes} display={value => value === 0 ? 'Automático' : value} onChange={value => update('lanes', value)}/>
+              </div>
               <Field label="Dirección">{id => <Select id={id} value={config.direction} onChange={event => update('direction', event.target.value)}>
                 <option value="rtl">Derecha a izquierda</option>
                 <option value="ltr">Izquierda a derecha</option>
               </Select>}</Field>
-              <Field label="Filas" hint="Vacío = automático (1 a 20).">{id =>
-                <Input id={id} type="number" min="1" max="20" step="1" placeholder="Automático" value={config.lanes > 0 ? config.lanes : ''} onChange={event => {
-                  const raw = event.target.value;
-                  if (raw === '') return update('lanes', 0);
-                  const parsed = Math.round(Number(raw));
-                  if (Number.isFinite(parsed)) update('lanes', Math.min(20, Math.max(1, parsed)));
-                }}/>
-              }</Field>
-            </div>
-            <div className="chat-toggles">
-              <Toggle name="hideCommands" label="Ocultar comandos (!)" settings={config} update={update}/>
-              <Toggle name="showName" label="Mostrar nombre" settings={config} update={update}/>
-            </div>
+            </section>
           </div> },
           { id: 'filters', label: 'Filtros', icon: Filter, content: <div className="chat-tab-panel">
             <h2>Filtros del chat</h2>
@@ -420,23 +440,24 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
             </div>
             <NotificationFonts fonts={fonts} api={api} online={online} select={value => update('fontFamily', value)}/>
             <div className="chat-style-row">
-              <Field label="Tamaño · px">{id => <Input id={id} type="number" min="10" max="80" value={config.fontSize} onChange={event => update('fontSize', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-              <Field label="Borde · px">{id => <Input id={id} type="number" min="0" max="8" value={config.outlineWidth} onChange={event => update('outlineWidth', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-              <Field label="Opacidad · %">{id => <Input id={id} type="number" min="0" max="100" value={config.opacity} onChange={event => update('opacity', event.target.value === '' ? '' : Number(event.target.value))}/>}</Field>
-              <div className="chat-color-field">
-                <Field label="Texto">{id => <Input id={id} type="color" value={config.color} onChange={event => update('color', event.target.value)}/>}</Field>
-              </div>
-              <div className="chat-color-field">
-                <Field label="Borde">{id => <Input id={id} type="color" value={config.outline} onChange={event => update('outline', event.target.value)}/>}</Field>
+              <ChatRange label="Tamaño" min={10} max={80} value={config.fontSize} onChange={value => update('fontSize', value)}/>
+              <ChatRange label="Contorno" min={0} max={8} value={config.outlineWidth} onChange={value => update('outlineWidth', value)}/>
+              <ChatRange label="Opacidad" min={0} max={100} value={config.opacity} onChange={value => update('opacity', value)}/>
+            </div>
+            <div className="chat-color-section">
+              <h3>Color</h3>
+              <div className="chat-color-grid">
+                <ChatColor label="Texto" value={config.color} onChange={value => update('color', value)}/>
+                <ChatColor label="Borde" value={config.outline} onChange={value => update('outline', value)}/>
               </div>
             </div>
             <Toggle name="colorize" label="Color por usuario" description="Cada nombre recibe un color de la paleta, como en NicoNico Douga." settings={config} update={update}/>
-            <NumberSettings settings={config} update={update} fields={[
-              ['speed', 'Cruce · s', 3, 30],
-              ['laneGap', 'Separación · px', 0, 30],
-              ['areaTop', 'Inicio · %', 0, 100],
-              ['areaHeight', 'Alto · %', 10, 100],
-            ]}/>
+            <div className="chat-fields chat-range-fields">
+              <ChatRange label="Cruce" min={3} max={30} value={config.speed} onChange={value => update('speed', value)}/>
+              <ChatRange label="Separación" min={0} max={30} value={config.laneGap} onChange={value => update('laneGap', value)}/>
+              <ChatRange label="Inicio" min={0} max={100} value={config.areaTop} onChange={value => update('areaTop', value)}/>
+              <ChatRange label="Alto" min={10} max={100} value={config.areaHeight} onChange={value => update('areaHeight', value)}/>
+            </div>
             <p className="help">Más segundos significa un recorrido más lento. La separación es el espacio vertical entre filas; la cantidad de filas se elige en la pestaña Chat.</p>
           </div> },
         ]}/>
@@ -452,6 +473,10 @@ export function ChatStudio({ tool, fonts, api, notice, online, tiktokConnected, 
           <span><Radio size={13}/>{platformConnected ? 'Recibiendo ' + platformNames[platform] : 'Sin conexión'}</span>
           <span><Eye size={13}/>{tool.comments?.length || 0} comentarios recientes</span>
           <span>{config.enabled ? 'Visible' : 'Oculto en la salida'}</span>
+        </div>
+        <div className="chat-toolbar" data-guide="chat-test">
+          <Button onClick={sendTest}><Play size={15}/>Probar comentario</Button>
+          <Button variant="outline" onClick={clearChat}><Trash2 size={15}/>Vaciar pantalla</Button>
         </div>
       </Card>
     </div>
