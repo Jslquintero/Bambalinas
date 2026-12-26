@@ -57,11 +57,11 @@ test('Home copies widget URLs and the chosen layout without leaving the overview
   const menuItems = id => [...doc.querySelectorAll(`#nav-${id}-items > .nav-item`)].map(button => button.textContent);
   assert.deepEqual(menuItems('general'), ['Vista general']);
   assert.deepEqual(menuItems('voice'), ['Texto a voz', 'Chat flotante', 'Comandos de chat', 'Chat y eventos']);
-  assert.deepEqual(menuItems('rankings'), ['Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos']);
+  assert.deepEqual(menuItems('rankings'), ['Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Contador de espectadores']);
   assert.deepEqual(menuItems('scenes'), ['Editor de escenas', 'Intro, Outro y BRB', 'Censura rápida']);
   assert.deepEqual(menuItems('community'), ['Alertas del directo', 'Rueda de desafíos', 'Sorteo', 'Quiz del chat']);
   assert.deepEqual(menuItems('media'), ['Canción actual', 'Cola de anuncios', 'Anuncios rotativos', 'Redes sociales']);
-  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Chat flotante', 'Comandos de chat', 'Chat y eventos', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Editor de escenas', 'Intro, Outro y BRB', 'Censura rápida', 'Alertas del directo', 'Rueda de desafíos', 'Sorteo', 'Quiz del chat', 'Canción actual', 'Cola de anuncios', 'Anuncios rotativos', 'Redes sociales']);
+  assert.deepEqual([...doc.querySelectorAll('.home-widget-title h3')].map(heading => heading.textContent), ['Chat flotante', 'Comandos de chat', 'Chat y eventos', 'Quién da más «Me gusta»', 'Quién envía más regalos', 'Puntos del canal', 'Subasta con regalos', 'Contador de espectadores', 'Editor de escenas', 'Intro, Outro y BRB', 'Censura rápida', 'Alertas del directo', 'Rueda de desafíos', 'Sorteo', 'Quiz del chat', 'Canción actual', 'Cola de anuncios', 'Anuncios rotativos', 'Redes sociales']);
   assert.equal(doc.querySelector('.home button[aria-label="Copiar URL de Tarjeta de rango"]'), null);
   const mediaToggle = doc.querySelector('[aria-labelledby="nav-media"] .nav-category-toggle');
   mediaToggle.click(); await pause();
@@ -438,9 +438,9 @@ test('Top likes route autosaves design without losing edits on live updates',asy
   assert.ok(![...window.document.querySelectorAll('.likes-settings button')].some(button => button.textContent === 'Guardar diseño'));
   const mobileMonitor = [...window.document.querySelectorAll('.editor-mobile-view button')].find(button => button.textContent === 'Vista previa y conteo');
   mobileMonitor.click();
-  await until(() => window.document.querySelector('.editor-workspace-grid').dataset.view === 'monitor');
-  window.document.querySelector('.editor-mobile-view button').click();
-  await until(() => window.document.querySelector('.editor-workspace-grid').dataset.view === 'editor');
+  await until(() => window.document.querySelector('.likes-editor .editor-workspace-grid').dataset.view === 'monitor');
+  window.document.querySelector('.likes-editor .editor-mobile-view button').click();
+  await until(() => window.document.querySelector('.likes-editor .editor-workspace-grid').dataset.view === 'editor');
   const title=window.document.querySelector('.likes-settings input:not([type])');
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(title,'Mi comunidad');title.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();
   state.tools.likes.ranking=[{id:'1',name:'Ana',likes:14}];state.tools.likes.total=14;publish(state);await pause();assert.equal(title.value,'Mi comunidad');
@@ -887,7 +887,7 @@ test('video trimmer constrains the selected clip to the alert duration and saves
   Object.assign(config.events.follow,{video:'/notification-assets/'+'b'.repeat(64)+'.mp4',videoDuration:60,videoStart:0,videoEnd:6,audio:'/notification-assets/'+'c'.repeat(64)+'.mp3',volume:35});
   publish({token:'test',settings:defaults,tts:{resources:{},queued:0},events:[],tools:{layout:{},ads:{},notifications:{config,queued:0,current:null}}});
   await until(()=>window.document.querySelector('.alert-video-trimmer'));
-  const inputFor=label=>{const node=Array.from(window.document.querySelectorAll('label')).find(l=>l.textContent===label);assert.ok(node,label);return window.document.getElementById(node.htmlFor);};
+  const inputFor=label=>{const node=Array.from(window.document.querySelectorAll('.notifications-studio label')).find(l=>l.textContent===label);assert.ok(node,label);return window.document.getElementById(node.htmlFor);};
   const set=async(label,value)=>{const input=inputFor(label);Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,String(value));input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();};
   await set('Inicio',12);assert.equal(inputFor('Fin').value,'18');
   await set('Fin',50);assert.equal(inputFor('Fin').value,'18');
