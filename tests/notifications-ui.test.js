@@ -825,8 +825,8 @@ test('notification editor preserves drafts, saves configuration and sends explic
   assert.equal(title.value,'Hola {usuario}','Saving must not revert the draft before SSE acknowledges it');
   const saved=requests.find(r=>r.url==='/api/notifications/save').body;
   state.tools.notifications.config=saved;publish(state);
-  await until(()=>window.document.querySelector('.notifications-settings .save-bar span').textContent==='Configuración guardada');
-  assert.equal(window.document.querySelector('.notifications-settings .save-bar span').textContent,'Configuración guardada');
+  await until(()=>window.document.querySelector('.notifications-studio .module-header-actions .badge')?.textContent==='Guardado');
+  assert.equal(window.document.querySelector('.notifications-studio .module-header-actions .badge').textContent,'Guardado');
   assert.equal(window.document.querySelector('.notifications-studio .module-header a').href,'http://127.0.0.1:17900/?notifications-output=1#tiktok.studio');
 });
 test('media pickers restore the bundled default image and audio',async t=>{
@@ -889,10 +889,10 @@ test('video trimmer constrains the selected clip to the alert duration and saves
   await until(()=>window.document.querySelector('.alert-video-trimmer'));
   const inputFor=label=>{const node=Array.from(window.document.querySelectorAll('label')).find(l=>l.textContent===label);assert.ok(node,label);return window.document.getElementById(node.htmlFor);};
   const set=async(label,value)=>{const input=inputFor(label);Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,String(value));input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();};
-  await set('Inicio · segundos',12);assert.equal(inputFor('Fin · segundos').value,'18');
-  await set('Fin · segundos',50);assert.equal(inputFor('Fin · segundos').value,'18');
-  await set('Duración · segundos',4);await until(()=>inputFor('Fin · segundos').value==='16');
-  assert.equal(inputFor('Volumen: 35%').value,'35');
+  await set('Inicio',12);assert.equal(inputFor('Fin').value,'18');
+  await set('Fin',50);assert.equal(inputFor('Fin').value,'18');
+  await set('Duración',4);await until(()=>inputFor('Fin').value==='16');
+  assert.equal(inputFor('Volumen').value,'35');
   await until(()=>requests.some(r=>r.url==='/api/notifications/save'));
   const saved=requests.find(r=>r.url==='/api/notifications/save');assert.ok(saved);
   assert.equal(saved.body.events.follow.videoStart,12);assert.equal(saved.body.events.follow.videoEnd,16);assert.equal(saved.body.events.follow.volume,35);
@@ -907,14 +907,14 @@ test('audio trimmer saves the selected fragment and respects the alert duration'
   const inputFor=label=>{const node=Array.from(window.document.querySelectorAll('label')).find(l=>l.textContent===label);assert.ok(node,label);return window.document.getElementById(node.htmlFor);};
   const sliderFor=label=>{const node=window.document.querySelector(`[role="slider"][aria-label="${label}"]`);assert.ok(node,label);return node;};
   const set=async(label,value)=>{const input=inputFor(label);Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,String(value));input.dispatchEvent(new window.Event('input',{bubbles:true}));await pause();};
-  await set('Inicio del audio · segundos',2);
-  assert.equal(inputFor('Fin del audio · segundos').value,'8');
+  await set('Inicio del audio',2);
+  assert.equal(inputFor('Fin del audio').value,'8');
   assert.equal(sliderFor('Inicio del audio').getAttribute('aria-valuenow'),'2');
   assert.equal(sliderFor('Fin del audio').getAttribute('aria-valuenow'),'8');
-  await set('Fin del audio · segundos',20);
-  assert.equal(inputFor('Fin del audio · segundos').value,'8');
+  await set('Fin del audio',20);
+  assert.equal(inputFor('Fin del audio').value,'8');
   assert.equal(sliderFor('Fin del audio').getAttribute('aria-valuenow'),'8');
-  await set('Fin del audio · segundos',7);
+  await set('Fin del audio',7);
   assert.equal(sliderFor('Fin del audio').getAttribute('aria-valuenow'),'7');
   await until(()=>requests.some(r=>r.url==='/api/notifications/save'&&r.body.events.follow.audioStart===2&&r.body.events.follow.audioEnd===7));
   const saved=requests.find(r=>r.url==='/api/notifications/save'&&r.body.events.follow.audioStart===2&&r.body.events.follow.audioEnd===7).body.events.follow;

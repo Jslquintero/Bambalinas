@@ -1,6 +1,6 @@
 import { useOutputOrigin } from '../hooks/use-output-origin';
 import { OutputLinks } from './output-controls';
-import { ModuleHeader } from './module-header';
+import { ModuleHeader, ModulePlatformCompatibility } from './module-header';
 import { ModuleTourButton } from './module-tour';
 import { useNotificationSettings } from '../hooks/use-notification-settings';
 import { notificationFontStack, NotificationFontResource } from './notification-fonts';
@@ -10,7 +10,7 @@ import { MediaPicker, AlertAudio, AudioTrimmer, VideoClip } from './notification
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Film, Gift, Heart, ImagePlus, LogIn, Music2, PackageOpen, Share2, Star, Play, SkipForward, Trash2, SlidersHorizontal, Type, X } from 'lucide-react';
 import { Badge, Button, Card, Dialog, Input, Textarea } from './ui';
-import { Field, Toggle } from './fields';
+import { Field, ModuleIntro, RangeField, SettingsSection, SwitchList, Toggle, ToggleRow } from './fields';
 import { EditorTabs } from './editor-tabs';
 import { useStudio } from '../hooks/use-studio';
 import { eventNames, eventPlatforms, platformNames, migrateNotifications, notificationText, notificationTextParts, notificationCopy, notificationOutputPath, notificationDesign, designExtras, isLocalNotificationAsset, defaultAlertAudio, defaultAlertImages } from '../../../modules/notifications/config';
@@ -74,12 +74,20 @@ function VideoTrimmer({event,duration,update}) {
   useEffect(()=>{if(end-start>duration)update('videoEnd',start+duration);},[duration,start,end]);
   const changeStart=value=>{const next=Math.max(0,Math.min(length-.1,Number(value)));update('videoStart',next);update('videoEnd',Math.min(length,next+Math.min(duration,end-start)));};
   const changeEnd=value=>update('videoEnd',Math.max(start+.1,Math.min(length,start+duration,Number(value))));
+  const muted=event.videoMuted??true;
   return <div className="alert-video-trimmer"><p className="help">Archivo: {length.toFixed(1)} s · Fragmento: {(end-start).toFixed(1)} s · Máximo: {duration} s.</p>
-    <div className="form-row"><Field label="Inicio · segundos">{id=><Input id={id} type="number" min="0" max={Math.max(0,length-.1)} step="any" value={start} onChange={e=>changeStart(e.target.value)}/>}</Field><Field label="Fin · segundos">{id=><Input id={id} type="number" min={start+.1} max={Math.min(length,start+duration)} step="any" value={end} onChange={e=>changeEnd(e.target.value)}/>}</Field></div>
-    <Field label="Desplazar inicio del fragmento">{id=><input id={id} type="range" min="0" max={Math.max(0,length-.1)} step="0.1" value={start} onChange={e=>changeStart(e.target.value)}/>}</Field>
-    <Toggle name="videoMuted" label="Silenciar sonido del video" settings={{videoMuted:event.videoMuted??true}} update={update}/>
-    {!event.videoMuted&&!event.audio&&<Field label={'Volumen del video: '+(event.volume??80)+'%'}>{id=><input id={id} type="range" min="0" max="100" value={event.volume??80} onChange={e=>update('volume',Number(e.target.value))}/>}</Field>}
-    {event.audio&&<p className="help">El audio personalizado sustituye al sonido del video.</p>}
+    <div className="field-stack">
+      <div className="form-row">
+        <Field label="Inicio" hint="Segundos del video donde empieza el fragmento.">{id=><Input id={id} type="number" min="0" max={Math.max(0,length-.1)} step="any" value={start} onChange={e=>changeStart(e.target.value)}/>}</Field>
+        <Field label="Fin" hint="Segundos del video donde termina el fragmento.">{id=><Input id={id} type="number" min={start+.1} max={Math.min(length,start+duration)} step="any" value={end} onChange={e=>changeEnd(e.target.value)}/>}</Field>
+      </div>
+      <RangeField label="Inicio del fragmento" hint="Arrastra para mover el inicio del recorte." min={0} max={Math.max(0,length-.1)} step={0.1} value={Number(start)} display={value=>Number(value).toFixed(1)+' s'} onChange={changeStart}/>
+      <SwitchList>
+        <ToggleRow label="Sonido del video" description="Reproduce el audio original del video." checked={!muted} onCheckedChange={checked=>update('videoMuted',!checked)}/>
+      </SwitchList>
+      {!muted&&!event.audio&&<RangeField label="Volumen del video" hint="0 = silencio; 100 = volumen máximo." min={0} max={100} value={event.volume??80} onChange={value=>update('volume',value)}/>}
+      {event.audio&&<p className="help">El audio personalizado sustituye al sonido del video.</p>}
+    </div>
   </div>;
 }
 
@@ -262,13 +270,16 @@ export function NotificationsStudio({ tool, api, notice, connected, online, plat
       if(result?.[kind]) setMedia(target,kind,result[kind],file.name.slice(0,180),metadata);
     } catch(error){notice(error.message,{type:'error'});throw error;} finally{setUploading('');}
   };
-  const saveLabel = saving ? 'Guardando…' : dirty ? online ? 'Pendiente de autoguardado' : 'Pendiente de conexión' : 'Configuración guardada';
+  const saveStatus = saving ? 'Guardando…' : dirty ? 'Cambios pendientes' : 'Guardado';
   return <div className="notifications-studio editor-workspace">
     <ModuleHeader module="notifications" guide="notifications-header" eyebrow="Alertas del directo" title="Notificaciones"
       subtitle="Diseña cómo reacciona tu directo a cada muestra de apoyo de la comunidad."
       connections={connections}
       statusText={connections.some(item => item.connected) ? 'Recibiendo eventos de las plataformas conectadas.' : 'Conecta TikTok o Twitch para recibir eventos.'}
+      compatibility={false}
       actions={<>
+        <Badge className={dirty || saving ? 'warn' : 'success'}>{saveStatus}</Badge>
+        <ModulePlatformCompatibility module="notifications"/>
         <ModuleTourButton module="notifications"/>
         <OutputLinks notice={notice} url={output} message="Enlace de notificaciones copiado." fallback="Enlace de notificaciones" copyLabel="Copiar enlace" openLabel="Abrir salida" iconSize={15} size="sm"/>
       </>}/>
@@ -276,51 +287,46 @@ export function NotificationsStudio({ tool, api, notice, connected, online, plat
     <EditorViewSwitch view={mobileView} change={setMobileView} editorLabel="Editar alerta" monitorLabel="Vista previa y cola"/>
     <div className="notifications-grid editor-workspace-grid" data-view={mobileView}>
       <Card className="notifications-settings editor-workspace-settings">
-        <div className="notification-editor-heading" data-guide="notifications-activation">
-          <div className="notification-editor-title">
-            <span className="notification-editor-icon" aria-hidden="true"><Bell size={18}/></span>
-            <div><h2>Editor de alertas</h2><p className="help">Elige el evento y ajusta su aspecto.</p></div>
-          </div>
-          <Toggle name="enabled" label="Activar notificaciones" settings={config} update={update}/>
-        </div>
-        <div className="notification-type-section" data-guide="notifications-types">
-          <div className="notification-section-heading"><h3>Tipo de alerta</h3><span className="help">{availableTypes.length} tipos según tus plataformas.</span></div>
+        <ModuleIntro title="Notificaciones" description="Elige qué eventos muestran una alerta y cómo se ven en tu directo." data-guide="notifications-activation">
+          <Toggle name="enabled" label="Mostrar en el directo" settings={config} update={update}/>
+        </ModuleIntro>
+        <SettingsSection title="Tipo de alerta" meta={`${availableTypes.length} tipos según tus plataformas`} data-guide="notifications-types" className="notification-type-section">
           <div className="notification-types" role="group" aria-label="Tipo de alerta">{availableTypes.map(id => { const Icon = icons[id]; return <Button key={id} variant="outline" data-type={id} data-enabled={config.events[id].enabled} title={typeInfo[id].description} aria-pressed={type === id} onClick={() => setType(id)}><Icon size={17}/><span>{typeLabel(id)}</span><span className="notification-type-platforms" aria-hidden="true">{eventPlatforms[id].filter(platform => activePlatforms.includes(platform)).map(platform => <SocialPlatformIcon key={platform} platform={platform} size={11}/>)}</span></Button>; })}</div>
-        </div>
+        </SettingsSection>
         <div className="notification-alert-heading">
           <div className="notification-alert-identity">
             <span className="notification-alert-icon" data-type={type} aria-hidden="true"><TypeIcon size={17}/></span>
             <div><h3>{typeLabel(type)}</h3><p className="help">{typeInfo[type].description}</p></div>
           </div>
-          <Toggle name="enabled" label={'Mostrar: ' + typeLabel(type)} settings={event} update={updateEvent}/>
+          <Toggle name="enabled" label={'Mostrar alerta de ' + typeLabel(type)} description={event.enabled ? 'Aparece en el directo cuando ocurre este evento.' : 'No se muestra en el directo.'} settings={event} update={updateEvent}/>
         </div>
-        {eventPlatforms[type].filter(platform => activePlatforms.includes(platform)).length > 1 && <section className="notification-form-section notification-sources-section">
-          <div className="notification-form-heading"><div><h4>Plataformas</h4><p className="help">Elige desde dónde puede llegar esta alerta.</p></div></div>
-          <div className="notification-source-toggles">{eventPlatforms[type].filter(platform => activePlatforms.includes(platform)).map(platform => <Toggle key={platform} name="on" label={'Avisar en ' + platformNames[platform]} settings={{ on: (event.sources || []).includes(platform) }} update={(_,on) => toggleSource(platform,on)}/>)}</div>
-        </section>}
+        {eventPlatforms[type].filter(platform => activePlatforms.includes(platform)).length > 1 && <SettingsSection title="Plataformas" className="notification-sources-section">
+          <p className="help">Elige desde dónde puede llegar esta alerta.</p>
+          <SwitchList className="notification-source-toggles">{eventPlatforms[type].filter(platform => activePlatforms.includes(platform)).map(platform => <Toggle key={platform} name="on" label={'Avisar en ' + platformNames[platform]} settings={{ on: (event.sources || []).includes(platform) }} update={(_,on) => toggleSource(platform,on)}/>)}</SwitchList>
+        </SettingsSection>}
         <EditorTabs label="Ajustes de la alerta" value={panel} onChange={setPanel}
           className="notification-editor-tabs" listProps={{ 'data-guide': 'notifications-editor' }}
           tabs={[
-            { id: 'content', label: 'Contenido', icon: Type, panelProps: { 'data-panel': 'content' }, content: <>
-            <section className="notification-form-section">
-              <div className="notification-form-heading">
-                <div><h4>Texto de la alerta</h4><p className="help">Aparece en la vista previa y en el directo.</p></div>
-              </div>
-              {sources.length > 1 && <Toggle name="copy" label="Texto distinto por plataforma" description={copyEnabled ? 'Cada plataforma tiene su propio título y mensaje.' : 'Se usa el mismo texto en todas las plataformas.'} settings={{ copy: copyEnabled }} update={(_,on) => toggleCopy(on)}/>}
-              {copyEnabled && sources.length > 1 && <div className="notification-platform-switch" role="group" aria-label="Plataforma del texto">{sources.map(platform => <button key={platform} type="button" className="notification-platform-option" aria-pressed={editPlatform === platform} onClick={() => setPreviewPlatform(platform)}><SocialPlatformIcon platform={platform} size={14}/>{platformNames[platform]}</button>)}</div>}
+            { id: 'content', label: 'Contenido', icon: Type, panelProps: { 'data-panel': 'content' }, content: <div className="settings-tab">
+            <SettingsSection title="Texto de la alerta">
+              <p className="help">Aparece en la vista previa y en el directo.</p>
+              {sources.length > 1 && <SwitchList>
+                <Toggle name="copy" label="Texto distinto por plataforma" description={copyEnabled ? 'Cada plataforma tiene su propio título y mensaje.' : 'Se usa el mismo texto en todas las plataformas.'} settings={{ copy: copyEnabled }} update={(_,on) => toggleCopy(on)}/>
+              </SwitchList>}
+              {copyEnabled && sources.length > 1 && <div className="notification-platform-switch" role="group" aria-label="Plataforma del texto">{sources.map(platform => <Button key={platform} variant="outline" size="sm" className="notification-platform-option" aria-pressed={editPlatform === platform} onClick={() => setPreviewPlatform(platform)}><SocialPlatformIcon platform={platform} size={14}/>{platformNames[platform]}</Button>)}</div>}
               {copyEnabled && sources.length > 1 && <p className="help">Editando el texto de {platformNames[editPlatform]}.</p>}
-              <Field label="Título de la alerta">{id => <Input id={id} value={text.title} required maxLength={100} onChange={e => updateText('title', e.target.value)}/>}</Field>
-              <Field label="Mensaje">{id => <Textarea id={id} rows={2} value={text.message} maxLength={300} onChange={e => updateText('message', e.target.value)}/>}</Field>
-              {type === 'gift' && sources.includes('twitch') && <Field label="Ignorar bits menores de" hint={editPlatform === 'twitch' ? 'Los bits por debajo de este número no muestran alerta.' : 'Se aplica a los bits de Twitch.'}>{id => <Input id={id} type="number" min="0" max="1000000" step="1" value={event.minBits ?? 0} onChange={e => updateEvent('minBits', Number(e.target.value))}/>}</Field>}
-              <div className="notification-variables" aria-label="Insertar variables en el mensaje">
-                <span className="help">Insertar variable</span>
-                {variables.map(name => <button key={name} type="button" className="notification-variable" onClick={() => addVariable(name)}>{'{' + name + '}'}</button>)}
+              <div className="field-stack">
+                <Field label="Título de la alerta">{id => <Input id={id} value={text.title} required maxLength={100} onChange={e => updateText('title', e.target.value)}/>}</Field>
+                <Field label="Mensaje">{id => <Textarea id={id} rows={2} value={text.message} maxLength={300} onChange={e => updateText('message', e.target.value)}/>}</Field>
+                {type === 'gift' && sources.includes('twitch') && <Field label="Ignorar bits menores de" hint={editPlatform === 'twitch' ? 'Los bits por debajo de este número no muestran alerta.' : 'Se aplica a los bits de Twitch.'}>{id => <Input id={id} type="number" min="0" max="1000000" step="1" value={event.minBits ?? 0} onChange={e => updateEvent('minBits', Number(e.target.value))}/>}</Field>}
+                <div className="notification-variables" aria-label="Insertar variables en el mensaje">
+                  <span className="help">Insertar variable</span>
+                  {variables.map(name => <Button key={name} type="button" variant="outline" size="sm" className="notification-variable" aria-label={'Insertar variable ' + name} title={'Insertar variable ' + name} onClick={() => addVariable(name)}>{'{' + name + '}'}</Button>)}
+                </div>
               </div>
-            </section>
-            <section className="notification-form-section">
-              <div className="notification-form-heading">
-                <div><h4>Multimedia</h4><p className="help">Una imagen o un video, con sonido opcional.</p></div>
-              </div>
+            </SettingsSection>
+            <SettingsSection title="Multimedia">
+              <p className="help">Una imagen o un video, con sonido opcional.</p>
               <div className="notification-media-summary">
                 <div className="notification-media-summary-slots">
                   <div className={'notification-media-summary-item' + (event.image || event.video ? ' is-filled' : '')}>
@@ -346,7 +352,7 @@ export function NotificationsStudio({ tool, api, notice, connected, online, plat
               <Dialog open={mediaOpen} onClose={() => setMediaOpen(false)} keepMounted backdropClassName="notification-media-backdrop" className="notification-media-dialog" id="notification-media-dialog" tabIndex={-1} aria-label={'Multimedia de ' + typeLabel(type)}>
                 <div className="notification-media-dialog-header">
                   <div><h2>Multimedia de {typeLabel(type)}</h2><p className="help">Elige una imagen o un video y, si quieres, añade un sonido. También puedes recortar el video, elegir un fragmento del audio y ajustar el volumen.</p></div>
-                  <Button variant="ghost" size="icon" onClick={() => setMediaOpen(false)} aria-label="Cerrar multimedia"><X size={18}/></Button>
+                  <Button variant="ghost" size="icon" onClick={() => setMediaOpen(false)} aria-label="Cerrar multimedia" title="Cerrar multimedia"><X size={18}/></Button>
                 </div>
                 <div className="notification-media-dialog-body">
                   <div className="notification-attachments">
@@ -358,29 +364,30 @@ export function NotificationsStudio({ tool, api, notice, connected, online, plat
                     <MediaPicker kind="audio" src={event.audio} name={event.audioName} busy={uploading==='audio'} disabled={!!uploading||!online} onFile={file=>upload(file,'audio')} onRemove={()=>setMedia(type,'audio','','')} onReset={defaultAlertAudio[type] ? ()=>resetMedia('audio') : undefined}/>
                   </div>
                   {event.video && <details className="notification-design-section notification-media-options"><summary>Recorte y sonido del video</summary><VideoTrimmer key={type+event.video} event={event} duration={design.duration} update={updateEvent}/></details>}
-                  {event.audio && <section className="notification-audio-options">
-                    <div className="notification-form-heading"><div><h4>Fragmento de audio</h4><p className="help">Elige la parte que sonará con la alerta.</p></div></div>
+                  {event.audio && <SettingsSection title="Fragmento de audio" className="notification-audio-options">
+                    <p className="help">Elige la parte que sonará con la alerta.</p>
                     <AudioTrimmer key={type+event.audio} src={event.audio} start={event.audioStart??0} end={event.audioEnd??0} duration={event.audioDuration??0} limit={design.duration} accent={design.accent} active={mediaOpen} onChange={updateEvent}/>
-                    <div className="notification-volume"><Field label={'Volumen: '+(event.volume??80)+'%'}>{id=><input id={id} type="range" min="0" max="100" value={event.volume??80} onChange={e=>updateEvent('volume',Number(e.target.value))}/>}</Field></div>
-                  </section>}
+                    <div className="notification-volume"><RangeField label="Volumen" hint="0 = silencio; 100 = volumen máximo." min={0} max={100} value={event.volume??80} onChange={value=>updateEvent('volume',value)}/></div>
+                  </SettingsSection>}
                 </div>
                 <div className="notification-media-dialog-footer">
                   <p className="help">Los cambios se guardan automáticamente.</p>
                   <Button onClick={() => setMediaOpen(false)}>Listo</Button>
                 </div>
               </Dialog>
-            </section>
-            </> },
-            { id: 'design', label: 'Diseño', icon: SlidersHorizontal, panelProps: { 'data-panel': 'design' }, content: <>
+            </SettingsSection>
+            </div> },
+            { id: 'design', label: 'Diseño', icon: SlidersHorizontal, panelProps: { 'data-panel': 'design' }, content: <div className="settings-tab">
             <div className={'notification-custom-design' + (event.appearance ? ' is-active' : '')}>
-              <Toggle name="custom" label="Diseño propio para esta alerta" description={event.appearance?'Solo cambia '+typeLabel(type)+'.':'Estás editando el diseño compartido.'} settings={{custom:!!event.appearance}} update={(_,value)=>updateEvent('appearance',value?notificationDesign(config,type):null)}/>
+              <SwitchList>
+                <Toggle name="custom" label="Diseño propio para esta alerta" description={event.appearance?'Solo cambia '+typeLabel(type)+'.':'Estás editando el diseño compartido.'} settings={{custom:!!event.appearance}} update={(_,value)=>updateEvent('appearance',value?notificationDesign(config,type):null)}/>
+              </SwitchList>
             </div>
             <NotificationDesign design={design} update={updateDesign} resize={values=>setConfig(s=>s.events[type].appearance?{...s,events:{...s.events,[type]:{...s.events[type],appearance:{...s.events[type].appearance,...values}}}}:{...s,...values})} fonts={tool.fonts} api={api} online={online} custom={Boolean(event.appearance)} platforms={nameColorPlatforms} previewPlatform={editPlatform} onPreviewPlatform={setPreviewPlatform}/>
-            </> },
+            </div> },
           ]}
         />
         {saveError&&<p className="error" role="alert">{saveError}</p>}
-        <div className="save-bar"><span role="status" className={dirty ? 'unsaved' : 'help'}>{saveLabel}</span></div>
       </Card>
       <div className="notifications-monitor editor-workspace-monitor">
         <Card className="notification-preview" data-guide="notifications-preview">
@@ -390,9 +397,10 @@ export function NotificationsStudio({ tool, api, notice, connected, online, plat
           </div>
           <div className="notification-preview-meta">
             <span className="notification-preview-chip" data-type={type}><TypeIcon size={13}/>{typeLabel(type)}</span>
+            <span className="notification-preview-chip">{platformNames[editPlatform]}</span>
             <span className="notification-preview-chip">{design.duration} s</span>
             <span className="notification-preview-chip">{positionLabels[design.position] || design.position}</span>
-            {(!config.enabled || !event.enabled) && <span className="notification-preview-chip is-paused">Pausada</span>}
+            <span className={config.enabled && event.enabled ? 'notification-preview-chip' : 'notification-preview-chip is-paused'}>{config.enabled && event.enabled ? 'Visible en la salida' : 'Oculta en la salida'}</span>
           </div>
           <AlertPreview visual={visual} replay={preview}/>
           <div className="actions notification-preview-actions">

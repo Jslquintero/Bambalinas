@@ -291,7 +291,7 @@ export const moduleGuides = {
         id: 'activation',
         selector: '[data-guide="notifications-activation"]',
         title: 'Activar el editor',
-        description: 'El interruptor «Activar notificaciones» enciende o apaga todas las alertas. A su lado tienes el editor donde eliges el evento y su aspecto.',
+        description: 'El interruptor «Mostrar en el directo» enciende o apaga todas las alertas. Debajo tienes el editor donde eliges el evento y su aspecto.',
       },
       {
         id: 'types',

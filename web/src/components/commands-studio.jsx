@@ -454,7 +454,7 @@ function CommandEditorDialog({ open, row, locked, busy, dirty, blocked, onBlocke
       content: <fieldset className="commands-dialog-fieldset" disabled={locked}><div className="commands-tab-panel">
         <SettingsSection title="Fragmento de sonido">
           <p className="help">Elige qué parte del audio suena y consulta su duración.</p>
-          <AudioTrimmer key={row.audio} src={row.audio} start={row.audioStart ?? 0} end={row.audioEnd ?? 0} duration={row.audioDuration ?? 0} limit={120} accent="#b9f678" active={open} unitLabels={false} onChange={(key, value) => onEdit(row.id, key, value)}/>
+          <AudioTrimmer key={row.audio} src={row.audio} start={row.audioStart ?? 0} end={row.audioEnd ?? 0} duration={row.audioDuration ?? 0} limit={120} accent="#b9f678" active={open} onChange={(key, value) => onEdit(row.id, key, value)}/>
         </SettingsSection>
       </div></fieldset>,
     }] : []),
