@@ -1,5 +1,34 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-26",
+    "groups": [
+      {
+        "kind": "new",
+        "items": [
+          "Nuevo módulo Contador de espectadores con los conectados en TikTok y Twitch en tiempo real, iconos por plataforma, animaciones del número, tipografía, colores y CSS propio.",
+          "Color del nombre de usuario por plataforma en Actividad y en las alertas, para distinguir TikTok y Twitch.",
+          "Selector de tipografía unificado con búsqueda, instalación y vista previa de Google Fonts."
+        ]
+      },
+      {
+        "kind": "improved",
+        "items": [
+          "La pantalla de inicio renueva la vista de salidas del directo y detecta las que están conectadas para destacarlas como «En pantalla», con filtros por estado.",
+          "Los editores de Chat, Voz y audio, Comandos, Actividad, Censura, Escenas, Intro/Outro, Likes, Top gifters, Puntos, Subasta, Contador de espectadores, Rueda, Sorteo, Quiz, Notificaciones, Música, Publicidad y Redes sociales reorganizan sus ajustes por tareas, con controles más claros y ayudas contextuales.",
+          "En Comandos, pulsa una fila para seleccionarla y verla en la vista previa; las acciones de cada fila muestran su nombre.",
+          "El editor de Redes sociales permite duplicar tarjetas y ajustar el grosor y el tamaño del texto, el relleno del icono y su efecto neón."
+        ]
+      },
+      {
+        "kind": "fixed",
+        "items": [
+          "La vista previa del Contador de espectadores se mantiene en su sitio al hacer scroll."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.3.26",
     "date": "2026-12-20",
     "groups": [
