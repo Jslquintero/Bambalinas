@@ -141,8 +141,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/git/refs" --method POST \
-            -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$RELEASE_SHA"
+          for attempt in 1 2 3; do
+            if printf '{"ref":"refs/tags/%s","sha":"%s"}' "$RELEASE_TAG" "$RELEASE_SHA" \
+              | gh api "repos/$GITHUB_REPOSITORY/git/refs" --method POST --input -; then
+              exit 0
+            fi
+            existing=$(gh api "repos/$GITHUB_REPOSITORY/git/refs/tags/$RELEASE_TAG" --jq '.object.sha' 2>/dev/null || true)
+            if [ "$existing" = "$RELEASE_SHA" ]; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 5; fi
+          done
+          exit 1
 
       - name: Create updater manifest and publish the release
         shell: pwsh
