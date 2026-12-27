@@ -6,7 +6,7 @@ import { Field, NumberSettings, OverlayColors, RangeField, SettingsSection, Swit
 import { TextEffectSettings } from './text-effects';
 import { TypographyPicker } from './typography';
 import {
-  socialAnimations, socialTextAnimations, socialPositions, socialLayouts, socialStyles,
+  socialAnimations, socialTextAnimations, socialFontWeights, socialLayouts, socialStyles,
   socialBorderStyles, socialCornerStyles, socialBorderEffects, socialImageFits, socialImageCorners, socialQrPalettes, socialQrShapes,
   socialIconShapes, socialIconBackdropStyles,
 } from '../../../modules/social/config';
@@ -54,7 +54,6 @@ export function SocialFormatSettings({ design, update, openImage }) {
         </Button>
       </div>}
       <div className="field-stack">
-        <DesignSelect name="position" label="Posición en pantalla" options={socialPositions} design={design} update={update}/>
         <DesignSelect name="animation" label="Animación de entrada de la tarjeta" options={socialAnimations} design={design} update={update}/>
       </div>
     </SettingsSection>
@@ -196,7 +195,12 @@ export function SocialTextSettings({ design, update, fonts, api, online }) {
         onFamilyChange={value => update('fontFamily', value)}
         familyOptions={[]}
         leadingOptions={[['theme', 'Fuente del tema']]}
+        weight={design.fontWeight}
+        onWeightChange={value => update('fontWeight', value)}
+        weightOptions={socialFontWeights}
         fonts={fonts} api={api} online={online}/>
+      <RangeField label="Tamaño del texto" hint="En píxeles, de 10 a 64." min={10} max={64}
+        value={Number(design.fontSize) || 16} display={value => value + ' px'} onChange={value => update('fontSize', value)}/>
     </SettingsSection>
     <SettingsSection title="Efecto de texto">
       <TextEffectSettings settings={design} update={update} hint="Se aplica al encabezado, la etiqueta y el usuario."/>
@@ -219,13 +223,17 @@ export function SocialStyleSettings({ design, update }) {
       </fieldset>
     </SettingsSection>
     <SettingsSection title="Estilo del icono">
-      <SwitchList>
-        <Toggle name="showIconBackdrop" label="Mostrar fondo del icono" description="Añade una forma de color detrás del icono de la red." settings={design} update={update}/>
-      </SwitchList>
-      {design.showIconBackdrop && <div className="field-stack">
-        <DesignSelect name="iconShape" label="Forma del fondo del icono" options={socialIconShapes} design={design} update={update}/>
-        <DesignSelect name="iconBackdropStyle" label="Color del fondo del icono" options={socialIconBackdropStyles} design={design} update={update}/>
-      </div>}
+      <RangeField label="Relleno del icono" hint="En píxeles, de 0 a 24. Con 0 se muestra solo el icono de la marca, sin fondo ni borde." min={0} max={24}
+        value={Number(design.iconPadding) || 0} display={value => value + ' px'} onChange={value => update('iconPadding', value)}/>
+      {Number(design.iconPadding) > 0 && <>
+        <div className="field-stack">
+          <DesignSelect name="iconShape" label="Forma del fondo del icono" options={socialIconShapes} design={design} update={update}/>
+          <DesignSelect name="iconBackdropStyle" label="Color del fondo del icono" options={socialIconBackdropStyles} design={design} update={update}/>
+        </div>
+        <SwitchList>
+          <Toggle name="iconGlow" label="Efecto neón del icono" description="Añade un brillo de color alrededor del icono." settings={design} update={update}/>
+        </SwitchList>
+      </>}
     </SettingsSection>
     <SettingsSection title="Color">
       <OverlayColors settings={design} update={update} extra={[['shadowColor', 'Sombra']]}/>

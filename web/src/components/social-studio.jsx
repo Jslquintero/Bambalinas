@@ -238,9 +238,10 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
   const image = socialPhotoLayouts.includes(layout) && (channel.image || settings.image);
   const label = channel.label?.trim();
   const qr = channel.platform === 'qr' ? qrUrl(channel) : '';
+  const iconPadding = Math.max(0, Number(settings.iconPadding) || 0);
   const style = Object.fromEntries(Object.entries(socialCardProperties(settings, channel))
     .map(([name, value]) => [name.replace('--social-', '--social-config-'), value]));
-  return <article className={'social-card social-platform-' + (channel.platform || 'custom') + (isFixedSocialChannel(channel) ? ' social-support-banner' : '') + ' social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + (settings.cardShadow === false ? ' social-no-card-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
+  return <article className={'social-card social-platform-' + (channel.platform || 'custom') + (isFixedSocialChannel(channel) ? ' social-support-banner' : '') + ' social-layout-' + layout + ' social-style-' + (settings.style || 'clean') + ' social-corners-' + (settings.cornerStyle || 'auto') + ' social-border-' + (settings.borderEffect || 'none') + ' social-image-corners-' + (settings.imageCorners || 'all') + (settings.imageShadow ? ' social-image-shadow' : '') + (iconPadding > 0 && settings.iconGlow ? ' social-icon-glow' : '') + (settings.cardShadow === false ? ' social-no-card-shadow' : '') + ' social-animation-' + (settings.animation || 'pop') + (flat ? ' social-flat' : '') + (leaving ? ' social-leaving' : '')} style={style}
     aria-label={[label, channel.handle].filter(Boolean).join(', ') || undefined} data-cycle={cycle} data-border-style={settings.borderStyle} data-text-effect={settings.textEffect || 'solid'}>
     <NotificationFontResource family={settings.fontFamily}/>
     {image && <span className={'social-media' + (imageCover ? ' social-media-background' : '')} aria-hidden="true">
@@ -250,7 +251,7 @@ export function SocialCard({ channel, config, cycle = 0, progress = true, textCy
     <span className="social-glow" aria-hidden="true"/>
     {qr && <SocialQr url={qr} palette={settings.qrPalette} shape={settings.qrShape} preferredSize={settings.qrSize}/>}
     {settings.showIcon && (!qr || channel.icon) && <span className="social-icon" data-shape={settings.iconShape}
-      data-backdrop={settings.showIconBackdrop ? settings.iconBackdropStyle : 'none'}>
+      data-backdrop={settings.iconBackdropStyle} data-padded={iconPadding > 0 ? 'true' : 'false'}>
       <SocialPlatformIcon platform={channel.platform} icon={channel.icon} url={channel.url} size={38}/>
     </span>}
     <span className={'social-copy social-animation-' + settings.textAnimation} key={textCycle}>
@@ -282,7 +283,7 @@ export function SocialOutput() {
 
   return <>
     <CustomCss value={design.cssEnabled ? socialCustomCss(design) : ''}/>
-    <div className={'social-stage ' + design.position}>
+    <div className="social-stage bottom-left">
       {online && config?.enabled && rotation.channel && autoHide.phase !== 'hidden' && <SocialCard key={rotation.channel.id + '-' + rotation.cycle}
         channel={rotation.channel} config={config} cycle={rotation.cycle} progress={rotation.count > 1} leaving={autoHide.leaving}/>}
     </div>
@@ -298,7 +299,6 @@ function SocialPreview({ channel, config, cycle, progress, textCycle, autoHidePh
   const frame = useRef(null);
   const previewId = useId();
   const design = resolveSocialDesign(config, channel);
-  const position = design.position;
   const cardWidth = Number(design.width) || defaultSocial.width;
   const previewWidth = Math.max(540, cardWidth + 40);
   const hidden = autoHidePhase === 'hidden';
@@ -318,7 +318,7 @@ function SocialPreview({ channel, config, cycle, progress, textCycle, autoHidePh
 
   return <div ref={frame} className="social-preview" data-preview={previewId} style={{ '--social-preview-width': previewWidth + 'px' }}>
     <CustomCss value={design.cssEnabled ? socialCustomCss(design) : ''} scope={`.social-preview[data-preview="${previewId}"]`}/>
-    <div className={'social-stage ' + position}>
+    <div className="social-stage bottom-left">
       {channel && !hidden
         ? <SocialCard key={channel.id + '-' + cycle} channel={channel} config={config} cycle={cycle} progress={progress}
           textCycle={textCycle} leaving={autoHidePhase === 'leaving'}/>
@@ -329,11 +329,12 @@ function SocialPreview({ channel, config, cycle, progress, textCycle, autoHidePh
   </div>;
 }
 
-function ChannelRow({ channel, format, index, count, active, online, locked, onPreview, onEdit, onMove, onToggle, onDelete }) {
+function ChannelRow({ channel, format, index, count, active, online, locked, onPreview, onEdit, onDuplicate, onMove, onToggle, onDelete }) {
   const meta = socialPlatform(channel.platform);
   const label = channel.label || meta.name;
   const showPlatform = label.trim().toLowerCase() !== meta.name.toLowerCase();
   const lockTitle = locked ? 'Las tarjetas fijas de Bambalinas solo se pueden desactivar.' : undefined;
+  const duplicateTitle = locked ? lockTitle : !online ? 'Conéctate para duplicar la red.' : count >= 20 ? 'Puedes añadir hasta 20 redes.' : 'Duplicar ' + label;
   return <article className="social-channel-row" data-active={active ? 'true' : 'false'} data-disabled={channel.enabled ? 'false' : 'true'}>
     <span className="social-channel-order" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
     <button type="button" className="social-channel-main" onClick={() => onPreview(channel)} aria-label={'Seleccionar ' + label + ' en la vista previa'}>
@@ -363,6 +364,8 @@ function ChannelRow({ channel, format, index, count, active, online, locked, onP
       </span>
       <Switch checked={channel.enabled} aria-label={'Mostrar ' + label + ' en el directo'} title={'Mostrar ' + label + ' en el directo'}
         onCheckedChange={value => onToggle(channel.id, value)}/>
+      <Button variant="outline" size="sm" aria-label={'Duplicar ' + label} title={duplicateTitle} disabled={locked || !online || count >= 20}
+        onClick={() => onDuplicate(channel.id)}><Copy size={14}/>Duplicar</Button>
       <Button variant="outline" size="sm" aria-label={'Editar ' + label} title={lockTitle ?? 'Editar ' + label} disabled={locked}
         onClick={() => onEdit(channel.id)}><Pencil size={14}/>Editar</Button>
       <Button variant="destructive" size="sm" aria-label={'Eliminar ' + label} disabled={locked || !online || count <= 1}
@@ -788,7 +791,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
 
         <SettingsSection title="Redes en la rotación" meta={`${active} ${active === 1 ? 'activa' : 'activas'} · ${config.channels.length} en total`} data-guide="social-channels">
           <div className="social-section-heading">
-            <p className="help">Pulsa una red para verla en la vista previa. Usa Editar para cambiar su tarjeta y las flechas para cambiar el orden.</p>
+            <p className="help">Pulsa una red para verla en la vista previa. Usa Editar para cambiar su tarjeta, Duplicar para crear una copia y las flechas para cambiar el orden.</p>
             <div className="actions">
               <Button size="sm" onClick={openPicker} disabled={config.channels.length >= 20}><Plus size={15}/>Añadir red</Button>
             </div>
@@ -801,6 +804,7 @@ export function SocialStudio({ tool, fonts, api, notice, online }) {
               locked={isFixedSocialChannel(channel)}
               onPreview={previewChannel}
               onEdit={openChannelEditor}
+              onDuplicate={duplicateChannel}
               onDelete={setRemovingId}
               onMove={moveChannel}
               onToggle={(id, value) => editChannel(id, { enabled: value })}/>)}

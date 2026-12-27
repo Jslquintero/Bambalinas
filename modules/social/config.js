@@ -37,7 +37,6 @@ function bambalinasCardDesign(heading) {
     radiusBR: 24,
     radiusBL: 24,
     showIcon: true,
-    showIconBackdrop: false,
     iconShape: 'rounded',
     showLabel: true,
     showHandle: true,
@@ -150,13 +149,12 @@ export const socialTextAnimations = [
   ['none', 'Sin animación'],
 ];
 
-export const socialPositions = [
-  ['top-left', 'Arriba · izquierda'],
-  ['top-center', 'Arriba · centro'],
-  ['top-right', 'Arriba · derecha'],
-  ['bottom-left', 'Abajo · izquierda'],
-  ['bottom-center', 'Abajo · centro'],
-  ['bottom-right', 'Abajo · derecha'],
+export const socialFontWeights = [
+  ['400', 'Normal'],
+  ['600', 'Seminegrita'],
+  ['700', 'Negrita'],
+  ['800', 'Extra negrita'],
+  ['900', 'Máxima'],
 ];
 
 export const socialBorderStyles = [
@@ -272,7 +270,8 @@ export const defaultSocial = {
   textAnimation: 'none',
   textAnimationDuration: 500,
   fontFamily: 'theme',
-  position: 'bottom-left',
+  fontWeight: '700',
+  fontSize: 16,
   layout: 'card',
   style: 'clean',
   width: 460,
@@ -291,7 +290,8 @@ export const defaultSocial = {
   radiusBR: 24,
   radiusBL: 24,
   showIcon: true,
-  showIconBackdrop: true,
+  iconPadding: 0,
+  iconGlow: false,
   iconShape: 'auto',
   iconBackdropStyle: 'theme',
   showLabel: true,
@@ -339,7 +339,14 @@ export function migrateSocial(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
   const next = { ...input };
   delete next.layoutMode;
+  delete next.position;
+  delete next.showIconBackdrop;
   if (typeof next.iconSize === 'number' && (next.iconSize < 24 || next.iconSize > 96)) next.iconSize = defaultSocial.iconSize;
+  if (next.fontWeight !== undefined) {
+    next.fontWeight = String(next.fontWeight);
+    if (!socialFontWeights.some(([id]) => id === next.fontWeight)) next.fontWeight = defaultSocial.fontWeight;
+  }
+  if (typeof next.fontSize === 'number' && (next.fontSize < 10 || next.fontSize > 64)) next.fontSize = defaultSocial.fontSize;
   if (typeof next.customCss === 'string') {
     const style = socialStyles.some(([id]) => id === next.style) ? next.style : 'clean';
     next.customCss = next.customCss.trim() ? { [style]: next.customCss } : {};
@@ -400,7 +407,7 @@ function validateSocialDesign(value) {
   }
   result.qrPalette = value.qrPalette;
   result.qrShape = value.qrShape;
-  for (const key of ['showIcon', 'showIconBackdrop', 'showLabel', 'showHandle', 'showUrl', 'textShadow', 'imageShadow', 'cardShadow']) {
+  for (const key of ['showIcon', 'iconGlow', 'showLabel', 'showHandle', 'showUrl', 'textShadow', 'imageShadow', 'cardShadow']) {
     if (typeof value[key] !== 'boolean') throw new Error('Estado inválido');
     result[key] = value[key];
   }
@@ -417,8 +424,8 @@ function validateSocialDesign(value) {
     throw new Error('Tipografía inválida');
   }
   result.fontFamily = value.fontFamily;
-  if (!socialPositions.some(([id]) => id === value.position)) throw new Error('Posición inválida');
-  result.position = value.position;
+  if (!socialFontWeights.some(([id]) => id === value.fontWeight)) throw new Error('Grosor de texto inválido');
+  result.fontWeight = value.fontWeight;
   if (!socialStyles.some(([id]) => id === value.style)) throw new Error('Tema visual inválido');
   result.style = value.style;
   if (!socialBorderStyles.some(([id]) => id === value.borderStyle)) throw new Error('Tipo de borde inválido');
@@ -434,7 +441,7 @@ function validateSocialDesign(value) {
   if (typeof value.heading !== 'string' || value.heading.length > 40 || /[\r\n]/.test(value.heading)) throw new Error('El texto superior debe tener hasta 40 caracteres en una línea');
   result.heading = value.heading.trim();
   for (const [key, min, max] of [
-    ['width', 240, 900], ['iconSize', 24, 96], ['qrSize', 120, 360], ['opacity', 0, 100],
+    ['width', 240, 900], ['iconSize', 24, 96], ['iconPadding', 0, 24], ['fontSize', 10, 64], ['qrSize', 120, 360], ['opacity', 0, 100],
     ['textAnimationDuration', 100, 2000],
     ['borderOpacity', 0, 100], ['borderWidth', 0, 8], ['radius', 0, 80],
     ['radiusTL', 0, 80], ['radiusTR', 0, 80], ['radiusBR', 0, 80], ['radiusBL', 0, 80],

@@ -39,7 +39,6 @@ test('social validates channel rotations, platforms and safe links', () => {
     hiddenSeconds: 300,
     width: 520,
     animation: 'flip',
-    position: 'bottom-right',
     random: true,
     channels: [
       { id: 'ig', platform: 'instagram', label: 'Mi Instagram', handle: '@yo', url: 'https://instagram.com/yo', color: '#e1306c', enabled: true, image: '' },
@@ -58,7 +57,18 @@ test('social validates channel rotations, platforms and safe links', () => {
   assert.throws(() => validateSocial({ ...custom, textAnimation: 'spin' }));
   assert.throws(() => validateSocial({ ...custom, textAnimationDuration: 2001 }));
   assert.throws(() => validateSocial({ ...custom, fontFamily: 'url(https://example.com/font.css)' }));
-  assert.throws(() => validateSocial({ ...custom, position: 'middle' }));
+  assert.equal(validateSocial({ ...custom, position: 'middle' }).position, undefined);
+  assert.equal(validateSocial({ ...defaultSocial, channels: custom.channels, iconGlow: true }).iconGlow, true);
+  assert.equal(validateSocial({ ...custom, showIconBackdrop: true }).showIconBackdrop, undefined);
+  assert.equal(validateSocial({ ...custom, fontWeight: '900' }).fontWeight, '900');
+  assert.throws(() => validateSocial({ ...custom, fontWeight: '500' }));
+  assert.equal(validateSocial({ ...custom, fontSize: 24 }).fontSize, 24);
+  assert.throws(() => validateSocial({ ...custom, fontSize: 9 }));
+  assert.throws(() => validateSocial({ ...custom, fontSize: 65 }));
+  assert.equal(migrateSocial({ ...defaultSocial, fontWeight: 800 }).fontWeight, '800');
+  assert.equal(migrateSocial({ ...defaultSocial, fontWeight: 'bold' }).fontWeight, '700');
+  assert.equal(migrateSocial({ ...defaultSocial, fontSize: 120 }).fontSize, 16);
+  assert.throws(() => validateSocial({ ...custom, iconGlow: 'yes' }));
   assert.throws(() => validateSocial({ ...custom, channels: [{ ...custom.channels[0], layout: 'unknown' }] }));
   assert.throws(() => validateSocial({ ...custom, channels: [{ ...custom.channels[0], design: { width: 1000 } }] }));
   assert.throws(() => validateSocial({ ...custom, heading: 'dos\nlíneas' }));
@@ -136,7 +146,6 @@ test('social accepts new platforms, icon sizes and custom CSS', () => {
   const personalized = {
     ...defaultSocial,
     animation: 'float',
-    position: 'top-center',
     layout: 'slim',
     style: 'glass',
     borderStyle: 'dashed',
@@ -145,6 +154,7 @@ test('social accepts new platforms, icon sizes and custom CSS', () => {
     borderEffect: 'rgb',
     cornerStyle: 'square',
     iconSize: 64,
+    iconPadding: 12,
     textShadow: true,
     cardShadow: false,
     shadowColor: '#101010',
@@ -167,6 +177,12 @@ test('social accepts new platforms, icon sizes and custom CSS', () => {
   assert.deepEqual(migrateSocial({ ...defaultSocial, style: 'retro', customCss: '.social-card { color: red; }' }).customCss, { retro: '.social-card { color: red; }' });
   assert.throws(() => validateSocial({ ...personalized, iconSize: 23 }));
   assert.throws(() => validateSocial({ ...personalized, iconSize: 97 }));
+  assert.equal(validateSocial({ ...personalized, iconPadding: 0 }).iconPadding, 0);
+  assert.equal(validateSocial({ ...personalized, iconPadding: 24 }).iconPadding, 24);
+  assert.throws(() => validateSocial({ ...personalized, iconPadding: -1 }));
+  assert.throws(() => validateSocial({ ...personalized, iconPadding: 25 }));
+  assert.throws(() => validateSocial({ ...personalized, iconPadding: 1.5 }));
+  assert.equal(migrateSocial({ ...defaultSocial, showIconBackdrop: true }).showIconBackdrop, undefined);
   assert.throws(() => validateSocial({ ...personalized, customCss: '.social-card { color: red; }' }));
   assert.throws(() => validateSocial({ ...personalized, customCss: { inventado: '.x{}' } }));
   assert.throws(() => validateSocial({ ...personalized, customCss: { glass: 42 } }));
@@ -276,7 +292,8 @@ test('social saves rotations atomically and restores them after restart', t => {
     textAnimation: 'blur',
     textAnimationDuration: 950,
     fontFamily: 'google:' + 'a'.repeat(24),
-    position: 'top-right',
+    fontWeight: '600',
+    fontSize: 24,
     layoutMode: 'shared',
     channels: defaultSocial.channels.map((channel, index) => ({
       ...channel,
@@ -305,7 +322,10 @@ test('social saves rotations atomically and restores them after restart', t => {
   assert.equal(reopened.state().config.textAnimation, 'blur');
   assert.equal(reopened.state().config.textAnimationDuration, 950);
   assert.equal(reopened.state().config.fontFamily, design.fontFamily);
-  assert.equal(reopened.state().config.position, 'top-right');
+  assert.equal(reopened.state().config.fontWeight, '600');
+  assert.equal(reopened.state().config.fontSize, 24);
+  assert.equal(reopened.state().config.position, undefined);
+  assert.equal(reopened.state().config.iconGlow, false);
   assert.equal(reopened.state().config.layoutMode, undefined);
   assert.equal(resolveSocialLayout(reopened.state().config, reopened.state().config.channels[customizableIndex]), 'photo-right');
   assert.equal(resolveSocialDesign(reopened.state().config, reopened.state().config.channels[customizableIndex]).width, 620);
